@@ -40,7 +40,9 @@ const FILES = `<fieldset><legend>4.1.1 Eligibility and Qualification Requirement
 
 describe('ECEPP exercise pages', () => {
   it('ties each accessed exercise to the ECEPP ID its notice prints', () => {
-    expect(parseAccessedExercises(RESPONSES, `${ORIGIN}/delta/suppliers/select/addToList.html`)).toEqual([
+    expect(
+      parseAccessedExercises(RESPONSES, `${ORIGIN}/delta/suppliers/select/addToList.html`),
+    ).toEqual([
       {
         eceppId: '36306119',
         exerciseId: '47027229',
@@ -67,7 +69,9 @@ describe('ECEPP exercise pages', () => {
       question: '4.1.1 Eligibility and Qualification Requirements',
       fileId: '36306176:0',
     });
-    expect(files[1]?.fileName).toBe('I - Instructions to Participants - Single Stage 2 Envelopes.pdf');
+    expect(files[1]?.fileName).toBe(
+      'I - Instructions to Participants - Single Stage 2 Envelopes.pdf',
+    );
     expect(files[1]?.fileId).toBe('36306162:0');
     expect(sectionListId(FILES)).toBe('36306257');
   });

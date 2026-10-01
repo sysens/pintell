@@ -74,7 +74,11 @@ function sameOriginPath(href: string, pageUrl: string): string | null {
 export function outlineEceppPage(html: string, pageUrl: string): EceppPageOutline {
   const { $ } = parseHtml(html);
   const texts = (selector: string): string[] =>
-    unique($(selector).toArray().map((node) => clean(textOf(node))));
+    unique(
+      $(selector)
+        .toArray()
+        .map((node) => clean(textOf(node))),
+    );
   const actions = $('button, input[type="submit"], input[type="button"]')
     .toArray()
     .map((node) => clean(textOf(node) || ($(node).attr('value') ?? '')));

@@ -16,7 +16,11 @@ describe('installUndiciFetch', () => {
     agent
       .get('https://api.example.test')
       .intercept({ path: '/v1/users/u1' })
-      .reply(200, { object: 'user', id: 'u1' }, { headers: { 'content-type': 'application/json' } });
+      .reply(
+        200,
+        { object: 'user', id: 'u1' },
+        { headers: { 'content-type': 'application/json' } },
+      );
     setGlobalDispatcher(agent);
     installUndiciFetch();
 

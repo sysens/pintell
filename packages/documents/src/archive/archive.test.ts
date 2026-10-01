@@ -50,21 +50,24 @@ const TENDER_FILES = {
 };
 
 describe('expandArchive', () => {
-  it.each(['zip', '7z'] as const)('takes the documents out of a %s, in path order', async (type) => {
-    const outcome = expanded(await expandArchive(await build(type, TENDER_FILES)));
-    expect(outcome.format).toBe(type);
-    expect(outcome.members.map((member) => member.path)).toEqual([
-      'readme.txt',
-      'Section VI/Bill of Quantities.xlsx',
-      'Section VI/VI-1 Technical Specification [rev 2].pdf',
-    ]);
-    const spec = outcome.members.find((member) => member.path.endsWith('.pdf'));
-    expect(new TextDecoder().decode(spec?.bytes)).toBe(PDF);
-    expect(outcome.skipped).toEqual([
-      { path: 'Section VI/Annexes.zip', reason: 'nested_archive' },
-      { path: 'Section VI/Drawings/D-01.dwg', reason: 'not_a_document' },
-    ]);
-  });
+  it.each(['zip', '7z'] as const)(
+    'takes the documents out of a %s, in path order',
+    async (type) => {
+      const outcome = expanded(await expandArchive(await build(type, TENDER_FILES)));
+      expect(outcome.format).toBe(type);
+      expect(outcome.members.map((member) => member.path)).toEqual([
+        'readme.txt',
+        'Section VI/Bill of Quantities.xlsx',
+        'Section VI/VI-1 Technical Specification [rev 2].pdf',
+      ]);
+      const spec = outcome.members.find((member) => member.path.endsWith('.pdf'));
+      expect(new TextDecoder().decode(spec?.bytes)).toBe(PDF);
+      expect(outcome.skipped).toEqual([
+        { path: 'Section VI/Annexes.zip', reason: 'nested_archive' },
+        { path: 'Section VI/Drawings/D-01.dwg', reason: 'not_a_document' },
+      ]);
+    },
+  );
 
   it('keeps to the ceilings, judged on the listing before anything is inflated', async () => {
     const bytes = await build('zip', { 'a.pdf': PDF, 'b.pdf': PDF, 'c.pdf': `${PDF} and more` });
@@ -96,7 +99,10 @@ describe('expandArchive', () => {
 
   it('fails what only looks like an archive, and what is none', async () => {
     const rar = new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00, 1, 2, 3]);
-    await expect(expandArchive(rar)).resolves.toMatchObject({ kind: 'failed', reason: 'malformed' });
+    await expect(expandArchive(rar)).resolves.toMatchObject({
+      kind: 'failed',
+      reason: 'malformed',
+    });
     const pdf = new TextEncoder().encode(PDF);
     await expect(expandArchive(pdf)).resolves.toMatchObject({
       kind: 'failed',
@@ -105,7 +111,9 @@ describe('expandArchive', () => {
   });
 
   it('turns a thread that never answers into a failure', async () => {
-    const script = new URL(`data:text/javascript,${encodeURIComponent('setInterval(() => {}, 1000);')}`);
+    const script = new URL(
+      `data:text/javascript,${encodeURIComponent('setInterval(() => {}, 1000);')}`,
+    );
     const outcome = await expandArchive(new Uint8Array([0x50, 0x4b, 3, 4]), {
       isolate: true,
       script,
@@ -124,7 +132,9 @@ describe('archiveFormat', () => {
     expect(archiveFormat(docx)).toBeNull();
     expect(archiveFormat(await build('zip', { 'a.pdf': PDF }))).toBe('zip');
     expect(archiveFormat(await build('7z', { 'a.pdf': PDF }))).toBe('7z');
-    expect(archiveFormat(new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00]))).toBe('rar');
+    expect(archiveFormat(new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00]))).toBe(
+      'rar',
+    );
     expect(archiveFormat(new TextEncoder().encode(PDF))).toBeNull();
   });
 });

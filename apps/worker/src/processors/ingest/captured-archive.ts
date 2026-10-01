@@ -26,7 +26,11 @@ function memberContentType(path: string): string {
 }
 
 export type CapturedArchive =
-  | { readonly kind: 'expanded'; readonly members: CapturedFile[]; readonly skipped: readonly SkippedMember[] }
+  | {
+      readonly kind: 'expanded';
+      readonly members: CapturedFile[];
+      readonly skipped: readonly SkippedMember[];
+    }
   | { readonly kind: 'kept'; readonly reason: string };
 
 /**
@@ -50,19 +54,17 @@ export async function expandCapturedArchive(file: CapturedFile): Promise<Capture
   }
   const { attachment } = file;
   const archiveName = file.filename ?? attachment.title;
-  const members = outcome.members.map(
-    (member): CapturedFile => ({
-      noticeId: file.noticeId,
-      attachment: {
-        ...attachment,
-        sourceKey: memberSourceKey(attachment.sourceKey, member.path),
-        description:
-          attachment.description === '' ? archiveName : `${attachment.description} — ${archiveName}`,
-      },
-      bytes: member.bytes,
-      contentType: memberContentType(member.path),
-      filename: member.path,
-    }),
-  );
+  const members = outcome.members.map((member): CapturedFile => ({
+    noticeId: file.noticeId,
+    attachment: {
+      ...attachment,
+      sourceKey: memberSourceKey(attachment.sourceKey, member.path),
+      description:
+        attachment.description === '' ? archiveName : `${attachment.description} — ${archiveName}`,
+    },
+    bytes: member.bytes,
+    contentType: memberContentType(member.path),
+    filename: member.path,
+  }));
   return { kind: 'expanded', members, skipped: outcome.skipped };
 }

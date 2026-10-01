@@ -99,7 +99,11 @@ describe('CapturedFileRun with an archive', { timeout: 90_000 }, () => {
     ]);
     expect(content.saved[0]?.content.text).toContain('transformer station');
     expect(run.skipped).toEqual([
-      { archive: 'Technical Requirements.zip', path: 'Section VI/D-01.dwg', reason: 'not_a_document' },
+      {
+        archive: 'Technical Requirements.zip',
+        path: 'Section VI/D-01.dwg',
+        reason: 'not_a_document',
+      },
     ]);
   });
 

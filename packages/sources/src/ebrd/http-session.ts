@@ -172,7 +172,11 @@ export class EbrdHttpSession {
     const again = await this.read(url, 'portal', signal);
     const resumed = parse(again);
     if (resumed === null)
-      throw new EceppPageError(request, 'unexpected page after a fresh sign-in', diagnosePage(again));
+      throw new EceppPageError(
+        request,
+        'unexpected page after a fresh sign-in',
+        diagnosePage(again),
+      );
     this.options.onSession?.({ kind: 'relogin', request, page: stale });
     return resumed;
   }
@@ -231,7 +235,11 @@ export class EbrdHttpSession {
         portalLoginUrl(page.text, page.url) !== null) ||
       new URL(page.url).pathname.startsWith('/cas/')
     ) {
-      throw new EceppPageError('login', 'authenticated session was not retained', diagnosePage(page));
+      throw new EceppPageError(
+        'login',
+        'authenticated session was not retained',
+        diagnosePage(page),
+      );
     }
     return page;
   }

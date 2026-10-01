@@ -1,5 +1,9 @@
 import type { SaveManualNoticeInput } from '@pintell/api-client';
-import { isNumberedSource, manualNoticeInputSchema, noticeIdForBankNumber } from '@pintell/contracts';
+import {
+  isNumberedSource,
+  manualNoticeInputSchema,
+  noticeIdForBankNumber,
+} from '@pintell/contracts';
 import type { z } from 'zod';
 
 import type { NoticeBodyCandidate } from './candidate';

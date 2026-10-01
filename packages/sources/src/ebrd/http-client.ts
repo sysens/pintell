@@ -91,10 +91,7 @@ export class EbrdHttpClient {
   }
   exerciseSections(exerciseId: string, signal?: AbortSignal): Promise<EceppSection[]> {
     const origin = new URL(this.config.listUrl).origin;
-    return this.run(
-      (session) => readExerciseSections(session, origin, exerciseId, signal),
-      signal,
-    );
+    return this.run((session) => readExerciseSections(session, origin, exerciseId, signal), signal);
   }
   downloadFile(url: string, signal?: AbortSignal): Promise<HttpDownload> {
     return this.run((session) => session.download(url, signal), signal);

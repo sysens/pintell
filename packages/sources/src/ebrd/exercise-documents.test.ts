@@ -14,12 +14,22 @@ import type { EceppSection } from './exercise-pages.js';
 
 const LINK = 'https://ecepp.ebrd.com/delta/select/downloadDocument.html?questionId=';
 
-function section(pageId: number, label: string, fileName: string, questionId: string): EceppSection {
+function section(
+  pageId: number,
+  label: string,
+  fileName: string,
+  questionId: string,
+): EceppSection {
   return {
     pageId,
     label,
     files: [
-      { fileName, url: `${LINK}${questionId}`, question: `${label} question`, fileId: `${questionId}:0` },
+      {
+        fileName,
+        url: `${LINK}${questionId}`,
+        question: `${label} question`,
+        fileId: `${questionId}:0`,
+      },
     ],
   };
 }

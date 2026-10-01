@@ -83,7 +83,9 @@ export function TorDetails({ tor, title }: { tor: TorInfo; title: string }) {
           <p className="text-muted-foreground text-xs">{t('requestHint', { email: tor.email })}</p>
         </div>
       ) : null}
-      {tor.state === 'form' ? <p className="text-muted-foreground text-sm">{t('fromForm')}</p> : null}
+      {tor.state === 'form' ? (
+        <p className="text-muted-foreground text-sm">{t('fromForm')}</p>
+      ) : null}
       {tor.state === 'mention' ? (
         <p className="text-muted-foreground text-sm">{t('mentionedOnly')}</p>
       ) : null}

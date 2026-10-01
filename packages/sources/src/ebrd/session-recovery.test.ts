@@ -30,8 +30,14 @@ let events: EbrdSessionEvent[];
 /** Every sign-in succeeds; the signed-in entry is registered first so it wins when a cookie is sent. */
 function portal(): void {
   const pool = agent.get(ORIGIN);
-  pool.intercept({ path: MAIN, headers: { cookie: 'session=valid' } }).reply(200, DASHBOARD).persist();
-  pool.intercept({ path: MAIN }).reply(302, '', { headers: { location: CAS } }).persist();
+  pool
+    .intercept({ path: MAIN, headers: { cookie: 'session=valid' } })
+    .reply(200, DASHBOARD)
+    .persist();
+  pool
+    .intercept({ path: MAIN })
+    .reply(302, '', { headers: { location: CAS } })
+    .persist();
   pool
     .intercept({ path: CAS })
     .reply(200, LOGIN, { headers: { 'set-cookie': 'cas-state=valid; Path=/cas; Secure' } })

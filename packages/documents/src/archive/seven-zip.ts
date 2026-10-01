@@ -59,7 +59,11 @@ export async function expandWithSevenZip(
     const listingError = errorText(errors);
     if (listingError !== null) {
       const encrypted = /password|encrypted/iu.test(listingError);
-      return { kind: 'failed', reason: encrypted ? 'encrypted' : 'malformed', detail: listingError };
+      return {
+        kind: 'failed',
+        reason: encrypted ? 'encrypted' : 'malformed',
+        detail: listingError,
+      };
     }
     const { selected, skipped } = selectMembers(parseListing(output), limits);
     zip.FS.mkdir(OUT_DIR);

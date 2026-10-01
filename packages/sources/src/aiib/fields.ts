@@ -22,7 +22,8 @@ const MONTHS = [
 
 function monthOf(name: string): number {
   return MONTHS.findIndex(
-    (month) => name === month || name === month.slice(0, 3) || (month === 'september' && name === 'sept'),
+    (month) =>
+      name === month || name === month.slice(0, 3) || (month === 'september' && name === 'sept'),
   );
 }
 

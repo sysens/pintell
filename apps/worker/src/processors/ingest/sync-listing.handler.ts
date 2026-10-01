@@ -95,7 +95,8 @@ export class SyncListingHandlers {
     const stats = createRunStats('ebrd');
     // Section files of exercises the account accessed, only with an ECEPP account.
     const exercises = this.upstreams.ebrdExercises;
-    const files = exercises !== null && this.settings.features.harvest ? this.captured.forRun() : null;
+    const files =
+      exercises !== null && this.settings.features.harvest ? this.captured.forRun() : null;
     return this.#run('ebrd', payload, stats, context, {
       files,
       walk: () =>

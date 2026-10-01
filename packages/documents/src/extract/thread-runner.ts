@@ -76,7 +76,12 @@ export function runExtractionThread<Input>(
 ): Promise<ExtractionOutcome> {
   return runIsolatedThread(
     job,
-    (detail): ExtractionOutcome => ({ kind: 'failed', format: job.format, reason: 'malformed', detail }),
+    (detail): ExtractionOutcome => ({
+      kind: 'failed',
+      format: job.format,
+      reason: 'malformed',
+      detail,
+    }),
     options,
   );
 }

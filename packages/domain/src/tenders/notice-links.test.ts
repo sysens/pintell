@@ -207,7 +207,13 @@ describe('mentions and availability', () => {
 });
 
 describe('TOR carried by the bank form', () => {
-  const terms = { expertise: [], keywords: ['Liaison'], objective: null, scope: null, outputs: null };
+  const terms = {
+    expertise: [],
+    keywords: ['Liaison'],
+    objective: null,
+    scope: null,
+    outputs: null,
+  };
 
   it('counts a stated objective, scope or outputs', () => {
     expect(formHoldsTor({ ...terms, scope: 'The Consultant will support the preparation.' })).toBe(

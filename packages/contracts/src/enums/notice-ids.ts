@@ -23,7 +23,11 @@ export const BANK_NOTICE_ID_PREFIXES: Readonly<Record<SyncedSource, string>> = {
  * The synced banks that number their notices. AIIB publishes no notice number,
  * so its adapter keys a row by its content and an operator has no number to type.
  */
-export const NUMBERED_SOURCES = ['worldbank', 'adb', 'ebrd'] as const satisfies readonly SyncedSource[];
+export const NUMBERED_SOURCES = [
+  'worldbank',
+  'adb',
+  'ebrd',
+] as const satisfies readonly SyncedSource[];
 export type NumberedSource = (typeof NUMBERED_SOURCES)[number];
 
 const NUMBERED: ReadonlySet<string> = new Set(NUMBERED_SOURCES);

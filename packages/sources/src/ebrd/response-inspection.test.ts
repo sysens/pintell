@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { UpstreamHttpError, UpstreamTransportError } from '../errors.js';
 import type { HttpResponse } from '../http/http-types.js';
-import { inspectExercise, listResponseExercises, responseExercises } from './response-inspection.js';
+import {
+  inspectExercise,
+  listResponseExercises,
+  responseExercises,
+} from './response-inspection.js';
 
 const ORIGIN = 'https://ecepp.ebrd.com';
 const LIST = `<table>

@@ -9,10 +9,7 @@ import { ComplianceBlocks } from './compliance-blocks';
 
 vi.mock('@/i18n/navigation', () => import('@/testing/navigation-mock'));
 
-function renderBlocks(
-  torSource: 'document' | 'form' | null,
-  sections: ('notice' | 'tor')[],
-) {
+function renderBlocks(torSource: 'document' | 'form' | null, sections: ('notice' | 'tor')[]) {
   const rows = sections.map((section, index) =>
     requirementRow(`r${String(index)}`, section, `${section} requirement ${String(index)}`),
   );

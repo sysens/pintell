@@ -153,7 +153,9 @@ export function ComplianceBlocks({
           {requirements.torSource === 'form' ? (
             <Alert data-tor-form="">
               <InfoIcon aria-hidden="true" />
-              <AlertDescription className="text-foreground">{check('torFromForm')}</AlertDescription>
+              <AlertDescription className="text-foreground">
+                {check('torFromForm')}
+              </AlertDescription>
             </Alert>
           ) : null}
           {requirements.torSource === null ? (

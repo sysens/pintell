@@ -13,12 +13,7 @@ export interface ArchiveMember {
  * taken out, one level deep, within the ceilings.
  */
 export type ArchiveSkipReason =
-  | 'not_a_document'
-  | 'nested_archive'
-  | 'encrypted'
-  | 'too_large'
-  | 'over_limit'
-  | 'unreadable';
+  'not_a_document' | 'nested_archive' | 'encrypted' | 'too_large' | 'over_limit' | 'unreadable';
 
 export interface SkippedMember {
   readonly path: string;

@@ -103,18 +103,6 @@ jobs:
         options: >-
           --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 20
-      # The pinned production Permify (in-memory store): proves schema.perm compiles on the
-      # server version that will receive it.
-      permify:
-        image: permify/permify:v1.7.4
-        env:
-          PERMIFY_AUTHN_ENABLED: 'true'
-          PERMIFY_AUTHN_METHOD: preshared
-          PERMIFY_AUTHN_PRESHARED_KEYS: ci-permify-token
-        ports: ['3478:3478']
-        options: >-
-          --health-cmd "grpc_health_probe -addr=127.0.0.1:3478"
-          --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       DATABASE_URL: postgres://pintell:ci-app-password@localhost:5432/pintell
       PERMIFY_ENDPOINT: localhost:3478
@@ -164,6 +152,21 @@ jobs:
         run: |
           node packages/db/dist/scripts/seed.js
           node packages/db/dist/scripts/seed.js
+      # The pinned production Permify (in-memory store): proves schema.perm compiles on the
+      # server version that will receive it. A step, not a job service: services cannot pass
+      # a command, and the image only prints its usage without `serve`.
+      - name: Start Permify
+        run: |
+          docker run -d --name permify -p 3478:3478 \
+            -e PERMIFY_AUTHN_ENABLED=true -e PERMIFY_AUTHN_METHOD=preshared \
+            -e PERMIFY_AUTHN_PRESHARED_KEYS=ci-permify-token \
+            permify/permify:v1.7.4 serve
+          for attempt in $(seq 1 30); do
+            docker exec permify grpc_health_probe -addr=127.0.0.1:3478 >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          docker logs permify
+          exit 1
       - name: Push the authorization schema
         run: node packages/authz/dist/scripts/push-schema.js
 

@@ -108,7 +108,9 @@ function panel(button: HTMLElement): HTMLElement {
   return found;
 }
 
-describe('AdvancedFilters', () => {
+// The panel renders every country, sector and method chip at once; on a shared CI runner a
+// single render takes several seconds, so the 5 s default is a timing failure, not a bug.
+describe('AdvancedFilters', { timeout: 30_000 }, () => {
   beforeEach(() => {
     routerPush.mockClear();
     authorities.mockReset();

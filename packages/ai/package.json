@@ -1,0 +1,56 @@
+{
+  "name": "@pintell/ai",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Model access: Claude structured extraction, grounded chat, web-search enrichment and Gemini embeddings. Prompts and output schemas live here.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./extraction": {
+      "types": "./dist/extraction/index.d.ts",
+      "default": "./dist/extraction/index.js"
+    },
+    "./chat": {
+      "types": "./dist/chat/index.d.ts",
+      "default": "./dist/chat/index.js"
+    },
+    "./embeddings": {
+      "types": "./dist/embeddings/index.d.ts",
+      "default": "./dist/embeddings/index.js"
+    },
+    "./enrichment": {
+      "types": "./dist/enrichment/index.d.ts",
+      "default": "./dist/enrichment/index.js"
+    },
+    "./rerank": {
+      "types": "./dist/rerank/index.d.ts",
+      "default": "./dist/rerank/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.128.0",
+    "@google/genai": "^2.24.0",
+    "@pintell/contracts": "workspace:*",
+    "@pintell/domain": "workspace:*",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@pintell/config-eslint": "workspace:*",
+    "@pintell/config-typescript": "workspace:*",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

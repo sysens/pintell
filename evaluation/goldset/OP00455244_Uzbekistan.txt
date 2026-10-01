@@ -1,0 +1,1457 @@
+# OP00455244 — Uzbekistan — Request for Expression of Interest
+
+## E'LON MATNI
+
+REQUEST FOR EXPRESSIONS OF INTEREST CONSULTANTS&rsquo; QUALIFICATION-BASED SELECTION (CQS) Project Name &ldquo;Innovative Social Protection System for Inclusion of Vulnerable People&rdquo; (INSON) Loan/Credit/Grant No. Credit 7555-UZ / Grant Agreement No. TF C4589-UZ Assignment Title Development of a 90-minute online LMS course on occupational safety in social work Procurement Plan Reference No. UZ-INSON-CS-CQS-2.1.3.4 Country Republic of Uzbekistan The Republic of Uzbekistan has received financing from the World Bank for implementation of the INSON project and intends to apply part of the proceeds to consulting services. The consulting services (&ldquo;Services&rdquo;) include the development of a ready-to-use online LMS-based course of up to 90 minutes dedicated to occupational safety in social work. The course will be developed on the basis of the requirements of the national standard &ldquo;Social Protection of the Population. Occupational Safety in the Performance of Social Work&rdquo; and is intended for social workers, interns, and volunteers within the system of the National Agency for Social Protection. The scope of services includes instructional design and development of the course content (4 modules, introduction, and final test), preparation of a bank of not less than 200 test questions and 50 practical cases, development of multimedia materials (video clips, infographics, algorithms), technical integration of the course with the LMS in SCORM 1.2, SCORM 2004, or xAPI formats, technical testing, and transfer of the full package of source files and documentation to the Client. The duration of the assignment is approximately 20&ndash;24 weeks. The detailed Terms of Reference (ToR) for this assignment can be found at the following link: https://docs.google.com/document/d/13r4vjME8jLGNoyEcLnwkmLm6XPmLROib/edit?usp=sharing&amp;ouid=104755491226149341341&amp;rtpof=true&amp;sd=true NASP invites qualified firms to express their interest in providing the Services. Interested firms shall provide information demonstrating that they have the required qualifications and relevant experience. The attention of interested consultants is drawn to paragraphs 3.14, 3.16, and 3.17 of the World Bank Procurement Regulations (September 2023) regarding conflict of interest. The most qualified firm to provide the services will be selected in accordance with the Consultants&rsquo; Qualification-Based Selection (CQS) method set out in the Procurement Regulations, and based on the qualification requirements set out in the Terms of Reference: have practical experience in developing online or LMS-based courses; possess skills in adapting educational content into digital formats; be able to work with interactive elements, cases, tests, and multimedia materials; have sufficient capacity to deliver a course of up to 90 minutes, a bank of 200 test questions, 50 cases, and multimedia materials; provide a portfolio or evidence of similar completed assignments. Additional information may be obtained at piuinsonprocurement@gmail.com during office hours from 09:00 to 17:00 Tashkent time. Expressions of interest, demonstrating relevant qualifications and experience, must be submitted electronically to piuinsonprocurement@gmail.com by August 7, 2026. INSON PIU under NASP Attention: Mr. Mirodil Khusanov, Project Coordinator. Address: 3 Amir Temur Street, Tashkent, Uzbekistan, 100060 Tel.: +998712395976. E-mail: piuinsonprocurement@gmail.com, cc: m.xusanov@ihma.uz; s.maxmudov@ihma.uz
+
+======================================================================
+## YUKLANGAN HUJJAT (tor, 33247 belgi)
+manba: https://docs.google.com/document/d/13r4vjME8jLGNoyEcLnwkmLm6XPmLROib/edit?usp=sharing&ouid=104755491226149341341&rtpof=true&sd=true
+
+NASP           Project  INSON 
+National  Agency  for  Social  Protection  (NASP)  under  the  President  of  the  Republic  of  Uzbekistan  Project  “Innovative  Social  Protection  System  for  Inclusion  of  Vulnerable  People”   
+(INSON)
+ 
+(P504420)
+ Financial  Agreement  No.  7555-UZ  /  Grant  Agreement   
+No.
+ 
+TF
+ 
+C4589-UZ
+ Terms  of  Reference  (ToR)  
+Development  of  a  90-Minute  Online  LMS  Course  on  Social  Work  
+Safety
+ 
+in
+ 
+the
+ 
+workplace
+ 
+ 
+I.  Background
+ 
+The  Republic  of  Uzbekistan  has  received  financing  from  the  World  Bank  (WB)  in  the  amount  
+equivalent
+ 
+to
+ 
+US$102
+ 
+million
+ 
+for
+ 
+the
+ 
+implementation
+ 
+of
+ 
+the
+ 
+project
+ 
+"Innovative
+ 
+Social
+ 
+Protection
+ 
+System
+ 
+for
+ 
+Inclusion
+ 
+of
+ 
+Vulnerable
+ 
+Populations
+ 
+in
+ 
+Uzbekistan"
+ 
+(INSON).
+ 
+This
+ 
+project
+ 
+will
+ 
+be
+ 
+co-financed
+ 
+by
+ 
+the
+ 
+Early
+ 
+Learning
+ 
+Partnership
+ 
+Multi-Donor
+ 
+Trust
+ 
+Fund
+ 
+(ELP
+ 
+MDTF).
+ 
+The
+ 
+National
+ 
+Agency
+ 
+for
+ 
+Social
+ 
+Protection
+ 
+under
+ 
+the
+ 
+President
+ 
+of
+ 
+the
+ 
+Republic
+ 
+of
+ 
+Uzbekistan
+ 
+(NASP)
+ 
+is
+ 
+the
+ 
+Implementing
+ 
+Agency
+ 
+(IA)
+ 
+for
+ 
+project
+ 
+implementation.
+ 
+The
+ 
+day-to-day
+ 
+management
+ 
+of
+ 
+project
+ 
+implementation
+ 
+is
+ 
+entrusted
+ 
+to
+ 
+the
+ 
+Project
+ 
+Implementation
+ 
+Unit
+ 
+(PIU)
+ 
+established
+ 
+under
+ 
+the
+ 
+NASP.
+ 
+The
+ 
+project
+ 
+will
+ 
+be
+ 
+implemented
+ 
+in
+ 
+close
+ 
+cooperation
+ 
+with
+ 
+various
+ 
+government
+ 
+agencies,
+ 
+non-governmental
+ 
+organisations,
+ 
+and
+ 
+Uzbekistan's
+ 
+international
+ 
+development
+ 
+partners.
+  The  role  of  social  workers  in  the  system  of  providing  social  services  and  assistance  to  the  
+population
+ 
+in
+ 
+the
+ 
+Republic
+ 
+of
+ 
+Uzbekistan
+ 
+is
+ 
+steadily
+ 
+increasing.
+ 
+Social
+ 
+workers,
+ 
+interns,
+ 
+and
+ 
+volunteers
+ 
+within
+ 
+the
+ 
+system
+ 
+of
+ 
+the
+ 
+National
+ 
+Agency
+ 
+for
+ 
+Social
+ 
+Protection
+ 
+work
+ 
+directly
+ 
+with
+ 
+beneficiaries,
+ 
+conduct
+ 
+home
+ 
+visits,
+ 
+intervene
+ 
+in
+ 
+family
+ 
+and
+ 
+crisis
+ 
+situations,
+ 
+and
+ 
+operate
+ 
+in
+ 
+environments
+ 
+with
+ 
+various
+ 
+risk
+ 
+factors.
+ 
+Therefore,
+ 
+it
+ 
+is
+ 
+necessary
+ 
+to
+ 
+establish
+ 
+unified
+ 
+and
+ 
+clear
+ 
+requirements
+ 
+for
+ 
+safe
+ 
+work
+ 
+practices
+ 
+in
+ 
+social
+ 
+work,
+ 
+including
+ 
+risk
+ 
+assessment,
+ 
+proper
+ 
+organisation
+ 
+of
+ 
+lone
+ 
+working,
+ 
+and
+ 
+response
+ 
+to
+ 
+threats
+ 
+and
+ 
+incidents.
+  At  present,  a  national  standard  and  unified  practical  approach  to  safety  measures  in  the  
+performance
+ 
+of
+ 
+social
+ 
+work
+ 
+have
+ 
+not
+ 
+been
+ 
+fully
+ 
+established.
+ 
+In
+ 
+practice,
+ 
+procedures
+ 
+for
+ 
+risk
+ 
+assessment,
+ 
+lone
+ 
+working,
+ 
+visit
+ 
+safety,
+ 
+and
+ 
+incident
+ 
+response
+ 
+are
+ 
+applied
+ 
+differently
+ 
+across
+ 
+organisations.
+ 
+In
+ 
+many
+ 
+cases,
+ 
+safety
+ 
+measures
+ 
+are
+ 
+limited
+ 
+to
+ 
+personal
+ 
+experience,
+ 
+internal
+ 
+instructions,
+ 
+or
+ 
+general
+ 
+occupational
+ 
+health
+ 
+and
+ 
+safety
+ 
+rules.
+ 
+This
+ 
+hinders
+ 
+the
+ 
+systematic
+ 
+management
+ 
+of
+ 
+risks
+ 
+to
+ 
+the
+ 
+life
+ 
+and
+ 
+health
+ 
+of
+ 
+personnel
+ 
+in
+ 
+the
+ 
+process
+ 
+of
+ 
+social
+ 
+work.
+  In  this  regard,  a  national  standard  titled  "Social  Protection  of  the  Population.  Occupational  
+Safety
+ 
+in
+ 
+the
+ 
+Performance
+ 
+of
+ 
+Social
+ 
+Work"
+ 
+is
+ 
+being
+ 
+developed.
+ 
+However,
+ 
+the
+ 
+adoption
+ 
+of
+ 
+the
+ 
+standard
+ 
+alone
+ 
+does
+ 
+not
+ 
+automatically
+ 
+ensure
+ 
+its
+ 
+uniform
+ 
+application
+ 
+in
+ 
+practice.
+ 
+If
+ 
+the
+ 
+requirements
+ 
+of
+ 
+the
+ 
+standard
+ 
+are
+ 
+not
+ 
+communicated
+ 
+to
+ 
+all
+ 
+social
+ 
+workers
+ 
+in
+ 
+a
+ 
+consistent,
+ 
+clear,
+ 
+and
+ 
+practice-oriented
+ 
+format,
+ 
+it
+ 
+may
+ 
+remain
+ 
+a
+ 
+theoretical
+ 
+document.
+ 
+Therefore,
+ 
+within
+ 
+
+NASP           Project  INSON 
+the  framework  of  this  project,  it  is  envisaged  to  develop  a  unified  online  training  course  
+based
+ 
+on
+ 
+the
+ 
+requirements
+ 
+of
+ 
+the
+ 
+standard.
+  This  course  is  primarily  intended  for  social  workers  within  the  system  of  the  National  Agency  
+for
+ 
+Social
+ 
+Protection.
+ 
+If
+ 
+necessary,
+ 
+it
+ 
+may
+ 
+also
+ 
+be
+ 
+used
+ 
+by
+ 
+interns,
+ 
+volunteers,
+ 
+and
+ 
+other
+ 
+relevant
+ 
+staff
+ 
+who
+ 
+need
+ 
+to
+ 
+be
+ 
+familiar
+ 
+with
+ 
+safety
+ 
+requirements.
+ 
+2.  OBJECTIVE  AND  TASKS
+ 
+The  objective  of  this  Terms  of  Reference  is  to  define  the  requirements  for  the  development  of  
+an
+ 
+online
+ 
+LMS
+ 
+course
+ 
+of
+ 
+up
+ 
+to
+ 
+90
+ 
+minutes,
+ 
+based
+ 
+on
+ 
+national
+ 
+standard
+ 
+requirements,
+ 
+for
+ 
+social
+ 
+workers,
+ 
+interns,
+ 
+and
+ 
+volunteers
+ 
+within
+ 
+the
+ 
+system
+ 
+of
+ 
+the
+ 
+National
+ 
+Agency
+ 
+for
+ 
+Social
+ 
+Protection.
+  The  final  product  shall  be  developed  in  a  format  similar  to  BSAFE  (Security  Awareness  
+Training).
+ 
+This
+ 
+course
+ 
+is
+ 
+a
+ 
+mandatory
+ 
+online
+ 
+training
+ 
+programme
+ 
+developed
+ 
+by
+ 
+the
+ 
+United
+ 
+Nations
+ 
+to
+ 
+raise
+ 
+awareness
+ 
+on
+ 
+security-related
+ 
+issues.
+  The  course  shall  be  developed  as  a  module,  explain  basic  safety  rules,  link  them  to  practical  
+situations,
+ 
+and
+ 
+prepare
+ 
+participants
+ 
+to
+ 
+apply
+ 
+the
+ 
+standard
+ 
+requirements
+ 
+in
+ 
+their
+ 
+work
+ 
+practice.
+ 
+2.1.  Main  Objective  of  the  Course
+ Through  the  course,  participants  shall  develop:  ✔  basic  knowledge  and  practical  skills  in  safe  working  practices;  
+✔
+ 
+risk
+ 
+assessment
+ 
+in
+ 
+advance;
+ ✔  compliance  with  restrictions  on  lone  working;  ✔  appropriate  response  to  incidents  and  threatening  situations.  
+3.  TARGET  AUDIENCE
+ 
+The  primary  audience  includes:  ✔  social  workers  operating  within  the  system  of  the  NASP;  ✔  staff  who  conduct  home  visits,  perform  assessments,  monitoring,  and  interventions,  
+and
+ 
+work
+ 
+directly
+ 
+with
+ 
+vulnerable
+ 
+population
+ 
+groups.
+ 
+3.2.  Additional  Audience
+ The  course  may  also  be  used  by  the  following  groups:  
+✔
+ 
+interns;
+ 
+✔
+ 
+volunteers;
+ 
+✔
+ 
+newly
+ 
+recruited
+ 
+staff;
+ 
+
+NASP           Project  INSON 
+✔  supervisors  and  responsible  managerial  staff.  
+4.  COURSE  CONCEPT  AND  GENERAL  STRUCTURE
+ 
+4.1.  Overall  Course  Structure
+  
+Section Topic Duration 
+Introduction  About  the  course  ~5  minutes  
+Module  1  Risks  in  social  work  ~15  minutes  
+Module  2  Pre-visit  risk  assessment  ~25  minutes  
+Module  3  Lone  working  safety  ~15  minutes  
+Module  4  Incidents  and  emergency  situations  ~15  minutes  
+Final  Test  Knowledge  assessment  ~15  minutes   Total:  up  to  90  minutes.   
+4.2.  Requirements  for  the  Content  of  the  Introduction  and  Core  Modules
+ The  introduction  shall  cover  the  following:  •  the  objective  of  the  course  and  the  procedure  for  completing  it;  •  the  standards  on  which  the  course  is  based;  •  the  main  categories  of  risks  encountered  in  social  work;  •  the  expected  outcomes  upon  completion  of  the  course.   The  introduction  shall  include  at  minimum:  •  one  short  video  or  animated  explanation;  •  one  short  statistical  or  factual  block;  •  one  screen  presenting  the  learning  outcomes  and  course  structure.   
+Module  1.  Risks  in  Social  Work  Module  1  shall  cover  the  following:  •  physical  risks;  •  psychological  risks;  •  environment-related  risks;  •  typical  indicators  of  high-risk  situations;  •  early  risk  identification  indicators.   Module  1  shall  include  at  minimum:  
+
+NASP           Project  INSON 
+•  three  explanatory  blocks;  •  no  fewer  than  six  practical  examples;  •  one  short  situational  question  or  mini-case;  •  a  brief  summary.   
+Module  2.  Pre-Visit  Risk  Assessment  Module  2  shall  be  developed  as  the  main  analytical  component  of  the  course.  It  shall  present  
+a
+ 
+step-by-step
+ 
+process
+ 
+for
+ 
+assessing
+ 
+risks
+ 
+prior
+ 
+to
+ 
+conducting
+ 
+a
+ 
+visit.
+  Module  2  shall  cover  the  following:  •  verification  of  initial  information  about  the  address  and  area;  •  review  of  available  information  about  the  beneficiary;  •  assessment  of  any  history  of  aggression  or  violence;  •  assessment  of  intoxication,  mental  condition,  presence  of  weapons,  animals,  third  
+parties,
+ 
+and
+ 
+communication
+ 
+conditions;
+ •  classification  of  risk  levels  into  low,  medium,  and  high;  •  decisions  to  be  taken  for  each  risk  level.   Module  2  shall  include  at  minimum:  •  one  risk  assessment  algorithm  or  table;  •  no  fewer  than  eight  risk  assessment  questions;  •  one  main  practical  case;  •  at  least  three  decision  points  within  the  case;  •  a  brief  summary.   
+Module  3.  Lone  Working  Safety  Module  3  shall  cover  the  following:  •  planning  the  route  and  work  schedule  prior  to  the  visit;  •  procedure  for  notifying  a  responsible  person  about  the  visit;  •  check-in  /  check-out  practice  (confirmation  of  visit  start  and  completion);  •  action  algorithm  in  case  of  loss  of  communication;  •  procedure  in  case  of  deviation  from  the  plan  or  change  of  location.   Module  3  shall  include  at  minimum:  •  one  sample  visit  plan;  •  one  communication  monitoring  algorithm;  •  one  situational  case;  •  at  least  two  decision  points  within  the  case;  •  a  brief  summary.   
+Module  4.  Incidents  and  Emergency  Situations  
+
+NASP           Project  INSON 
+Module  4  shall  cover  the  following:  •  classification  of  incident  types;  •  procedure  for  leaving  a  dangerous  location;  •  procedure  for  informing  a  supervisor;  •  necessity  of  contacting  emergency  services;  •  procedure  for  recording  and  formalising  the  incident;  •  post-incident  actions.   Module  4  shall  include  at  minimum:  •  one  action  algorithm;  •  one  practical  case;  •  at  least  three  decision  points  within  the  case;  •  a  brief  explanation  showing  the  potential  consequences  of  incorrect  decisions;  •  a  brief  summary.   Each  module  shall  include:  •  a  brief  theoretical  explanation;  •  a  practical  example;  •  at  least  one  interactive  element;  •  a  short  concluding  summary  of  the  module.   
+4.3.  Requirements  for  Cases  and  Final  Test
+ Cases  are  a  mandatory  component  of  the  course  and  shall  be  used  to  assess  the  
+participant's
+ 
+ability
+ 
+to
+ 
+identify
+ 
+risks,
+ 
+make
+ 
+decisions,
+ 
+and
+ 
+apply
+ 
+action
+ 
+algorithms.
+  Cases  shall  be  distributed  as  follows:  •  in  Module  1  —  one  short  situational  question  or  mini-case;  •  in  Module  2  —  one  main  practical  case;  •  in  Module  3  —  one  situational  case;  •  in  Module  4  —  one  practical  case;  •  in  the  final  test  —  two  comprehensive  concluding  practical  cases.   Each  module  case  shall  include:  •  description  of  the  situation;  •  risk  indicators;  •  three  to  four  decision  options;  •  the  correct  answer;  •  a  brief  explanation  and  justification.   The  final  test  shall  be  developed  as  follows:  
+
+NASP           Project  INSON 
+•  20  test  questions;  •  2  comprehensive  concluding  practical  cases;  •  passing  threshold  —  at  least  80  percent.   The  distribution  of  final  test  questions  across  modules  shall  be  as  follows:  •  Module  1  —  at  least  4  questions;  •  Module  2  —  at  least  7  questions;  •  Module  3  —  at  least  4  questions;  •  Module  4  —  at  least  5  questions.   In  the  final  assessment:  •  each  test  question  shall  be  worth  1  point;  •  each  comprehensive  concluding  practical  case  shall  be  worth  5  points.   Thus,  the  total  score  of  the  final  assessment  shall  be  30  points.  To  successfully  complete  the  
+course,
+ 
+the
+ 
+participant
+ 
+shall
+ 
+score
+ 
+at
+ 
+least
+ 
+24
+ 
+points.
+  Test  questions  and  cases  shall  be  generated  in  different  versions  for  each  participant.  For  
+this
+ 
+purpose:
+ •  test  questions  shall  be  randomly  selected  from  a  question  bank;  •  cases  shall  be  selected  from  a  case  bank;  •  questions  and  cases  shall  not  be  repeated  within  one  attempt;  •  answer  options  shall  be  randomised;  •  identical  test  sequences  shall  not  be  generated  for  different  participants.   For  the  final  test,  the  following  minimum  bank  shall  be  developed:  •  at  least  200  test  questions;  •  at  least  50  cases.   Before  uploading  to  the  LMS,  test  questions  and  cases  shall  be  reviewed  and  agreed  upon:  •  by  a  sectoral  expert  —  responsible  coordinator  in  terms  of  content;  •  by  a  testologist  in  terms  of  assessment  methodology.   The  testologist  shall  verify  at  minimum:  •  alignment  of  each  question  with  learning  outcomes;  •  clarity  of  answer  options;  •  unambiguity  of  the  correct  answer;  •  appropriateness  of  difficulty  level  for  the  target  audience;  •  logical  sequence  of  decision  points  within  cases.  
+
+NASP           Project  INSON 
+5.  CONTENT  AND  MULTIMEDIA  REQUIREMENTS
+ 
+5.1.  Minimum  Requirements  for  Content  Units
+ For  each  module,  the  following  shall  be  developed  at  minimum:  •  one  module  objective  block;  •  at  least  three  main  content  blocks;  •  at  least  one  practical  example;  •  at  least  one  interactive  element;  •  one  concluding  summary  block.  
+5.2.  Requirements  for  Text  Content
+ Text  content  shall:  •  consist  of  short  paragraphs;  •  express  one  main  idea  per  block;  •  not  directly  replicate  the  standard  text;  •  clearly  distinguish  rules,  procedures,  and  decision  points;  •  use  terminology  consistently  and  uniformly.  
+5.3.  Requirements  for  Cases  and  Assessment  Materials
+ Cases  shall:  •  reflect  real  working  conditions  of  social  workers;  •  be  related  to  risk  assessment,  decision-making,  or  incident  response;  •  be  concise,  clear,  and  based  on  practical  situations;  •  follow  a  logical  decision-making  sequence.   Each  case  shall  include  at  minimum:  •  a  description  of  the  situation;  •  risk  indicators;  •  three  to  four  decision  options;  •  the  correct  answer;  •  a  brief  explanation.   For  the  final  assessment,  the  following  minimum  bank  shall  be  prepared:  •  at  least  200  test  questions;  •  at  least  50  cases;  •  an  answer  key.   Test  questions  shall:  •  be  aligned  with  learning  outcomes;  •  have  a  single  correct  answer;  •  be  balanced  in  terms  of  difficulty  level;  
+
+NASP           Project  INSON 
+•  cover  recall,  understanding,  and  practical  application.  
+5.4.  Requirements  for  Multimedia  Materials
+ The  course  shall  include  at  minimum:  •  three  short  video  clips;  •  six  infographics  or  visual  schemes;  •  four  algorithm  blocks;  •  one  visual  checklist.   Video  materials  shall:  •  be  1  to  3  minutes  in  duration;  •  present  one  main  idea  per  video;  •  not  duplicate  text  content;  •  include  subtitles  or  on-screen  text.   Infographics  and  visual  schemes  shall:  •  be  simple  and  easy  to  read;  •  be  developed  without  excessive  design  elements;  •  facilitate  quick  understanding  of  algorithms,  procedures,  checklists,  or  comparisons.  
+6.  TECHNICAL  REQUIREMENTS  AND  LMS  FORMAT
+ 
+The  course  shall  be  developed  as  a  ready-to-use,  stable,  and  user-friendly  digital  learning  
+product
+ 
+compatible
+ 
+with
+ 
+the
+ 
+LMS
+ 
+environment.
+  Language  Requirement:  All  deliverables  shall  be  prepared  in  Uzbek  using  the  Latin  
+alphabet.
+ 
+6.1.  General  Requirements  for  Course  Format
+ The  course  shall:  •  operate  in  an  online  format;  •  be  ready  for  upload  to  the  LMS;  •  have  a  modular,  screen-by-screen  structure;  •  allow  users  to  complete  the  course  at  their  own  pace;  •  integrate  text,  video,  infographics,  cases,  and  test  elements  within  a  single  working  
+environment.
+ 
+6.2.  Data  Recorded  in  the  LMS
+ The  LMS  shall  record  at  minimum  the  following:  •  date  and  time  of  user  access;  •  progress  within  the  course;  •  completion  of  each  module;  
+
+NASP           Project  INSON 
+•  completion  of  the  final  test;  •  score  or  percentage  achieved;  •  pass/fail  status;  •  certificate  generation.   The  course  shall  allow  users  to  pause  and  resume  from  the  last  completed  point.  
+6.3.  Formats  and  Technical  Standards
+ The  course  shall  be  developed  in  one  or  more  of  the  following  formats:  •  SCORM  1.2;  •  SCORM  2004;  •  xAPI.   The  final  format  shall  be  determined  based  on  the  capabilities  of  the  LMS  used  by  the  Client.  
+6.4.  Compatibility  with  Devices  and  Browsers
+ The  course  shall  function  on:  •  desktop  computers;  •  laptops;  •  tablets;  •  mobile  phones.   The  course  shall  operate  reliably  on  at  minimum:  •  Google  Chrome;  •  Microsoft  Edge;  •  Mozilla  Firefox;  •  Safari.   A  responsive  design  shall  be  ensured.  On  mobile  devices,  text,  buttons,  answer  options,  and  
+visual
+ 
+elements
+ 
+shall
+ 
+be
+ 
+easy
+ 
+to
+ 
+read
+ 
+and
+ 
+interact
+ 
+with.
+ 
+6.5.  Navigation  and  User  Interface
+ The  course  interface  shall:  •  be  simple  and  clear;  •  indicate  the  current  module;  •  include  functional  navigation  buttons  such  as  "next,"  "back,"  "finish,"  and  "retry";  •  not  distract  from  the  learning  process.   The  progression  logic  between  modules  shall  be  clearly  defined.  If  sequential  completion  is  
+required,
+ 
+subsequent
+ 
+modules
+ 
+shall
+ 
+unlock
+ 
+only
+ 
+after
+ 
+completion
+ 
+of
+ 
+the
+ 
+previous
+ 
+module.
+ 
+
+NASP           Project  INSON 
+6.6.  Technical  Configuration  of  Tests  and  Cases
+ Tests  and  cases  shall  be  designed  for  automatic  generation  within  the  LMS.   For  this  purpose:  •  test  questions  shall  be  randomly  selected  from  a  question  bank;  •  cases  shall  be  selected  from  a  case  bank;  •  questions  and  cases  shall  not  repeat  within  one  attempt;  •  identical  test  sequences  shall  not  be  generated  for  different  users;  •  answer  options  shall  be  randomised.   The  LMS  shall  allow  configuration  of  at  minimum:  •  number  of  test  questions;  •  number  of  cases;  •  passing  score  or  percentage;  •  number  of  attempts;  •  automatic  scoring;  •  display  rules  for  correct  and  incorrect  answers.  
+6.7.  Certification  and  Conditions
+ The  course  shall:  •  record  final  results;  •  clearly  indicate  pass/fail  status;  •  confirm  course  completion.   An  electronic  certificate  shall  be  automatically  generated  and  available  for  download  upon  
+successful
+ 
+completion.
+  The  certificate  shall  be  issued  only  if:  •  all  mandatory  modules  are  completed;  •  the  final  test  is  completed;  •  the  minimum  passing  threshold  is  achieved.   The  certificate  shall  include  at  minimum:  •  course  title;  •  participant's  full  name;  •  date  of  completion;  •  unique  certificate  number  or  identifier;  •  visual  format  agreed  with  the  Client.  
+6.8.  Technical  Documentation  and  Source  Files
+ The  following  shall  be  provided:  
+
+NASP           Project  INSON 
+•  final  working  version  of  the  course;  •  files  ready  for  LMS  upload;  •  source  files;  •  technical  manual;  •  brief  user  guide.   The  technical  manual  shall  include  at  minimum:  •  instructions  for  uploading  the  course  to  the  LMS;  •  logic  of  test  and  case  functionality;  •  certificate  generation  conditions;  •  procedures  for  recording  results;  •  list  of  source  files  required  for  updates.  
+6.9.  Technical  Testing  and  Stability  Requirements
+ The  course  shall:  •  operate  without  technical  errors;  •  ensure  correct  functioning  of  audio,  video,  infographics,  and  test  elements;  •  provide  stable  navigation  and  button  functionality;  •  display  correctly  across  devices.   Technical  testing  shall  include  at  minimum:  •  course  upload  to  the  LMS;  •  module  navigation;  •  pause  and  resume  functionality;  •  randomisation  of  test  questions;  •  correct  display  of  cases;  •  randomisation  of  answer  options;  •  recording  of  results;  •  automatic  certificate  generation;  •  functionality  across  desktop,  tablet,  and  mobile  devices;  •  compatibility  across  browsers.   All  identified  technical  issues  shall  be  resolved  prior  to  final  submission.  
+7.  IMPLEMENTATION  TEAM,  QUALIFICATIONS,  AND  
+RESPONSIBILITIES
+ 
+To  ensure  high-quality  development  of  the  course  within  the  established  timelines  and  in  
+accordance
+ 
+with
+ 
+this
+ 
+Terms
+ 
+of
+ 
+Reference,
+ 
+a
+ 
+team
+ 
+with
+ 
+sufficient
+ 
+qualifications
+ 
+shall
+ 
+be
+ 
+engaged.
+ 
+The
+ 
+team
+ 
+composition
+ 
+shall
+ 
+fully
+ 
+cover
+ 
+content
+ 
+development,
+ 
+assessment
+ 
+tools,
+ 
+multimedia
+ 
+production,
+ 
+and
+ 
+technical
+ 
+implementation
+ 
+within
+ 
+the
+ 
+LMS
+ 
+environment.
+ 
+
+NASP           Project  INSON 
+7.1.  General  Requirements  for  the  Team
+ The  implementation  team  shall:  •  have  practical  experience  in  developing  online  or  LMS-based  courses;  •  possess  skills  in  adapting  educational  content  into  digital  formats;  •  be  able  to  work  with  interactive  elements,  cases,  tests,  and  multimedia  materials;  •  have  sufficient  capacity  to  deliver  a  course  of  up  to  90  minutes,  a  bank  of  200  test  
+questions,
+ 
+50
+ 
+cases,
+ 
+and
+ 
+multimedia
+ 
+materials;
+ •  provide  a  portfolio  or  evidence  of  similar  completed  assignments.  
+7.2.  Minimum  Required  Composition
+ The  following  specialists  shall  be  included:  •  Project  Manager  /  Instructional  Designer;  •  Learning  Content  Developer;  •  LMS  Specialist;  •  Visual  and  Multimedia  Specialist;  •  Testologist  /  Assessment  Specialist.  
+7.3.  Mandatory  Participation  of  the  Client
+ The  Client  —  the  National  Agency  for  Social  Protection  —  shall  designate  at  least  one  
+responsible
+ 
+staff
+ 
+member
+ 
+as
+ 
+a
+ 
+sectoral
+ 
+expert
+ 
+/
+ 
+responsible
+ 
+coordinator.
+  This  person  shall:  •  act  as  the  main  point  of  agreement  on  the  content  of  the  national  standard;  •  review  course  content,  test  questions,  cases,  and  scenarios  from  a  content  
+perspective;
+ •  ensure  alignment  with  social  protection  practice;  •  maintain  ongoing  coordination  with  the  contractor.  
+7.4.  Roles  and  Responsibilities
+ 
+Project  Manager  /  Instructional  Designer:  •  develop  the  course  concept;  •  define  course  structure  and  learning  logic;  •  develop  a  screen-by-screen  storyboard;  •  ensure  logical  consistency  between  modules;  •  coordinate  work  stages  and  interim  deliverables;  •  present  the  final  version  to  the  Client.   
+Learning  Content  Developer:  •  develop  module-based  learning  texts;  •  prepare  practical  examples  and  case  materials;  •  develop  the  initial  version  of  the  test  question  bank;  
+
+NASP           Project  INSON 
+•  draft  decision  points,  explanations,  and  justifications;  •  adapt  content  to  be  clear,  practical,  and  suitable  for  the  target  audience;  •  refine  content  in  collaboration  with  the  instructional  designer,  testologist,  and  sectoral  
+expert.
+  
+LMS  Specialist:  •  prepare  the  course  in  an  LMS-compatible  format;  •  export  in  SCORM  1.2,  SCORM  2004,  or  xAPI  format;  •  configure  module  progression  logic;  •  ensure  randomisation  of  test  questions  and  cases;  •  configure  result  tracking,  certificate  generation,  and  conduct  technical  testing;  •  resolve  technical  issues.   
+Visual  and  Multimedia  Specialist:  •  develop  infographics,  visual  schemes,  algorithm  blocks,  and  checklists;  •  produce  video  materials,  subtitles,  and  on-screen  text;  •  ensure  a  consistent  visual  style;  •  design  mobile-friendly  visual  solutions.   
+Testologist  /  Assessment  Specialist:  •  review  the  test  and  case  bank  from  an  assessment  methodology  perspective;  •  assess  alignment  with  learning  outcomes;  •  verify  clarity  and  unambiguity  of  answer  options;  •  analyse  difficulty  levels  and  distribution  of  questions;  •  verify  logical  sequencing  of  decision  points  in  cases;  •  provide  conclusions  on  the  final  test  and  case  bank.  
+7.5.  Qualification  and  Experience  Requirements
+ 
+Project  Manager  /  Instructional  Designer:  •  at  least  3  years  of  practical  experience;  •  experience  with  storyboarding  and  modular  course  design;  •  proven  experience  in  at  least  2  similar  projects.   
+Learning  Content  Developer:  •  at  least  3  years  of  practical  experience;  •  experience  in  developing  learning  texts,  cases,  and  test  materials;  •  proven  experience  in  developing  large-scale  question  and  case  banks;  •  ability  to  present  content  in  a  clear,  practical,  and  accessible  format.   
+LMS  Specialist:  
+
+NASP           Project  INSON 
+•  at  least  3  years  of  experience  with  LMS,  Moodle,  SCORM,  xAPI,  or  similar  systems;  •  experience  configuring  randomisation,  tracking,  and  certification  mechanisms;  •  participation  in  at  least  2  LMS  or  e-learning  projects.   
+Visual  and  Multimedia  Specialist:  •  at  least  2  years  of  practical  experience  in  developing  infographics,  visual  learning  
+materials,
+ 
+animations,
+ 
+or
+ 
+training
+ 
+videos;
+ •  submission  of  at  least  2  portfolio  samples  along  with  a  CV;  •  experience  in  designing  subtitles,  screen  text,  and  mobile-friendly  visuals.   
+Testologist  /  Assessment  Specialist:  •  at  least  3  years  of  practical  experience;  •  experience  in  developing  or  reviewing  test  questions,  cases,  and  assessment  tools;  •  ability  to  analyse  validity,  reliability,  difficulty  level,  and  alignment  with  learning  
+outcomes;
+ •  submission  of  at  least  2  examples  of  assessment  tools  or  online  testing  systems.  
+8.  WORK  STAGES,  TIMELINES,  AND  REPORTING  PROCEDURE
+ 
+The  work  shall  be  carried  out  in  a  phased  manner.  Each  subsequent  stage  shall  commence  
+only
+ 
+after
+ 
+the
+ 
+results
+ 
+of
+ 
+the
+ 
+previous
+ 
+stage
+ 
+have
+ 
+been
+ 
+reviewed
+ 
+and
+ 
+agreed
+ 
+upon.
+ 
+8.1.  Materials  and  Support  Provided  by  the  Client
+ For  the  development  of  the  course,  the  Client  shall  provide  the  following  materials:  •  the  text  of  the  national  standard  or  its  working  version;  •  existing  regulatory  and  legal  documents  related  to  the  course  content;  •  coordination  on  the  correct  use  of  terms  and  concepts  and  provision  of  
+methodological
+ 
+guidance;
+ •  assistance  in  organising  meetings  and  interviews  with  relevant  specialists  of  the  
+Agency;
+ •  continuous  communication  and  support  to  ensure  efficient  cooperation  with  the  
+implementing
+ 
+organisation;
+ 
+and,
+ 
+where
+ 
+necessary,
+ 
+access
+ 
+to
+ 
+existing
+ 
+internal
+ 
+forms,
+ 
+algorithms,
+ 
+or
+ 
+sample
+ 
+materials.
+ 
+8.2.  Implementation  Stages,  Timelines,  and  Share
+ For  a  course  of  up  to  90  minutes,  the  total  implementation  period  is  recommended  to  be  
+20–24
+ 
+weeks.
+  
+Stage Key  Deliverable Timeline Share 
+1.  Inception  Stage  Work  plan,  implementation  schedule,  initial  course  structure  
+2–3  weeks  10%  
+
+NASP           Project  INSON 
+2.  Concept  and  Scenario  Stage  
+Screen-by-screen  storyboard,  module  logic,  final  test  structure  
+3  weeks  10%  
+3.  Content  and  Multimedia  Development  Stage  
+Module  texts,  test  question  bank,  case  bank,  multimedia  materials  
+6–7  weeks  35%  
+4.  Technical  Development  and  Prototype  Stage  
+LMS-integrated  working  prototype,  technical  configuration  of  tests  and  cases,  draft  certificate  format  
+4–5  weeks  30%  
+5.  Testing  and  Revision  Stage  
+Technical  testing  results,  user  testing  results  with  participation  of  social  workers,  list  of  issues,  revised  version  
+3–4  weeks  10%  
+6.  Final  Delivery  Stage  
+Final  version  and  complete  set  of  files  2  weeks  5%  
+ Total:  100%  
+8.3.  Deliverables  by  Stage
+  
+Stage Deliverables 
+By  the  end  of  Stage  1:  Work  plan;  Implementation  schedule;  Initial  course  structure.  
+By  the  end  of  Stage  2:  Screen-by-screen  storyboard;  Learning  logic  by  modules;  Structure  of  the  final  test.  
+By  the  end  of  Stage  3:  Working  module  texts;  Test  question  bank  (at  least  200  questions);  Case  bank  (at  least  50  cases);  Set  of  multimedia  materials.  
+By  the  end  of  Stage  4:  LMS-integrated  working  prototype;  Configured  final  test;  Draft  certificate  template.  
+By  the  end  of  Stage  5:  Results  of  technical  testing;  Results  of  user  testing  with  participation  of  social  workers;  List  of  identified  issues;  Revised  version.  
+By  the  end  of  Stage  6:  All  materials  specified  in  Section  9.1.   
+8.4.  Approval  and  Feedback  Procedure
+ Each  working  material  shall  be  submitted  with  the  following  details:  •  document  title;  •  version  number;  •  submission  date;  •  brief  note,  if  necessary.   Feedback  timelines:  
+
+NASP           Project  INSON 
+•  for  Stage  1  and  Stage  2  materials  —  up  to  5  working  days;  •  for  Stage  3  and  Stage  4  materials  —  5–7  working  days;  •  for  final  materials  —  up  to  7  working  days.  
+8.6.  Procedure  for  Revisions
+ Based  on  substantiated  comments  and  recommendations,  revisions  shall  be  made  in  the  
+following
+ 
+areas:
+ •  module  texts  and  content  blocks;  •  test  questions  and  cases;  •  multimedia  materials;  •  technical  functionality  within  the  LMS;  •  certificate;  •  navigation;  •  result  tracking.   Revisions  to  content  and  documentation  shall  be  completed  within  up  to  5  working  days,  and  
+technical
+ 
+revisions
+ 
+within
+ 
+up
+ 
+to
+ 
+10
+ 
+working
+ 
+days,
+ 
+unless
+ 
+otherwise
+ 
+agreed.
+ 
+9.  FINAL  DELIVERABLES  AND  ACCEPTANCE  CRITERIA
+ 
+All  deliverables  shall  comply  with  this  Terms  of  Reference,  the  agreed  screen-by-screen  
+storyboard,
+ 
+the
+ 
+approved
+ 
+course
+ 
+structure,
+ 
+and
+ 
+technical
+ 
+requirements.
+ 
+9.1.  Deliverables
+ The  following  shall  be  submitted  to  the  Client:  •  final  working  version  of  the  course;  •  files  ready  for  LMS  upload;  •  source  files;  •  test  and  case  bank  consisting  of  at  least  200  test  questions  and  50  cases;  •  technical  manual;  •  brief  user  guide;  •  final  report.   All  materials  shall  be:  •  provided  in  electronic  format;  •  editable;  •  available  in  a  ready-to-view  format;  •  clearly  named;  •  organised  in  a  clear  folder  structure.  
+9.2.  Acceptance  Criteria
+ The  course  and  related  materials  may  be  accepted  if  the  following  conditions  are  met:  
+
+NASP           Project  INSON 
+•  the  course  complies  with  the  structure  of  up  to  90  minutes  as  defined  in  Section  4.1;  •  each  module  contains  the  mandatory  content  blocks  defined  in  Section  4.3;  •  the  final  test  consists  of  20  test  questions  and  2  comprehensive  concluding  practical  
+cases;
+ •  the  test  question  bank  contains  at  least  200  questions  and  the  case  bank  at  least  50  
+cases;
+ •  at  least  3  video  materials,  6  infographics  or  visual  schemes,  4  algorithm  blocks,  and  
+1
+ 
+visual
+ 
+checklist
+ 
+are
+ 
+included;
+ •  the  course  is  uploaded  to  the  LMS,  records  results,  generates  tests  and  cases  
+randomly,
+ 
+and
+ 
+automatically
+ 
+generates
+ 
+certificates;
+ •  the  course  functions  reliably  on  desktop,  laptop,  tablet,  and  mobile  devices,  as  well  
+as
+ 
+in
+ 
+major
+ 
+browsers;
+ •  test  questions  and  cases  are  reviewed  by  a  sectoral  expert  and  a  testologist;  •  the  course  has  been  subjected  to  user  testing  with  participation  of  representatives  of  
+the
+ 
+target
+ 
+audience
+ 
+and
+ 
+the
+ 
+main
+ 
+issues
+ 
+identified
+ 
+as
+ 
+a
+ 
+result
+ 
+of
+ 
+testing
+ 
+have
+ 
+been
+ 
+resolved.
+ •  All  materials  specified  in  Section  9.1  are  fully  submitted.   The  course  shall  not  be  accepted  if:  •  the  course  cannot  be  uploaded  to  the  LMS;  •  modules  or  tests  do  not  function;  •  results  are  not  recorded;  •  certificates  are  not  generated;  •  materials  are  incomplete;  •  inconsistencies  with  the  standard  content  are  identified.  
+9.3.  Acceptance  Procedure
+ Acceptance  shall  be  carried  out  as  follows:  •  the  Contractor  submits  all  materials  specified  in  Section  9.1  in  full;  •  the  Client  reviews  the  materials  within  7  working  days  in  terms  of  content,  structure,  
+and
+ 
+technical
+ 
+functionality;
+ •  consolidated  feedback  is  provided  if  necessary;  •  the  Contractor  implements  the  agreed  revisions;  •  the  revised  version  is  resubmitted;  •  upon  meeting  all  acceptance  criteria,  the  course  is  accepted.   Acceptance  shall  be  formalised  through  the  relevant  acceptance  document  or  act  of  services  
+rendered.

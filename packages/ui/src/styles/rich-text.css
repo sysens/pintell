@@ -1,0 +1,113 @@
+/*
+ * Typography for upstream HTML rendered by SafeHtml (notice bodies, award
+ * texts). The markup only ever contains the SafeHtml allow-list, so this styles
+ * exactly those tags. Selectors are wrapped in :where() to keep specificity at
+ * one class, so utilities on the container still win.
+ */
+@layer components {
+  .rich-text {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .rich-text :where(p, ul, ol, table, blockquote, hr) {
+    margin-block: 0.75rem;
+  }
+
+  .rich-text :where(h1, h2, h3, h4) {
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .rich-text > :where(:first-child) {
+    margin-top: 0;
+  }
+
+  .rich-text > :where(:last-child) {
+    margin-bottom: 0;
+  }
+
+  .rich-text :where(h1) {
+    font-size: 1.25rem;
+  }
+
+  .rich-text :where(h2) {
+    font-size: 1.125rem;
+  }
+
+  .rich-text :where(h3) {
+    font-size: 1rem;
+  }
+
+  .rich-text :where(h4) {
+    font-size: 0.875rem;
+  }
+
+  .rich-text :where(ul) {
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
+
+  .rich-text :where(ol) {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+
+  .rich-text :where(li + li) {
+    margin-top: 0.25rem;
+  }
+
+  .rich-text :where(b, strong) {
+    font-weight: 600;
+  }
+
+  .rich-text :where(i, em) {
+    font-style: italic;
+  }
+
+  .rich-text :where(u) {
+    text-decoration: underline;
+  }
+
+  .rich-text :where(a) {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .rich-text :where(a:hover) {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Upstream tables are often wider than the column; scroll them instead of the page. */
+  .rich-text :where(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+  }
+
+  .rich-text :where(th, td) {
+    border: 1px solid var(--border);
+    padding: 0.375rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .rich-text :where(th) {
+    background-color: var(--subtle);
+    font-weight: 600;
+  }
+
+  .rich-text :where(blockquote) {
+    border-left: 3px solid var(--border);
+    padding-left: 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  .rich-text :where(hr) {
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+}

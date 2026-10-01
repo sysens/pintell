@@ -1,0 +1,38 @@
+{
+  "name": "@pintell/server-kit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Server-side plumbing shared by the API and the worker: typed env parsing, pino logger, Redis connection, Sentry and PostHog bootstrap.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@pintell/contracts": "workspace:*",
+    "@sentry/node": "^11.0.0",
+    "ioredis": "^6.0.0",
+    "pino": "^10.3.1",
+    "posthog-node": "^5.53.0",
+    "undici": "^8.11.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@pintell/config-eslint": "workspace:*",
+    "@pintell/config-typescript": "workspace:*",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

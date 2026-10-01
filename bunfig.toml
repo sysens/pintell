@@ -1,0 +1,5 @@
+[install]
+# pnpm-style isolated installs: a package can only import what it declares,
+# so a missing dependency fails locally instead of in the Docker image.
+linker = "isolated"
+exact = true

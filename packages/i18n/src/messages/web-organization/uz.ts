@@ -1,0 +1,35 @@
+import type { Messages } from '../../canonical.js';
+
+export const webOrganizationUz = {
+  title: 'Tashkilot',
+  lead: 'Tashkilotingiz aʼzolari, taklifnomalari va rollari, tasdiqlanish holati hamda bu davrdagi limit.',
+  members: 'Aʼzolar va taklifnomalar',
+  status: {
+    title: 'Tashkilot holati',
+    status: 'Holati',
+    plan: 'Tarif',
+    role: 'Sizning rolingiz',
+    kind: 'Turi',
+    kindUnknown: 'Koʻrsatilmagan',
+    since: 'Roʻyxatdan oʻtgan',
+  },
+  usage: {
+    title: 'Bu davrdagi foydalanish',
+    unavailable: 'Foydalanish koʻrsatkichlari hozircha mavjud emas.',
+    unlimited: '{used} ta token ishlatildi; tashkilotingiz uchun oylik limit yoʻq.',
+    used: '{limit} tadan {used} ta token ishlatildi',
+    remaining: '{remaining} ta qoldi; {reserved} tasi yozilayotgan javoblar uchun band.',
+    resets: 'Limit {date} da yangilanadi.',
+    byMember: 'Aʼzolar boʻyicha',
+    unnamed: 'Nomsiz aʼzo',
+    memberLine: '{requests, plural, other {# ta soʻrov}} · {tokens} ta token',
+    history: 'Oldingi davrlar',
+    period: 'Davr',
+    requests: 'Soʻrovlar',
+    tokens: 'Tokenlar',
+  },
+  eyebrow: 'Ish maydoni',
+  planBadge: '{plan} tarifi',
+  roleLine: 'Sizning rolingiz: {role}',
+  membersLead: 'Hamkasblarni taklif qiling, rollarni oʻzgartiring va aʼzolarni olib tashlang.',
+} as const satisfies Messages<'webOrganization'>;

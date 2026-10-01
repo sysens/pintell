@@ -1,0 +1,170 @@
+import {
+  type CanonicalRequirementKey,
+  type ExpressionNode,
+  PROFILE_COLLECTIONS,
+  PROFILE_SCALAR_FIELDS,
+} from '@pintell/contracts';
+
+import type { KeyCatalogue } from '../key-catalogue.js';
+
+/**
+ * What each canonical key means. Typed by the contracts vocabulary, so adding
+ * a key there without describing it here is a compile error — the model is
+ * offered the key as an enum and needs to know when to choose it.
+ */
+export const KEY_GLOSSARY: Readonly<Record<CanonicalRequirementKey, string>> = {
+  annual_turnover_avg: 'average annual turnover over a stated period (money)',
+  liquid_assets:
+    'liquid assets, working capital or a cash-flow amount the bidder must hold (money)',
+  financial_resources_access: 'access to credit lines or other financial resources (money)',
+  audited_financial_statements_years: 'years of audited financial statements to submit (number)',
+  bid_security: 'bid security or bid-securing declaration the bid must carry (money)',
+  general_experience_years: 'years in business or of general professional experience (number)',
+  similar_contracts_count: 'number of similar contracts completed (count of contracts)',
+  specific_experience:
+    'experience in a named sector, region or kind of work without a contract count',
+  key_experts: 'a firm-level condition on the number or make-up of key staff',
+  equipment: 'equipment the bidder must own or have access to',
+  legal_registration: 'legal registration or incorporation of the bidder (boolean)',
+  nationality_eligibility: 'nationality or country-of-origin eligibility rules',
+  not_debarred: 'not debarred, suspended or sanctioned (boolean)',
+  no_conflict_of_interest: 'no conflict of interest (boolean)',
+  pending_litigation: 'limits on pending litigation (boolean or money)',
+  historical_non_performance: 'history of non-performing or terminated contracts',
+  manufacturer_authorization: "manufacturer's authorisation to supply the goods",
+  local_presence: 'a local office, branch or representative (boolean)',
+  quality_certification: 'a quality management certificate such as ISO 9001',
+  environmental_certification: 'an environmental or safety certificate such as ISO 14001',
+  professional_license: 'a professional licence or registration with a named body',
+  academic_degree: 'an academic degree required of an individual consultant',
+  language_proficiency: 'a language skill required of the bidder or consultant',
+};
+
+export interface WorkedExample {
+  sentence: string;
+  expression: ExpressionNode;
+}
+
+const usd = (amount: number) => ({ amount, currency: 'USD' });
+
+/**
+ * Worked examples, kept as data so a test can parse every one of them with the
+ * contracts grammar and check its entity and field names against the vendor
+ * profile vocabulary — the legacy prompt taught `contract`/`year` while the
+ * engine counted `contracts`/`completed_year`.
+ */
+export const WORKED_EXAMPLES: readonly WorkedExample[] = [
+  {
+    sentence:
+      'Minimum average annual turnover of USD 28,000,000.00 calculated as total certified payments received within past three years (2023-2025).',
+    expression: { kind: 'scalar', key: 'annual_turnover_avg', op: '>=', value: usd(28_000_000) },
+  },
+  {
+    sentence:
+      'Participation in at least two (2) contracts each with a value of at least USD 22,400,000.00 or one (1) contract with a value of at least USD 42,000,000.00 within the last ten (10) years (2016-2025).',
+    expression: {
+      kind: 'any',
+      children: [
+        {
+          kind: 'count',
+          entity: 'contracts',
+          op: '>=',
+          value: 2,
+          where: [
+            { field: 'value', op: '>=', value: usd(22_400_000) },
+            { field: 'completed_year', op: '>=', value: 2016 },
+          ],
+        },
+        {
+          kind: 'count',
+          entity: 'contracts',
+          op: '>=',
+          value: 1,
+          where: [
+            { field: 'value', op: '>=', value: usd(42_000_000) },
+            { field: 'completed_year', op: '>=', value: 2016 },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    sentence: 'The Consultant must have at least 3 years of experience in museum projects.',
+    expression: {
+      kind: 'scalar',
+      key: 'general_experience_years',
+      op: '>=',
+      value: 3,
+      unit: 'years',
+    },
+  },
+  {
+    sentence: 'The Bidder shall hold a valid ISO 9001 certificate.',
+    expression: {
+      kind: 'exists',
+      entity: 'certificates',
+      where: [{ field: 'name', op: '==', value: 'ISO 9001' }],
+    },
+  },
+  {
+    sentence: 'Firms debarred by the World Bank are not eligible.',
+    expression: { kind: 'scalar', key: 'not_debarred', op: '==', value: true },
+  },
+];
+
+function renderVocabulary(): string {
+  const scalars = PROFILE_SCALAR_FIELDS.map((field) => `${field.key} (${field.kind})`).join(', ');
+  const collections = PROFILE_COLLECTIONS.map(
+    (collection) =>
+      `  ${collection.entity}: ${collection.fields.map((field) => `${field.key} (${field.kind})`).join(', ')}`,
+  ).join('\n');
+  return `Declared values a scalar can name:\n  ${scalars}\nRecord collections a count or exists can run over (entity: fields):\n${collections}`;
+}
+
+function renderGlossary(catalogue: KeyCatalogue): string {
+  if (catalogue.length === 0) {
+    return '  (none in this deployment: write every criterion as other:<name>)';
+  }
+  return catalogue.map((entry) => `  ${entry.key} - ${entry.meaning}`).join('\n');
+}
+
+function renderExamples(): string {
+  return WORKED_EXAMPLES.map(
+    (example) => `  "${example.sentence}"\n  -> ${JSON.stringify(example.expression)}`,
+  ).join('\n\n');
+}
+
+/**
+ * The expression grammar, the key vocabulary and the value rules. The
+ * vocabulary is the active key catalogue, so a key operators add or
+ * deactivate changes what the model is taught as well as what it is offered.
+ */
+export function grammarSection(catalogue: KeyCatalogue): string {
+  return `THE KEY
+\`key\` names the criterion. Use one of the keys the schema offers; each means:
+${renderGlossary(catalogue)}
+When none fits, write \`other:\` followed by a short snake_case name, such as \`other:site_visit_certificate\`. Never invent a new spelling of a canonical key; one criterion under two names becomes two rows a vendor has to answer twice.
+
+THE EXPRESSION GRAMMAR
+\`expression\` is a tree in the engine's own vocabulary. Field names are not negotiable: a tree with the right meaning under the wrong names is discarded unparsed.
+
+  scalar - one declared value of the bidder compared to a threshold: {"kind":"scalar","key":..,"op":..,"value":..}. Money goes in "value" as {"amount":..,"currency":..}; "unit" is only for non-money units such as "years" or "%".
+  count  - how many records of one kind satisfy some filters: {"kind":"count","entity":..,"op":..,"value":<whole number>,"where":[{"field":..,"op":..,"value":..}]}.
+  exists - at least one record satisfying the filters: {"kind":"exists","entity":..,"where":[..]}. No "op" or "value" of its own.
+  any    - at least one child holds: {"kind":"any","children":[..]}. Use it when the document offers alternatives ("two contracts of X or one of Y").
+  all    - every child holds. Rarely needed: where a document states two conditions, return two requirements, because two simple trees a reader can check beat one nested tree they cannot. Use \`all\` only for conditions that make no sense apart.
+  not    - the child must not hold: {"kind":"not","child":..}. Only when no positive form exists.
+Operators are >=, >, <=, <, ==, !=. Nest at most one level: the children of any/all and the child of not are scalar, count or exists nodes.
+
+Name what the vendor profile holds, so the tree can be evaluated:
+${renderVocabulary()}
+A scalar's key is the declared value it compares; when the profile has none for this criterion, use the requirement's own key.
+
+Worked examples:
+${renderExamples()}
+
+VALUES
+Amounts are plain numbers with no separators or currency symbols, with "million" and "billion" multiplied out. The currency is its ISO 4217 code: US$ and $ are USD, € is EUR, soum or сум is UZS. If the document gives an amount with no currency you can identify, write the plain number, put the currency word as written in "unit", and lower \`confidence\`. Years are four-digit numbers. Where a number is spelled and repeated in digits — "two (2)", "ten (10)" — use the digits. A boolean condition compares to true or false, never to 1 or 0.
+
+\`appliesTo\` says who must meet it: "single" unless the document says how a joint venture is treated — "jv_combined" when the partners' figures are added together, "jv_each" when every partner must meet it, "jv_at_least_one" when one partner must. \`isMandatory\` is false only for a stated preference or desirable attribute.`;
+}

@@ -1,0 +1,41 @@
+# Build context for every apps/*/Dockerfile is the repository root (turbo prune needs the
+# whole workspace graph). BuildKit reads only this file for a root context, so per-app
+# .dockerignore files would be dead configuration.
+
+# Never send secrets into a build context: a stray COPY . . would bake them into a layer.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+.sentryclirc
+.local/ecepp
+Webshare 10 proxies.txt
+**/.clerk
+
+# Installed or generated inside the image; host copies are the wrong platform (Windows
+# junctions, darwin binaries) and would poison the build.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+out
+**/coverage
+**/*.tsbuildinfo
+**/playwright-report
+**/test-results
+
+# Not inputs to any image.
+.git
+.github
+docs
+evaluation
+infra
+docker-compose*.yml
+**/Dockerfile
+**/*.md
+!packages/**/*.md
+!apps/**/*.md
+**/*.log
+**/.DS_Store
+.vscode
+.idea

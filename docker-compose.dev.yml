@@ -1,0 +1,91 @@
+# Local infrastructure only. The apps run on the host with `bun run dev`.
+# PostgreSQL and Redis publish on 5433 and 6380 so they never collide with a
+# locally installed PostgreSQL or Redis (Memurai) on the default ports.
+name: pintell-dev
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: pintell
+      POSTGRES_PASSWORD: pintell
+      POSTGRES_DB: pintell
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pintell -d pintell']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    # BullMQ requires noeviction: an evicted job key is a lost job.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:6380:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # S3-compatible stand-in for Cloudflare R2.
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: pintell
+      MINIO_ROOT_PASSWORD: pintell-dev-secret
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/minio/health/live']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio-init:
+    image: quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        mc alias set local http://minio:9000 pintell pintell-dev-secret &&
+        mc mb --ignore-existing local/pintell-documents &&
+        mc anonymous set none local/pintell-documents
+    restart: 'no'
+
+  permify:
+    # Same version and authentication mode as docker-compose.prod.yml.
+    image: permify/permify:v1.7.4
+    command: [serve]
+    environment:
+      PERMIFY_DATABASE_ENGINE: postgres
+      PERMIFY_DATABASE_URI: postgres://pintell:pintell@postgres:5432/permify?sslmode=disable
+      PERMIFY_DATABASE_AUTO_MIGRATE: 'true'
+      PERMIFY_AUTHN_ENABLED: 'true'
+      PERMIFY_AUTHN_METHOD: preshared
+      PERMIFY_AUTHN_PRESHARED_KEYS: pintell-dev-token
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:3476:3476'
+      - '127.0.0.1:3478:3478'
+
+volumes:
+  postgres-data:
+  redis-data:
+  minio-data:

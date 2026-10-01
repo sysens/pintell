@@ -1,0 +1,93 @@
+import type { LocaleMessages } from '../../types.js';
+import type { platformEnumsEn } from './platform.en.js';
+
+export const platformEnumsUz = {
+  locale: { uz: 'Oʻzbek tili', en: 'Ingliz tili', ru: 'Rus tili' },
+  organizationStatus: {
+    pending: 'Tasdiqlanishini kutmoqda',
+    confirmed: 'Tasdiqlangan',
+    rejected: 'Tasdiqlanmagan',
+  },
+  organizationKind: {
+    firm: 'Konsalting firmasi',
+    contractor: 'Pudratchi yoki yetkazib beruvchi',
+    individual: 'Yakka konsultant',
+  },
+  accountType: { company: 'Kompaniya', expert: 'Ekspert' },
+  plan: { trial: 'Sinov', standard: 'Standart', enterprise: 'Korporativ' },
+  organizationRole: { admin: 'Administrator', member: 'Aʼzo' },
+  consoleModule: {
+    dashboard: 'Boshqaruv paneli',
+    organizations: 'Tashkilotlar',
+    experts: 'Ekspertlar',
+    ingestion: 'Maʼlumot yigʻish',
+    documents: 'Hujjatlar',
+    compliance: 'Muvofiqlik',
+    review: 'Tekshiruv navbati',
+    explorer: 'Tadqiqotchi',
+    notices: 'Eʼlonlar',
+    index: 'Qidiruv indeksi',
+    queues: 'Navbatlar',
+    system: 'Tizim',
+    audit: 'Audit jurnali',
+  },
+  syncRunStatus: {
+    running: 'Bajarilmoqda',
+    success: 'Muvaffaqiyatli',
+    partial: 'Qisman muvaffaqiyatli',
+    failed: 'Muvaffaqiyatsiz',
+  },
+  partitionKind: {
+    recent: 'Soʻnggi eʼlonlar',
+    country: 'Davlat boʻyicha',
+    country_method: 'Davlat va usul boʻyicha',
+  },
+  partitionStatus: {
+    pending: 'Kutmoqda',
+    running: 'Bajarilmoqda',
+    completed: 'Yakunlangan',
+    subdivided: 'Kichikroq qismlarga boʻlingan',
+    failed: 'Muvaffaqiyatsiz',
+    skipped: 'Oʻtkazib yuborilgan',
+  },
+  chatRole: { user: 'Siz', assistant: 'Pintell' },
+  chunkSourceType: { notice: 'Eʼlon matni', document: 'Hujjat', award: 'Shartnoma natijasi' },
+  indexStatus: {
+    indexed: 'Indekslangan',
+    empty: 'Indekslash uchun hech narsa yoʻq',
+    failed: 'Xatolik',
+  },
+  retrievalMode: {
+    hybrid: 'Maʼno va kalit soʻz boʻyicha qidiruv',
+    dense: 'Faqat maʼno boʻyicha qidiruv',
+    lexical: 'Faqat kalit soʻz boʻyicha qidiruv',
+  },
+  degree: { bachelor: 'Bakalavr', master: 'Magistr', phd: 'PhD' },
+  cefrLevel: {
+    A1: 'A1 — Boshlangʻich',
+    A2: 'A2 — Elementar',
+    B1: 'B1 — Oʻrta',
+    B2: 'B2 — Oʻrtadan yuqori',
+    C1: 'C1 — Ilgʻor',
+    C2: 'C2 — Mukammal',
+  },
+  languageProficiency: {
+    native: 'Ona tili',
+    professional: 'Professional',
+    working: 'Ishchi darajada',
+  },
+  termKind: {
+    job: 'Lavozim',
+    skill: 'Koʻnikma',
+    language: 'Til',
+    organization: 'Tashkilot',
+    region: 'Mintaqa',
+    certificate: 'Sertifikat',
+  },
+  alertFrequency: {
+    instant: 'Paydo boʻlishi bilanoq',
+    daily: 'Kunlik jamlanma',
+    weekly: 'Haftalik jamlanma',
+    off: 'Oʻchirilgan',
+  },
+} satisfies LocaleMessages<typeof platformEnumsEn>;

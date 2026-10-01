@@ -1,0 +1,138 @@
+/*
+ * Colour, radius and elevation tokens as plain custom properties, one set per
+ * theme; theme.css maps them into Tailwind's namespaces (`bg-primary`,
+ * `text-heading`, `border-input`, ...). Names follow shadcn/ui, extended with
+ * ReUI's status pairs: `--success` is the fill hue, `--success-foreground` the
+ * shade that carries text (the same for warning, info and destructive), so the
+ * vendored ReUI components read them unchanged. Values and contrast ratios:
+ * docs/DESIGN.md. Every text pair here passes WCAG 2.2 AA (4.5:1, controls 3:1).
+ *
+ * The palette is neutral black and white (shadcn/ui neutral, Vercel Geist
+ * greys). Colour is reserved for status: success, warning and destructive.
+ * `info` is a grey, not a blue.
+ *
+ * Deprecated: `--navy`, `--sky` and `--lime` (and their pairs) are kept only
+ * so older class names keep compiling; they resolve to neutrals. New code uses
+ * `invert`, `muted` and `foreground` instead.
+ */
+
+:root {
+  --radius: 0.5rem;
+
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+
+  --primary: #171717;
+  --primary-hover: #383838;
+  --primary-foreground: #fafafa;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #666666;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+
+  --destructive: #dc2626;
+  --destructive-foreground: #b91c1c;
+  --success: #16a34a;
+  --success-foreground: #15803d;
+  --warning: #f59e0b;
+  --warning-foreground: #b45309;
+  --info: #737373;
+  --info-foreground: #404040;
+  --focus: #171717;
+  --focus-foreground: #0a0a0a;
+  --invert: #0a0a0a;
+  --invert-foreground: #fafafa;
+
+  --border: #e5e5e5;
+  --border-strong: #d4d4d4;
+  --input: #d4d4d4;
+  /* Checkbox, radio and switch outlines: 3.3:1 against white (WCAG 1.4.11). */
+  --control: #8f8f8f;
+  --ring: #737373;
+
+  --heading: #0a0a0a;
+  --link: #0a0a0a;
+  --navy: #0a0a0a;
+  --navy-foreground: #fafafa;
+  --navy-muted: #a1a1a1;
+  --sky: #a3a3a3;
+  --lime: #fafafa;
+  --lime-foreground: #0a0a0a;
+
+  --canvas: #fafafa;
+  --subtle: #fafafa;
+  --footer: #0a0a0a;
+  --footer-foreground: #ededed;
+  --footer-muted: #a1a1a1;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.04);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px -2px rgb(0 0 0 / 0.06);
+  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 0.18), 0 4px 12px -4px rgb(0 0 0 / 0.08);
+}
+
+/*
+ * Dark: near-black surfaces (Vercel's #0a0a0a). Filled primary buttons turn
+ * light grey with black text; status text uses light shades of the same hues.
+ */
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --card: #0f0f0f;
+  --card-foreground: #ededed;
+  --popover: #141414;
+  --popover-foreground: #ededed;
+
+  --primary: #ededed;
+  --primary-hover: #d4d4d4;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #ededed;
+  --muted: #1a1a1a;
+  --muted-foreground: #a1a1a1;
+  --accent: #1f1f1f;
+  --accent-foreground: #ededed;
+
+  --destructive: #ef4444;
+  --destructive-foreground: #f87171;
+  --success: #22c55e;
+  --success-foreground: #4ade80;
+  --warning: #f59e0b;
+  --warning-foreground: #fbbf24;
+  --info: #a1a1a1;
+  --info-foreground: #d4d4d4;
+  --focus: #ededed;
+  --focus-foreground: #ffffff;
+  --invert: #ededed;
+  --invert-foreground: #0a0a0a;
+
+  --border: #262626;
+  --border-strong: #333333;
+  --input: #333333;
+  --control: #737373;
+  --ring: #a1a1a1;
+
+  --heading: #fafafa;
+  --link: #ededed;
+  --navy: #141414;
+  --navy-foreground: #fafafa;
+  --navy-muted: #a1a1a1;
+  --sky: #525252;
+  --lime: #ededed;
+  --lime-foreground: #0a0a0a;
+
+  --canvas: #000000;
+  --subtle: #111111;
+  --footer: #000000;
+  --footer-foreground: #ededed;
+  --footer-muted: #a1a1a1;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px -4px rgb(0 0 0 / 0.4);
+  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 4px 12px -4px rgb(0 0 0 / 0.4);
+}

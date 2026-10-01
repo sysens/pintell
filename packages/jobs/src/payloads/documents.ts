@@ -1,0 +1,140 @@
+import {
+  EXTRACTION_LAYERS,
+  extractionLayerSchema,
+  harvestModeSchema,
+  reindexKindSchema,
+} from '@pintell/contracts';
+import { z } from 'zod';
+
+import { batchChain, batchLimit, entityIdSchema, jobPayload } from './common.js';
+
+// -- harvest ------------------------------------------------------------------
+
+/**
+ * Discover document links in notice bodies and project feeds (L-17), then
+ * queue `fetch-document` for every document whose retry backoff has elapsed.
+ * `mode` runs one half alone (legacy `harvest_documents --discover` / `--fetch`).
+ */
+export const discoverLinksPayload = jobPayload({
+  limit: batchLimit(500, 5000),
+  mode: harvestModeSchema.default('all'),
+  /** Fetches queued; bounded so one sweep stays gentle per host. */
+  fetchLimit: batchLimit(100, 1000),
+});
+
+/** Fetch one mirrored document through the SSRF-safe fetcher (L-18). */
+export const fetchDocumentPayload = jobPayload({
+  documentId: entityIdSchema,
+});
+
+/**
+ * An upload has landed in object storage: verify it, extract its text and
+ * hand it on (L-21, decision R5). With `organizationId` it is that
+ * organization's private file, read for it alone; without, an operator's
+ * file for a notice they entered, public like any mirrored document.
+ */
+export const processUploadPayload = jobPayload({
+  documentId: entityIdSchema,
+  organizationId: entityIdSchema.optional(),
+  noticeId: entityIdSchema,
+});
+
+// -- extract ------------------------------------------------------------------
+
+/** Why an extraction run was queued; stored on the run for the compliance console. */
+export const EXTRACTION_REASONS = ['new_notice', 'new_document', 'schedule', 'operator'] as const;
+export const extractionReasonSchema = z.enum(EXTRACTION_REASONS);
+export type ExtractionReason = z.infer<typeof extractionReasonSchema>;
+
+/**
+ * Layers normalised to pipeline order without duplicates, so `['L3', 'L1', 'L1']`
+ * and `['L1', 'L3']` are the same request (and the same deduplication id).
+ */
+export const extractionLayersSchema = z
+  .array(extractionLayerSchema)
+  .min(1)
+  .max(EXTRACTION_LAYERS.length * 2)
+  .transform((layers) => EXTRACTION_LAYERS.filter((layer) => layers.includes(layer)));
+
+/** Read one notice's requirements, L1 → L2 → L3 (L-22..L-31). */
+export const extractNoticePayload = jobPayload({
+  noticeId: entityIdSchema,
+  layers: extractionLayersSchema,
+  /** Re-read even when a current run exists (operator action, new document). */
+  force: z.boolean().default(false),
+  reason: extractionReasonSchema,
+});
+
+/**
+ * Sweep: extract every open focus notice not read yet (L-30). Without
+ * `layers` the worker uses the deepest set it can pay for, as legacy did.
+ */
+export const extractPendingPayload = jobPayload({
+  limit: batchLimit(25, 200),
+  layers: extractionLayersSchema.optional(),
+  force: z.boolean().default(false),
+});
+
+/** L3 over one organization's private upload; results stay private to it (R6). */
+export const extractUploadPayload = jobPayload({
+  documentId: entityIdSchema,
+  organizationId: entityIdSchema,
+  noticeId: entityIdSchema,
+});
+
+/** Scope-of-work summary for one notice (technical task Module 1). */
+export const summariseNoticePayload = jobPayload({
+  noticeId: entityIdSchema,
+});
+
+// -- index --------------------------------------------------------------------
+
+export const indexNoticePayload = jobPayload({
+  noticeId: entityIdSchema,
+});
+
+export const indexDocumentPayload = jobPayload({
+  documentId: entityIdSchema,
+});
+
+/** Precompute a notice's similar-award neighbours (L-39). */
+export const computeNeighboursPayload = jobPayload({
+  noticeId: entityIdSchema,
+});
+
+/** Sweep: embed what appeared since the last run, then refresh neighbours. */
+export const indexPendingPayload = jobPayload({
+  limit: batchLimit(200, 2000),
+});
+
+/**
+ * Operator re-index of a scope (legacy `archive_to_qdrant --kind/--focus/
+ * --limit/--dry-run`): queue `index-notice`/`index-document` for every source
+ * whose entry is missing or stale. A dry run only counts.
+ */
+export const reindexScopePayload = jobPayload({
+  kind: reindexKindSchema.default('all'),
+  focus: z.boolean().default(false),
+  limit: batchLimit(500, 5000),
+  dryRun: z.boolean().default(false),
+  ...batchChain,
+});
+
+/**
+ * Bulk similar-award neighbours (legacy `compute_similar_awards --all/
+ * --recompute/--everywhere`): queue `compute-neighbours` for indexed notices
+ * without a current list, or for every eligible one with `recompute`.
+ */
+export const recomputeNeighboursPayload = jobPayload({
+  everywhere: z.boolean().default(false),
+  recompute: z.boolean().default(false),
+  limit: batchLimit(200, 5000),
+  ...batchChain,
+});
+
+/**
+ * Walk the HNSW graphs once so their pages stay resident: the legacy
+ * deployment measured 2.1 s for the first vector query after an idle spell
+ * and 32 ms for every one after it (D63). Costs no embedding call.
+ */
+export const warmVectorIndexesPayload = jobPayload({});

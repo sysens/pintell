@@ -1,0 +1,29 @@
+{
+  "documents": {
+    "D099070826093552381": {
+      "guid": "099070826093552381",
+      "display_title": "Kyrgyz Republic - Procurement Plan",
+      "docty": "Procurement Plan",
+      "docdt": "2026-07-08T04:00:00Z",
+      "pdfurl": "https://documents.worldbank.org/curated/en/099070826093552381/pdf/P167.pdf",
+      "txturl": "https://documents.worldbank.org/curated/en/099070826093552381/text/P167.txt",
+      "url": "http://documents.worldbank.org/curated/en/099070826093552381",
+      "lang": "English"
+    },
+    "D099052926052513696": {
+      "guid": "099052926052513696",
+      "display_title": "Appraisal Environmental and Social Review Summary (ESRS) - ESRSA02670",
+      "docty": "Environmental and Social Review Summary",
+      "docdt": "2023-05-16T04:00:00Z",
+      "pdfurl": "https://documents.worldbank.org/curated/en/099052926052513696/pdf/esrs.pdf",
+      "url": "http://documents.worldbank.org/curated/en/099052926052513696",
+      "lang": "English"
+    },
+    "facets": {
+      "docty": {
+        "Procurement Plan": 1
+      }
+    }
+  },
+  "total": "2"
+}

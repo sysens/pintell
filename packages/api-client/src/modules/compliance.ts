@@ -1,0 +1,101 @@
+import {
+  API_ROUTES,
+  assessmentSchema,
+  matchScoreSchema,
+  recommendationsResponseSchema,
+  sourceViewerSchema,
+  tenderRequirementsSchema,
+  tenderScopeSummarySchema,
+  type assessBodySchema,
+  type Assessment,
+  type declarationsBodySchema,
+  type MatchScore,
+  type recommendationsQuerySchema,
+  type RecommendationsResponse,
+  type SourceViewerPayload,
+  type sourceViewerQuerySchema,
+  type TenderRequirements,
+  type TenderScopeSummary,
+} from '@pintell/contracts';
+
+import type { CallOptions, Transport } from '../transport.js';
+import type { BodyOf, QueryOf } from '../types.js';
+
+export type AssessInput = BodyOf<typeof assessBodySchema>;
+export type DeclarationsInput = BodyOf<typeof declarationsBodySchema>;
+export type SourceViewerParams = QueryOf<typeof sourceViewerQuerySchema>;
+export type RecommendationsParams = QueryOf<typeof recommendationsQuerySchema>;
+
+/** What a tender requires, and how the active organization measures up. */
+export function complianceApi(t: Transport) {
+  return {
+    requirements: (tenderId: string, options?: CallOptions): Promise<TenderRequirements> =>
+      t.json(
+        { method: 'GET', path: API_ROUTES.tenders.requirements(tenderId), signal: options?.signal },
+        tenderRequirementsSchema,
+      ),
+    summary: (tenderId: string, options?: CallOptions): Promise<TenderScopeSummary> =>
+      t.json(
+        { method: 'GET', path: API_ROUTES.tenders.summary(tenderId), signal: options?.signal },
+        tenderScopeSummarySchema,
+      ),
+    assess: (
+      tenderId: string,
+      body: AssessInput = {},
+      options?: CallOptions,
+    ): Promise<Assessment> =>
+      t.json(
+        {
+          method: 'POST',
+          path: API_ROUTES.tenders.assessment(tenderId),
+          body,
+          signal: options?.signal,
+        },
+        assessmentSchema,
+      ),
+    /** Stores the answers and returns the assessment recomputed with them. */
+    declare: (
+      tenderId: string,
+      body: DeclarationsInput,
+      options?: CallOptions,
+    ): Promise<Assessment> =>
+      t.json(
+        {
+          method: 'PUT',
+          path: API_ROUTES.tenders.declarations(tenderId),
+          body,
+          signal: options?.signal,
+        },
+        assessmentSchema,
+      ),
+    match: (tenderId: string, options?: CallOptions): Promise<MatchScore> =>
+      t.json(
+        { method: 'GET', path: API_ROUTES.tenders.match(tenderId), signal: options?.signal },
+        matchScoreSchema,
+      ),
+    source: (
+      tenderId: string,
+      query: SourceViewerParams = {},
+      options?: CallOptions,
+    ): Promise<SourceViewerPayload> =>
+      t.json(
+        {
+          method: 'GET',
+          path: API_ROUTES.tenders.source(tenderId),
+          query,
+          signal: options?.signal,
+        },
+        sourceViewerSchema,
+      ),
+    recommendations: (
+      query: RecommendationsParams = {},
+      options?: CallOptions,
+    ): Promise<RecommendationsResponse> =>
+      t.json(
+        { method: 'GET', path: API_ROUTES.recommendations, query, signal: options?.signal },
+        recommendationsResponseSchema,
+      ),
+  };
+}
+
+export type ComplianceApi = ReturnType<typeof complianceApi>;

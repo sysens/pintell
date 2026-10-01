@@ -1,0 +1,127 @@
+import type { LocaleMessages } from '../../types.js';
+import type { tenderOpportunityEn } from './opportunity.en.js';
+
+export const tenderOpportunityUz = {
+  apply: {
+    portal: 'Taklif yuborish',
+    portalHint:
+      'Bank portali bosh sahifasida ochiladi. Bu tenderni u yerda raqami boʻyicha toping:',
+    portalHintTitle:
+      'Bank portali bosh sahifasida ochiladi. Bu tenderni u yerda nomi boʻyicha toping:',
+    email: 'Elektron pochta orqali yuborish',
+    emailLabel: 'Takliflar manzili',
+    copyReference: 'Raqamni nusxalash',
+    copyTitle: 'Nomini nusxalash',
+    copyEmail: 'Manzilni nusxalash',
+    copied: 'Nusxalandi',
+    copyFailed: 'Nusxalab boʻlmadi. Matnni belgilab, oʻzingiz nusxalang.',
+    mailSubject: 'Taklif: {title}',
+  },
+  forecast: {
+    badge: 'Prognoz · {kind}',
+    upcoming:
+      'Bu prognoz, hozircha ariza topshirib boʻlmaydigan tender: bank xaridni eʼlon qilgan, lekin ariza qabuli hali ochilmagan. Tayyorlaning va tanlov eʼlonini kuting.',
+    potential:
+      'Bu prognoz, hozircha ariza topshirib boʻlmaydigan tender: xarid bank tayyorlayotgan loyihadan kutilmoqda. Hozircha javob beriladigan tanlov yoʻq.',
+    notOpen: 'Ariza qabuli hali ochilmagan',
+  },
+  facts: {
+    budget: 'Byudjet',
+    budgetEstimated: '{amount}, taxminiy',
+    budgetMaximum: '{amount}, yuqori chegara',
+    deadline: 'Muddat',
+    deadlineAt: '{date}, {time}',
+    deadlineZone: '{zone} vaqti',
+    projectCost: 'Loyiha qiymati',
+    published: 'Eʼlon qilingan',
+    country: 'Mamlakat',
+    sectors: 'Soha',
+    category: 'Toifa',
+    method: 'Xarid usuli',
+    engagement: 'Davomiyligi',
+    months: '{count, plural, other {# oy}}',
+    contractType: 'Shartnoma turi',
+  },
+  submission: {
+    writeTo: 'Kimga yozish kerak',
+    writeToHint: 'Bank ushbu tender boʻyicha yozishmalar uchun koʻrsatgan xodim.',
+    copyTo: 'Nusxa',
+    channel: 'Topshirish usuli',
+    channelPortal: 'Bank portali',
+    format: 'Topshirish shakli',
+    language: 'Til',
+    clarificationDeadline: 'Savollar qabul qilinadi',
+    proposalValidity: 'Taklif amal qiladi',
+    eligibility: 'Kim ishtirok eta oladi',
+    nonMembersOpen: 'Istalgan mamlakatdagi firmalar va ekspertlar',
+    nonMembersClosed: 'Faqat bankka aʼzo mamlakatlardagi firmalar va ekspertlar',
+    personnel: 'Xodimlar qayerdan boʻlishi mumkin',
+    nationals: 'Milliy konsultantlar',
+  },
+  scope: {
+    objective: 'Maqsad',
+    scope: 'Ish hajmi',
+    outputs: 'Natijalar va hisobotlar',
+    expertise: 'Talab qilinadigan tajriba',
+    keywords: 'Kalit soʻzlar',
+    teaserNote:
+      'Eʼlonning eʼlon qilingan boshlanishi. Aʼzolar ish hajmi, talablar va baholashni toʻliq koʻradi.',
+  },
+  compliance: {
+    noticeLead: 'Qiziqish bildirish soʻrovi yoki eʼlonning oʻzi nimani talab qiladi.',
+    torLead: 'Texnik topshiriq nimani talab qiladi.',
+    torLeadWithRfp:
+      'Texnik topshiriq nimani talab qiladi; takliflar soʻrovining boʻlimlari uning qismi sifatida oʻqiladi.',
+    awaitingReview: 'Tekshiruv kutilmoqda',
+    quote: 'Asl matn',
+    check: 'Muvofiqlikni tekshirish',
+  },
+  evaluation: {
+    part: 'Boʻlim',
+    criterion: 'Mezon',
+    points: 'Maks. ball',
+    weight: 'Ulush',
+    minimum: 'Minimum',
+    evidence: 'Tasdiqlovchi hujjat',
+    total: 'Jami',
+    pointsValue: '{points} ball',
+    weightValue: '{weight}%',
+    passThreshold: 'Taklif koʻrib chiqilishi uchun kamida {points} texnik ball toʻplashi kerak.',
+    passThresholdOf:
+      'Taklif koʻrib chiqilishi uchun {total} texnik balldan kamida {points} ball toʻplashi kerak.',
+    personnel: 'Har bir ekspert rezyumesi qanday baholanadi',
+    aspect: 'Jihat',
+  },
+  experts: {
+    position: 'Lavozim',
+    count: 'Soni',
+    countValue: '{count, plural, other {# ta ekspert}}',
+    input: 'Hajm',
+    personMonths: '{count} kishi-oy',
+    teamLeader: 'Guruh rahbari',
+    qualifications: 'Minimal malaka',
+    assessment: 'Baholash',
+    basedIn: 'Ish joyi: {place}',
+    summary: '{positions, plural, other {# ta lavozim}}',
+    summaryMonths: '{positions, plural, other {# ta lavozim}}, jami {months} kishi-oy',
+  },
+  cost: {
+    item: 'Modda',
+    amount: 'Summa, {currency}',
+    competitive: 'Raqobatli qism: narxni ishtirokchi taklif qiladi',
+    fixed: 'Bank belgilagan: zaxira summalar va kutilmagan xarajatlar',
+    subtotal: 'Oraliq jami',
+    total: 'Jami',
+  },
+  provenance: {
+    source_form: 'Bank shaklidan',
+    source_formHint: 'Bank tender bilan birga eʼlon qiladigan tuzilgan shakldan olingan.',
+    extracted: 'SI oʻqigan',
+    extractedHint:
+      'Tender hujjatlaridan sunʼiy intellekt oʻqigan, asl iqtibos saqlangan. Hujjatlar bilan solishtiring.',
+  },
+  original: {
+    show: 'Bankning asl matnini koʻrsatish',
+    hint: 'Bank eʼlon qilgan koʻrinishda; yuqoridagi boʻlimlar undan oʻqilgan.',
+  },
+} as const satisfies LocaleMessages<typeof tenderOpportunityEn>;

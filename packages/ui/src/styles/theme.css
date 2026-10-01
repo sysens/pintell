@@ -1,0 +1,95 @@
+/*
+ * Pintell design system theme (Tailwind CSS v4, CSS-first). docs/DESIGN.md.
+ *
+ * The app owns the Tailwind entry point and imports this file after it:
+ *
+ *   @import 'tailwindcss';
+ *   @import '@pintell/ui/styles.css';
+ *
+ * The app loads Inter (`variable: '--font-sans'`) with next/font on <html>;
+ * headings use the same family (`--font-display`), set tighter and semibold,
+ * as shadcn/ui and Vercel do. next/font's rules are unlayered, so they override
+ * the fallback stacks declared in @theme below without extra wiring. Inter
+ * carries the Uzbek ʻ ʼ letters; Geist and Open Sans do not.
+ */
+@import 'tw-animate-css';
+@import './tokens.css';
+@import './base.css';
+@import './rich-text.css';
+@import './patterns.css';
+
+/*
+ * Register this package's components as a class source. Apps consume the
+ * compiled dist, but the class strings are identical in src, and scanning from
+ * here means apps never have to know where the package lives on disk.
+ */
+@source '../';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --container-page: 77.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-focus: var(--focus);
+  --color-focus-foreground: var(--focus-foreground);
+  --color-invert: var(--invert);
+  --color-invert-foreground: var(--invert-foreground);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-control: var(--control);
+  --color-ring: var(--ring);
+
+  --color-heading: var(--heading);
+  --color-link: var(--link);
+  --color-navy: var(--navy);
+  --color-navy-foreground: var(--navy-foreground);
+  --color-navy-muted: var(--navy-muted);
+  --color-sky: var(--sky);
+  --color-lime: var(--lime);
+  --color-lime-foreground: var(--lime-foreground);
+  --color-canvas: var(--canvas);
+  --color-subtle: var(--subtle);
+  --color-footer: var(--footer);
+  --color-footer-foreground: var(--footer-foreground);
+  --color-footer-muted: var(--footer-muted);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-card: var(--card-shadow);
+  --shadow-overlay: var(--shadow-overlay);
+}

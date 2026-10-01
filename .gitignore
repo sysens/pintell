@@ -1,0 +1,41 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+.turbo/
+
+# testing
+coverage/
+playwright-report/
+test-results/
+
+# env — only the *.example files are committed
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# logs & OS noise
+*.log
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# local tooling
+.clerk/
+.sentryclirc
+.local/ecepp/
+Webshare 10 proxies.txt
+# ECEPP pages saved from a signed-in browser: they carry session state
+HTMLS/
+__pycache__/

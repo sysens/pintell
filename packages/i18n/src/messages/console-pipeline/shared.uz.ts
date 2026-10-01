@@ -1,0 +1,46 @@
+import type { LocaleMessages } from '../../types.js';
+import type { pipelineSharedEn } from './shared.en.js';
+
+export const pipelineSharedUz = {
+  shared: {
+    newTab: '(yangi varaqda ochiladi)',
+    open: 'Ochish',
+    opening: 'Ochilmoqda…',
+    selected: '{count} ta tanlandi',
+    clearSelection: 'Tanlovni tozalash',
+    notFound: 'U oʻchirilgan yoki manzil xato yozilgan boʻlishi mumkin.',
+    size: {
+      bytes: '{value} B',
+      kb: '{value} KB',
+      mb: '{value} MB',
+      gb: '{value} GB',
+    },
+    document: {
+      file: 'Hujjat',
+      kind: 'Turi',
+      state: 'Holati',
+      origin: 'Kelib chiqishi',
+      content: 'Tarkibi',
+      fetch: 'Yuklab olish',
+      notices: 'Eʼlonlar',
+      requirements: 'Talablar',
+      actions: 'Amallar',
+      owner: 'Tashkilot {id}',
+      pages: '{count, plural, other {# sahifa}}',
+      chars: '{count, plural, other {# belgi}}',
+      textLayer: 'Matn qatlami bor',
+      noTextLayer: 'Matn qatlami yoʻq',
+      parser: 'Tahlilchi: {parser}',
+      notRead: 'Hali oʻqilmagan',
+      attempts: '{count, plural, other {# urinish}}',
+      http: 'HTTP {status}',
+      notFetched: 'Hali yuklab olinmagan',
+      fetchedAt: 'Yuklab olingan: {date}',
+      lastError: 'Yuklab olish xatosi',
+      parseError: 'Tahlil xatosi',
+      noNotices: 'Unga hech bir eʼlon havola qilmaydi',
+      requirementsLink: 'bu hujjatdan oʻqilgan talablar',
+      upstream: 'Manba',
+    },
+  },
+} satisfies LocaleMessages<typeof pipelineSharedEn>;

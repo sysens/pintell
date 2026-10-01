@@ -1,0 +1,87 @@
+import type { LocaleMessages } from '../../types.js';
+import type { expertsAdminEn } from './admin.en.js';
+
+export const expertsAdminUz = {
+  categories: {
+    title: 'Ekspert toifalari',
+    description:
+      'Ekspert kiritiladigan boʻlim; ekspert qoʻshish toifani tanlashdan boshlanadi. Nofaol toifa yangi ekspertlar uchun taklif qilinmaydi, lekin u koʻrsatilgan profillarda qoladi.',
+    add: 'Toifa qoʻshish',
+    caption: 'Koʻrsatish tartibidagi ekspert toifalari',
+    empty:
+      'Hali toifa yoʻq. Har bir yangi ekspert biror toifaga kiritiladi, shuning uchun ekspertlardan oldin birinchi toifani qoʻshing.',
+    order: 'Tartib',
+    name: 'Nomi',
+    status: 'Holati',
+    position: 'Oʻrni',
+    experts: 'Ekspertlar',
+    updated: 'Yangilangan',
+    actions: 'Amallar',
+    active: 'Faol',
+    inactive: 'Nofaol',
+    toggle: '“{name}” yangi ekspertlar uchun taklif qilinsin',
+    activated: '“{name}” yana yangi ekspertlar uchun taklif qilinadi.',
+    deactivated: '“{name}” endi yangi ekspertlar uchun taklif qilinmaydi.',
+    moveUp: 'Yuqoriga surish: “{name}”',
+    moveDown: 'Pastga surish: “{name}”',
+    moved: 'Toifalar tartibi saqlandi.',
+    showExperts: '“{name}” toifasidagi ekspertlar',
+    edit: 'Tahrirlash',
+    delete: 'Oʻchirish',
+    deleteTitle: '“{name}” oʻchirilsinmi?',
+    deleteBody: 'Bu toifa hech bir ekspertda koʻrsatilmagan, shuning uchun u oʻchiriladi.',
+    deleteInUse:
+      '{count, plural, other {Bu toifa # ta ekspertda koʻrsatilgan, shuning uchun u oʻchirilmaydi, balki nofaol qilinadi va profillarda qoladi.}}',
+    deletedOutcome: '“{name}” oʻchirildi.',
+    deactivatedOutcome:
+      '{count, plural, other {“{name}” # ta ekspertda koʻrsatilgan, shuning uchun oʻchirilmadi, balki nofaol qilindi.}}',
+  },
+  categoryDialog: {
+    createTitle: 'Yangi toifa',
+    editTitle: 'Tahrirlash: “{name}”',
+    description: 'Toifalar oʻrni boʻyicha, eng kichigidan boshlab koʻrsatiladi.',
+    name: 'Nomi',
+    nameInvalid: '1 dan 160 belgigacha boʻlgan nom kiriting.',
+    position: 'Oʻrni',
+    positionHint: '0 dan 10 000 gacha butun son.',
+    positionInvalid: '0 dan 10 000 gacha butun son kiriting.',
+    active: 'Yangi ekspertlar uchun taklif qilinadi',
+    create: 'Toifa yaratish',
+    save: 'Oʻzgarishlarni saqlash',
+    created: '“{name}” qoʻshildi.',
+    saved: '“{name}” saqlandi.',
+  },
+  terms: {
+    title: 'Lugʻatlar',
+    description:
+      'Ekspert profillari tayanadigan umumiy qiymatlar. Bir xil kompaniya yoki til barcha profillarda bitta qiymat boʻladi, shuning uchun katalog filtrlari uni bir marta sanaydi.',
+    kinds: 'Lugʻat',
+    search: 'Qidiruv',
+    searchPlaceholder: 'Nomning bir qismi',
+    caption: '“{kind}” lugʻatining qiymatlari',
+    name: 'Qiymat',
+    usage: 'Profillar',
+    empty: 'Bu lugʻatda hali qiymat yoʻq.',
+    noMatch: '“{text}” boʻyicha qiymat topilmadi.',
+    limited: 'Birinchi {count} ta qiymat koʻrsatilgan. Qolganlarini qidiruv orqali toping.',
+  },
+  termKinds: {
+    job: 'Lavozimlar',
+    skill: 'Koʻnikmalar',
+    language: 'Tillar',
+    organization: 'Tashkilotlar',
+    region: 'Hududlar',
+    certificate: 'Sertifikatlar',
+  },
+  addTerm: {
+    title: 'Qiymat qoʻshish',
+    description:
+      'Mavjud qiymatga mos nom (harf kattaligi va boʻshliqlar hisobga olinmaydi) ikkinchi qiymat qoʻshmaydi, balki oʻsha qiymatni qaytaradi.',
+    name: 'Nomi',
+    invalid: '1 dan 200 belgigacha boʻlgan nom kiriting.',
+    submit: 'Qiymat qoʻshish',
+    created: '“{name}” “{kind}” lugʻatiga qoʻshildi.',
+    existed: '“{name}” “{kind}” lugʻatida allaqachon bor; hech narsa qoʻshilmadi.',
+    show: 'Shu qiymatli ekspertlarni koʻrsatish',
+  },
+} satisfies LocaleMessages<typeof expertsAdminEn>;

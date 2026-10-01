@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+@import '@pintell/ui/styles.css';
+
+/* In-page anchors land below the sticky 4rem site header, with some air. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/*
+ * The near-black band (landing call to action, auth brand panel): the page's
+ * text colour as its surface in the light theme; in the dark theme, where that
+ * would be a white slab, a raised dark card instead.
+ */
+@utility surface-inverse {
+  background-color: var(--foreground);
+  color: var(--background);
+
+  & :where(h1, h2, h3, h4) {
+    color: inherit;
+  }
+
+  &:where(.dark, .dark *) {
+    background-color: var(--card);
+    color: var(--foreground);
+  }
+}
+
+/* Printing a tender page: content only, links spelled out, no page chrome. */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  main a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.75rem;
+    word-break: break-all;
+  }
+}

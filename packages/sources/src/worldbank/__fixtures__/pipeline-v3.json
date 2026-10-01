@@ -1,0 +1,174 @@
+{
+  "rows": 3,
+  "os": 0,
+  "page": 1,
+  "total": 3,
+  "projects": {
+    "P512525": {
+      "id": "P512525",
+      "project_name": "FINGROW Tajikistan",
+      "countryshortname": "Tajikistan",
+      "boardapprovaldate": "2027-07-22T00:00:00Z",
+      "fiscalyear": "2028",
+      "project_abstract": "Tajikistan faces urgent challenges of insufficient jobs and weak firm productivity. This operation positions private sector development as a central lever for growth and productivity, while advancing financial inclusion as the foundation for a dynamic economy in which firms can innovate, grow, and create more and better jobs. Specifically, the operation will strengthen Tajikistan’s entrepreneurship ecosystem to catalyze MSME growth and productivity by addressing both structural and firm-level co",
+      "pdo": "To increase the usage of financial services by people and businesses, and enable new and better jobs.",
+      "impagency": "State Committee on Investment and State Property Management",
+      "teamleadname": [
+        "Team Lead"
+      ],
+      "major_sectors": [
+        {
+          "major_sector": {
+            "major_sector_code": "FFX",
+            "major_sector_name": "Financial Sector",
+            "sectors": [
+              {
+                "sector_name": "Banking Institutions",
+                "sector_code": "FFA",
+                "sector_percent": "0"
+              },
+              {
+                "sector_name": "Public Administration - Financial Sector",
+                "sector_code": "FFP",
+                "sector_percent": "0"
+              },
+              {
+                "sector_name": "Capital Markets",
+                "sector_code": "FFK",
+                "sector_percent": "0"
+              }
+            ]
+          }
+        },
+        {
+          "major_sector": {
+            "major_sector_code": "EEX",
+            "major_sector_name": "Education",
+            "sectors": [
+              {
+                "sector_name": "Technical-Vocational Education and Skills Training",
+                "sector_code": "EEW",
+                "sector_percent": "0"
+              }
+            ]
+          }
+        },
+        {
+          "major_sector": {
+            "major_sector_code": "DDX",
+            "major_sector_name": "Digital Development",
+            "sectors": [
+              {
+                "sector_name": "Digital Economy - Digital Industry",
+                "sector_code": "DDE",
+                "sector_percent": "0"
+              }
+            ]
+          }
+        },
+        {
+          "major_sector": {
+            "major_sector_code": "NNX",
+            "major_sector_name": "Social Sustainability and Inclusion",
+            "sectors": [
+              {
+                "sector_name": "Social Inclusion",
+                "sector_code": "NNI",
+                "sector_percent": "0"
+              }
+            ]
+          }
+        }
+      ],
+      "cons_serv_reqd_ind": "Yes",
+      "last_stage_reached_name": "Concept Review",
+      "public_disclosure_date": "2026-03-25"
+    },
+    "P513848": {
+      "id": "P513848",
+      "project_name": "Uzbekistan Sustainable Heating Program",
+      "countryshortname": "Uzbekistan",
+      "boardapprovaldate": "2027-04-16T00:00:00Z",
+      "fiscalyear": "2027",
+      "pdo": "Increase energy efficiency savings and reduce greenhouse gas emissions in residential buildings of Uzbekistan.",
+      "impagency": "Heat Supply JSC,Ministry of Construction, Housing, and Communal Services,National Agency for Energy Efficiency",
+      "teamleadname": [
+        "Team Lead"
+      ],
+      "major_sectors": [
+        {
+          "major_sector": {
+            "major_sector_code": "LLX",
+            "major_sector_name": "Energy and Mineral Resources",
+            "sectors": [
+              {
+                "sector_name": "Energy Networks and Storage",
+                "sector_code": "LLT",
+                "sector_percent": "0"
+              },
+              {
+                "sector_name": "Public Administration - Energy",
+                "sector_code": "LLP",
+                "sector_percent": "0"
+              },
+              {
+                "sector_name": "Energy Generation - Solar",
+                "sector_code": "LLU",
+                "sector_percent": "0"
+              },
+              {
+                "sector_name": "Energy Generation - Wind",
+                "sector_code": "LLW",
+                "sector_percent": "0"
+              }
+            ]
+          }
+        },
+        {
+          "major_sector": {
+            "major_sector_code": "SSX",
+            "major_sector_name": "Social Protection",
+            "sectors": [
+              {
+                "sector_name": "Public Administration - Social Protection",
+                "sector_code": "SSG",
+                "sector_percent": "0"
+              }
+            ]
+          }
+        },
+        {
+          "major_sector": {
+            "major_sector_code": "NNX",
+            "major_sector_name": "Social Sustainability and Inclusion",
+            "sectors": [
+              {
+                "sector_name": "Social Inclusion",
+                "sector_code": "NNI",
+                "sector_percent": "0"
+              }
+            ]
+          }
+        }
+      ],
+      "last_stage_reached_name": "Concept Review",
+      "public_disclosure_date": "2026-06-29"
+    },
+    "P519120": {
+      "id": "P519120",
+      "project_name": "Strengthening Pre-service and In-service Health Professional Education and Workforce Transformation Project",
+      "countryshortname": "Uzbekistan",
+      "boardapprovaldate": "2027-03-25T00:00:00Z",
+      "fiscalyear": "2027",
+      "project_abstract": "The Project aims to modernize pre-service and in-service health professional education and continuing professional development through competency-based curricula, faculty development, and clinical and simulation learning; building standardized national competency-assessment systems; and establishing qualification standards and competency-based digital workforce registration to ensure that education and training produce health professionals equipped to meet population and service-delivery needs.",
+      "pdo": "The Project Development Objective is to improve the quality of pre-service and in-service health professional education and strengthen health workforce management. ",
+      "impagency": "Ministry of Health ",
+      "teamleadname": [
+        "Team Lead"
+      ],
+      "cons_serv_reqd_ind": "Yes",
+      "last_stage_reached_name": "OIS Sign-off",
+      "public_disclosure_date": "2026-09-14"
+    }
+  }
+}

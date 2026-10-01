@@ -1,0 +1,63 @@
+import { DEFAULT_KEY_CATALOGUE, type KeyCatalogue } from '../key-catalogue.js';
+import { grammarSection } from './grammar.js';
+import { LABELS_SECTION } from './labels.js';
+import { EXPERTS_SECTION, MODULE_ONE_SECTION } from './module-one.js';
+import { CLOSING_SECTION, READING_SECTION } from './reading.js';
+
+/**
+ * Bump when the system prompt, the instructions or the output schema change in
+ * a way that could move results; it is stored on every extraction run so a
+ * quality shift is attributable rather than argued about.
+ *
+ * v5 (this rewrite) over the legacy v4: canonical requirement keys offered as an
+ * enum with an `other:` escape (R9); money as amount plus ISO currency; the
+ * all/any/not combinators; per-requirement confidence; evaluation criteria,
+ * required documents, a three-language scope summary and an overall extraction
+ * confidence (R10); the source-as-data rule. The Uzbek and Russian label
+ * guidance and the importance scale are unchanged.
+ *
+ * v6: the key vocabulary taught and offered is the active catalogue from the
+ * database (operators' keys included, deactivated ones left out) rather than
+ * the fixed canonical list.
+ *
+ * v8: the profile's scalar keys, record entities and record fields are offered
+ * as enums in the output schema (each with a free escape), so a tree names what
+ * a vendor profile can answer.
+ */
+export const PROMPT_VERSION = 'v8';
+
+/** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
+const MAX_CACHED_PROMPTS = 8;
+const prompts = new Map<string, string>();
+
+/**
+ * The system prompt for one key catalogue. It is sent with a cache
+ * breakpoint, so every extraction after the first under the same catalogue
+ * reads it instead of paying for it; an operator's vocabulary edit starts a
+ * new cached prefix. Anything per call — the source, excluded keys, the
+ * publication year, the taxonomy's role list — goes in the user turn or the
+ * output schema.
+ */
+export function extractionSystemPrompt(catalogue: KeyCatalogue = DEFAULT_KEY_CATALOGUE): string {
+  const fingerprint = JSON.stringify(catalogue);
+  const cached = prompts.get(fingerprint);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const prompt = [
+    READING_SECTION,
+    grammarSection(catalogue),
+    LABELS_SECTION,
+    EXPERTS_SECTION,
+    MODULE_ONE_SECTION,
+    CLOSING_SECTION,
+  ].join('\n\n');
+  if (prompts.size >= MAX_CACHED_PROMPTS) {
+    prompts.clear();
+  }
+  prompts.set(fingerprint, prompt);
+  return prompt;
+}
+
+/** The prompt under the seeded vocabulary. */
+export const EXTRACTION_SYSTEM_PROMPT = extractionSystemPrompt();

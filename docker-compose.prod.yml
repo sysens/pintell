@@ -1,0 +1,313 @@
+# Production stack, one Dokploy compose project per environment (docs/DEPLOYMENT.md). Values
+# come from the Dokploy Environment tab (infra/dokploy/stack.env.example); `${VAR:?}` fails
+# the deploy instead of starting a half-configured stack. dokploy-network is shared between
+# stacks, so services call each other by stack-private aliases (pintell-postgres, ...).
+
+x-logging: &logging { driver: json-file, options: { max-size: 50m, max-file: '5' } }
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  logging: *logging
+
+# Pulled on every `up`: the environment tags move (infra/scripts/promote-images.sh).
+x-node-service: &node-service
+  <<: *hardened
+  pull_policy: always
+  restart: unless-stopped
+  tmpfs: ['/tmp:size=64m,uid=1000,gid=1000,mode=0700']
+
+x-app-dependencies: &app-dependencies
+  migrate: { condition: service_completed_successfully }
+  redis: { condition: service_healthy }
+  permify: { condition: service_healthy }
+
+x-server-env: &server-env
+  APP_ENV: ${APP_ENV:?APP_ENV must be staging or production}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: postgres://pintell:${PINTELL_DB_PASSWORD:?}@pintell-postgres:5432/pintell
+  REDIS_URL: redis://:${REDIS_PASSWORD:?}@pintell-redis:6379
+  PERMIFY_ENDPOINT: pintell-permify:3478
+  PERMIFY_TENANT: ${PERMIFY_TENANT:-t1}
+  PERMIFY_API_TOKEN: ${PERMIFY_API_TOKEN:?}
+  CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?}
+  CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:?}
+  S3_ENDPOINT: ${S3_ENDPOINT:?}
+  S3_REGION: auto
+  S3_BUCKET: ${S3_BUCKET:?}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:?}
+  POSTHOG_KEY: ${POSTHOG_KEY:-}
+  POSTHOG_HOST: ${POSTHOG_HOST:-https://eu.i.posthog.com}
+
+# ECEPP is consumed by worker-core only. Keep its credentials and proxy token
+# out of API, web, console and worker-ai containers.
+# Blank optional values are normalised to "unset" by the worker environment parser.
+x-ebrd-worker-env: &ebrd-worker-env
+  EBRD_EMAIL: ${EBRD_EMAIL:-}
+  EBRD_PASSWORD: ${EBRD_PASSWORD:-}
+  WEBSHARE_PROXY_FILE: ${WEBSHARE_PROXY_FILE:-}
+  WEBSHARE_API_KEY: ${WEBSHARE_API_KEY:-}
+  WEBSHARE_MAX_ATTEMPTS: ${WEBSHARE_MAX_ATTEMPTS:-10}
+  WEBSHARE_COOLDOWN_MS: ${WEBSHARE_COOLDOWN_MS:-300000}
+  WEBSHARE_RETRY_DELAY_MS: ${WEBSHARE_RETRY_DELAY_MS:-2000}
+
+x-worker: &worker
+  <<: *node-service
+  image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:?}/pintell-worker:${IMAGE_TAG:?}
+  # Document parsing writes temp files; tmpfs counts against mem_limit, so it is capped.
+  tmpfs: ['/tmp:size=256m,uid=1000,gid=1000,mode=0700']
+  depends_on: *app-dependencies
+  networks: [backend, egress]
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.6-pg17-bookworm
+    restart: unless-stopped
+    # Sized against this container's mem_limit, never host RAM (legacy D63): shared_buffers
+    # 25%, effective_cache_size ~75%. SSD: random_page_cost 1.1, effective_io_concurrency
+    # 200. max_connections is the pool budget in docs/DEPLOYMENT.md.
+    command: >-
+      postgres -c shared_buffers=${PG_SHARED_BUFFERS:-512MB}
+      -c effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-1536MB} -c work_mem=${PG_WORK_MEM:-8MB}
+      -c maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-256MB}
+      -c max_connections=${PG_MAX_CONNECTIONS:-80} -c random_page_cost=1.1
+      -c effective_io_concurrency=200 -c wal_buffers=16MB -c max_wal_size=2GB
+      -c checkpoint_completion_target=0.9 -c max_worker_processes=4 -c max_parallel_workers=4
+      -c max_parallel_workers_per_gather=2 -c max_parallel_maintenance_workers=2
+      -c shared_preload_libraries=pg_stat_statements -c idle_in_transaction_session_timeout=120s
+      -c log_min_duration_statement=500ms -c log_lock_waits=on -c log_temp_files=16MB
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
+      # Read once, by init-prod.sh, when the volume is first initialised.
+      PINTELL_DB_PASSWORD: ${PINTELL_DB_PASSWORD:?}
+      PERMIFY_DB_PASSWORD: ${PERMIFY_DB_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init-prod.sh:/docker-entrypoint-initdb.d/10-init-prod.sh:ro
+    # Parallel query and HNSW builds need more /dev/shm than Docker's 64 MB default.
+    shm_size: 256m
+    # TCP on purpose: the first-boot init server listens on the socket only.
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres -d pintell
+      interval: 5s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 60s
+    mem_limit: ${PG_MEM_LIMIT:-2048m}
+    cpus: ${PG_CPUS:-2.0}
+    logging: *logging
+    networks: { backend: { aliases: [pintell-postgres] } }
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: >-
+      redis-server /usr/local/etc/redis/redis.conf
+      --maxmemory ${REDIS_MAXMEMORY:-320mb} --requirepass ${REDIS_PASSWORD:?}
+    # redis-cli reads REDISCLI_AUTH, so the healthcheck never puts the password in argv.
+    environment: { REDISCLI_AUTH: '${REDIS_PASSWORD:?}' }
+    volumes:
+      - redis-data:/data
+      - ./infra/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck: { test: redis-cli ping | grep -q PONG, interval: 5s, retries: 12 }
+    mem_limit: ${REDIS_MEM_LIMIT:-512m}
+    cpus: 1.0
+    logging: *logging
+    networks: { backend: { aliases: [pintell-redis] } }
+
+  permify:
+    <<: *hardened
+    image: permify/permify:v1.7.4
+    restart: unless-stopped
+    command: [serve]
+    environment:
+      PERMIFY_DATABASE_ENGINE: postgres
+      PERMIFY_DATABASE_URI: postgres://permify:${PERMIFY_DB_PASSWORD:?}@pintell-postgres:5432/permify?sslmode=disable
+      PERMIFY_DATABASE_AUTO_MIGRATE: 'true'
+      PERMIFY_DATABASE_MAX_CONNECTIONS: '10'
+      # Deleted tuples are kept for snapshot reads; without GC the store only grows.
+      PERMIFY_DATABASE_GARBAGE_COLLECTION_ENABLED: 'true'
+      PERMIFY_DATABASE_GARBAGE_COLLECTION_INTERVAL: 24h
+      PERMIFY_DATABASE_GARBAGE_COLLECTION_WINDOW: 720h
+      PERMIFY_DATABASE_GARBAGE_COLLECTION_TIMEOUT: 5m
+      # Internal-only and still authenticated; gRPC only (the HTTP gateway is extra surface).
+      PERMIFY_AUTHN_ENABLED: 'true'
+      PERMIFY_AUTHN_METHOD: preshared
+      PERMIFY_AUTHN_PRESHARED_KEYS: ${PERMIFY_API_TOKEN:?}
+      PERMIFY_HTTP_ENABLED: 'false'
+    # Exec form: the image is distroless. Permify's health service is exempt from authn.
+    healthcheck:
+      test: ['CMD', 'grpc_health_probe', '-addr=127.0.0.1:3478']
+      interval: 10s
+      retries: 12
+    depends_on: { postgres: { condition: service_healthy } }
+    mem_limit: 256m
+    cpus: 0.5
+    networks: { backend: { aliases: [pintell-permify] } }
+
+  # Restore point before every migration (infra/postgres/pre-deploy-snapshot.sh).
+  db-snapshot:
+    <<: *hardened
+    image: pgvector/pgvector:0.8.6-pg17-bookworm
+    entrypoint: ['bash', '/opt/pintell/pre-deploy-snapshot.sh']
+    environment:
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
+      SNAPSHOT_KEEP: ${SNAPSHOT_KEEP:-10}
+    volumes:
+      - db-snapshots:/snapshots
+      - ./infra/postgres/pre-deploy-snapshot.sh:/opt/pintell/pre-deploy-snapshot.sh:ro
+    depends_on: { postgres: { condition: service_healthy } }
+    mem_limit: 512m
+    networks: [backend]
+
+  # Migrations must stay compatible with the release still serving (expand/migrate/contract).
+  migrate:
+    <<: *node-service
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:?}/pintell-api:${IMAGE_TAG:?}
+    restart: 'no'
+    command:
+      - sh
+      - -ec
+      - |
+        node /app/packages/db/dist/scripts/migrate.js
+        if [ "$${RUN_SEED}" = "true" ]; then node /app/packages/db/dist/scripts/seed.js; fi
+        node /app/packages/authz/dist/scripts/push-schema.js
+    environment:
+      DATABASE_URL: postgres://pintell:${PINTELL_DB_PASSWORD:?}@pintell-postgres:5432/pintell
+      PERMIFY_ENDPOINT: pintell-permify:3478
+      PERMIFY_TENANT: ${PERMIFY_TENANT:-t1}
+      PERMIFY_API_TOKEN: ${PERMIFY_API_TOKEN:?}
+      RUN_SEED: ${RUN_SEED:-false}
+    healthcheck: { disable: true }
+    depends_on:
+      db-snapshot: { condition: service_completed_successfully }
+      permify: { condition: service_healthy }
+    mem_limit: 512m
+    networks: [backend]
+
+  api:
+    <<: *node-service
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:?}/pintell-api:${IMAGE_TAG:?}
+    deploy: { replicas: '${API_REPLICAS:-2}' }
+    environment:
+      <<: *server-env
+      NODE_OPTIONS: --max-old-space-size=${API_HEAP_MB:-384}
+      DATABASE_POOL_MAX: ${API_DB_POOL_MAX:-10}
+      SENTRY_DSN: ${SENTRY_DSN_API:-}
+      CLERK_WEBHOOK_SIGNING_SECRET: ${CLERK_WEBHOOK_SIGNING_SECRET:?}
+      CLERK_AUTHORIZED_PARTIES: https://${WEB_HOST:?},https://${CONSOLE_HOST:?}
+      CORS_ALLOWED_ORIGINS: https://${WEB_HOST:?},https://${CONSOLE_HOST:?}
+      PLATFORM_SUPER_ADMIN_EMAILS: ${PLATFORM_SUPER_ADMIN_EMAILS:-}
+    # Chat streams over SSE: one file descriptor per open stream.
+    ulimits: { nofile: { soft: 65536, hard: 65536 } }
+    stop_grace_period: 30s
+    depends_on: *app-dependencies
+    mem_limit: ${API_MEM_LIMIT:-512m}
+    cpus: ${API_CPUS:-1.0}
+    networks: { backend: {}, app: { aliases: [pintell-api] }, dokploy-network: {} }
+    # Traefik routes only to healthy containers; Dokploy pins its provider to dokploy-network.
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${STACK:?}-api.rule=Host(`${API_HOST:?}`)
+      - traefik.http.routers.${STACK:?}-api.entrypoints=websecure
+      - traefik.http.routers.${STACK:?}-api.tls.certresolver=${TLS_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.services.${STACK:?}-api.loadbalancer.server.port=4000
+
+  # Scheduled and I/O-bound queues. Scale a queue group by adding a service, not threads.
+  worker-core:
+    <<: *worker
+    deploy: { replicas: '${WORKER_CORE_REPLICAS:-1}' }
+    environment:
+      <<: [*server-env, *ebrd-worker-env]
+      WORKER_QUEUES: ingest,harvest,enrich,notify,maintenance
+      ADB_BROWSER_ENABLED: ${ADB_BROWSER_ENABLED:-true}
+      NODE_OPTIONS: --max-old-space-size=${WORKER_CORE_HEAP_MB:-640}
+      DATABASE_POOL_MAX: ${WORKER_CORE_DB_POOL_MAX:-10}
+      SENTRY_DSN: ${SENTRY_DSN_WORKER:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHANNEL_ID: ${TELEGRAM_CHANNEL_ID:-}
+    # Active jobs finish or go back to the queue; anything longer is recovered as stalled.
+    stop_grace_period: 60s
+    mem_limit: ${WORKER_CORE_MEM_LIMIT:-1280m}
+    cpus: ${WORKER_CORE_CPUS:-1.5}
+
+  # Paid model calls and embeddings, isolated so their backlog never delays ingestion.
+  worker-ai:
+    <<: *worker
+    deploy: { replicas: '${WORKER_AI_REPLICAS:-1}' }
+    environment:
+      <<: *server-env
+      WORKER_QUEUES: extract,index
+      ADB_BROWSER_ENABLED: 'false'
+      NODE_OPTIONS: --max-old-space-size=${WORKER_AI_HEAP_MB:-448}
+      DATABASE_POOL_MAX: ${WORKER_AI_DB_POOL_MAX:-6}
+      SENTRY_DSN: ${SENTRY_DSN_WORKER:-}
+    # A model call can take minutes; let it finish before SIGKILL.
+    stop_grace_period: 120s
+    mem_limit: ${WORKER_AI_MEM_LIMIT:-640m}
+    cpus: ${WORKER_AI_CPUS:-1.0}
+
+  web:
+    <<: *node-service
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:?}/pintell-web:${IMAGE_TAG:?}
+    tmpfs:
+      - '/tmp:size=64m,uid=1000,gid=1000,mode=0700'
+      - '/app/apps/web/.next/cache:size=256m,uid=1000,gid=1000,mode=0700'
+    environment:
+      NODE_OPTIONS: --max-old-space-size=${WEB_HEAP_MB:-384}
+      API_INTERNAL_URL: http://pintell-api:4000
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?}
+      SENTRY_DSN: ${SENTRY_DSN_WEB:-}
+      # Optional edge rate limiting (R13); never the queue backend.
+      UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:-}
+      UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:-}
+    stop_grace_period: 20s
+    mem_limit: ${WEB_MEM_LIMIT:-512m}
+    cpus: ${WEB_CPUS:-1.0}
+    networks: [app, dokploy-network]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${STACK:?}-web.rule=Host(`${WEB_HOST:?}`)
+      - traefik.http.routers.${STACK:?}-web.entrypoints=websecure
+      - traefik.http.routers.${STACK:?}-web.tls.certresolver=${TLS_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.services.${STACK:?}-web.loadbalancer.server.port=3000
+
+  console:
+    <<: *node-service
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:?}/pintell-console:${IMAGE_TAG:?}
+    tmpfs:
+      - '/tmp:size=64m,uid=1000,gid=1000,mode=0700'
+      - '/app/apps/console/.next/cache:size=128m,uid=1000,gid=1000,mode=0700'
+    environment:
+      NODE_OPTIONS: --max-old-space-size=${CONSOLE_HEAP_MB:-256}
+      API_INTERNAL_URL: http://pintell-api:4000
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?}
+      SENTRY_DSN: ${SENTRY_DSN_CONSOLE:-}
+    stop_grace_period: 20s
+    mem_limit: ${CONSOLE_MEM_LIMIT:-320m}
+    cpus: 0.5
+    networks: [app, dokploy-network]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${STACK:?}-console.rule=Host(`${CONSOLE_HOST:?}`)
+      - traefik.http.routers.${STACK:?}-console.entrypoints=websecure
+      - traefik.http.routers.${STACK:?}-console.tls.certresolver=${TLS_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.services.${STACK:?}-console.loadbalancer.server.port=3001
+
+networks:
+  # internal: no route out. Egress for apps comes from `egress` or dokploy-network.
+  backend: { internal: true }
+  app: { internal: true }
+  egress: {}
+  dokploy-network: { external: true }
+
+volumes:
+  postgres-data:
+  redis-data:
+  db-snapshots:

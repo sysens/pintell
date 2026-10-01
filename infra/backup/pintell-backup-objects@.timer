@@ -1,0 +1,14 @@
+# Enable per environment: systemctl enable --now pintell-backup-objects@production.timer
+[Unit]
+Description=Weekly Pintell object storage backup (%i)
+
+[Timer]
+# Sunday after the nightly database backup (02:30), so the week's object set holds every
+# key the Sunday database set refers to.
+OnCalendar=Sun *-*-* 03:30:00 UTC
+RandomizedDelaySec=15m
+# A run missed while the host was down happens at the next boot instead of never.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

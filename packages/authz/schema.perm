@@ -1,0 +1,80 @@
+// Pintell authorization model (Permify DSL).
+//
+// Mirrored by AUTHZ_MODEL in src/model.ts; a test parses this file and fails
+// when the two drift apart. Push it to the tenant with `bun run authz:schema`.
+//
+// Relationships are written by the API from Clerk webhooks (organizations and
+// memberships) and from the console (operator roles), never from client input.
+
+entity user {}
+
+// The single platform instance. Super-admins open every console module and
+// every document.
+entity platform {
+    relation super_admin @user
+
+    permission administer = super_admin
+}
+
+// An operator role created at runtime in the console (e.g. "reviewer").
+entity console_role {
+    relation member @user
+}
+
+// One console screen (CONSOLE_MODULES in @pintell/contracts), granted to roles.
+entity console_module {
+    relation platform @platform
+    relation granted @console_role#member
+
+    permission open = granted or platform.administer
+}
+
+// A vendor company (a Clerk organization). Product access needs an operator's
+// confirmation, held as the `confirmed` attribute.
+entity organization {
+    relation admin @user
+    relation member @user
+
+    attribute confirmed boolean
+
+    permission view = admin or member
+    permission manage = admin
+    permission use_product = (admin or member) and confirmed
+}
+
+// A document uploaded by an organization: private to it (fixes the legacy
+// leak of uploads to every vendor). Mirrored public documents carry no owner
+// and are not checked here.
+entity document {
+    relation owner @organization
+    relation platform @platform
+
+    permission view = owner.view or platform.administer
+}
+
+// An organization's declared capability, compared against tender requirements.
+entity vendor_profile {
+    relation owner @organization
+
+    permission view = owner.view
+    permission edit = owner.manage
+}
+
+// A chat thread belongs to the user who started it.
+entity conversation {
+    relation owner @user
+
+    permission view = owner
+    permission manage = owner
+}
+
+// A saved search belongs to a user inside an organization; leaving the
+// organization revokes it, and alerts stop while the organization cannot use
+// the product.
+entity saved_search {
+    relation owner @user
+    relation organization @organization
+
+    permission view = owner and organization.view
+    permission manage = owner and organization.use_product
+}

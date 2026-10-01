@@ -1,0 +1,572 @@
+# OP00219316 — Tajikistan — Request for Expression of Interest
+
+## E'LON MATNI
+
+REQUEST FOR EXPRESSIONS OF INTEREST (EXTENSION)&nbsp; (CONSULTING SERVICES &ndash; FIRMS SELECTION) Assignment Title:&nbsp;Design and Implementation Support for Benefit Sharing Program for Rogun HPP Project Reference No. (as per Procurement Plan):&nbsp;RHPP/CS/QCBS/3 Republic of Tajikistan Project Management Group under the President of the Republic of Tajikistan (Rogun PMG) Consulting services for Design and Implementation Support for Benefit Sharing Program for Rogun HPP Project Contract reference: RHPP/CS/QCBS/3 The Republic of Tajikistan has applied for financing from the World Bank towards the cost of the Technical Assistance for Financing Framework for Rogun Hydropower Project and intends to apply part of the proceeds for consulting services. The consulting services (&ldquo;the Services&rdquo;) include Design and Implementation Support for Benefit Sharing Program for Rogun HPP Project.&nbsp; The objective of this assignment is to &nbsp;(i) review the Tajik legal and regulatory framework relevant to benefit sharing mechanisms, etc.; (ii) review relevant international experience and identify options on benefit sharing to increase support by local communities for hydropower projects, based on international experiences; (iii) conduct consultations with communities that are directly and indirectly affected by the dam, etc iv) analyze and propose options for benefit sharing arrangements and activities during the construction and operation phases of the project. It will include the following main Tasks: Task 1: Review of Tajik laws and regulations in implementing hydropower projects related to roles/responsibility of local government/community, etc. Task 2: Review of current practices/experiences on Corporate Social Responsibility (CSR) by public and private sector developers and investors in electricity generation projects, etc. Task 3: The Rogun TA Project will be updating ESIA/ESMP, preparing a Resettlement Policy Framework (RPF), preparing other environmental and assessments and plans, as needed, etc. Task 4: Conduct consultations with communities that are directly and indirectly affected by the dam (including upstream and downstream communities), etc. Task 5: Provision to Rogun PMG of information and analysis of local (e.g. CASA Community Support Project and commitments under CASA-1000 Project) and international experience, best practice, and lessons learned in benefit sharing which are relevant and feasible to Tajikistan and the Rogun HPP, etc. Task 6: Preparation of proposals for design of benefit sharing program, including description of possible financial arrangements and governance for sharing project revenues and other benefits of the Rogun HPP Project, etc. Task 7: Preparation of operational guidelines or Operations Manual to govern the day-to-day operations of the selected benefit sharing program for the Rogun HPP Project, etc. Task 8: Provide implementation support to the relevant government entity(ies) in implementation of the benefit sharing program during the first 12 months after its launch. The Terms of Reference (TOR) for the primary procurement stage for the assignment are attached to this request for expressions of interest and can be found at the following link: https://drive.google.com/file/d/1ZkK_SObMgcVd82EF5_cNVHSrlCwMNHDV/view?usp=sharing The Projects Management Group for Energy Facilities Construction under the President of the Republic of Tajikistan now invites eligible consulting firms (&ldquo;Consultants&rdquo;) to indicate their interest in providing the Services. Interested Consultants should provide information demonstrating that they have the required qualifications and relevant experience to perform the Services. The shortlisting criteria are: General experience of not less than 7 years in design of benefit sharing programs under large infrastructure projects (energy, transport, water supply, other); In the evaluation matrix the weight of the General Experience will be 50%, out of 100%. Specific experience in design and implementation support for benefit sharing programs&nbsp; related to electricity generation projects (larger than 300 MW);. In the evaluation matrix the weight of the Specific Experience will be 50% out of 100%. The attention of interested Consultants is drawn to Section III, paragraphs, 3.14, 3.16, and 3.17 of the World Bank&rsquo;s &ldquo;Procurement Regulations for IPF Borrowers&rdquo; July 2016 and revised November 2017, August 2018, and November 2020 (&ldquo;Procurement Regulations&rdquo;), setting forth the World Bank&rsquo;s policy on conflict of interest. Consultants may associate with other firms to enhance their qualifications, but should indicate clearly whether the association is in the form of a joint venture and/or a sub-consultancy. In the case of a joint venture, all the partners in the joint venture shall be jointly and severally liable for the entire contract, if selected. A Consultant will be selected in accordance with the Quality-And-Cost Based Selection method set out in the Procurement Regulations. Further information can be obtained via e-mail given below. Expressions of interest must be prepared in English and submitted electronically (in PDF format) to the email addresses mentioned below by May 14, 2023, 17:00 of Dushanbe local time. Attn: Mr. Pulod Muhiddiniyon Director Projects Management Group for Energy Facilities Construction under the President of the Republic of Tajikistan 5/1 Shamsi str., 6 th floor, 734064, DushanbeTel.:(+992 37) 235 74 17&nbsp; E-mail: grpsgs@gmail.com Copy: grpsgs@mail.ru
+
+======================================================================
+## YUKLANGAN HUJJAT (tor, 35161 belgi)
+manba: https://drive.google.com/file/d/1ZkK_SObMgcVd82EF5_cNVHSrlCwMNHDV/view?usp=sharing
+
+1 
+ 
+Terms of Reference 
+Design and Implementation Support for Benefit Sharing Program for Rogun 
+HPP Project  
+A. Introduction 
+1. The Rogun Hydropower Project (Rogun HPP  Project) in Tajikistan is a large project under 
+construction on the Vakhsh river.  It is intended to provide energy for domestic (Tajik) customers and 
+export revenues. Rogun HPP Project is located about 110 km East -North East of Dushanbe, the capital of 
+Tajikistan. 
+2. Tajik Power Sector . The electricity sector in Tajikistan is comprised of: (a) the state -owned 
+electricity generation, transmission, and distribution companies – Barqi Tojik Open Joint Stock Holding 
+Company (BT), Shabakahoi Intiqoli Barq (SIB) Open Joint -Stock Company (OJSC), and Shabakahoi 
+Taqsimoti Barq (STB) OJSC; (b) three independent power producers (IPPs), and (c) a concession in 
+Gorno-Badakhshan Autonomous Oblast (GBAO) combining power generation and distribution. BT is a 
+state-owned company. 
+3. BT ow ns and operates most of the electricity generating plants. SIB is responsible for electricity 
+transmission and dispatch services in all regions of the country except GBAO. STB is responsible for 
+electricity distribution and supply services to around 9 mill ion people in all regions of the country except 
+for GBAO. Two of the IPPs – Sangtuda-1 and Sangtuda-2 hydropower plants (HPPs) on the Vakhsh river 
+– were constructed with investments from Russian and Iranian state -owned companies respectively, and 
+supply electricity to BT under long -term Power Purchase Agreements (PPAs).  The third IPP – Rogun 
+HPP – is under construction by the Government. Early generation provisions in the project have allowed 
+electricity generation from two units to commence during the co nstruction period and this electricity is 
+supplied to BT under a PPA. All three of these IPPs are part of the Vakhsh Cascade. Pamir Energy 
+Company (PEC) generates and supplies electricity to around 245,000 people in GBAO under a 25 -year 
+concession agreement expiring in 2027. 
+4. The electricity supply mix of Tajikistan is dominated by hydropower. The total installed generation 
+capacity is currently 6,100 MW, and hydropower plants account for about 88 percent. The 3,000 MW 
+Nurek HPP, with a seasonal reservoir, i s the largest generating plant, although the under -construction 
+Rogun HPP will eventually have an installed capacity of 3,780 MW. Nurek currently generates about 50 
+percent of the total annual energy requirements and is also the balancing plant in the syst em. The 
+generation from the hydropower plants reduces significantly in winter due to reduced river flows. 
+5. Vakhsh Cascade . The main rivers in Tajikistan are classified as transboundary. Several of those 
+rivers (Vakhsh, Pyanj, Kofarnihon and Zeravshan rivers ) cross the boundaries of two countries and some 
+others (Amu Darya, Syr Darya) – the boundaries of four countries. During the Soviet period, water 
+resources were shared among the five Central Asia republics based on master plans for water resources 
+development in the Amu Darya and Syr Darya river basins. With the establishment of the Interstate 
+Commission for Water Coordination (ICWC) in 1992, the newly independent states prepared a regional 
+water strategy (Agreement of 18 February 1992), but continued to r espect existing principles until the 
+adoption of a new water -sharing agreement. The new agreement (―Agreement on joint actions to address 
+the problem of the Aral Sea and socio -economic development of the Aral Sea basin‖) was signed by the 
+Heads of the five  states in 1996. The agreement included the construction of the Kambarata 1 project in 
+Kyrgyz Republic and the Rogun project in Tajikistan. The ICWC meets twice annually to set surface 
+water withdrawal quotes, taking into account the main rivers water flow  prognosis for the October-March 
+and April-September seasons. 
+
+ 
+2 
+ 
+6. The Vakhsh Cascade consists of the following five existing and one under-construction power plants 
+located on the Vakhsh river, listed from upstream to downstream:   
+ 
+ 
+a. Rogun   3,780 MW  Under-Construction 
+b. Nurek  3,000 MW  Completed in 1979 (under rehabilitation) 
+c. Baipaza       600 MW  Completed in 1986 
+d. Sangtuda-1     670 MW  Completed in 2009 
+e. Sangtuda-2     220 MW  Completed in 2011 
+f. Sarband1     240 MW  Completed in 1963 (under rehabilitation) 
+ 
+7. In addition, there are two power plants on the Main Vakhsh Canal: Sharshara 2 and Markazi 3. This 
+canal offtakes from the tailrace of Sarband HPP and returns to the Vakhsh river bed before its confluence 
+with the Pyanj river. 
+ 
+Table 1: Generation Capacity and Rehabilitation Status of Vakhsh Cascade HPPs 
+Plant Current Installed 
+Capacity (MW) 
+Commissioni
+ng Major rehabilitation or upgrade 
+Nurek 3,000 1972-1979 Rehabilitation ongoing 
+Rogun 4004 2018-2019 Under construction 
+Sangtuda-1  670 2008-2009 Not required 
+Baipaza 600 1985-1986 Rehabilitation feasibility underway 
+Sarband 240 1962-1963 Rehabilitation ongoing  
+Sangtuda-2 220 2011-2014 Not required 
+8. The six hydropower plants along the Vakhsh river  represent the predominant energy production 
+facilities in Tajikistan. The two upstream plants are among the projects with one  of the highest dams in 
+the world: the under-construction Rogun Dam (335 m) and the existing Nurek Dam (300 m) constructed 
+in the 1970s. The two reservoirs have large storage capacities (13.3 bcm and 10.5 bcm respectively).   
+B. Rogun Project Overview and Status     
+9. Rogun HPP Project is located on the Vakhsh River upstream of the Nurek HPP. It is a project with a 
+large reservoir capable of providing seasonal regulation. It will supply firm energy during winter months 
+when demand for electricity is the highest in Tajikistan and will allow for exports of clean electricity to 
+the CA region and beyond. Rogun HPP , together with Nurek HPP, could play the role of a balancing 
+plant for Tajikistan and the broader CA region to help reliably integrate significant new solar PV and 
+wind generation capacity into the network.  
+10. Construction of Rogun HPP began in 19 70s and was then interrupted by political changes resulting 
+from the independence of Tajikistan. Limited construction and maintenance activities were resumed in 
+2008. A detailed World Bank financed techno -economic assessment of the project was started in 2011  
+and completed in 2014.   
+                                                             
+1 Also known as Golovnaya HPP. 
+2 Also known as Perepednaya HPP. 
+3 Also known as Centralnaya HPP. 
+4 This is the capacity for early generation during construction with two temporary units and lower head. The final capacity upon 
+completion will be 3,780 MW (6 units of 630 MW each). 
+
+ 
+3 
+ 
+11. The assessment study was undertaken in three phases. Phase 0 was an assessment of the potential 
+impact of the salt wedge that exists at the Rogun site. It was concluded that this impact can be addressed 
+by appropriate mitigation m easures to ensure the long -term safety of the proposed dam. Phase I was an 
+assessment of all previous work done to date on the Rogun HPP site. It was concluded that, with 
+implementation of specified remedial measures, the existing facilities and equipment were suitable for use 
+in the project.  
+12. Phase II was a techno -economic assessment of different alternatives of the Rogun HPP. Three full 
+supply level were studied corresponding to dam heights of 335 m, 300 m and 265 m respectively. Three 
+installed generatio n capacities were studied for each FSL (ranging from 3,600 MW to 2,000 MW), 
+resulting in a total of nine Rogun alternatives studied. The Study concluded that, subject to specified 
+design modifications and the implementation of the identified mitigation and monitoring measures, any of 
+the Rogun dam alternatives could be built and operated at the Rogun site within international safety 
+norms. 
+13. The assessment study included an Environmental and Social Impact Assessment (ESIA) and a 
+detailed economic analysis cov ering a wide range of possible scenarios. The analysis of environmental 
+and social impacts of the three dam height alternatives showed that the environmental and social impacts 
+of all three alternatives could be adequately mitigated. The results of the eco nomic analysis showed that 
+all Rogun dam height alternatives would have an overall beneficial impact on the Tajikistan electricity 
+system across all sensitivities, with the highest dam alternative generally showing the greatest benefit 
+across most sensitiv ities. The dam is expected to result in the physical displacement of 42,000 people at 
+or near the dam site; 290 households (about 2100 people) have already been resettled. 
+14. Considering the long duration of the construction period for all the proposed dam alternatives, an 
+early impounding and early generation concept was adopted for all alternatives.  A smaller Stage 1 Dam, 
+embedded in the Main Dam, allows raising the reservoir level before dam completion. A temporary 
+power intake and two temporary units wer e designed to make this early generation possible. This would 
+allow for the early generation of benefits during the lengthy implementation stage of the project. 
+15. After the completion of the assessment studies, the Government decided to pursue construction o f 
+the Rogun HPP for the alternative with the highest dam (335 m) and largest generation capacity (3, 780 
+MW). The consultants (a joint venture of Tractebel Engineering and Electroconsult) were hired and 
+further design work was undertaken.  
+16. The existing Nure k dam downstream of Rogun as well as the other projects of the Vakhsh cascade 
+are not designed to withstand the Probable Maximum Flood (PMF), and the Rogun Dam will provide the 
+major additional benefit of also protecting the entire downstream cascade, incl uding Nurek, by using the 
+storage capacity available in the Rogun reservoir to attenuate the PMF to the maximum design flood (1 in 
+10,000 year) for Nurek (5,400 m3/s). It is envisaged that coordinated operation of the Rogun and Nurek 
+reservoirs will also allow enhanced energy generation. 
+17. The key characteristics of Rogun HPP Project are the following:  
+ Location: Vakhsh River, first project in the cascade upstream of the 3,000 MW Nurek HPP  
+ Dam: rock-filled dam with a central impervious core  
+ Dam crest: El. 1,300 masl  
+ Full supply level: El. 1,290 masl  
+ Foundation level: ~ 965 masl  
+ Dam height: 335 m  
+ Installed capacity: 3,780 MW (6 x 630 MW)  
+ A staged construction has been planned in order to generate energy during the construction phase. 
+A smaller dam embedded in the main one allows raising the reservoir level before dam 
+
+ 
+4 
+ 
+completion. This would allow for the early generation of benefits during the lengthy 
+implementation stage of the project. 
+ Expected annual average generation (at fully supply level): 14,400 GWh  
+ Total spillway capacity (surface spillway and high-level outlets): 7,800 m3/sec (PMF)  
+ Maximum operating head: 320 m  
+ Total reservoir capacity: 13.3 km3  
+ Reservoir active storage: 10.3 km3  
+ Reservoir area: 110 km2  
+ Reservoir operating lifespan: 115 years (based on the estimated sediment inflow)  
+ Projection completion cost (updated estimate): US$4.9 billion  
+ Project start: 1976; stopped during early 1990s, resumed in 2008  
+ Project owner and implementing entity: Rogun Joint Stock Company (JSC)  
+ Ownership structure of Rogun JSC: 97 percent Republic of Tajikistan; 3 percent - various 
+domestic legal entities and individuals.  
+C. Project Implementation Status  
+18. The contracts for the main works, equipment, and consulting packages, except for Lot 4, have 
+already been signed. The key construction contracts under Rogun HPP Project are summarized hereunder.  
+Table 2. Overview of Main Construction Contracts 
+Contract Type Size 
+Contract 
+Award & 
+Contractor 
+Scope 
+Lot 1 
+Contract 
+Electro-
+Mechanical 
+Equipment  
+€370 
+million  
+Jan 2021; 
+Voith Hydro 
+(Austria) 
+Installation of four new generating 
+units, delivery of two runners for 
+two early generating units. 
+Installation of the balance of plant 
+and control equipment  
+Lot 2 
+Contract 
+Main Dam  US$1.9 
+billion  
+Jul 2016; 
+Webuild 
+(Italy) 
+Design, procurement and 
+construction of the following 
+works: 
+Modernization/reconstruction / 
+completion (if necessary) of the 
+Diversion tunnels. 
+Construction of the cofferdam and 
+river diversion 
+Construction of transition sections 
+DT-1 and DT-2 
+Treatment of the entire base (salt 
+layer, grout curtain, drainage 
+curtain) 
+Installation of dam monitoring 
+devices and reservoir monitoring 
+KIA 
+Main Dam Phase 1 to el. 1080 
+masl 
+Main Dam (elev. 1300 masl) 
+Lot 3 
+Contract 
+Right Bank 
+Structures  
+US$1.7 
+billion  
+Jul 2021; 
+TGEM 
+(Tajikistan) 
+Series of tunnels and spillways that 
+provide adequate flood discharge 
+capacity as the height of the Main 
+Dam increases and lower tunnels 
+can no longer be safely used due to 
+
+ 
+5 
+ 
+Contract Type Size 
+Contract 
+Award & 
+Contractor 
+Scope 
+the excessive head  
+Lot 4 
+Contract 
+Left Bank 
+Structures  
+US$789 
+million  
+Not awarded 
+yet  
+Construction works on the 
+construction of a multi-level water 
+intake, six inlet pressure tunnels 
+and shafts to hydraulic units and 
+the corresponding outlet tunnels, 
+HSS and others. 
+19. Construction progress to date has been hampered by financ ing constraints and the current 
+construction schedule is being revised to make the annual financing requirements macroeconomically 
+sustainable. Completion of the construction of the Main Dam is expected by the early 2030s, to be 
+followed by a gradual filling of the reservoir. 
+D. Rogun HPP’s Benefit Sharing  
+20. Large energy infrastructure projects can transform a country’s economy. However, experience 
+around the world has shown the impacts of such projects are not evenly distributed. While the benefits 
+may accr ue to a country as a whole, or to a specific sector or region, negative impacts typically fall 
+disproportionately on local communities. Major projects, no matter how beneficial overall, can 
+dramatically affect the lives and livelihoods of people in the sur rounding area. Local communities often 
+rely on the land, bodies of water, forests, and other natural resources. Whether or not they have formal 
+ownership rights, they stand to lose from giving up those resources, and they are generally wary to do so 
+unless they can see clear benefits. 
+21. Benefit sharing in hydropower projects can be defined as systematic efforts by project proponents to 
+sustainably benefit local communities affected by hydropower investments, as well as providing support 
+for broader regional or national activities. In the context of development, benefit sharing mechanisms are 
+a way to ensure that the economic benefits generated by projects are fairly distributed, including job 
+opportunities—with special attention to the people in host communities. Benefit sharing mechanisms 
+have three key rationales which are often interconnected: economic —to provide economic benefits to a 
+broad range of stakeholders; equity —to ensure ―no one is left behind,‖ with particular support for those 
+who might be adversely affected by a project, as well as poor and marginalized households who might 
+otherwise find it difficult to access benefits; and risk management —to obtain local buy-in and thus gain a 
+social license to operate. 
+22. Benefit sharing goes beyond local compensation for land or property loss and sh ort-term 
+resettlement payments, and recognizes that local communities and have legitimate entitlement to part 
+ownership of the economic rent that dams generate and that dam -affected populations have a legitimate 
+stake and role to play in the sustainable op eration of dams. It also recognizes possible national benefits as 
+well. Benefit  sharing mechanisms differ from compensation in that they are usually funded by the 
+operating income of a project (economic rent), water rights and/or shares which are usually directed to all 
+those affected by the project, not just the resettled people , as well as broader regional or national 
+programs, if the stakeholders agree . The shared benefits can be in -kind (e.g. access to job opportunities, 
+health and education services and infrastructure), or monetary (e.g. cash transfers, dividends etc.). 
+23. The development impact of Rogun HPP Project could be maximized through introduction of a 
+benefit sharing program. The Government is committed to allocating a portion of the project’s revenues to 
+such a program , considering the best practices in comparator countries, which would help alleviate 
+poverty and enhance development opportunities for  the local communities adversely affected , and poor 
+
+ 
+6 
+ 
+and ma rginalized people at national level, too . This would complement the community development 
+activities associated with the Resettlement Action Plan (such as livelihood restoration, specific skills 
+development and local social infrastructure that would replace direct losses). Benefit sharing mechanisms 
+were first introduced in the mining sector in 1930s, and then recommended in the context of hydropower 
+development by the World Commission on Dams in 2000. Such programs have been demonstrated in 
+number of projects supported by the World Bank Group and other development partners, including but 
+not limited to Nam Theun 2 HPP Project in Laos, Lake Turkana Wind Power Project in Kenya, and 
+Khimti I Hydropower Project in Nepal. 
+24. Benefit sharing is especially important in basins with large rural populations where hydropower will 
+affect their resources. Through well -designed benefit sharing mechanisms, local communities become 
+partners in a project, with a stake in its timely and effective completion. For hydropower development, 
+benefit sharing should apply to communities living in the project impact zone, as identified in, for 
+example, project environmental and social impact assessments including individuals, households, 
+entrepreneurs, and local business es based in the project area. The intention is to go beyond the 
+resettlement community to recognize others in the reservoir area, upstream and downstream who may 
+also be affected by Rogun HPP Project. Benefit sharing  activities could also take place on a w ider 
+regional or national scale, based on stakeholder consensus. For example, during construction and 
+operation of the dam, benefit sharing funds could be channeled to: 
+ Public service and infrastructure  given significant national and/or local infrastructure needs 
+and demand for improved public services. These could include: 
+i. Essential basic services: education, health, water, and sanitation infrastructure; 
+scholarships and grants; disaster relief; deliberate enhancements to project design and 
+infrastructure that benefit local and national populations, such as roads and bridges. 
+ii. Community well-being and amenities: culture, music, sport activities; recreational and 
+tourism infrastructure for cultural benefit; community and market centers. 
+iii. Electrification and other energy services: electrification (infrastructure, connection 
+costs); energy efficiency and conservation. 
+ Local skills and livelihoods:  Improved skills and livelihoods would most likely be among top 
+priorities of communities given considera ble scope for local employment under Rogun HPP 
+Project. This may also include: 
+i. Local employment and procurement: employment -linked training for local residents; 
+preferential local employment; preferential local procurement of goods and services. 
+ii. Alternative skills and livelihoods: agriculture and livestock programs; tourism and 
+fisheries assets for local socio -economic benefit; micro -credit for SME development  
+and skills audits ; skills building and higher education opportunities, such as  through 
+college scholarships. 
+iii. Local institutional capacity building: capacity building of community -based 
+organizations or public institutions. 
+ Environmental stewardship: The large-scale hydro and RE projects also have an opportunity to 
+combine proactive environmental stewardship with local benefit sharing through mechanisms 
+to improve the local environment, in addition to impact mitigation measures required for the 
+project. Examples include: 
+i. Environmental enhancements with community benefits: payment for ecosystem 
+services, if not a mitigation requirement; improvements to local environment and 
+wildlife habitats; environmental education and awareness ; conservation programs;  
+
+ 
+7 
+ 
+sustainable tourism. 
+ii. Low-carbon community development and climate resilience: measures to improve 
+community climate resilience; environmentally friendly products and services. 
+25. Given the financial structuring of Rogun HPP, benefit sharing will not include recurring 
+payments/cash transfers to local government and/or communities, shared ownership (equity  shareholding) 
+by local government and/or communities, or preferential electricity/water rates and discounts. Preliminary 
+discussions with Government  indicated that r evenues from the dam could be placed in a central 
+government account or escrow to provide support to local and national programs  over a set number of 
+years. 
+26. Consultations and outreach /communications will be critical not only in designing o ptions for 
+activities that are meaningful to citizens, but demonstrating in a transparent way how the funds will 
+benefit them beyond the provision of electricity.  
+E. Objectives of the Benefit Sharing Study 
+27. The objectives of the study are to: (i) review the Tajik legal and regulatory framework relevant to 
+benefit sharing  mechanisms, including governance, financial arrangements and the identification of 
+challenges and opportunities for Rogun JSC ; (ii) review relevant international experience and identify 
+options on benefit sharing to increase support by local communities for hydropower projects, based on 
+international experiences; (iii) conduct consultations with communities that are directly and indirectly 
+affected by the dam, as well as broader members of civ il society to discuss and record benefit sharing 
+challenges and opportunities; and iv) analyze and propose options for benefit sharing arrangements and 
+activities during the construction and operation phases of the project.  
+F. Scope of Work 
+28. The assignment includes the following tasks  to be carried out by a Consultant reporting to Rogun 
+PMG, based on the objectives above.  
+ Task 1: Review of Tajik laws and regulations in implementing hydropower projects related to 
+roles/responsibility of local government/community, governance and financial arrangements for 
+the revenues from the dam dedicated to benefit sharing and identification of the challenges and 
+opportunities for benefit sharing schemes. The study will look at a hierarchy of legislation and  
+decree-laws in different socio-economic and resource management sectors that define the broader 
+policy and legal environment for benefit sharing  on hydropower projects in Tajikistan. The 
+sector-by-sector review of existing legislation and policies will look both at primary legislation 
+and summarize key secondary legal instruments in the following categories/sectors: State 
+Constitution, Power, Water Resources, Environment, Forest, Agriculture, Land Administration, 
+Fisheries, and Social Institutions, as well as International Conventions and Agreements ratified by 
+Tajikistan. 
+ Task 2: Review of c urrent practices/experiences on Corporate Social Responsibility (CSR) by 
+public and private sector developers and investors in electricity generation projects in enhancing 
+cooperation with local governments and communities. 
+ Task 3: The Rogun TA Project will be updating the Environmental and Social Impact 
+Assessment/ Environmental and Social Management Plan ( ESIA/ESMP), preparing a 
+Resettlement Policy Framework  (RPF), updating the Phase 2 Resettlement Action Plan ( RAP) 
+and Livelihood Restoration Plan ( LRP) and preparing other environmental and assessments and 
+plans, as needed. The baseline data gathered for the ESIA and the socio -economic survey 
+required for the  RAP and LRP can be used to identify the needs of the project affected people. 
+However, for the purpose of benefit  sharing planning, the socio -economic survey should be 
+extended beyond the directly affected people to include also a sample of those indirect ly affected 
+
+ 
+8 
+ 
+by the project, upstream and downstream the dam . Also, the surveys should collect info on the 
+communities’ attitude towards the Rogun project, development needs and expectations on sharing 
+in project benefits. 
+ Task 4: Conduct consultations with  communities that are directly and indirectly affected by the 
+dam (including upstream and downstream communities), as well as broader members of civil 
+society to discuss and record benefit sharing opportunities  and challenges to its impleme ntation 
+(e.g. political economy, institutional, and policy barriers). These consultations could be a part of 
+the consultations on the dam’s social impacts and opportunities, including resettlement, but also 
+include focus groups discussions on benefit sharing. The consultations will go beyond the project-
+affected communities to include a wide variety of stakeholders, such as national and local 
+government representatives, basin authorities, local communities, private sector, financial 
+institutions, academia/research, non -governmental organizations and civil society. It would also 
+include stakeholders for activities that may be implemented nationally.  
+ Task 5: Provision to Rogun PMG of information and analysis of local (e.g. CASA C ommunity 
+Support Project and commitments under CASA -1000 Project) and international experience, best 
+practice, and lessons learned  in benefit sharing which are relevant and feasible to Tajikistan and 
+the Rogun HPP. Based on the discussions with stakeholders and Rogun PMG, the Consultant will 
+recommend a set of options for implementation. The Consultant will also present a set of criteria 
+which will be used for the  comparative analysis of the proposed options. Such criteria should 
+reflect international best practice yet be tailored to the national context. 
+ Task 6: Preparation of proposals for design of benefit sharing program, including description of 
+possible financial arrangements and governance for sharing project revenues and other benefits of 
+the Rogun HPP Project. This will include analysis of possible options around: target beneficiaries 
+and eligibility criteria  (who will benefit); uses of funds  (what types of benefits), including cost 
+analysis of and sources of financing for  employment and other programs to be funded during 
+construction, and benefits to be shared during operation ; financial modelling of alternative 
+formulas for revenue-sharing during operation (e.g. X% of sales revenues, or X USc/kWh etc.) 
+and the financial implications with respect to the existing financial model of Rogun HPP Project 
+(to be provided by Rogun PMG). The analysis should also consider benefit sharing in the context 
+of the existing electricity tariff formula (pass-through mechanism), and any distributional aspects. 
+Finally, the analysis will look at alternative governance options for the benefit sharing program  
+and describe the  roles and  responsibilities of different  entities (ministry(ies), Rogun JSC, local 
+authorities, community-based organizations etc.) in the decision-making and implementation. The 
+contents of the options shall be informed by in-depth local consultations (task 4) as well as policy 
+review, international experience, and by reports of field surveys and rapid assessments of selected 
+hydropower projects, where applicable . The report should also take account of factors affecting 
+the level of benefits provided to different groups , such as:  degree of impact prior to mitigation, 
+including impacts to home, land, livelihoods, natural capital,  access to services and facilities, 
+social networks ; residual impacts after mitigation ; a vailability of other sources of assistance ; 
+vulnerability of subgroups ; and r isk of creating community divisions due to  unequal benefit 
+levels. The proposals should include indicators for monitoring the implementation of the benefit 
+sharing mechanism. Finally, t he proposals should take into account the objectives and livelihood 
+restoration/community development activities of the Resettlement Action Plan for the project.  
+The option which best performs against the set of criteria identified in Task 5 will be selected. 
+ Task 7: This final task will include the preparation of operational guidelines or  Operations 
+Manual to govern the day-to-day operations of the selected benefit sharing program for the Rogun 
+HPP Project. Task 7 will also include recommendations on the next steps necessary to deliver the 
+program – that is practical steps for its effective operationalization, including  the need for 
+
+ 
+9 
+ 
+introducing policy/legislative/regulatory changes relevant to benefit sharing, having provisions in 
+project-related documents, etc., and introducing specific monitoring and reporting requirements. 
+ Task 8:  The Consultant will provide implementation support to the relevant government 
+entity(ies) in implementation of the benefit sharing program during the first 12 months after its 
+launch. This task will be part of a time-based contract to be signed with Rogun PMG. 
+ 
+G. Deliverables and Deadlines 
+29. The following deliverables are expected. 
+Deliverable Deadline 
+Draft Task 1 Report Contract signing + 20 calendar days 
+Final Task 1 Report Receipt of Rogun PMG comments + 7 days 
+Draft Task 2 Report Acceptance of Task 1 Report + 20 days 
+Final Task 2 Report Receipt of Rogun PMG comments + 7 days 
+Draft Task 3 Report Acceptance of Task 2 Report + 30 days 
+Final Task 3 Report Receipt of Rogun PMG comments + 7 days 
+Draft Task 4 Report Acceptance of Task 3 Report + 30 days 
+Final Task 4 Report Receipt of Rogun PMG comments + 7 days 
+Draft Task 5 Report Acceptance of Task 4 Report + 20 days 
+Final Task 5 Report Receipt of Rogun PMG comments + 10 days 
+Draft Task 6 Report Acceptance of Task 5 Report + 30 days 
+Final Task 6 Report Receipt of Rogun PMG comments + 10 days 
+Draft Task 7 Report Acceptance of Task 6 Report + 40 days 
+Final Task 7 Report Receipt of Rogun PMG comments + 10 days 
+Final Report Acceptance of Task 7 Report + 20 days 
+H. Estimated Level of Effort and Other 
+30. The estimated time for the assignment will be based on the budget for the study, deadline for 
+completion and the conclusion of certain consultant tasks, including four visits to Tajikistan and 
+coordination with the consultants preparing the environmental and social instruments for the Rogun HPP  
+(e.g. consultations, mapping and drafting of the Operations Manual). Tasks 1-7 and the Final Report will 
+be included in the lump -sum contract to be signed between Rogun PMG and the Consultant. Task 8 will 
+be part of a time-based contract. 
+I. Time Schedule 
+31. The assignment is expected to commence in May 2023 and finish in June 2025. 
+J. Key Staff Qualification Requirements 
+32. The Consultant’s key staff is expected to meet the following requirements. 
+Key Staff Qualification Requirements 
+Lead Social Specialist /Project Team Leader At least Master’s degree in engineering, 
+economics, social field  or equivalent discipline . 
+At least 10 years of international  relevant 
+experience in design of benefit sharing programs 
+under large infrastructure projects including 
+hydropower. At l east 5 years of experience in 
+resettlement and design of development plans for 
+local communities  including under hydropower 
+
+ 
+10 
+ 
+Key Staff Qualification Requirements 
+projects. Excellent knowledge of English  (written 
+and spoken). Knowledge of Russian preferred.  
+Local Lawyer At least Master's degree in law. At least 5 years of 
+work experience, preferably in the field of 
+international development with focus on  
+legislative and regulatory frameworks which 
+govern electricity sector,  water resources, 
+environment, forestry, agriculture, l and 
+administration, fisheries, and social sectors. 
+Excellent knowledge of Tajik, as well as 
+International Conventions and Agreements 
+ratified by Tajikistan.  Excellent knowledge of 
+Tajik and  English (written and spoken) . 
+Knowledge of Russian preferred. 
+International Public Sector/Governance Specialist At least Master’s degree in economics or other 
+relevant field . At least 10 years of relevant 
+international experience in administration, 
+management, and governance aspects of revenue 
+sharing programs related to infrastructure 
+projects. Excellent knowledge of English (written 
+and spoken). Knowledge of Russian preferred. 
+Local Public Sector/Governance Specialist At least Master’s degree in economics or other 
+relevant field . At least 5 years of relevant 
+experience in Tajikistan in public sector and 
+governance issues, public financial management, 
+public sector governanc e at local and national 
+level, service delivery, and domestic resource 
+mobilization and fiscal transfers, particularly 
+existing mechanisms of , excellent knowledge of  
+public sector and governance issues,  public 
+financial management, public sector governance  
+at local and national level, service de livery, and 
+domestic resource mobilization and fiscal 
+transfers, particularly existing mechanisms of 
+revenue sharing  (e.g. royalties ) in Tajikistan . 
+Experience in p olitical economy and institutional 
+analysis. Knowledge of institutional and other 
+barriers and drivers for inclusive growth and 
+economic development  in Tajikistan . Excellent 
+knowledge of Tajik and English (written and 
+spoken). Knowledge of Russian preferred. 
+Economist At least Master’s degree in economics.  At least 5 
+years of relevant international  experience in 
+distributional impact analysis under large 
+infrastructure projects, evaluation of impacts of 
+revenue sharing programs, etc . Excellent 
+knowledge of English (written and spoken). 
+Knowledge of Russian preferred. 
+Project Finance Specialist At least Master’s degree in economics, finance, or 
+
+ 
+11 
+ 
+Key Staff Qualification Requirements 
+other relevant field .  At least 5 years of relevant 
+international experience in project finance with 
+practical skills in constructing project finance 
+models for infrastructure projects including 
+electricity generation projects . Excellent 
+knowledge of English (written and spoken). 
+Knowledge of Russian preferred. 
+Social specialist/community liaison specialist (s) At least Master’s d egree in social sciences . At 
+least 5 years of  work experience in Tajikistan. 
+Knowledge and experience in participatory 
+research methods. Experience in consultations  
+with communities, preferably in Tajikistan.  
+Knowledge and experience in gender and social 
+inclusion issues  in Tajikistan . Excellent 
+knowledge of Tajiki and English.

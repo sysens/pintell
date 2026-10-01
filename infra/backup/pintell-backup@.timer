@@ -1,0 +1,13 @@
+# Enable per environment: systemctl enable --now pintell-backup@production.timer
+[Unit]
+Description=Nightly Pintell database backup (%i)
+
+[Timer]
+# 02:30 UTC is after the evening sync peak and before Tashkent's working day.
+OnCalendar=*-*-* 02:30:00 UTC
+RandomizedDelaySec=15m
+# A run missed while the host was down happens at the next boot instead of never.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

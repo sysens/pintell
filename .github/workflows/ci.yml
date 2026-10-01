@@ -1,0 +1,302 @@
+# Continuous integration for every pull request and every push to main.
+# The legacy pipeline had no pull_request trigger; here the pull request is the gate, and
+# main re-runs everything before any image is published. Images are pushed only when every
+# job below passed, which is what makes a published tag mean "this commit is green" and
+# lets deploy.yml refuse anything that was never published (infra/scripts/promote-images.sh).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  # A new push to a pull request supersedes the run in flight. Main runs are grouped per
+  # commit: a shared group would let GitHub replace a pending main run, and that commit
+  # would never get images.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.2
+  # The runtime images' Node (ARG NODE_VERSION in apps/*/Dockerfile): a suite that passes on
+  # a different runtime than the one shipped proves less than it appears to.
+  NODE_VERSION: '22.23'
+  TURBO_TELEMETRY_DISABLED: '1'
+  # Remote cache is optional; without TURBO_TOKEN turbo uses its local cache only.
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+  # Pull requests may read the remote cache but never write it, so an unmerged branch
+  # cannot plant build artefacts that a main build would later trust.
+  TURBO_REMOTE_CACHE_READ_ONLY: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Format, lines, typecheck, lint, test, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      # Placeholders so the Next apps can build and prerender; the per-environment values
+      # are compiled into the images by the `images` job. The Clerk key is the base64 of
+      # "clerk.example.com$": syntactically valid, which is all a build checks.
+      NEXT_PUBLIC_APP_ENV: ci
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_WEB_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.CI_CLERK_PUBLISHABLE_KEY || 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install
+        id: install
+        run: bun install --frozen-lockfile
+      # Every check below runs even if an earlier one failed, so one run reports every
+      # broken thing at once. None runs if the install failed.
+      - name: Format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run format:check
+      - name: File length (300 lines)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run check:lines
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run typecheck
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run lint
+      - name: Test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run test
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run build
+
+  migrations:
+    name: Migrations, seed and authz schema on a clean database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      # The production image, provisioned below with the production roles, so a migration
+      # that needs superuser rights fails here rather than on deploy.
+      postgres:
+        image: pgvector/pgvector:0.8.6-pg17-bookworm
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      # The pinned production Permify (in-memory store): proves schema.perm compiles on the
+      # server version that will receive it.
+      permify:
+        image: permify/permify:v1.7.4
+        env:
+          PERMIFY_AUTHN_ENABLED: 'true'
+          PERMIFY_AUTHN_METHOD: preshared
+          PERMIFY_AUTHN_PRESHARED_KEYS: ci-permify-token
+        ports: ['3478:3478']
+        options: >-
+          --health-cmd "grpc_health_probe -addr=127.0.0.1:3478"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://pintell:ci-app-password@localhost:5432/pintell
+      PERMIFY_ENDPOINT: localhost:3478
+      PERMIFY_TENANT: t1
+      PERMIFY_API_TOKEN: ci-permify-token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Provision roles and extensions exactly as production
+        env:
+          PINTELL_DB_PASSWORD: ci-app-password
+          PERMIFY_DB_PASSWORD: ci-permify-password
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: >-
+          docker exec -i -e PINTELL_DB_PASSWORD -e PERMIFY_DB_PASSWORD "$POSTGRES_CONTAINER"
+          bash < infra/postgres/init-prod.sh
+      - name: No schema change without its migration
+        run: |
+          bun run db:generate
+          if [ -n "$(git status --porcelain -- packages/db)" ]; then
+            git status --porcelain -- packages/db
+            echo "::error::packages/db/src/schema changed without a migration: run 'bun run db:generate' and commit the result"
+            exit 1
+          fi
+      # Production runs these compiled files with Node (docker-compose.prod.yml, `migrate`),
+      # so CI runs exactly them, not the Bun dev scripts.
+      - name: Build the production entrypoints
+        run: bunx turbo run build --filter=@pintell/db --filter=@pintell/authz
+      - name: Migrate twice (the second run must be a no-op)
+        run: |
+          node packages/db/dist/scripts/migrate.js
+          node packages/db/dist/scripts/migrate.js
+      - name: Seed twice (seeds must be idempotent)
+        run: |
+          node packages/db/dist/scripts/seed.js
+          node packages/db/dist/scripts/seed.js
+      - name: Push the authorization schema
+        run: node packages/authz/dist/scripts/push-schema.js
+
+  # The SQL most likely to break only at runtime (the shared tender filter builder, the
+  # atomic token quota under concurrent requests, the pgvector answer cache), executed by
+  # the production PostgreSQL + pgvector. The legacy CI ran its suite against PostgreSQL;
+  # unit tests here only render SQL. Each suite creates a throwaway database on this
+  # server, migrates it from packages/db/migrations and seeds it like a deploy, runs its
+  # `*.int.test.ts` files and drops it (packages/*/vitest.int.config.ts).
+  integration:
+    name: Integration tests against PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.6-pg17-bookworm
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # A server to create databases on, hence the superuser: CREATE DATABASE and the
+      # untrusted `vector` extension of migration 0000 need it.
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      # Workspaces are consumed from dist: build everything the two suites import.
+      - name: Build the packages under test
+        run: bunx turbo run build --filter=@pintell/search^...
+      - name: Migrate, seed and run the integration suites
+        run: bun run test:int
+
+  images:
+    name: Image ${{ matrix.app }}${{ matrix.environment && format(' ({0})', matrix.environment) || '' }}
+    needs: [verify, migrations, integration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # Next apps inline NEXT_PUBLIC_* at build time, so they are built per environment
+        # from repository variables holding KEY=value lines (docs/DEPLOYMENT.md, "CI/CD").
+        include:
+          - app: api
+          - app: worker
+          - { app: web, environment: staging, build_args_var: WEB_BUILD_ARGS_STAGING }
+          - { app: web, environment: production, build_args_var: WEB_BUILD_ARGS_PRODUCTION }
+          - { app: console, environment: staging, build_args_var: CONSOLE_BUILD_ARGS_STAGING }
+          - { app: console, environment: production, build_args_var: CONSOLE_BUILD_ARGS_PRODUCTION }
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      # A pull request builds one variant per front end to prove the Dockerfile. Until a
+      # staging host exists (repository variable STAGING_ENABLED), main publishes production only.
+      SKIP: >-
+        ${{ (github.event_name == 'pull_request' && matrix.environment == 'production') ||
+        (github.event_name != 'pull_request' && matrix.environment == 'staging' && vars.STAGING_ENABLED != 'true') }}
+      BUILD_ARGS: ${{ matrix.build_args_var && vars[matrix.build_args_var] || '' }}
+      SUFFIX: ${{ matrix.environment && format('-{0}', matrix.environment) || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.SKIP != 'true'
+        with:
+          persist-credentials: false
+      - name: Tags and build arguments
+        id: meta
+        if: env.SKIP != 'true'
+        env:
+          APP: ${{ matrix.app }}
+          ARGS_VAR: ${{ matrix.build_args_var }}
+        run: |
+          if [ -n "$ARGS_VAR" ] && [ -z "$BUILD_ARGS" ] && [ "$PUBLISH" = true ]; then
+            echo "::error::Repository variable $ARGS_VAR is empty; refusing to publish a front end without its public configuration"
+            exit 1
+          fi
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pintell-${APP}"
+          {
+            echo "image=${image}"
+            echo "tags<<TAGS"
+            echo "${image}:${GITHUB_SHA}${SUFFIX}"
+            echo "${image}:main${SUFFIX}"
+            echo "TAGS"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: env.SKIP != 'true'
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        if: env.SKIP != 'true' && env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: env.SKIP != 'true'
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            TURBO_TEAM=${{ vars.TURBO_TEAM }}
+            ${{ matrix.environment && format('NEXT_PUBLIC_APP_ENV={0}', matrix.environment) || '' }}
+            ${{ env.BUILD_ARGS }}
+          # Secrets are mounted for single RUN steps and never stored in a layer. Source maps
+          # are uploaded to Sentry only for images that will be published.
+          secrets: |
+            turbo_token=${{ secrets.TURBO_TOKEN }}
+            sentry_auth_token=${{ env.PUBLISH == 'true' && secrets.SENTRY_AUTH_TOKEN || '' }}
+          # One scope per app: both front-end variants share the dependency layers.
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+          provenance: mode=max
+          sbom: ${{ env.PUBLISH == 'true' }}
+      - name: Summary
+        if: env.SKIP != 'true' && env.PUBLISH == 'true'
+        run: echo "Published \`${{ steps.meta.outputs.image }}:${GITHUB_SHA}${SUFFIX}\`" >> "$GITHUB_STEP_SUMMARY"

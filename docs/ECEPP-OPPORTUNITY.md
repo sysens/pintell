@@ -1,0 +1,56 @@
+# ECEPP authenticated opportunity scrape
+
+The EBRD opportunity scraper uses native Node.js HTTP requests. It never opens
+a browser and does not execute portal JavaScript. A single `EbrdHttpClient`
+keeps its first-party cookie session while it reads the list and opens notices
+in order.
+
+Run it from the repository root:
+
+```bash
+bun run ebrd:opportunity 34173410 46494946
+```
+
+The command checks the portal session before the first listing request. If the
+portal redirects to CAS, it posts the current form's hidden state and the
+server-side `EBRD_EMAIL` and `EBRD_PASSWORD` values. It retains cookies for
+following notices. If **Access Opportunity** later redirects to login, it
+authenticates once and resumes that notice. No credentials, cookies, CAS ticket,
+or CSRF value is written to output.
+
+For every notice, it reads the public detail page, follows **Access Opportunity**,
+selects the exact exercise by ECEPP ID or full name, then stops at the exercise
+page. A direct redirect to the exercise is allowed only when that page contains
+the expected name or ID. It never downloads documents or sends a response.
+
+## Worker configuration
+
+Set both values in the worker environment to enable authenticated ECEPP sync:
+
+```dotenv
+EBRD_EMAIL=
+EBRD_PASSWORD=
+```
+
+When absent, the existing public read-only EBRD client remains in use. When
+present, the worker uses `EbrdHttpClient` for listings and notice pages. The
+credentials are rejected if only one is configured.
+
+## Webshare
+
+Set `WEBSHARE_PROXY_FILE` to a local file containing one
+`ip:port:username:password` record per line, or set `WEBSHARE_API_KEY` to load
+valid proxies from Webshare. The authenticated HTTP session uses one IP until a
+403, 429, timeout, or network failure. Such an IP is cooled down and the request
+continues through the next proxy; each proxy maintains its own cookie session.
+
+All ECEPP requests stay on `https://ecepp.ebrd.com`. If the portal emits its
+known first-party HTTP redirect after CAS login, the client upgrades that one
+redirect to HTTPS before making a request, so session data is never sent in
+clear text.
+
+The client uses the worker's Node.js runtime because its HTTP proxy dispatcher
+is not implemented by Bun's Undici compatibility layer.
+
+Sources: [Webshare connection modes](https://apidocs.webshare.io/proxy-connection),
+[Webshare list API](https://apidocs.webshare.io/proxy-list/list).

@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+.turbo
+coverage
+bun.lock
+packages/db/migrations
+**/__fixtures__/**
+Webshare 10 proxies.txt

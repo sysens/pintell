@@ -1,0 +1,2 @@
+# Fixture PDFs are ASCII but byte-exact: xref offsets break under line-ending conversion.
+*.pdf binary

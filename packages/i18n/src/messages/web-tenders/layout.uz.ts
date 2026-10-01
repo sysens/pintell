@@ -1,0 +1,68 @@
+import type { LocaleMessages } from '../../types.js';
+import type { tenderLayoutEn } from './layout.en.js';
+
+export const tenderLayoutUz = {
+  columns: {
+    tender: 'Tender',
+    details: 'Tafsilotlar',
+    stage: 'Bosqich va muddat',
+  },
+  rowFacts: {
+    country: 'Mamlakat',
+    sectors: 'Soha',
+    category: 'Toifa',
+    method: 'Xarid usuli',
+    budget: 'Byudjet',
+    financing: 'Loyiha moliyasi',
+    project: 'Loyiha',
+    noDeadline: 'Muddat eʼlon qilinmagan',
+  },
+  header: {
+    reference: 'Raqam: {reference}',
+    noticeId: 'Eʼlon {id}',
+    source: 'Manba',
+    lastSynced: 'Sinxronlangan: {time}',
+  },
+  sections: {
+    nav: 'Ushbu sahifada',
+    keyFacts: 'Asosiy maʼlumotlar',
+    submission: 'Ariza topshirish',
+    scope: 'Ish hajmi',
+    complianceNotice: 'EOI va eʼlon boʻyicha talablar',
+    complianceTor: 'Texnik topshiriq boʻyicha talablar',
+    evaluation: 'Baholash mezonlari',
+    keyExperts: 'Asosiy ekspertlar',
+    costEstimate: 'Xarajatlar smetasi',
+    award: 'Shartnoma berilishi',
+    documents: 'Hujjatlar',
+    contacts: 'Aloqa',
+    project: 'Loyiha',
+    workspace: 'Ariza ustida ishlash',
+    originalNotice: 'Asl eʼlon',
+    access: 'Toʻliq eʼlon',
+  },
+  timeline: {
+    title: 'Tender jarayoni',
+    published: 'Eʼlon qilingan',
+    clarification: 'Savollar muddati',
+    deadline: 'Topshirish muddati',
+    award: 'Shartnoma berilishi',
+    notPublished: 'Sana eʼlon qilinmagan',
+    awardPending: 'Shartnoma hali berilmagan',
+    open: 'Arizalar qabul qilinmoqda',
+    closed: 'Arizalar qabuli yakunlangan',
+    awarded: 'Shartnoma berilgan',
+  },
+  workspace: {
+    lead: 'Tender ustida kompaniya profilingiz asosida ishlang: muvofiqlik, oʻxshash shartnomalar, ekspertlar va hamkorlar.',
+    open: 'Ochish',
+    membersOnly: 'Faqat aʼzolar uchun',
+  },
+  aside: {
+    actions: 'Tender boʻyicha amallar',
+    timeLeft: 'Qolgan vaqt',
+    allContacts: 'Barcha kontaktlar',
+    similar: 'Shunga oʻxshash ochiq tenderlar',
+    alertName: 'Oʻxshash: {title}',
+  },
+} as const satisfies LocaleMessages<typeof tenderLayoutEn>;

@@ -1,0 +1,106 @@
+/** The category review round trip (`/review/categories`, legacy D41). */
+export const categoriesEn = {
+  categories: {
+    title: 'Category review',
+    description:
+      'Export notices with their category, correct them in a spreadsheet and import the file back.',
+    rules: {
+      title: 'How the import works',
+      columns:
+        'Only the notice_id, category and subcategory columns are read. Other columns are ignored, so notes can stay in the file.',
+      allOrNothing:
+        'The file is applied as a whole or not at all: every row must pass the check before the import can start.',
+      manual: 'Imported rows become “manual” and are protected from automatic reclassification.',
+      unchanged:
+        'Rows whose category and subcategory did not change are not written, so importing an unedited export changes nothing.',
+      limit: 'An import takes at most {limit} rows; split larger files.',
+    },
+    export: {
+      title: 'Export',
+      description:
+        'Download notices with their current category as a CSV file to review in a spreadsheet.',
+      category: 'Category',
+      source: 'Classified by',
+      maxConfidence: 'Confidence at most',
+      maxConfidenceHint: 'From 0 to 1. Leave empty for any confidence.',
+      publishedFrom: 'Published from',
+      publishedTo: 'Published to',
+      limit: 'Rows at most',
+      limitHint: 'From 1 to {max}.',
+      delimiter: 'Separator',
+      comma: 'Comma',
+      semicolon: 'Semicolon (Excel in Russian or Uzbek)',
+      submit: 'Download CSV',
+      working: 'Preparing the file…',
+      error: {
+        confidence: 'Enter a number from 0 to 1.',
+        date: 'Enter a valid date.',
+        range: 'The end date is before the start date.',
+        limit: 'Enter a whole number from 1 to {max}.',
+      },
+      done: '{count, plural, one {Downloaded # notice.} other {Downloaded # notices.}}',
+      cut: 'The limit cut the export: {total} notices match these filters. Narrow the filters or raise the limit.',
+      none: 'No notice matches these filters; nothing was downloaded.',
+    },
+    import: {
+      title: 'Import',
+      description: 'Choose the edited file. It is checked here before anything is sent.',
+      file: 'CSV file',
+      fileHint: 'Comma, semicolon or tab separated, UTF-8, up to {size}.',
+      reading: 'Reading the file…',
+      size: '{value} MB',
+      issue: {
+        tooLarge: 'The file is larger than {size}.',
+        unreadable: 'The file could not be read as text.',
+        empty: 'The file is empty.',
+        malformed: 'Line {line}: a quoted cell is never closed.',
+        missingColumns: 'The header row lacks: {columns}.',
+        noRows: 'The file has a header but no rows.',
+        tooManyRows: 'The file has {count} rows; an import takes at most {limit}. Split the file.',
+      },
+      summary:
+        '{total, plural, one {# row} other {# rows}}: {valid} ready, {invalid} with errors, {duplicates} duplicated.',
+      shown: 'Showing {shown} of {total} rows, rows with problems first.',
+      caption: 'Checked rows of the file',
+      column: {
+        line: 'Line',
+        noticeId: 'Notice',
+        category: 'Category',
+        subcategory: 'Subcategory',
+        check: 'Check',
+      },
+      status: { valid: 'Ready', invalid: 'Error', duplicate: 'Duplicate' },
+      problem: {
+        missingNoticeId: 'The notice id is empty.',
+        invalidNoticeId: 'This is not a notice id.',
+        invalidCategory: '“{value}” is not a category.',
+        invalidSubcategory: '“{value}” is not a subcategory.',
+        subcategoryNotConsulting: 'Only consulting notices take a subcategory; clear this cell.',
+        duplicate: 'The same notice is on line {line}.',
+      },
+      blocked: 'Fix every row with an error or a duplicate, then choose the file again.',
+      submit: '{count, plural, one {Import # row} other {Import # rows}}',
+      confirmTitle: '{count, plural, one {Import # row?} other {Import # rows?}}',
+      confirmBody:
+        'Rows whose category changes become “manual” and are protected from automatic reclassification. Unchanged rows are not written.',
+      done: 'The import finished.',
+      reset: 'Choose another file',
+    },
+    result: {
+      title: 'Import result',
+      received: 'Received',
+      updated: 'Updated',
+      unchanged: 'Unchanged',
+      notFound: 'Not found',
+      duplicates: 'Duplicates',
+      errors: 'Rows not applied',
+      errorsNote: 'The first rows that were not applied, as the API reported them.',
+      caption: 'Rows not applied',
+      column: { line: 'Line', noticeId: 'Notice', reason: 'Reason' },
+      code: {
+        not_found: 'No notice has this id.',
+        duplicate: 'The notice appears more than once.',
+      },
+    },
+  },
+} as const;

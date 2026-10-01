@@ -1,0 +1,93 @@
+import type { LocaleMessages } from '../../types.js';
+import type { platformEnumsEn } from './platform.en.js';
+
+export const platformEnumsRu = {
+  locale: { uz: 'Узбекский', en: 'Английский', ru: 'Русский' },
+  organizationStatus: {
+    pending: 'Ожидает подтверждения',
+    confirmed: 'Подтверждена',
+    rejected: 'Не одобрена',
+  },
+  organizationKind: {
+    firm: 'Консалтинговая фирма',
+    contractor: 'Подрядчик или поставщик',
+    individual: 'Индивидуальный консультант',
+  },
+  accountType: { company: 'Компания', expert: 'Эксперт' },
+  plan: { trial: 'Пробный', standard: 'Стандарт', enterprise: 'Корпоративный' },
+  organizationRole: { admin: 'Администратор', member: 'Участник' },
+  consoleModule: {
+    dashboard: 'Обзор',
+    organizations: 'Организации',
+    experts: 'Эксперты',
+    ingestion: 'Сбор данных',
+    documents: 'Документы',
+    compliance: 'Соответствие',
+    review: 'Очередь проверки',
+    explorer: 'Обозреватель',
+    notices: 'Объявления',
+    index: 'Поисковый индекс',
+    queues: 'Очереди',
+    system: 'Система',
+    audit: 'Журнал аудита',
+  },
+  syncRunStatus: {
+    running: 'Выполняется',
+    success: 'Успешно',
+    partial: 'Частично успешно',
+    failed: 'Ошибка',
+  },
+  partitionKind: {
+    recent: 'Свежие объявления',
+    country: 'По стране',
+    country_method: 'По стране и методу',
+  },
+  partitionStatus: {
+    pending: 'Ожидает',
+    running: 'Выполняется',
+    completed: 'Завершён',
+    subdivided: 'Разбит на меньшие части',
+    failed: 'Ошибка',
+    skipped: 'Пропущен',
+  },
+  chatRole: { user: 'Вы', assistant: 'Pintell' },
+  chunkSourceType: {
+    notice: 'Текст объявления',
+    document: 'Документ',
+    award: 'Присуждение контракта',
+  },
+  indexStatus: { indexed: 'Проиндексировано', empty: 'Нечего индексировать', failed: 'Ошибка' },
+  retrievalMode: {
+    hybrid: 'Поиск по смыслу и ключевым словам',
+    dense: 'Только поиск по смыслу',
+    lexical: 'Только поиск по ключевым словам',
+  },
+  degree: { bachelor: 'Бакалавр', master: 'Магистр', phd: 'PhD' },
+  cefrLevel: {
+    A1: 'A1 — Начальный',
+    A2: 'A2 — Элементарный',
+    B1: 'B1 — Средний',
+    B2: 'B2 — Выше среднего',
+    C1: 'C1 — Продвинутый',
+    C2: 'C2 — Свободное владение',
+  },
+  languageProficiency: {
+    native: 'Родной',
+    professional: 'Профессиональный',
+    working: 'Рабочий уровень',
+  },
+  termKind: {
+    job: 'Должность',
+    skill: 'Навык',
+    language: 'Язык',
+    organization: 'Организация',
+    region: 'Регион',
+    certificate: 'Сертификат',
+  },
+  alertFrequency: {
+    instant: 'Сразу при появлении',
+    daily: 'Ежедневная сводка',
+    weekly: 'Еженедельная сводка',
+    off: 'Отключено',
+  },
+} satisfies LocaleMessages<typeof platformEnumsEn>;

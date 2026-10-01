@@ -1,0 +1,1 @@
+ALTER TYPE "public"."notice_source" ADD VALUE 'aiib' BEFORE 'other';

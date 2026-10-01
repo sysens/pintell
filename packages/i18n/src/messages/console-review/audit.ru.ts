@@ -1,0 +1,78 @@
+import type { LocaleMessages } from '../../types.js';
+import type { auditEn } from './audit.en.js';
+
+export const auditRu = {
+  shared: {
+    noticeBody: 'Текст объявления',
+    document: 'Документ',
+    untitled: 'Объявление без названия',
+    deadline: 'Срок: {date}',
+    privateUpload: 'Закрытый документ организации',
+    ownerOrganization: 'Организация-владелец',
+    lowConfidence: 'Низкая уверенность',
+    quoteMore: 'Показать цитату целиком',
+    quoteLess: 'Свернуть',
+    noQuote: 'Цитата не записана.',
+    selected: '{count, plural, one {Выбран #} few {Выбрано #} many {Выбрано #} other {Выбрано #}}',
+    clearSelection: 'Сбросить выбор',
+    keyPicker: {
+      search: 'Поиск ключей',
+      empty: 'Подходящих ключей нет.',
+      any: 'Любой ключ',
+      inactive: 'Неактивен',
+    },
+  },
+  requirements: {
+    title: 'Аудит требований',
+    description:
+      'Каждое извлечённое требование рядом с цитатой, из которой оно прочитано. Начните с «Цитата не найдена в источнике»: именно эти строки указывают на выдуманные моделью требования.',
+    caption: 'Извлечённые требования',
+    openQueue: 'Открыть очередь проверки',
+    filter: {
+      grounding: 'Проверка цитаты',
+      layer: 'Слой',
+      importance: 'Важность',
+      reviewStatus: 'Проверка',
+      key: 'Ключ требования',
+      search: 'Поиск',
+      searchPlaceholder: 'Объявление, ключ или текст цитаты',
+      notice: 'Тендер',
+      document: 'Документ',
+      mandatory: 'Обязательность',
+      mandatoryValue: {
+        mandatory: 'Обязательные',
+        optional: 'Только желательные',
+      },
+      appliesTo: 'Совместные предприятия',
+      active: 'Активные фильтры',
+      remove: 'Убрать фильтр',
+    },
+    noticePicker: {
+      search: 'Номер или название объявления',
+      any: 'Любой тендер',
+      loading: 'Загрузка тендеров…',
+      empty: 'Нет подходящих тендеров с требованиями.',
+      failed: 'Не удалось загрузить тендеры.',
+      count:
+        '{count, plural, one {# требование} few {# требования} many {# требований} other {# требования}}',
+    },
+    column: {
+      notice: 'Объявление',
+      key: 'Ключ требования',
+      requirement: 'Прочитанное требование',
+      quote: 'Цитата-обоснование',
+      grounding: 'Проверка цитаты',
+      importance: 'Важность',
+      layer: 'Слой',
+      confidence: 'Уверенность',
+      review: 'Проверка',
+      source: 'Источник',
+    },
+    optional: 'Необязательное',
+    onlyNotice: 'Показать только требования объявления {id}',
+    onlyDocument: 'Показать только требования, прочитанные из этого документа',
+    reviewedBy: '{name}, {date}',
+    operator: 'Оператор',
+    empty: 'Нет требований, подходящих под эти фильтры.',
+  },
+} satisfies LocaleMessages<typeof auditEn>;

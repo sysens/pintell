@@ -1,0 +1,64 @@
+import type { ErrorCode, Me } from '@pintell/contracts';
+
+/** Everything `requireMember()` knows about the visitor when it decides. */
+export interface MemberAccessInput {
+  signedIn: boolean;
+  /** The `me` payload, or null when it could not be read. */
+  me: Me | null;
+  /** The API error code when reading `me` failed. */
+  error: ErrorCode | null;
+}
+
+/** An organization an operator has not confirmed: still in review, or turned down. */
+export type ReviewState = 'pending' | 'rejected';
+
+export type MemberAccess =
+  | { kind: 'member'; me: Me }
+  | { kind: 'sign-in' }
+  | { kind: 'onboarding' }
+  | { kind: 'review'; state: ReviewState }
+  | { kind: 'error'; code: ErrorCode };
+
+type Route = 'sign-in' | 'onboarding' | ReviewState;
+
+/** API answers that mean "not yet" rather than "broken", and where each one leads. */
+const ROUTED_ERRORS: Readonly<Partial<Record<ErrorCode, Route>>> = {
+  not_authenticated: 'sign-in',
+  authentication_failed: 'sign-in',
+  organization_required: 'onboarding',
+  organization_pending: 'pending',
+  organization_rejected: 'rejected',
+};
+
+/**
+ * Who may open a member page. Anonymous → sign-in; no organization →
+ * onboarding; an organization that is pending or rejected → no session at all
+ * (the caller signs the visitor out and says why); a confirmed organization →
+ * in. The API is the authority: its error codes route the same way, and any
+ * other failure is surfaced, never treated as "allowed".
+ */
+export function decideMemberAccess(input: MemberAccessInput): MemberAccess {
+  if (!input.signedIn) {
+    return { kind: 'sign-in' };
+  }
+  if (input.error !== null) {
+    const route = ROUTED_ERRORS[input.error];
+    if (route === undefined) {
+      return { kind: 'error', code: input.error };
+    }
+    return route === 'pending' || route === 'rejected'
+      ? { kind: 'review', state: route }
+      : { kind: route };
+  }
+  if (input.me === null) {
+    return { kind: 'error', code: 'internal_error' };
+  }
+  const organization = input.me.organization;
+  if (organization === null) {
+    return { kind: 'onboarding' };
+  }
+  if (organization.status !== 'confirmed') {
+    return { kind: 'review', state: organization.status };
+  }
+  return { kind: 'member', me: input.me };
+}

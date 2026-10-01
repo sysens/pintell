@@ -1,0 +1,126 @@
+import type { RequirementExtractor } from '@pintell/ai/extraction';
+import type { ExtractionLayer } from '@pintell/contracts';
+import {
+  defaultLayers,
+  layerLabel,
+  pendingDecision,
+  type PendingDecision,
+} from '@pintell/domain/compliance';
+import type { JobPayload } from '@pintell/jobs';
+import { Inject, Injectable } from '@nestjs/common';
+
+import type { WorkerSettings } from '../../config/env.js';
+import { Clock } from '../../infra/clock.js';
+import { JobProducer } from '../../infra/job-producer.js';
+import { WORKER_SETTINGS } from '../../infra/tokens.js';
+import type { JobContext, JobResult } from '../../runtime/handler.js';
+import { focusScope } from '../shared/focus.js';
+import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
+import { ExtractionStore, type ReadCandidate } from './extraction-store.js';
+import { affordableLayers, SpendGuard } from './spend-cap.js';
+
+/**
+ * Open focus notices examined per sweep. The live set is a few dozen (legacy:
+ * ~30 open of 25 000 mirrored); the cap only bounds a misconfigured group.
+ */
+export const CANDIDATE_CAP = 1000;
+
+export interface PendingSelection {
+  readonly due: readonly string[];
+  readonly counts: Readonly<Record<PendingDecision, number>>;
+}
+
+/**
+ * Pure: the notices a sweep reads, newest first, at most `limit`. The same
+ * `pendingDecision` the per-notice job applies, so a notice the sweep offers
+ * is never one the job then skips — a new usable document since the last
+ * successful run makes a notice due again once L3 is asked for.
+ */
+export function selectDue(
+  candidates: readonly ReadCandidate[],
+  layers: readonly ExtractionLayer[],
+  force: boolean,
+  limit: number,
+): PendingSelection {
+  const counts: Record<PendingDecision, number> = { read: 0, settled: 0, exhausted: 0 };
+  const due: string[] = [];
+  for (const candidate of candidates) {
+    const decision = pendingDecision(
+      { requested: layers, runs: candidate.runs, latestDocumentAt: candidate.latestDocumentAt },
+      force,
+    );
+    counts[decision] += 1;
+    if (decision === 'read' && due.length < limit) {
+      due.push(candidate.noticeId);
+    }
+  }
+  return { due, counts };
+}
+
+/**
+ * The extraction safety net (L-30): the syncs queue new notices directly,
+ * this catches what they missed and every notice whose documents arrived
+ * after its last run. Bounded to the tenders a vendor can still bid on, and
+ * to a known focus group — an unknown group widens what is stored, never
+ * what is spent.
+ */
+@Injectable()
+export class ExtractPendingHandler {
+  constructor(
+    private readonly store: ExtractionStore,
+    private readonly jobs: JobProducer,
+    private readonly clock: Clock,
+    @Inject(WORKER_SETTINGS) private readonly settings: WorkerSettings,
+    @Inject(REQUIREMENT_EXTRACTOR) private readonly extractor: RequirementExtractor | null,
+    private readonly spend: SpendGuard,
+  ) {}
+
+  async handle(payload: JobPayload<'extract-pending'>, context: JobContext): Promise<JobResult> {
+    if (!this.settings.features.extraction) {
+      return { enabled: false };
+    }
+    const scope = focusScope(this.settings.features);
+    if (scope.members === null) {
+      context.log.warn({ group: scope.group }, 'unknown focus group; extraction sweep skipped');
+      return { enabled: true, skipped: 'unknown_focus_group', group: scope.group };
+    }
+    // The deepest set this deployment can pay for, as legacy did: L1 alone
+    // without a key, the full stack with one — and L1 alone past a spend
+    // ceiling, so the sweep never offers a notice the job would then skip.
+    const wanted = payload.layers ?? [...defaultLayers(this.extractor !== null)];
+    const cap = await this.spend.reached(wanted, this.clock.now());
+    const layers = affordableLayers(wanted, cap);
+    if (layers.length === 0) {
+      return { enabled: true, skipped: 'spend_cap', cap };
+    }
+    const candidates = await this.store.readCandidates({
+      now: this.clock.now(),
+      members: scope.members,
+      limit: CANDIDATE_CAP,
+    });
+    const selection = selectDue(candidates, layers, payload.force, payload.limit);
+    if (selection.due.length > 0) {
+      await this.jobs.enqueueMany(
+        'extract',
+        'extract-notice',
+        selection.due.map((noticeId) => ({
+          noticeId,
+          layers: [...layers],
+          force: payload.force,
+          reason: 'schedule' as const,
+        })),
+        { requestId: context.requestId },
+      );
+    }
+    return {
+      enabled: true,
+      layers: layerLabel(layers),
+      open: candidates.length,
+      queued: selection.due.length,
+      settled: selection.counts.settled,
+      exhausted: selection.counts.exhausted,
+      due: selection.counts.read,
+      spendCap: cap,
+    };
+  }
+}

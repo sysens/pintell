@@ -1,0 +1,12 @@
+{
+  "extends": "@pintell/config-typescript/node-library.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "tsBuildInfoFile": "node_modules/.cache/tsconfig.tsbuildinfo",
+    "paths": {
+      "@permify/permify-node": ["./types/permify-node.d.ts"]
+    }
+  },
+  "include": ["src", "*.config.ts"]
+}

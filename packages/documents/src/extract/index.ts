@@ -1,0 +1,21 @@
+export { decodeText } from './decode.js';
+export { docxToHtml, extractDocx, MAX_OFFICE_UNZIPPED_BYTES } from './docx.js';
+export { extractDocument } from './extract.js';
+export { documentText, htmlBytesToText, htmlToText } from './html.js';
+export { extractPdf } from './pdf/pdf.js';
+export { finaliseText, TextCollector, type CappedText } from './text-cap.js';
+export {
+  DEFAULT_MAX_TEXT_CHARS,
+  MAX_SPAN_LINES,
+  MAX_SPAN_PAGES,
+  MIN_SPAN_CHARS,
+  MIN_USEFUL_CHARS,
+  type Extraction,
+  type ExtractionFailure,
+  type ExtractionOutcome,
+  type ExtractOptions,
+  type PdfExtraction,
+  type PdfSpan,
+  type PlainExtraction,
+} from './types.js';
+export { extractXlsx } from './xlsx.js';

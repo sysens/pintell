@@ -1,0 +1,77 @@
+/**
+ * Model access for the worker and the API: the Claude client seam, request
+ * assembly, cost accounting and failure reasons shared by every feature, plus
+ * the ToR request letter. Feature areas have their own entry points:
+ * `@pintell/ai/extraction`, `/chat`, `/embeddings`, `/enrichment`, `/rerank`.
+ */
+export {
+  callClaude,
+  type CallMeta,
+  type CallOptions,
+  type ClaudeCallResult,
+  classifySdkError,
+  describeCall,
+  messageText,
+} from './core/claude-call.js';
+export {
+  type ClaudeClient,
+  type ClaudeClientOptions,
+  createClaudeClient,
+  createClaudeClientFromOptions,
+  type ClaudeMessage,
+  type ClaudeRequest,
+  type ClaudeSendOptions,
+  TextListenerError,
+} from './core/claude-client.js';
+export {
+  addUsage,
+  costOfLines,
+  estimateCost,
+  MODEL_PRICES,
+  type ModelPrice,
+  priceFor,
+  type TokenUsage,
+  totalInputTokens,
+  type UsageLine,
+  usageLines,
+  ZERO_USAGE,
+} from './core/cost.js';
+export {
+  AI_FAILURE_REASONS,
+  type AiFailure,
+  type AiFailureReason,
+  isTransientFailure,
+  TRANSIENT_FAILURE_REASONS,
+} from './core/failure.js';
+export {
+  DEFAULT_CLAUDE_MODEL,
+  type Effort,
+  matchModelKey,
+  type ModelSettings,
+  modelSettings,
+  REFUSAL_FALLBACK_BETA,
+  supportsAdaptiveThinking,
+  supportsEffort,
+  supportsRefusalFallback,
+} from './core/models.js';
+export { buildClaudeRequest, type RequestParts } from './core/request.js';
+export { parseJsonAnswer, type ParseResult } from './core/structured-output.js';
+export { type StructuredSchema, toStructuredSchema } from './core/structured-schema.js';
+export {
+  buildTorLetterRequest,
+  letterFacts,
+  placeholdersIn,
+  streamTorRequestLetter,
+  type TorLetter,
+  TOR_LETTER_DEFAULTS,
+  type TorLetterInput,
+  type TorLetterNotice,
+  type TorLetterResult,
+  type TorLetterSender,
+} from './letters/tor-letter.js';
+export {
+  PLACEHOLDERS,
+  type RequestedDocuments,
+  TOR_LETTER_PROMPT_VERSION,
+  TOR_LETTER_SYSTEM_PROMPT,
+} from './letters/tor-letter-prompt.js';

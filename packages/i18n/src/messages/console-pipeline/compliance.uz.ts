@@ -1,0 +1,161 @@
+import type { LocaleMessages } from '../../types.js';
+import type { pipelineComplianceEn } from './compliance.en.js';
+
+export const pipelineComplianceUz = {
+  compliance: {
+    title: 'Talablarni ajratish',
+    description:
+      'Har bir ochiq tender oʻqildimi? Talablar va ekspert lavozimlari fokus mamlakatlarning ochiq eʼlonlaridan ajratib olinadi; bu ekran shu ishni bajarilayotgan paytda koʻrsatadi.',
+    alerts: {
+      autoOffTitle: 'Avtomatik ajratish oʻchirilgan',
+      autoOffBody:
+        'Yangi eʼlonlar faqat quyida ajratish ishga tushirilganda oʻqiladi, shuning uchun kutayotganlar soni oʻz-oʻzidan kamaymaydi.',
+      stalledTitle: '{count, plural, other {# ta eʼlon tiqilib qoldi}}',
+      stalledBody:
+        'Ular uchun urinishlar boʻlgan, lekin birortasi muvaffaqiyatli chiqmagan va takrorlash chegarasidan oshgan, shuning uchun jadval ularni oʻtkazib yuboradi. Sababini bartaraf eting (odatda oʻqib boʻlmaydigan hujjat), soʻng quyida eʼlonni majburan qayta oʻqing.',
+      noModelTitle: 'Model kaliti sozlanmagan',
+      noModelBody:
+        'Bu ishchi holat: bepul qoidalar qatlami har bir eʼlonni oʻqishda davom etadi. Model qatlamlari kalit oʻrnatilguncha oʻtkazib yuboriladi.',
+      spendDailyTitle: 'Ajratish uchun kunlik xarajat chegarasiga yetildi',
+      spendMonthlyTitle: 'Ajratish uchun oylik xarajat chegarasiga yetildi',
+      spendBody:
+        'Ommaviy ajratish {ceiling} chegarasidan {spent} sarfladi. Chegara yangilanguncha faqat bepul qoidalar qatlami ishlaydi; tashkilotlar yuklagan hujjatlar oʻz kvotasi bilan cheklanadi. Chegaralar EXTRACTION_DAILY_CAP_USD va EXTRACTION_MONTHLY_CAP_USD orqali belgilanadi.',
+      failuresTitle:
+        '{count, plural, other {Oxirgi {days} kunda # ta ishga tushirish xato bilan tugadi yoki bitta qatlamni yoʻqotdi}}',
+      failuresBody:
+        'Qayta urinish tuzatmaydigan model xatolari (rad etilgan soʻrov, notoʻgʻri kalit, buzilgan yoki kesilgan javob) qatlam va sababi bilan xatolar kuzatuvchisiga yuboriladi. Nima boʻlgani quyidagi xato ustunida koʻrinadi.',
+      driftTitle: '{count, plural, other {# ta talab promptning eski versiyasi bilan oʻqilgan}}',
+      driftBody:
+        'Joriy prompt versiyasi — {version}. Saqlangan talablar faqat eʼlon qayta oʻqilganda oʻzgaradi: quyida majburiy qayta oʻqishni ishga tushiring.',
+    },
+    coverage: {
+      title: 'Oʻqilgan ochiq fokus eʼlonlari',
+      description: 'Sozlangan ajratish chuqurligiga nisbatan hisoblanadi.',
+      progressLabel: 'Oʻqilgan ochiq fokus eʼlonlari ulushi',
+      none: 'Hozir ochiq fokus eʼlonlari yoʻq.',
+      allRead: 'Barcha {total} ta ochiq fokus eʼloni oʻqilgan.',
+      readOf: '{total} ta ochiq fokus eʼlonidan {read} tasi oʻqilgan.',
+      notices: 'Ochiq fokus eʼlonlari',
+      read: 'Oʻqilgan',
+      pending: 'Kutmoqda',
+      pendingHint: 'Keyingi toʻplamni kutmoqda',
+      stalled: 'Tiqilib qolgan',
+      stalledHint: 'Takrorlash chegarasidan oshgan',
+      withRequirements: 'Talablari bor',
+      withRequirementsHint: 'Kamida bitta talab topilgan',
+      withExperts: 'Ekspert lavozimlari bor',
+      withExpertsHint: 'Jamoa nomlangan, chegaralar boʻlmasa ham',
+    },
+    settings: {
+      title: 'Sozlamalar',
+      autoExtract: 'Avtomatik ajratish',
+      on: 'Yoqilgan',
+      off: 'Oʻchirilgan',
+      batchSize: 'Toʻplam hajmi',
+      model: 'Model',
+      modelAvailable: 'Kalit sozlangan; model qatlamlari ishlaydi',
+      modelMissing: 'Kalit yoʻq; faqat bepul qoidalar qatlami ishlaydi',
+      checkedAt: 'Tekshirilgan',
+      layersCaption: 'Ajratish qatlamlari',
+      layer: 'Qatlam',
+      layerState: 'Holati',
+      layerModel: 'Model',
+      enabled: 'Yoqilgan',
+      disabled: 'Oʻchirilgan',
+      noLayerModel: 'Qoidalar, modelsiz',
+    },
+    quality: {
+      title: 'Ajratish sifati',
+      description:
+        'Oxirgi {days} kundagi ommaviy ajratish ishga tushirishlari; xulosa soʻrovlari hisobga olinmaydi.',
+      runs: 'Ishga tushirishlar',
+      failureRate: 'Xato yoki qatlamsiz',
+      failureRateHint: 'xato bilan — {failed} ta, qatlam yoʻqotgan — {degraded} ta',
+      groundingRate: 'Tasdiqlangan',
+      groundingRateHint: 'Iqtibos va raqamlar manbada topilgan',
+      valueMismatch: 'Raqamlari iqtibosda yoʻq',
+      valueMismatchHint: 'Topilmagan iqtibos kabi taʼminotchilarga koʻrsatilmaydi',
+      evaluableShare: 'Profil boʻyicha tekshiriladi',
+      evaluableShareHint: 'Faqat profil maydonlarini nomlagan tasdiqlangan mezonlar',
+      notMeasured: 'oʻlchanmagan',
+      prompt: 'Prompt versiyalari',
+      promptCurrent: 'Joriy: {version}',
+      promptRuns: '{version}: {runs, plural, other {# ta ishga tushirish}}',
+      outdated: 'Eski versiya bilan oʻqilgan: {count}',
+      spending: 'Xarajat chegaralari',
+      spendDaily: 'Bugun: {ceiling} dan {spent}',
+      spendMonthly: 'Shu oy: {ceiling} dan {spent}',
+    },
+    totals: {
+      title: 'Ishga tushirishlar va tekshiruv',
+      openQueue: 'Tekshiruv navbatini ochish',
+      runs: 'Ishga tushirishlar',
+      failed: 'Muvaffaqiyatsiz ishga tushirishlar',
+      degraded: 'Qatlamsiz yakunlanganlar',
+      cost: 'Model xarajati',
+      lastRun: 'Oxirgi ishga tushirish',
+      never: 'Hech qachon',
+      reviewPending: 'Tekshiruv navbati',
+      reviewPendingValue: '{count, plural, other {# ta talab tekshiruvni kutmoqda}}',
+    },
+    extract: {
+      title: 'Ajratishni ishga tushirish',
+      description:
+        'Ajratish navbatiga vazifa qoʻyadi. Ishga tushirishlar tugashi bilan quyidagi jadvalda paydo boʻladi; shu vaqt ichida ekran har 3 soniyada yangilanadi.',
+      layers: 'Qatlamlar',
+      layerOff: '(bu oʻrnatmada oʻchirilgan)',
+      layersHint: 'Sozlangan chuqurlikdan foydalanish uchun hech birini belgilamang: {layers}.',
+      layersDefault: 'sozlangan chuqurlik',
+      force: 'Majburan qayta oʻqish',
+      forceHint: 'Bu chuqurlikda allaqachon oʻqilgan eʼlonlarni ham oʻqiydi.',
+      one: {
+        heading: 'Bitta eʼlon',
+        noticeId: 'Eʼlon identifikatori',
+        placeholder: 'OP00312345',
+        hint: 'Manbadagi identifikator, masalan OP00312345 yoki ADB-58123-001.',
+        invalid: 'Bu eʼlon identifikatori emas.',
+        button: 'Bu eʼlonni oʻqish',
+        confirmTitle: '{noticeId} eʼloni oʻqilsinmi?',
+        confirmBody: 'Eʼlon ajratish navbatiga qoʻyiladi. Qatlamlar: {layers}.',
+        confirmBodyForce:
+          'Eʼlon bu chuqurlikda allaqachon oʻqilgan boʻlsa ham qayta oʻqiladi. Qatlamlar: {layers}.',
+      },
+      batch: {
+        heading: 'Kutayotgan eʼlonlar',
+        description:
+          '{pending} ta kutmoqda; bir ishga tushirish koʻpi bilan {batch} ta eʼlonni oʻqiydi.',
+        limit: 'Bu ishga tushirishdagi eʼlonlar',
+        limitHint: 'Boʻsh qoldirilsa, toʻplam hajmi olinadi. Koʻpi bilan 500.',
+        limitInvalid: '1 dan 500 gacha butun son kiriting.',
+        button: 'Kutayotgan eʼlonlarni oʻqish',
+        confirmTitle: 'Kutayotgan eʼlonlar hozir oʻqilsinmi?',
+        confirmBody:
+          '{count, plural, other {# tagacha eʼlon}} ajratish navbatiga qoʻyiladi. Qatlamlar: {layers}.',
+        confirmBodyForce:
+          '{count, plural, other {# tagacha eʼlon}} oʻqiladi, bu chuqurlikda allaqachon oʻqilganlari ham. Qatlamlar: {layers}.',
+        nothingPending:
+          'Kutayotgan eʼlon yoʻq. Eʼlonlarni qayta oʻqish uchun “Majburan qayta oʻqish” ni yoqing.',
+      },
+    },
+    runs: {
+      title: 'Soʻnggi ajratish ishga tushirishlari',
+      description:
+        'Avval yangilari. Talablar va ekspert lavozimlari alohida hisoblanadi: jamoasini nomlagan, lekin chegara koʻrsatmagan eʼlon talablarsiz muvaffaqiyatli ishga tushirish hisoblanadi.',
+      notice: 'Eʼlon',
+      layers: 'Qatlamlar',
+      status: 'Holati',
+      nothing: 'Oʻqildi; ajratadigan narsa yoʻq',
+      model: 'Model',
+      rulesOnly: 'Faqat qoidalar',
+      requirements: 'Talablar',
+      experts: 'Ekspert lavozimlari',
+      cost: 'Narxi',
+      duration: 'Davomiyligi',
+      running: 'Bajarilmoqda',
+      milliseconds: '{value} ms',
+      error: 'Xato',
+      created: 'Boshlangan',
+      empty: 'Ajratish hali ishga tushirilmagan.',
+    },
+  },
+} satisfies LocaleMessages<typeof pipelineComplianceEn>;

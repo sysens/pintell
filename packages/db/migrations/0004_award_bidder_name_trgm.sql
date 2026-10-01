@@ -1,0 +1,1 @@
+CREATE INDEX "award_bidders_name_key_trgm_idx" ON "award_bidders" USING gin ("name_key" gin_trgm_ops);

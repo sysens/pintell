@@ -1,0 +1,102 @@
+import type { AppliesTo, Declaration, ExpressionNode } from '@pintell/contracts';
+
+import { combinedSubject, isJointVenture, memberSubject, type Bid } from './bid.js';
+import { evaluateNode, reasonUnder, type EvaluationContext } from './evaluate.js';
+import { kleeneAnd, kleeneOr } from './kleene.js';
+import { resultOf, type EvaluationResult, type MemberTrace, type TraceNode } from './trace.js';
+
+/** The fields of a stored requirement the engine reads. */
+export interface EvaluableRequirement {
+  readonly key: string;
+  /** The label in the reader's language, if the caller resolved one. */
+  readonly label?: string | undefined;
+  readonly expression: ExpressionNode;
+  readonly appliesTo: AppliesTo;
+  readonly isMandatory: boolean;
+}
+
+export const NO_FX: EvaluationContext = { fx: null };
+
+/**
+ * The member a `single` requirement is read against when a joint venture
+ * bids: the designated lead, else the first member. The qualification matrix
+ * that would say otherwise is in Section III, which a notice rarely carries.
+ */
+function singleEntityIndex(bid: Bid): number {
+  const lead = bid.members.findIndex((member) => member.isLead === true);
+  return lead < 0 ? 0 : lead;
+}
+
+/**
+ * Evaluates a requirement against a whole bid, honouring `appliesTo` — the
+ * column of the standard bidding documents' qualification matrix that says
+ * who must meet it. For a single-member bid every mode reduces to the same
+ * evaluation, so the joint-venture branches only run on an actual JV.
+ */
+export function evaluateRequirement(
+  requirement: EvaluableRequirement,
+  bid: Bid,
+  context: EvaluationContext = NO_FX,
+): EvaluationResult {
+  const head = {
+    kind: 'requirement',
+    key: requirement.key,
+    label: requirement.label,
+    isMandatory: requirement.isMandatory,
+    appliesTo: requirement.appliesTo,
+  } as const;
+  const jointVenture = isJointVenture(bid);
+
+  if (!jointVenture || requirement.appliesTo === 'single') {
+    const subject = memberSubject(bid, singleEntityIndex(bid), jointVenture);
+    const child = evaluateNode(requirement.expression, subject, context);
+    return wrap({ ...head, mode: 'single' }, child.verdict, [child]);
+  }
+
+  if (requirement.appliesTo === 'jv_combined') {
+    const child = evaluateNode(requirement.expression, combinedSubject(bid), context);
+    return wrap({ ...head, mode: 'jv_combined' }, child.verdict, [child]);
+  }
+
+  const members: MemberTrace[] = bid.members.map((member, index) => {
+    const child = evaluateNode(requirement.expression, memberSubject(bid, index, true), context);
+    return {
+      kind: 'member',
+      member: index,
+      name: member.name,
+      verdict: child.verdict,
+      unknownReason: reasonUnder(child.verdict, [child]),
+      child,
+    };
+  });
+  const verdicts = members.map((member) => member.verdict);
+  const verdict = requirement.appliesTo === 'jv_each' ? kleeneAnd(verdicts) : kleeneOr(verdicts);
+  return wrap({ ...head, mode: requirement.appliesTo }, verdict, members);
+}
+
+function wrap(
+  head: Omit<Extract<TraceNode, { kind: 'requirement' }>, 'verdict' | 'children' | 'unknownReason'>,
+  verdict: EvaluationResult['verdict'],
+  children: readonly TraceNode[],
+): EvaluationResult {
+  return resultOf({ ...head, verdict, unknownReason: reasonUnder(verdict, children), children });
+}
+
+/**
+ * A requirement answered by the vendor rather than computed. Used only where
+ * the engine left the requirement `unknown` (see `assess`): an answer settles
+ * an open question and never overrules a verdict the profile decides — that
+ * disagreement is reported as a conflict instead.
+ */
+export function declaredResult(
+  requirement: EvaluableRequirement,
+  declared: Declaration,
+): EvaluationResult {
+  return resultOf({
+    kind: 'declaration',
+    key: requirement.key,
+    label: requirement.label,
+    declared,
+    verdict: declared === 'yes' ? 'satisfied' : 'failed',
+  });
+}

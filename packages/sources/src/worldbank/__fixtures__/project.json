@@ -1,0 +1,27 @@
+{
+  "projects": {
+    "P167598": {
+      "id": "P167598",
+      "project_name": "Primary Health Care Quality Improvement Program",
+      "countryshortname": "Kyrgyz Republic",
+      "status": "Active",
+      "totalamt": "20,000,000",
+      "totalcommamt": "37,000,000",
+      "lendinginstr": "Program-for-Results Financing",
+      "impagency": "Ministry of Health",
+      "teamleadname": "Aigerim Sadykova, John Smith",
+      "sector": [
+        {
+          "Name": "Public Administration - Health"
+        },
+        {
+          "Name": "ICT Services"
+        }
+      ],
+      "boardapprovaldate": "2019-06-07T00:00:00Z",
+      "closingdate": "2026-06-30T00:00:00Z",
+      "url": "https://projects.worldbank.org/en/projects-operations/project-detail/P167598"
+    }
+  },
+  "total": "1"
+}

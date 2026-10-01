@@ -1,0 +1,1 @@
+CREATE INDEX "notices_bid_reference_trgm_idx" ON "notices" USING gin ("bid_reference" gin_trgm_ops);

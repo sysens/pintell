@@ -1,0 +1,88 @@
+import type { LocaleMessages } from '../../types.js';
+import type { tenderEnumsEn } from './tenders.en.js';
+
+export const tenderEnumsRu = {
+  source: {
+    worldbank: 'Всемирный банк',
+    adb: 'Азиатский банк развития',
+    ebrd: 'Европейский банк реконструкции и развития',
+    aiib: 'Азиатский банк инфраструктурных инвестиций',
+    other: 'Другой источник финансирования',
+  },
+  sourceShort: {
+    worldbank: 'Всемирный банк',
+    adb: 'АБР',
+    ebrd: 'ЕБРР',
+    aiib: 'АБИИ',
+    other: 'Другой',
+  },
+  provenance: { feed: 'Данные банка', manual: 'Добавлен экспертом Pintell' },
+  category: {
+    construction: 'Строительство и работы',
+    consulting: 'Консалтинг',
+    supply: 'Поставка товаров',
+    services: 'Услуги',
+    it: 'ИТ и цифровые услуги',
+    other: 'Прочее',
+    unknown: 'Без категории',
+  },
+  categoryShort: {
+    construction: 'Строительство',
+    consulting: 'Консалтинг',
+    supply: 'Поставка',
+    services: 'Услуги',
+    it: 'ИТ',
+    other: 'Прочее',
+    unknown: 'Без категории',
+  },
+  categorySource: {
+    rules: 'Классифицировано по формулировкам объявления',
+    ai: 'Классифицировано ИИ по документу объявления',
+    manual: 'Задано оператором вручную',
+    agent: 'Прочитано и классифицировано агентом',
+  },
+  subcategory: {
+    engineering: 'Инженерия, проектирование и надзор',
+    audit: 'Аудит и финансовое управление',
+    environment_social: 'Экология и социальная сфера',
+    training: 'Обучение и развитие потенциала',
+    research: 'Исследования и оценка',
+    it_advisory: 'ИТ и цифровой консалтинг',
+    legal_procurement: 'Юридический и закупочный консалтинг',
+    management: 'Поддержка управления проектом',
+    other: 'Прочий консалтинг',
+  },
+  subcategoryShort: {
+    engineering: 'Инженерия',
+    audit: 'Аудит',
+    environment_social: 'Экология',
+    training: 'Обучение',
+    research: 'Исследования',
+    it_advisory: 'ИТ-консалтинг',
+    legal_procurement: 'Право',
+    management: 'Управление',
+    other: 'Прочее',
+  },
+  audience: { firm: 'Консалтинговые фирмы', individual: 'Индивидуальные консультанты' },
+  stage: {
+    open: 'Открыт',
+    closed: 'Закрыт',
+    awarded: 'Победитель определён',
+    information: 'Для информации',
+  },
+  deadlinePrecision: {
+    exact: 'Точное время из объявления',
+    approximate_zone: 'Приблизительно: в стране несколько часовых поясов',
+    end_of_day_utc: 'Время не указано: принят конец дня',
+  },
+  bidderRole: { awarded: 'Победитель', evaluated: 'Прошёл оценку', rejected: 'Отклонён' },
+  emailSource: {
+    pattern: 'Не подтверждён — соответствует шаблону адресов сотрудников Банка',
+    verified: 'Опубликован на странице Всемирного банка',
+  },
+  contactTier: {
+    notice: 'Контакт из объявления',
+    body: 'Также указан в тексте объявления',
+    bank: 'Проектная команда банка',
+  },
+} satisfies LocaleMessages<typeof tenderEnumsEn>;

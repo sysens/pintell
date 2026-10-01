@@ -1,0 +1,20 @@
+# Nightly database backup of one stack; %i is the environment (production, staging).
+# Install: docs/DEPLOYMENT.md, "Backups". Logs: journalctl -u pintell-backup@production
+[Unit]
+Description=Pintell database backup to Cloudflare R2 (%i)
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/pintell/backup-%i.env
+ExecStart=/usr/bin/bash /usr/local/lib/pintell/backup/backup.sh
+# A dump competes with live queries; yield CPU and disk to the stack.
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=2h
+PrivateTmp=true
+ProtectHome=true
+NoNewPrivileges=true

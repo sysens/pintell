@@ -1,0 +1,68 @@
+import type { LocaleMessages } from '../../types.js';
+import type { tenderLayoutEn } from './layout.en.js';
+
+export const tenderLayoutRu = {
+  columns: {
+    tender: 'Тендер',
+    details: 'Сведения',
+    stage: 'Этап и срок',
+  },
+  rowFacts: {
+    country: 'Страна',
+    sectors: 'Отрасль',
+    category: 'Категория',
+    method: 'Метод закупки',
+    budget: 'Бюджет',
+    financing: 'Финансирование проекта',
+    project: 'Проект',
+    noDeadline: 'Срок не опубликован',
+  },
+  header: {
+    reference: '№ {reference}',
+    noticeId: 'Объявление {id}',
+    source: 'Источник',
+    lastSynced: 'Синхронизировано {time}',
+  },
+  sections: {
+    nav: 'На этой странице',
+    keyFacts: 'Основные сведения',
+    submission: 'Подача заявки',
+    scope: 'Объём работ',
+    complianceNotice: 'Требования по EOI и объявлению',
+    complianceTor: 'Требования по техническому заданию',
+    evaluation: 'Критерии оценки',
+    keyExperts: 'Ключевые эксперты',
+    costEstimate: 'Смета',
+    award: 'Присуждение контракта',
+    documents: 'Документы',
+    contacts: 'Контакты',
+    project: 'Проект',
+    workspace: 'Работа над заявкой',
+    originalNotice: 'Исходное объявление',
+    access: 'Полное объявление',
+  },
+  timeline: {
+    title: 'Ход тендера',
+    published: 'Опубликован',
+    clarification: 'Срок для вопросов',
+    deadline: 'Срок подачи',
+    award: 'Присуждение контракта',
+    notPublished: 'Дата не опубликована',
+    awardPending: 'Контракт ещё не присуждён',
+    open: 'Приём заявок',
+    closed: 'Приём заявок завершён',
+    awarded: 'Присуждён',
+  },
+  workspace: {
+    lead: 'Работайте с тендером по профилю вашей компании: соответствие требованиям, похожие контракты, эксперты и партнёры.',
+    open: 'Открыть',
+    membersOnly: 'Только для участников',
+  },
+  aside: {
+    actions: 'Действия по тендеру',
+    timeLeft: 'Осталось',
+    allContacts: 'Все контакты',
+    similar: 'Похожие открытые тендеры',
+    alertName: 'Похожие на: {title}',
+  },
+} as const satisfies LocaleMessages<typeof tenderLayoutEn>;

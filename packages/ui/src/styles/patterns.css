@@ -1,0 +1,83 @@
+/*
+ * Surface patterns for marketing sections (docs/DESIGN.md, "Landing"). All
+ * neutral: a hairline grid in the foreground colour at very low alpha, faded
+ * towards the edges so it never competes with text (the Vercel/shadcn motif).
+ */
+
+@utility bg-blueprint {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--foreground) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--foreground) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 2.5rem 2.5rem;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%);
+}
+
+/* A dot grid: the quieter alternative to the line grid. */
+@utility bg-dot-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--foreground) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 1.25rem 1.25rem;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%);
+}
+
+/* Deprecated name: a faint neutral wash, no hue. */
+@utility bg-sky-glow {
+  background-image: radial-gradient(
+    40rem 24rem at 50% 0%,
+    color-mix(in srgb, var(--foreground) 4%, transparent),
+    transparent 70%
+  );
+}
+
+/* The inverted band (CTA, footer lead-in): near-black with a faint white grid. */
+@utility bg-navy-grid {
+  background-color: var(--invert);
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--invert-foreground) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--invert-foreground) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 2.5rem 2.5rem;
+}
+
+/*
+ * Loading placeholders sweep a soft highlight across their own fill (docs/DESIGN.md,
+ * "Motion": skeleton shimmer only). The base reduced-motion rule stops it.
+ */
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@utility skeleton-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--background) 55%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}

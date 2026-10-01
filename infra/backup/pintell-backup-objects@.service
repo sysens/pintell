@@ -1,0 +1,21 @@
+# Weekly object storage backup of one stack; %i is the environment (production, staging).
+# Install: infra/README.md, "Backups". Logs: journalctl -u pintell-backup-objects@production
+[Unit]
+Description=Pintell object storage backup to Cloudflare R2 (%i)
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/pintell/backup-%i.env
+ExecStart=/usr/bin/bash /usr/local/lib/pintell/backup/backup-objects.sh
+# Only network and rclone's CPU: it still yields to the stack.
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+# The first run mirrors every document; later runs copy only what changed.
+TimeoutStartSec=12h
+PrivateTmp=true
+ProtectHome=true
+NoNewPrivileges=true

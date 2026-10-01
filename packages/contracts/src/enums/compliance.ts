@@ -1,0 +1,94 @@
+import { z } from 'zod';
+
+/** Extraction layers, cheapest first. L1 = rules over the notice, L2 = LLM over the notice, L3 = LLM over documents. */
+export const EXTRACTION_LAYERS = ['L1', 'L2', 'L3'] as const;
+export const extractionLayerSchema = z.enum(EXTRACTION_LAYERS);
+export type ExtractionLayer = z.infer<typeof extractionLayerSchema>;
+
+/**
+ * `degraded`: a layer failed but the others produced rows — stored like `ok`,
+ * reported apart so a pass that lost L3 does not read as complete.
+ */
+export const EXTRACTION_RUN_STATUSES = ['running', 'ok', 'degraded', 'failed'] as const;
+export const extractionRunStatusSchema = z.enum(EXTRACTION_RUN_STATUSES);
+export type ExtractionRunStatus = z.infer<typeof extractionRunStatusSchema>;
+
+/**
+ * Why a run was made. A summary call reads a source with the extraction prompt
+ * but keeps only the summary, so it is never the notice's latest extraction.
+ */
+export const EXTRACTION_RUN_PURPOSES = ['extraction', 'summary'] as const;
+export const extractionRunPurposeSchema = z.enum(EXTRACTION_RUN_PURPOSES);
+export type ExtractionRunPurpose = z.infer<typeof extractionRunPurposeSchema>;
+
+/** How much of the bid one criterion decides — read off the document, never a verdict input. */
+export const IMPORTANCE_LEVELS = ['high', 'medium', 'low'] as const;
+export const importanceSchema = z.enum(IMPORTANCE_LEVELS);
+export type Importance = z.infer<typeof importanceSchema>;
+
+/**
+ * Whether the evidence quote was found verbatim in the source. `not_found`
+ * rows never reach a vendor, and neither do `value_mismatch` ones: the quote
+ * is there, but an amount, count or year of the criterion appears in it in no
+ * spelling, so the threshold came from somewhere the quote does not show.
+ */
+export const GROUNDING_STATES = ['verified', 'not_found', 'unchecked', 'value_mismatch'] as const;
+export const groundingSchema = z.enum(GROUNDING_STATES);
+export type Grounding = z.infer<typeof groundingSchema>;
+
+/** Three-valued (Kleene) verdict. `unknown` never silently becomes `failed`. */
+export const VERDICTS = ['satisfied', 'failed', 'unknown'] as const;
+export const verdictSchema = z.enum(VERDICTS);
+export type Verdict = z.infer<typeof verdictSchema>;
+
+/** Overall state of one vendor against one tender. */
+export const ASSESSMENT_STATUSES = ['unrated', 'blocked', 'incomplete', 'eligible'] as const;
+export const assessmentStatusSchema = z.enum(ASSESSMENT_STATUSES);
+export type AssessmentStatus = z.infer<typeof assessmentStatusSchema>;
+
+/** Joint-venture qualification semantics carried by every requirement. */
+export const APPLIES_TO = ['single', 'jv_combined', 'jv_each', 'jv_at_least_one'] as const;
+export const appliesToSchema = z.enum(APPLIES_TO);
+export type AppliesTo = z.infer<typeof appliesToSchema>;
+
+/**
+ * Human review of a low-confidence extraction (technical task §2.4:
+ * extraction_confidence < 0.7 is flagged for review).
+ */
+export const REVIEW_STATUSES = ['not_required', 'pending', 'approved', 'rejected'] as const;
+export const reviewStatusSchema = z.enum(REVIEW_STATUSES);
+export type ReviewStatus = z.infer<typeof reviewStatusSchema>;
+
+/** A vendor's own answer to one criterion. */
+export const DECLARATIONS = ['yes', 'no'] as const;
+export const declarationSchema = z.enum(DECLARATIONS);
+export type Declaration = z.infer<typeof declarationSchema>;
+
+/**
+ * Why a verdict is `unknown` — lets the UI tell the vendor exactly what to
+ * supply. `stale_rate`: a rate exists, but it is older than a verdict may rest on.
+ */
+export const UNKNOWN_REASONS = [
+  'missing_value',
+  'missing_records',
+  'missing_record_fields',
+  'currency_mismatch',
+  'unit_mismatch',
+  'stale_rate',
+] as const;
+export const unknownReasonSchema = z.enum(UNKNOWN_REASONS);
+export type UnknownReason = z.infer<typeof unknownReasonSchema>;
+
+/**
+ * Whether a criterion takes part in the status and the score. A row awaiting
+ * operator review, or one that cannot apply to this bidder (a firm's turnover
+ * asked of an individual consultant), is shown and never counted.
+ */
+export const REQUIREMENT_STANDINGS = ['counted', 'not_applicable', 'awaiting_review'] as const;
+export const requirementStandingSchema = z.enum(REQUIREMENT_STANDINGS);
+export type RequirementStanding = z.infer<typeof requirementStandingSchema>;
+
+/** Why a criterion does not apply: it binds firms only, or an individual only. */
+export const NOT_APPLICABLE_REASONS = ['firm_only', 'individual_only'] as const;
+export const notApplicableReasonSchema = z.enum(NOT_APPLICABLE_REASONS);
+export type NotApplicableReason = z.infer<typeof notApplicableReasonSchema>;

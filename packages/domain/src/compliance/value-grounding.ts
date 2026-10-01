@@ -1,0 +1,115 @@
+import type { ComparableValue, ExpressionNode, RecordFilter } from '@pintell/contracts';
+
+import { decimalFromNumber } from './decimal.js';
+import { numberKey, quotedNumbers } from './quote-numbers.js';
+
+/**
+ * Do the numbers of a criterion appear in its own quote?
+ *
+ * A quote found verbatim proves the sentence exists; it does not prove the
+ * threshold came from it. A model that quotes "average annual turnover of USD
+ * 28,000,000" and writes 38,000,000 into the tree passes the quote check and
+ * fails a bidder on a number nobody printed. So every amount, count and year
+ * of a model-read tree must be stated in its quote — in any spelling
+ * `quotedNumbers` reads — or the row is `value_mismatch` and withheld.
+ *
+ * Two allowances, both for numbers a faithful reading cannot find printed:
+ * a count of one ("a similar contract" states it without a digit), and a
+ * completion-year floor the notice left to arithmetic ("within the last ten
+ * years" read against its publication year, as the prompt instructs).
+ */
+
+interface StatedNumber {
+  readonly value: number;
+  /** A calendar year a record field is compared with (`completed_year >= 2016`). */
+  readonly year: boolean;
+  /** A count of records, where one needs no digit. */
+  readonly count: boolean;
+}
+
+const YEAR_FIELD_RE = /(?:^|_)year$/;
+
+function isCalendarYear(name: string, value: number): boolean {
+  return YEAR_FIELD_RE.test(name) && Number.isInteger(value) && value >= 1900 && value <= 2200;
+}
+
+function valueNumber(name: string, value: ComparableValue): StatedNumber | null {
+  if (typeof value === 'number') {
+    return { value, year: isCalendarYear(name, value), count: false };
+  }
+  if (typeof value === 'object') {
+    return { value: value.amount, year: false, count: false };
+  }
+  return null;
+}
+
+function filterNumbers(where: readonly RecordFilter[] | undefined): StatedNumber[] {
+  return (where ?? []).flatMap((filter) => {
+    const stated = valueNumber(filter.field, filter.value);
+    return stated === null ? [] : [stated];
+  });
+}
+
+/** Every number a tree compares with, depth first. */
+export function expressionNumbers(node: ExpressionNode): StatedNumber[] {
+  switch (node.kind) {
+    case 'scalar': {
+      const stated = valueNumber(node.key, node.value);
+      return stated === null ? [] : [stated];
+    }
+    case 'count':
+      return [{ value: node.value, year: false, count: true }, ...filterNumbers(node.where)];
+    case 'exists':
+      return filterNumbers(node.where);
+    case 'all':
+    case 'any':
+      return node.children.flatMap(expressionNumbers);
+    case 'not':
+      return expressionNumbers(node.child);
+  }
+}
+
+function keyOf(value: number): string | null {
+  const decimal = decimalFromNumber(value);
+  return decimal === null ? null : numberKey(decimal);
+}
+
+/** A year floor the quote leaves to arithmetic: "the last N years" against the publication year. */
+function derivedYear(
+  year: number,
+  stated: ReadonlySet<string>,
+  referenceYear: number | null,
+): boolean {
+  if (referenceYear === null) {
+    return false;
+  }
+  // `year - N + 1` is what the prompt asks for; `year - N` is the other common reading.
+  return [referenceYear - year + 1, referenceYear - year].some(
+    (window) => window > 0 && window <= 50 && stated.has(String(window)),
+  );
+}
+
+/**
+ * The numbers of `expression` that `quote` does not state, as written in the
+ * tree; empty when every one is grounded.
+ */
+export function ungroundedNumbers(
+  expression: ExpressionNode,
+  quote: string,
+  referenceYear: number | null = null,
+): number[] {
+  const stated = quotedNumbers(quote);
+  return expressionNumbers(expression).flatMap((number) => {
+    if (number.count && (number.value === 0 || number.value === 1)) {
+      return [];
+    }
+    const key = keyOf(number.value);
+    if (key !== null && stated.has(key)) {
+      return [];
+    }
+    if (number.year && derivedYear(number.value, stated, referenceYear)) {
+      return [];
+    }
+    return [number.value];
+  });
+}

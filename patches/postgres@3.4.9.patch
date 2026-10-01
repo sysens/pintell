@@ -1,0 +1,63 @@
+diff --git a/node_modules/postgres/.bun-tag-505f9e1f948f5c2c b/.bun-tag-505f9e1f948f5c2c
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/cf/src/connection.js b/cf/src/connection.js
+index 8e79170aeb13efe8c3c77ccede0cd3a115b5e1b5..e0e104ea4536fb18c58aeb662d9c3ae50a7b9e63 100644
+--- a/cf/src/connection.js
++++ b/cf/src/connection.js
+@@ -254,6 +254,15 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+   }
+ 
+   function nextWrite(fn) {
++    // pintell patch: a flush scheduled just before the socket closed used to throw
++    // from an Immediate and take the whole process down. Reject what was waiting
++    // on this connection instead: callers get CONNECTION_CLOSED, as for any
++    // query on a dropped connection, and the pool opens a new one.
++    if (socket === null) {
++      chunk = nextWriteTimer = null
++      error(Errors.connection('CONNECTION_CLOSED', options))
++      return false
++    }
+     const x = socket.write(chunk, fn)
+     nextWriteTimer !== null && clearImmediate(nextWriteTimer)
+     chunk = nextWriteTimer = null
+diff --git a/cjs/src/connection.js b/cjs/src/connection.js
+index 07f6716702ac888215c86ad6e0071aaf55ae519c..e89c0dc2285564ace228ba4177c09ee1ee17038f 100644
+--- a/cjs/src/connection.js
++++ b/cjs/src/connection.js
+@@ -252,6 +252,15 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+   }
+ 
+   function nextWrite(fn) {
++    // pintell patch: a flush scheduled just before the socket closed used to throw
++    // from an Immediate and take the whole process down. Reject what was waiting
++    // on this connection instead: callers get CONNECTION_CLOSED, as for any
++    // query on a dropped connection, and the pool opens a new one.
++    if (socket === null) {
++      chunk = nextWriteTimer = null
++      error(Errors.connection('CONNECTION_CLOSED', options))
++      return false
++    }
+     const x = socket.write(chunk, fn)
+     nextWriteTimer !== null && clearImmediate(nextWriteTimer)
+     chunk = nextWriteTimer = null
+diff --git a/src/connection.js b/src/connection.js
+index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..4053e6cc7c1c3f79eb4f72dca7c76c5a0e248580 100644
+--- a/src/connection.js
++++ b/src/connection.js
+@@ -252,6 +252,15 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+   }
+ 
+   function nextWrite(fn) {
++    // pintell patch: a flush scheduled just before the socket closed used to throw
++    // from an Immediate and take the whole process down. Reject what was waiting
++    // on this connection instead: callers get CONNECTION_CLOSED, as for any
++    // query on a dropped connection, and the pool opens a new one.
++    if (socket === null) {
++      chunk = nextWriteTimer = null
++      error(Errors.connection('CONNECTION_CLOSED', options))
++      return false
++    }
+     const x = socket.write(chunk, fn)
+     nextWriteTimer !== null && clearImmediate(nextWriteTimer)
+     chunk = nextWriteTimer = null

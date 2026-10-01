@@ -1,0 +1,221 @@
+import { type AiFailureReason, type CallMeta, isTransientFailure } from '@pintell/ai';
+import {
+  type ExtractionOutput,
+  type KeyCatalogue,
+  planDocument,
+  prepareNoticeBody,
+  readDocument,
+  type RequirementExtractor,
+} from '@pintell/ai/extraction';
+import {
+  type LayerCall,
+  layerResult,
+  type LayerResult,
+  type LayerRunner,
+  type LayerUsage,
+  type ModelLayer,
+} from '@pintell/domain/compliance';
+
+import { cacheTokensOf, type ModelReading, usageOfCalls } from './readings.js';
+
+/** A model call that failed for a reason a retry will not fix. */
+export interface LayerFailure {
+  readonly layer: ModelLayer;
+  readonly reason: AiFailureReason;
+  readonly message: string;
+  /** Null for the notice body. */
+  readonly documentId: string | null;
+}
+
+export interface RunnerOptions {
+  /** Expert-role slugs from `expert_types`, offered to the model as an enum. */
+  readonly roleSlugs: readonly string[];
+  /** The active requirement keys, taught and offered to the model. */
+  readonly keys: KeyCatalogue;
+  readonly signal?: AbortSignal | undefined;
+  /** Told about every failure that needs a person (see `needsAttention`). */
+  readonly onFailure?: ((failure: LayerFailure) => void) | undefined;
+}
+
+/**
+ * A failure a retry will not fix — a request the API refuses (`bad_request`),
+ * a rejected key (`authentication`), an answer that breaks the schema
+ * (`invalid_output`), one cut off at `max_tokens` — means the prompt, the
+ * schema or the configuration is wrong, and every later call fails the same
+ * way. Those are reported; rate limits, timeouts and a cancelled job are not.
+ */
+export function needsAttention(reason: AiFailureReason): boolean {
+  return !isTransientFailure(reason) && reason !== 'aborted';
+}
+
+function report(options: RunnerOptions, failure: LayerFailure): void {
+  if (needsAttention(failure.reason)) {
+    options.onFailure?.(failure);
+  }
+}
+
+function signalOption(signal: AbortSignal | undefined): { signal?: AbortSignal } {
+  return signal === undefined ? {} : { signal };
+}
+
+/** Drafts of one answer in the layer contract, all attributed to one source. */
+function outputResult(
+  output: ExtractionOutput,
+  documentId: string | null,
+  usage: LayerUsage,
+  error: string | null,
+  notes: Readonly<Record<string, number>>,
+): LayerResult {
+  const own = <T>(draft: T) => ({ draft, sourceDocumentId: documentId });
+  return layerResult({
+    requirements: output.requirements.map(own),
+    experts: output.expertPositions.map(own),
+    evaluationCriteria: output.evaluationCriteria.map(own),
+    requiredDocuments: output.requiredDocuments.map(own),
+    usage,
+    error,
+    notes: {
+      ...notes,
+      malformed: output.rejected.length,
+      excluded_keys_returned: output.excludedKeysReturned,
+      duplicates_dropped: output.duplicatesDropped,
+    },
+  });
+}
+
+/**
+ * L2 over the notice body: bound it at a sentence boundary, ask only when the
+ * worth-asking gate says a request can pay off (58% of bodies are
+ * announcements that would buy a correct "nothing" at full price).
+ */
+async function readNoticeBody(
+  extractor: RequirementExtractor,
+  call: LayerCall,
+  options: RunnerOptions,
+  readings: ModelReading[],
+): Promise<LayerResult> {
+  const prepared = prepareNoticeBody(call.noticeBody, call.excludeKeys);
+  const notes = {
+    sentences_sent: prepared.source.sentencesSent,
+    sentences_total: prepared.source.sentencesTotal,
+  };
+  if (prepared.skip !== null) {
+    return layerResult({ notes: { ...notes, [`skipped_${prepared.skip}`]: 1 } });
+  }
+  const result = await extractor.extract(
+    {
+      sourceText: prepared.source.text,
+      kind: 'notice_body',
+      roleSlugs: options.roleSlugs,
+      keys: options.keys,
+      excludeKeys: [...call.excludeKeys],
+      referenceYear: call.referenceYear,
+    },
+    signalOption(options.signal),
+  );
+  const calls: CallMeta[] = result.meta === null ? [] : [result.meta];
+  if (!result.ok) {
+    report(options, {
+      layer: 'L2',
+      reason: result.reason,
+      message: result.message,
+      documentId: null,
+    });
+    readings.push({
+      layer: 'L2',
+      documentId: null,
+      summary: null,
+      confidence: null,
+      ...cacheTokensOf(calls),
+    });
+    return layerResult({
+      usage: usageOfCalls(calls),
+      error: `${result.reason}: ${result.message}`,
+      notes,
+    });
+  }
+  readings.push({
+    layer: 'L2',
+    documentId: null,
+    summary: result.value.scopeSummary,
+    confidence: result.value.extractionConfidence,
+    ...cacheTokensOf(calls),
+  });
+  return outputResult(result.value, null, usageOfCalls(calls), null, notes);
+}
+
+/**
+ * L3 over one document: whole below 250k canonical characters, otherwise the
+ * scored chunks the plan selected. Reading stops at the first failed call and
+ * keeps what earlier chunks produced.
+ */
+async function readLinkedDocument(
+  extractor: RequirementExtractor,
+  call: LayerCall,
+  options: RunnerOptions,
+  readings: ModelReading[],
+): Promise<LayerResult> {
+  const document = call.document;
+  if (document === null) {
+    return layerResult({ error: 'L3 was called without a document' });
+  }
+  const plan = planDocument(document.text);
+  const notes = {
+    chunks_total: plan.chunksTotal,
+    chunks_selected: plan.selected.length,
+    whole_document: plan.wholeDocument ? 1 : 0,
+    chunk_cap_reached: plan.chunkCapReached ? 1 : 0,
+  };
+  if (plan.selected.length === 0) {
+    return layerResult({ notes: { ...notes, skipped_no_qualification_language: 1 } });
+  }
+  const reading = await readDocument(
+    extractor,
+    {
+      plan,
+      roleSlugs: options.roleSlugs,
+      keys: options.keys,
+      excludeKeys: [...call.excludeKeys],
+    },
+    signalOption(options.signal),
+  );
+  readings.push({
+    layer: 'L3',
+    documentId: document.id,
+    summary: reading.output.scopeSummary,
+    confidence: reading.chunksRead > 0 ? reading.output.extractionConfidence : null,
+    ...cacheTokensOf(reading.calls),
+  });
+  if (reading.failure !== null) {
+    report(options, { layer: 'L3', ...reading.failure, documentId: document.id });
+  }
+  const error =
+    reading.failure === null ? null : `${reading.failure.reason}: ${reading.failure.message}`;
+  return outputResult(reading.output, document.id, usageOfCalls(reading.calls), error, {
+    ...notes,
+    chunks_read: reading.chunksRead,
+    chunks_aborted: reading.chunksAborted,
+  });
+}
+
+/**
+ * The model-backed layers for one pass. Without a model there are none, and
+ * the pipeline records "not available in this deployment" for each one asked
+ * for — a missing key degrades a pass, it never fails a job.
+ *
+ * `readings` collects what the drafts cannot carry (summary, confidence,
+ * cache counters), in call order.
+ */
+export function createLayerRunners(
+  extractor: RequirementExtractor | null,
+  options: RunnerOptions,
+  readings: ModelReading[],
+): Partial<Record<ModelLayer, LayerRunner>> {
+  if (extractor === null) {
+    return {};
+  }
+  return {
+    L2: (call) => readNoticeBody(extractor, call, options, readings),
+    L3: (call) => readLinkedDocument(extractor, call, options, readings),
+  };
+}

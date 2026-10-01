@@ -1,0 +1,70 @@
+# Weekly, grouped update PRs. Every PR goes through ci.yml like any other change.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Asia/Tashkent
+    # A version must have been public for five days before it is proposed; most malicious
+    # releases are caught and unpublished inside that window.
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # R2: type-aware lint (typescript-eslint) supports TypeScript < 6.1; the pin moves by
+      # decision, not by bot.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+    commit-message:
+      prefix: 'chore(deps)'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Asia/Tashkent
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: 'chore(ci)'
+
+  - package-ecosystem: docker
+    directories: [/apps/api, /apps/worker, /apps/web, /apps/console]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Asia/Tashkent
+    groups:
+      base-images:
+        patterns: ['*']
+    ignore:
+      # Node stays on the 22 LTS line until moving runtimes is a decision (R3).
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: 'chore(docker)'
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Asia/Tashkent
+    ignore:
+      # Data-store majors (PostgreSQL, Redis, Permify storage) need a migration plan, not a
+      # bump: see docs/RUNBOOK.md before changing them.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: 'chore(docker)'

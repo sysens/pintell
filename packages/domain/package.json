@@ -1,0 +1,48 @@
+{
+  "name": "@pintell/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure domain logic: compliance expression engine, scoring, grounding, tender classification, deadlines, award parsing, matching. No I/O.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./compliance": {
+      "types": "./dist/compliance/index.d.ts",
+      "default": "./dist/compliance/index.js"
+    },
+    "./tenders": {
+      "types": "./dist/tenders/index.d.ts",
+      "default": "./dist/tenders/index.js"
+    },
+    "./matching": {
+      "types": "./dist/matching/index.d.ts",
+      "default": "./dist/matching/index.js"
+    },
+    "./text": {
+      "types": "./dist/text/index.d.ts",
+      "default": "./dist/text/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@date-fns/tz": "^1.5.0",
+    "@pintell/contracts": "workspace:*",
+    "date-fns": "^4.4.0",
+    "sanitize-html": "^2.17.7"
+  },
+  "devDependencies": {
+    "@pintell/config-eslint": "workspace:*",
+    "@pintell/config-typescript": "workspace:*",
+    "@types/node": "^22.19.0",
+    "@types/sanitize-html": "^2.16.1",
+    "eslint": "^10.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

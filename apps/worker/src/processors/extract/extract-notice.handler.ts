@@ -1,0 +1,243 @@
+import { keyCatalogue, type RequirementExtractor } from '@pintell/ai/extraction';
+import { ensureError, type ExtractionLayer, type JsonObject } from '@pintell/contracts';
+import { pendingDecision } from '@pintell/domain/compliance';
+import { canonical } from '@pintell/domain/text';
+import type { JobPayload } from '@pintell/jobs';
+import { Inject, Injectable } from '@nestjs/common';
+
+import type { WorkerSettings } from '../../config/env.js';
+import { Clock } from '../../infra/clock.js';
+import { ErrorReporter } from '../../infra/error-reporter.js';
+import { JobProducer } from '../../infra/job-producer.js';
+import { WORKER_SETTINGS } from '../../infra/tokens.js';
+import type { JobContext, JobResult } from '../../runtime/handler.js';
+import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
+import {
+  type ExtractionNotice,
+  ExtractionStore,
+  latestUsableFetch,
+  type LinkedDocument,
+} from './extraction-store.js';
+import { type FollowUpStep, FollowUpQueue } from './follow-ups.js';
+import type { LayerFailure } from './layer-runners.js';
+import { chooseDocuments, seedKeysFor } from './notice-sources.js';
+import { referenceYearOf, runPipeline } from './pipeline.js';
+import { buildRunWrite, type RunWrite } from './run-write.js';
+import { affordableLayers, type CapReached, SpendGuard } from './spend-cap.js';
+
+/** What a finished pass reports back to the console. */
+export function passSummary(runId: string, write: RunWrite): JsonObject {
+  return {
+    runId,
+    status: write.run.status,
+    layers: write.run.layers.join(','),
+    requirements: write.rows.requirements.length,
+    verified: write.rows.requirements.filter((row) => row.grounding === 'verified').length,
+    experts: write.rows.experts.length,
+    evaluationCriteria: write.rows.criteria.length,
+    requiredDocuments: write.rows.requiredDocuments.length,
+    summary: write.summary !== null,
+    costUsd: write.run.costUsd,
+    error: write.run.error,
+  };
+}
+
+/**
+ * The error-tracker callback of one pass: a model failure a retry will not
+ * fix (a refused request, a rejected key, a broken answer) is reported with
+ * the layer, the reason and the notice, so a prompt or schema regression is
+ * seen the day it ships rather than in a monthly grounding report.
+ */
+export function layerAlerts(
+  reporter: ErrorReporter,
+  noticeId: string,
+  context: JobContext,
+): (failure: LayerFailure) => void {
+  return (failure) => {
+    const error = new Error(`${failure.layer} ${failure.reason}: ${failure.message}`);
+    error.name = 'ExtractionLayerFailure';
+    context.log.error({ noticeId, ...failure }, 'extraction layer failed');
+    reporter.captureError(error, {
+      queue: context.queue,
+      layer: failure.layer,
+      reason: failure.reason,
+      noticeId,
+    });
+  };
+}
+
+/**
+ * Reads one notice's requirements, L1 → L2 → L3 (L-22..L-31), over the
+ * notice body and its mirrored documents — never an organization's private
+ * upload. Skips what is already read at this depth over the sources the
+ * notice has now (L-30), unless forced; past a spend ceiling only the free
+ * rule layer runs; persists the pass in one short transaction after every
+ * model call has returned.
+ */
+@Injectable()
+export class ExtractNoticeHandler {
+  constructor(
+    private readonly store: ExtractionStore,
+    private readonly jobs: JobProducer,
+    private readonly followUps: FollowUpQueue,
+    private readonly clock: Clock,
+    @Inject(WORKER_SETTINGS) private readonly settings: WorkerSettings,
+    @Inject(REQUIREMENT_EXTRACTOR) private readonly extractor: RequirementExtractor | null,
+    private readonly spend: SpendGuard,
+    private readonly reporter: ErrorReporter,
+  ) {}
+
+  async handle(payload: JobPayload<'extract-notice'>, context: JobContext): Promise<JobResult> {
+    // Automatic follow-ups queued before the switch went off must not spend;
+    // an operator's request is a decision somebody made.
+    if (payload.reason !== 'operator' && !this.settings.features.extraction) {
+      return { skipped: 'extraction_disabled' };
+    }
+    const notice = await this.store.notice(payload.noticeId);
+    if (notice === null) {
+      return { skipped: 'missing' };
+    }
+    const cap =
+      this.extractor === null ? null : await this.spend.reached(payload.layers, this.clock.now());
+    const layers = affordableLayers(payload.layers, cap);
+    if (layers.length === 0) {
+      return { skipped: 'spend_cap', cap, layers: payload.layers.join(',') };
+    }
+    const readsDocuments = layers.includes('L3');
+    const linked = await this.store.linkedDocuments(notice.id, readsDocuments);
+    const runs = await this.store.publicRuns(notice.id);
+    const decision = pendingDecision(
+      { requested: layers, runs, latestDocumentAt: latestUsableFetch(linked) },
+      payload.force && cap === null,
+    );
+    if (decision !== 'read') {
+      return cap === null
+        ? { skipped: decision, layers: layers.join(',') }
+        : { skipped: 'spend_cap', cap, layers: payload.layers.join(',') };
+    }
+    const write = await this.#read(
+      notice,
+      layers,
+      readsDocuments ? linked : [],
+      payload,
+      context,
+      cap,
+    );
+    const queued = await this.followUps.dispatch(
+      await this.#steps(notice, write.write, context),
+      context,
+    );
+    context.log.info({ ...passSummary(write.runId, write.write) }, 'notice extracted');
+    return { ...passSummary(write.runId, write.write), followUps: queued };
+  }
+
+  async #read(
+    notice: ExtractionNotice,
+    layers: readonly ExtractionLayer[],
+    linked: readonly LinkedDocument[],
+    payload: JobPayload<'extract-notice'>,
+    context: JobContext,
+    cap: CapReached | null,
+  ): Promise<{ readonly runId: string; readonly write: RunWrite }> {
+    const choice = layers.includes('L3')
+      ? chooseDocuments(linked, { rfpInTor: this.settings.features.rfpInTorCompliance })
+      : { documents: [], refused: 0, overCap: 0 };
+    const seeds = seedKeysFor(await this.store.publicKeys(notice.id), layers);
+    const roleSlugs = await this.store.roleSlugs();
+    const keys = keyCatalogue(await this.store.keyVocabulary());
+    const runId = await this.store.startRun({
+      noticeId: notice.id,
+      documentId: null,
+      ownerOrganizationId: null,
+      layers,
+      createdAt: this.clock.now(),
+    });
+    let write: RunWrite;
+    try {
+      const result = await runPipeline({
+        layers,
+        noticeBody: canonical(notice.bodyHtml),
+        documents: choice.documents,
+        referenceYear: referenceYearOf(notice.noticeDate),
+        seedKeys: seeds.keys,
+        ruleSeedKeys: seeds.ruleKeys,
+        roleSlugs,
+        keys,
+        extractor: this.extractor,
+        signal: context.signal,
+        onLayerFailure: layerAlerts(this.reporter, notice.id, context),
+      });
+      write = buildRunWrite(result, {
+        noticeId: notice.id,
+        target: { kind: 'public' },
+        knownRoles: new Set(roleSlugs),
+        finishedAt: this.clock.now(),
+        withSummary: true,
+        stats: {
+          reason: payload.reason,
+          force: payload.force,
+          seedKeys: seeds.keys.size + seeds.ruleKeys.size,
+          documentsOffered: choice.documents.length,
+          documentsRefused: choice.refused,
+          documentsOverCap: choice.overCap,
+          spendCap: cap,
+        },
+      });
+    } catch (caught) {
+      const error = ensureError(caught);
+      await this.store.failRun(runId, `${error.name}: ${error.message}`, this.clock.now());
+      throw error;
+    }
+    await this.store.finishRun(runId, write);
+    return { runId, write };
+  }
+
+  /**
+   * Scores that read this notice's requirements are stale now; an unindexed
+   * notice is queued for indexing; a notice with rows but no summary gets one.
+   * Paid follow-ups stay behind their own switches.
+   */
+  async #steps(
+    notice: ExtractionNotice,
+    write: RunWrite,
+    context: JobContext,
+  ): Promise<FollowUpStep[]> {
+    const options = { requestId: context.requestId };
+    const steps: FollowUpStep[] = [];
+    const { features } = this.settings;
+    if (write.run.status !== 'failed') {
+      const organizations = await this.store.scoredOrganizations(notice.id);
+      if (organizations.length > 0) {
+        steps.push({
+          name: 'recompute-scores',
+          run: () =>
+            this.jobs.enqueueMany(
+              'maintenance',
+              'recompute-scores',
+              organizations.map((organizationId) => ({ organizationId })),
+              options,
+            ),
+        });
+      }
+    }
+    if (features.indexing && !(await this.store.isIndexed(notice.id))) {
+      steps.push({
+        name: 'index-notice',
+        run: () => this.jobs.enqueue('index', 'index-notice', { noticeId: notice.id }, options),
+      });
+    }
+    const wantsSummary =
+      features.extraction &&
+      this.extractor !== null &&
+      write.summary === null &&
+      write.rows.requirements.some((row) => row.grounding === 'verified');
+    if (wantsSummary && !(await this.store.summaryState(notice.id)).hasSummary) {
+      steps.push({
+        name: 'summarise-notice',
+        run: () =>
+          this.jobs.enqueue('extract', 'summarise-notice', { noticeId: notice.id }, options),
+      });
+    }
+    return steps;
+  }
+}

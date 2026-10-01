@@ -1,0 +1,169 @@
+# Deploys a commit's images to a Dokploy environment and proves they are live.
+#   * CI finished green on a push to main  -> staging, automatically (or the environment in
+#                                              the repository variable AUTO_DEPLOY_ENVIRONMENT)
+#   * manual dispatch                       -> staging or production (production waits for
+#                                              the GitHub environment's required reviewers)
+#
+# The gate is structural, not only the `if:` below: CI publishes images only for main
+# commits whose every job passed, and promote-images.sh refuses a commit without images.
+# A red commit therefore has nothing to deploy even if this condition were weakened, which
+# was the legacy objection to a separate, workflow_run-chained deploy.
+#
+# Steps: record the running release -> retag images -> Dokploy deploy (snapshot, migrate,
+# replace) -> verify through the public URLs that every component reports the new SHA.
+# On failure the previous release is promoted back and verified. The database is never
+# rolled back automatically; see docs/RUNBOOK.md.
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        required: true
+      sha:
+        description: 'Full commit SHA to deploy (default: head of the selected branch)'
+        type: string
+        required: false
+      auto_rollback:
+        description: Put the previous release back if verification fails
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  plan:
+    # workflow_run fires on every completion; only a green push to main may deploy. Pull
+    # request runs are excluded, so no untrusted code ever runs next to deploy secrets.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      environment: ${{ steps.plan.outputs.environment }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_SHA: ${{ inputs.sha }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          # Where a green main goes on its own: staging, or production while no staging host
+          # exists (repository variable AUTO_DEPLOY_ENVIRONMENT).
+          AUTO_ENVIRONMENT: ${{ vars.AUTO_DEPLOY_ENVIRONMENT || 'staging' }}
+        run: |
+          if [ "$EVENT" = workflow_run ]; then
+            environment="$AUTO_ENVIRONMENT" sha="$RUN_SHA"
+            case "$environment" in staging | production) ;; *)
+              echo "::error::AUTO_DEPLOY_ENVIRONMENT must be staging or production"; exit 1 ;;
+            esac
+          else
+            environment="$INPUT_ENVIRONMENT" sha="${INPUT_SHA:-$GITHUB_SHA}"
+          fi
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::sha must be a full 40-character commit SHA"
+            exit 1
+          fi
+          echo "environment=$environment" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy ${{ needs.plan.outputs.sha }} to ${{ needs.plan.outputs.environment }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment:
+      name: ${{ needs.plan.outputs.environment }}
+      url: ${{ vars.WEB_URL }}
+    # One deploy per environment at a time, never cancelled half-way.
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    env:
+      ENVIRONMENT: ${{ needs.plan.outputs.environment }}
+      SHA: ${{ needs.plan.outputs.sha }}
+      API_URL: ${{ vars.API_URL }}
+      WEB_URL: ${{ vars.WEB_URL }}
+      CONSOLE_URL: ${{ vars.CONSOLE_URL }}
+      DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+      DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+      DOKPLOY_COMPOSE_ID: ${{ needs.plan.outputs.environment == 'production' && secrets.DOKPLOY_COMPOSE_ID_PRODUCTION || secrets.DOKPLOY_COMPOSE_ID_STAGING }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+          sparse-checkout: infra/scripts
+      - name: Check configuration
+        run: |
+          for name in API_URL WEB_URL CONSOLE_URL DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_COMPOSE_ID; do
+            [ -n "${!name}" ] || { echo "::error::$name is not set for environment $ENVIRONMENT"; exit 1; }
+          done
+          echo "IMAGE_NAMESPACE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Bucket lifecycle as code (packages/documents/src/storage/lifecycle.ts), applied with the
+      # CLI in this commit's API image before anything changes, so a failure needs no
+      # rollback. Optional: without the environment's STORAGE_ADMIN_* secrets (an R2 token
+      # with Admin Read & Write) it is skipped and applied by hand (docs/DEPLOYMENT.md, "R2").
+      - name: Apply the documents bucket lifecycle
+        env:
+          S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.STORAGE_ADMIN_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_ADMIN_SECRET_ACCESS_KEY }}
+        run: |
+          if [ -z "$S3_ACCESS_KEY_ID" ]; then
+            echo "::notice::STORAGE_ADMIN_* secrets not set for $ENVIRONMENT; bucket lifecycle not applied"
+            exit 0
+          fi
+          bash infra/scripts/storage-lifecycle.sh "$IMAGE_NAMESPACE/pintell-api:$SHA"
+      - name: Record the running release
+        id: previous
+        run: |
+          release="$(curl -fsS --max-time 10 "$API_URL/v1/health/live?verify=$(date +%s)" | jq -r '.release // empty')" \
+            || { echo "::warning::API unreachable; no automatic rollback target"; release=""; }
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Running before deploy: ${release:-unknown}"
+      - name: Promote images
+        id: promote
+        run: bash infra/scripts/promote-images.sh "$IMAGE_NAMESPACE" "$SHA" "$ENVIRONMENT"
+      - name: Deploy with Dokploy
+        run: bash infra/scripts/dokploy-deploy.sh "Deploy ${SHA:0:12} (run ${GITHUB_RUN_ID})"
+      - name: Verify the release through the public URLs
+        run: EXPECTED_RELEASE="$SHA" bash infra/scripts/verify-release.sh
+      - name: Roll back to the previous release
+        if: >-
+          failure() && steps.promote.outcome != 'skipped' &&
+          steps.previous.outputs.release != '' && steps.previous.outputs.release != env.SHA &&
+          (github.event_name != 'workflow_dispatch' || inputs.auto_rollback)
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.release }}
+        run: |
+          bash infra/scripts/promote-images.sh "$IMAGE_NAMESPACE" "$PREVIOUS" "$ENVIRONMENT"
+          bash infra/scripts/dokploy-deploy.sh "Rollback to ${PREVIOUS:0:12} after ${SHA:0:12}"
+          EXPECTED_RELEASE="$PREVIOUS" bash infra/scripts/verify-release.sh
+          echo "::error::${SHA:0:12} failed verification and ${PREVIOUS:0:12} is serving again. Migrations that ran were NOT reverted; see docs/RUNBOOK.md."
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### ${ENVIRONMENT}: \`${SHA:0:12}\` — ${{ job.status }}"
+            echo "Previously running: \`${{ steps.previous.outputs.release || 'unknown' }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

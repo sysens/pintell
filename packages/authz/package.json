@@ -1,0 +1,38 @@
+{
+  "name": "@pintell/authz",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Permify authorization model (schema.perm) and a typed client for checks, lookups and relationship writes.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "schema.perm"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "push-schema": "bun --env-file=../../.env src/scripts/push-schema.ts"
+  },
+  "dependencies": {
+    "@permify/permify-node": "^1.7.3",
+    "@pintell/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@pintell/config-eslint": "workspace:*",
+    "@pintell/config-typescript": "workspace:*",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

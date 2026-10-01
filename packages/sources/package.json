@@ -1,0 +1,52 @@
+{
+  "name": "@pintell/sources",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Upstream procurement adapters: World Bank (notices, projects, documents, staff pages), ADB CMS and EBRD ECEPP.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./worldbank": {
+      "types": "./dist/worldbank/index.d.ts",
+      "default": "./dist/worldbank/index.js"
+    },
+    "./adb": {
+      "types": "./dist/adb/index.d.ts",
+      "default": "./dist/adb/index.js"
+    },
+    "./ebrd": {
+      "types": "./dist/ebrd/index.d.ts",
+      "default": "./dist/ebrd/index.js"
+    },
+    "./aiib": {
+      "types": "./dist/aiib/index.d.ts",
+      "default": "./dist/aiib/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pintell/contracts": "workspace:*",
+    "@pintell/domain": "workspace:*",
+    "cheerio": "^1.2.0",
+    "undici": "^8.11.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@pintell/config-eslint": "workspace:*",
+    "@pintell/config-typescript": "workspace:*",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

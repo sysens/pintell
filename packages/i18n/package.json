@@ -1,0 +1,37 @@
+{
+  "name": "@pintell/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Message catalogues (uz, en, ru) for both front ends, split by namespace. English is canonical; the other locales are type-checked against it.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./clerk": {
+      "types": "./dist/clerk.d.ts",
+      "default": "./dist/clerk.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@clerk/localizations": "^4.18.0",
+    "@pintell/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@pintell/config-eslint": "workspace:*",
+    "@pintell/config-typescript": "workspace:*",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

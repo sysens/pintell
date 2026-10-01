@@ -1,0 +1,95 @@
+{
+  "rows": 1,
+  "os": 0,
+  "page": 1,
+  "total": 1,
+  "projects": {
+    "P505244": {
+      "id": "P505244",
+      "proj_id": "P505244",
+      "project_name": "Boosting Green Finance, Investment and Trade in Rwanda",
+      "countryshortname": "Rwanda",
+      "status": "Closed",
+      "impagency": "Ministry of Trade and Industry (MINICOM),Rwanda Development Board,Rwanda Inspectorate, Competition, and Consumer Protection Authority (RICA)",
+      "teamleadname": [
+        "Albert Sole "
+      ],
+      "sector_name": "Banking Institutions,Capital Markets,Central Government (Central Agencies),Forestry,Other - Industry, Trade, and Services ,Other - Public Administration,Sub-National Government",
+      "sectorcode": "AAT,BBC,BBH,BBZ,FFA,FFK,YYZ",
+      "major_sectors": [
+        {
+          "major_sector": {
+            "major_sector_code": "AAX",
+            "major_sector_name": "Agriculture, Fishing and Forestry",
+            "sectors": [
+              {
+                "sector_name": "Forestry",
+                "sector_code": "AAT",
+                "sector_percent": "11.0"
+              }
+            ]
+          }
+        },
+        {
+          "major_sector": {
+            "major_sector_code": "BBX",
+            "major_sector_name": "Public Administration",
+            "sectors": [
+              {
+                "sector_name": "Central Government (Central Agencies)",
+                "sector_code": "BBC",
+                "sector_percent": "11.0"
+              },
+              {
+                "sector_name": "Sub-National Government",
+                "sector_code": "BBH",
+                "sector_percent": "11.0"
+              },
+              {
+                "sector_name": "Other - Public Administration",
+                "sector_code": "BBZ",
+                "sector_percent": "11.0"
+              }
+            ]
+          }
+        },
+        {
+          "major_sector": {
+            "major_sector_code": "FFX",
+            "major_sector_name": "Financial Sector",
+            "sectors": [
+              {
+                "sector_name": "Banking Institutions",
+                "sector_code": "FFA",
+                "sector_percent": "23.0"
+              },
+              {
+                "sector_name": "Capital Markets",
+                "sector_code": "FFK",
+                "sector_percent": "22.0"
+              }
+            ]
+          }
+        },
+        {
+          "major_sector": {
+            "major_sector_code": "YYX",
+            "major_sector_name": "Industry, Trade and Services",
+            "sectors": [
+              {
+                "sector_name": "Other - Industry, Trade, and Services ",
+                "sector_code": "YYZ",
+                "sector_percent": "11.0"
+              }
+            ]
+          }
+        }
+      ],
+      "totalamt": "255000000",
+      "curr_total_commitment": "255000000",
+      "boardapprovaldate": "2024-12-20T00:00:00Z",
+      "closingdate": "2025-12-20",
+      "fiscalyear": "2025"
+    }
+  }
+}

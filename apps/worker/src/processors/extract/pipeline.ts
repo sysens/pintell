@@ -1,0 +1,77 @@
+import type { KeyCatalogue, RequirementExtractor } from '@pintell/ai/extraction';
+import type { ExtractionLayer } from '@pintell/contracts';
+import {
+  type ExtractionDocument,
+  type ExtractionOutcome,
+  runExtraction,
+} from '@pintell/domain/compliance';
+
+import { createLayerRunners, type LayerFailure } from './layer-runners.js';
+import type { ModelReading } from './readings.js';
+
+export interface PipelineInput {
+  readonly layers: readonly ExtractionLayer[];
+  /** Canonical notice body: what L1 and L2 read and what their quotes are grounded against. */
+  readonly noticeBody: string;
+  /** Readable documents with canonical text; the domain orders them by kind and caps them. */
+  readonly documents: readonly ExtractionDocument[];
+  readonly referenceYear: number | null;
+  /** Keys an earlier phase established; a layer is never paid to find them again. */
+  readonly seedKeys: Iterable<string>;
+  /** Keys an earlier phase read by rule: L2 skips them, L3 still reads the documents' version. */
+  readonly ruleSeedKeys?: Iterable<string> | undefined;
+  readonly roleSlugs: readonly string[];
+  /** The active requirement-key vocabulary the model is offered. */
+  readonly keys: KeyCatalogue;
+  /** Null without a model key: L1 still runs, L2/L3 are recorded as not available. */
+  readonly extractor: RequirementExtractor | null;
+  readonly signal?: AbortSignal | undefined;
+  /** Told about a model failure a retry will not fix (reported to the error tracker). */
+  readonly onLayerFailure?: ((failure: LayerFailure) => void) | undefined;
+}
+
+export interface PipelineResult {
+  readonly outcome: ExtractionOutcome;
+  readonly readings: readonly ModelReading[];
+  /** Wall time of the whole pass. */
+  readonly durationMs: number;
+}
+
+/**
+ * One pass of the layer stack. Nothing here persists and nothing holds a
+ * database connection: the model calls run first, the caller writes the
+ * outcome afterwards in one short transaction.
+ */
+export async function runPipeline(
+  input: PipelineInput,
+  clock: () => number = () => performance.now(),
+): Promise<PipelineResult> {
+  const readings: ModelReading[] = [];
+  const started = clock();
+  const outcome = await runExtraction({
+    layers: input.layers,
+    noticeBody: input.noticeBody,
+    documents: input.documents,
+    referenceYear: input.referenceYear,
+    seedKeys: input.seedKeys,
+    ruleSeedKeys: input.ruleSeedKeys,
+    runners: createLayerRunners(
+      input.extractor,
+      {
+        roleSlugs: input.roleSlugs,
+        keys: input.keys,
+        signal: input.signal,
+        onFailure: input.onLayerFailure,
+      },
+      readings,
+    ),
+    clock,
+  });
+  return { outcome, readings, durationMs: Math.round(clock() - started) };
+}
+
+/** The publication year of `YYYY-MM-DD`, for "within the last N years". */
+export function referenceYearOf(noticeDate: string | null): number | null {
+  const year = noticeDate === null ? Number.NaN : Number(noticeDate.slice(0, 4));
+  return Number.isInteger(year) && year > 1900 ? year : null;
+}

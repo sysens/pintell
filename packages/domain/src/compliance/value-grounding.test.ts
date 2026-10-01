@@ -1,0 +1,87 @@
+import type { ExpressionNode } from '@pintell/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { quotedNumbers } from './quote-numbers.js';
+import { ungroundedNumbers } from './value-grounding.js';
+
+const usd = (amount: number) => ({ amount, currency: 'USD' });
+const turnover = (amount: number): ExpressionNode => ({
+  kind: 'scalar',
+  key: 'annual_turnover_avg',
+  op: '>=',
+  value: usd(amount),
+});
+
+describe('quotedNumbers', () => {
+  it('reads one figure in every spelling procurement text uses', () => {
+    for (const quote of [
+      'USD 28,000,000.00',
+      'USD 28 000 000',
+      'USD 28.000.000',
+      '28 million US dollars',
+      'USD 28M',
+      'twenty-eight million United States Dollars',
+    ]) {
+      expect(quotedNumbers(quote).has('28000000'), quote).toBe(true);
+    }
+  });
+
+  it('reads decimals with a scale, and spelled-out compounds', () => {
+    expect(quotedNumbers('USD 5.6 mln').has('5600000')).toBe(true);
+    expect(quotedNumbers('EUR 1,2 million').has('1200000')).toBe(true);
+    expect(
+      quotedNumbers('Twenty-two million and four hundred thousand United States Dollars').has(
+        '22400000',
+      ),
+    ).toBe(true);
+  });
+
+  it('reads a count written twice, and both years of a range', () => {
+    const numbers = quotedNumbers('at least two (2) contracts within (2016-2025)');
+    expect(['2', '2016', '2025'].every((key) => numbers.has(key))).toBe(true);
+  });
+});
+
+describe('ungroundedNumbers', () => {
+  const quote = 'Minimum average annual turnover of USD 28,000,000.00 (twenty-eight million)';
+
+  it('accepts a tree whose numbers its quote states', () => {
+    expect(ungroundedNumbers(turnover(28_000_000), quote)).toEqual([]);
+  });
+
+  it('names a threshold the quote does not state', () => {
+    expect(ungroundedNumbers(turnover(38_000_000), quote)).toEqual([38_000_000]);
+  });
+
+  it('checks counts and filters too, and forgives a count of one', () => {
+    const tree: ExpressionNode = {
+      kind: 'any',
+      children: [
+        { kind: 'count', entity: 'contracts', op: '>=', value: 3 },
+        {
+          kind: 'count',
+          entity: 'contracts',
+          op: '>=',
+          value: 1,
+          where: [{ field: 'value', op: '>=', value: usd(42_000_000) }],
+        },
+      ],
+    };
+    const stated = 'two (2) contracts, or a contract of at least USD 42,000,000';
+    expect(ungroundedNumbers(tree, stated)).toEqual([3]);
+  });
+
+  it('accepts a year floor computed from "the last N years" and the publication year', () => {
+    const tree: ExpressionNode = {
+      kind: 'count',
+      entity: 'contracts',
+      op: '>=',
+      value: 2,
+      where: [{ field: 'completed_year', op: '>=', value: 2017 }],
+    };
+    const stated = 'two (2) similar contracts within the last ten (10) years';
+    expect(ungroundedNumbers(tree, stated, 2026)).toEqual([]);
+    expect(ungroundedNumbers(tree, stated, null)).toEqual([2017]);
+    expect(ungroundedNumbers(tree, stated, 2030)).toEqual([2017]);
+  });
+});

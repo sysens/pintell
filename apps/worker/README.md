@@ -1,0 +1,226 @@
+# @pintell/worker
+
+The background worker: a NestJS 12 application context (no HTTP framework) running BullMQ 6
+processors. It owns every upstream request and every paid model call except the interactive
+chat stream (docs/ARCHITECTURE.md, "Queues").
+
+```bash
+bun run dev        # nest start --watch, loads the repository-root .env
+bun run build      # tsc -p tsconfig.build.json into dist/
+bun run start      # node --enable-source-maps dist/main.js
+bun run typecheck && bun run lint && bun run test
+```
+
+`build` calls `tsc` directly: the Nest CLI's own module graph fails to load on Node older than
+the pinned 22.23 (`.node-version`; `ERR_REQUIRE_CYCLE_MODULE` in `ora`), and the output is the
+same. `dev` still uses the CLI, so run it on the pinned Node.
+
+## What runs where
+
+| Queue         | Jobs                                                                                                                                    | Module                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `ingest`      | `sync-worldbank`, `sync-adb`, `sync-ebrd`, `sync-aiib`, `backfill-slice`, `sync-project`, `refresh-fx`                                  | `src/processors/ingest`      |
+| `harvest`     | `discover-links`, `fetch-document`, `process-upload`                                                                                    | `src/processors/harvest`     |
+| `enrich`      | `classify`, `parse-awards`, `sync-projects`, `enrich-websites`, `enrich-team-leads`                                                     | `src/processors/enrich`      |
+| `notify`      | `operator-new-organization`, `saved-search-digest`, `deadline-reminder`                                                                 | `src/processors/notify`      |
+| `maintenance` | `prune-out-of-scope`, `expire-answer-cache`, `recompute-scores`                                                                         | `src/processors/maintenance` |
+| `extract`     | `extract-notice`, `extract-upload`, `summarise-notice`, `extract-pending`                                                               | `src/processors/extract`     |
+| `index`       | `index-notice`, `index-document`, `compute-neighbours`, `index-pending`, `warm-vector-indexes`, `reindex-scope`, `recompute-neighbours` | `src/processors/index`       |
+
+A process consumes exactly the queues in `WORKER_QUEUES` (one BullMQ `Worker` per queue, with
+the queue's concurrency from `workerOptions`). Every handler parses its payload with
+`parseJobPayload` (a bad payload fails without retries), logs through a child logger carrying
+`queue`, `job`, `jobId`, `requestId` and `attempt`, reports failures to Sentry with that context,
+and returns a small JSON summary. An unknown job name fails at once (`UnknownJobError`).
+
+## Environment
+
+Shared fragments come from `@pintell/server-kit` (root `.env.example`). Required: `DATABASE_URL`,
+`REDIS_URL`, `PERMIFY_ENDPOINT`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
+`S3_SECRET_ACCESS_KEY`, `WORKER_QUEUES`. Optional integrations degrade explicitly:
+`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `SENTRY_*`, `POSTHOG_*`, `TELEGRAM_*` (both token and
+channel, or neither), `CONSOLE_URL`, `PERMIFY_*`, `DATABASE_POOL_MAX`, `LOG_LEVEL`, `RELEASE`,
+`APP_ENV`, `SERVICE_NAME` (default `worker`).
+
+| Variable                     | Default           | Meaning                                                                                |
+| ---------------------------- | ----------------- | -------------------------------------------------------------------------------------- |
+| `WORKER_QUEUES`              | required          | Comma list of queues this process consumes; unknown or repeated names fail the boot.   |
+| `WORKER_HEALTH_PORT`         | `9464`            | Port of `GET /health/live`.                                                            |
+| `WORKER_SHUTDOWN_TIMEOUT_MS` | `45000`           | How long active jobs may finish after SIGTERM (below the 60 s stop grace).             |
+| `UPSTREAM_USER_AGENT`        | `Pintell/1.0 (…)` | User agent for every upstream and document host; put a contact URL in it.              |
+| `SCHEDULES_ENABLED`          | `true`            | Register recurring job schedulers at boot (off: none touched at all).                  |
+| `INITIAL_SYNC_ENABLED`       | `true`            | On an empty `notices` table, an `ingest` worker queues one `startup` sync per source.  |
+| `INGEST_FOCUS_ONLY`          | `true`            | Store only notices of the focus group (World Bank ingest gate).                        |
+| `FOCUS_COUNTRY_GROUP`        | `cis_plus`        | The focus group; unknown ⇒ ingest widens (logged), prune refuses.                      |
+| `ADB_SYNC_ENABLED`           | `true`            | Schedule the ADB listing sync.                                                         |
+| `ADB_BROWSER_ENABLED`        | `true`            | Read ADB project pages in Chromium when IATI lacks a project or its file fails.        |
+| `ADB_BROWSER_PYTHON`         | `python`          | Python with `nodriver` installed; the worker image sets its own virtualenv path.       |
+| `EBRD_SYNC_ENABLED`          | `true`            | Schedule the EBRD listing sync.                                                        |
+| `AIIB_SYNC_ENABLED`          | `true`            | Schedule the AIIB static-register sync.                                                |
+| `BACKFILL_ENABLED`           | `true`            | Schedule and run archive backfill slices.                                              |
+| `HARVEST_ENABLED`            | `true`            | Schedule discovery and fetch linked documents.                                         |
+| `AI_CLASSIFY_ENABLED`        | `false`           | Paid: escalate unsure rule classifications to Claude.                                  |
+| `ENRICHMENT_AI_ENABLED`      | `false`           | Paid: winner websites and team-lead profiles via web search.                           |
+| `EXTRACTION_ENABLED`         | `false`           | Paid: `extract-pending` schedule and `extract-notice` follow-ups.                      |
+| `INDEXING_ENABLED`           | `false`           | Paid: `index-pending` schedule and `index-*` follow-ups.                               |
+| `RFP_IN_TOR_COMPLIANCE`      | `true`            | Read RFP sections as part of the ToR for compliance (the API shows them the same way). |
+| `AI_SEARCH_PROVIDER`         | `auto`            | `auto` = Gemini or nothing; `gemini`; `anthropic` (billed search).                     |
+| `EXTRACTION_MODEL`           | `claude-opus-5`   | Claude model for L2/L3 and summaries (`src/processors/extract/extract-config.ts`).     |
+| `EMBEDDING_TEXTS_PER_MINUTE` | `0`               | Texts per minute this process embeds (shared by its jobs); `0` = unpaced.              |
+
+Tunables (`src/config/tunables.ts`, listed in the root `.env.example`) are all optional and
+default to the shipped values: `*_INTERVAL_MINUTES` retime a schedule on its own minute offset
+(an interval must divide an hour, or be whole hours dividing a day); `*_BATCH_SIZE`,
+`HARVEST_DISCOVER_LIMIT` set sweep sizes (validated against the job's own maximum); `SYNC_*`,
+`BACKFILL_*`, `ADB_*`, `EBRD_*`, `AIIB_*`, `PROJECT_*` set upstream page caps, delays and refresh
+periods; `HARVEST_MAX_BYTES`, `HARVEST_PER_HOST_DELAY_MS`, `HARVEST_HTTP_TIMEOUT_MS`,
+`HARVEST_RETRY_*` set the document fetcher's limits and retry ladder.
+
+The ADB browser helper is confined to `www.adb.org/projects/<id>/main`. It runs Chromium
+without a visible window, using the installed browser's user agent for its headless session.
+The worker image installs Chromium and `nodriver`; locally, install `nodriver==0.48.1` for the
+Python named by `ADB_BROWSER_PYTHON`. ADB pages that
+return “Page not Found” are reported as source errors and retried by the existing project
+retry schedule. The CMS tender walk and IATI XML reads continue to use HTTP.
+
+A paid schedule is registered only when its own flag is on; a flag present for one feature is
+never consent to spend on another. Uploads (`process-upload` → `extract-upload`,
+`index-document`) are user-initiated and quota-governed, so they are not gated by these flags.
+
+## Runtime contracts
+
+- **Health**: `GET :WORKER_HEALTH_PORT/health/live` → `{ status, release, queues }`, 200 only
+  while every worker runs with Redis connected; `starting`, `degraded` and `shutting_down`
+  answer 503. Anything else is 404. `cache-control: no-store`.
+- **Heartbeat**: `pintell:worker:heartbeat:<hostname>:<pid>` = `{ release, queues, at }`
+  (`heartbeatSchema` in `src/runtime/heartbeat.ts`), 30 s TTL, rewritten every 10 s, deleted on
+  shutdown.
+- **Shutdown** (SIGTERM/SIGINT): liveness 503 → heartbeat removed → workers stop taking jobs and
+  drain up to `WORKER_SHUTDOWN_TIMEOUT_MS` (then the job signal aborts; anything still running is
+  left to BullMQ's stalled-job recovery) → health server, queues, Redis, pool, PostHog closed →
+  Sentry flushed → exit 0 (1 if a step failed). Fatal boot errors exit 1.
+- **Cache tag**: after writes to notices the worker increments `pintell:cache:tag:tenders`; the
+  API folds the counter into the keys it caches tender lists, facets and stats under.
+- **Notifications**: `notifications.type` is the contract's `kind` (`saved_search_match`,
+  `deadline_reminder`, `document_failed`) and `payload` is exactly its `data`, validated with
+  `notificationSchema` before insert.
+- **Scores**: `match_scores.breakdown` is `matchScoreSchema.shape.breakdown`,
+  `explanation` is the JSON text of the reasons array (`matchReasonSchema[]`),
+  `scorer_version` = `MATCH_SCORER_VERSION` (1). Coverage has no column and is not stored.
+- **Sync runs**: `sync_runs.trigger` is the payload trigger (`schedule`, `operator`, `startup`)
+  or `backfill`; counters without a column are in `details`.
+- **Backfill lease**: Redis `pintell:lease:ingest:worldbank:backfill-slice` (120 s, renewed per page).
+- **Operator link**: `${CONSOLE_URL}/organizations/<id>`.
+
+## Tender filters (shared with the API)
+
+The saved-search digest builds its SQL with `tenderFilterConditions` from `@pintell/db` after
+resolving geography with `resolveTenderFilters` from `@pintell/domain/tenders` — the same two
+calls the API's tender list and saved-search preview make, so an alert matches exactly what the
+list shows. Semantics are documented on the builder in `packages/db/src/queries/tender-filters.ts`.
+
+## Injection tokens (`src/infra/tokens.ts`, provided globally by `InfraModule`)
+
+| Inject                                                                     | Value                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `WORKER_SETTINGS`                                                          | `WorkerSettings` (release, queues, feature flags, user agent) |
+| `LOGGER`                                                                   | root pino `Logger` (handlers log through `context.log`)       |
+| `DATABASE` / `DATABASE_HANDLE`                                             | Drizzle `Database` / pool handle (shutdown only)              |
+| `REDIS_QUEUE` / `REDIS_CACHE`                                              | ioredis `queue-worker` / fail-fast `cache` connections        |
+| `AUTHZ`                                                                    | `Authz` (Permify) client                                      |
+| `ANALYTICS`                                                                | `Analytics` (PostHog, no-op without key)                      |
+| `CLAUDE_CLIENT`                                                            | `ClaudeClient \| null`                                        |
+| `SEARCH_PROVIDER`                                                          | `SearchProvider \| null` per `AI_SEARCH_PROVIDER`             |
+| `LIVENESS_FETCHER`                                                         | `DocumentFetcher` with a 256 kB cap for liveness probes       |
+| class `ObjectStore`, `DocumentFetcher`, `HostThrottle`, `TelegramNotifier` | shared clients                                                |
+| class `JobProducer`                                                        | typed `enqueue` / `enqueueMany` across queues (`JobsService`) |
+| class `Clock`, `ErrorReporter`, `LeaseStore`, `CacheTags`                  | time, Sentry, Redis leases, cache tags                        |
+
+## AI pipeline (`extract`, `index`)
+
+Parity L-21, L-24..L-26, L-30, L-31, L-34, L-39, L-67. Both modules are registered in
+`src/processors/registry.ts`; their own variables are parsed when the module is built.
+
+- **`extract-notice`** `{ noticeId, layers, force, reason }`: skipped unless `reason` is
+  `operator` or `EXTRACTION_ENABLED` is on. `pendingDecision` (unless `force`) over the public
+  runs and the fetch time of the newest usable mirrored document; then L1 → L2
+  (`prepareNoticeBody` + `RequirementExtractor`) → L3 (`selectNoticeDocuments`, `planDocument`,
+  `readDocument`, ≤ 3 documents) over canonical text. A `running` run row is written first (a
+  crash still counts as an attempt); every model call returns before one transaction writes the
+  run (layers, model, prompt version, tokens incl. cache, cost, duration, error, stats), the
+  `other:` keys, requirements (`review_status` `pending` below `REVIEW_CONFIDENCE_THRESHOLD`),
+  expert positions (role slug kept only if in `expert_types`), evaluation criteria, required
+  documents and `notice_summaries`. Public rows of the layers the run **completed without an
+  error** are replaced; a failed layer keeps its earlier rows. Keys of layers not re-run seed the
+  pass. Follow-ups (never fail the job): `recompute-scores` per organization holding a
+  compliance/match score for the notice, `index-notice` if the body has no index entry
+  (`INDEXING_ENABLED`), `summarise-notice` when verified rows exist but no summary.
+- **`extract-upload`**: L3 on the private document only, seeded with the public established keys;
+  rows carry `owner_organization_id`; members of the organization get `document_ready`
+  (`requirementsFound` = verified rows) or `document_failed` (`unsupported_document` when nothing
+  is readable — no run then; `service_unavailable` when the run failed). A retry after a
+  successful run is a no-op. Not gated by `EXTRACTION_ENABLED` (user-initiated).
+- **`summarise-notice`**: only for a notice with requirements and no summary, with
+  `EXTRACTION_ENABLED` and a key. The extractor has no summary-only mode: the same Module 1 call
+  is made (established keys excluded) and only the summary and confidence are kept; drafts are
+  counted in `stats.draftsDiscarded` and discarded (they would bypass the pass's ledger).
+- **`extract-pending`**: open focus opportunities (known focus group only), `pendingDecision`
+  per notice (a document newer than the last successful run makes it due when L3 is asked for),
+  at most `limit` `extract-notice` jobs at the deepest layer set the deployment can pay for.
+- **`index-notice`**: canonical body → `decide()` → `chunkSentences` → `indexSource` (`award`
+  for Contract Award notices) → `stampClassification`; an open opportunity then gets
+  `compute-neighbours`. A current source is passed without chunks (re-stamped, marked checked).
+- **`index-document`**: PDF → `chunkPdfSpans` over `document_spans`; an upload →
+  `chunkStructured` (DOCX/HTML from the stored bytes, text as Markdown; `canonical` as
+  `normalise`) with its owner; anything else, or a structure that cannot be read → sentences
+  (the reason is logged and returned). Filed under the first notice that linked it. Mirrored
+  documents wait for `INDEXING_ENABLED`; uploads do not.
+- **`index-pending`**: `pendingSources` → `index-notice`/`index-document`; none at all without
+  `GEMINI_API_KEY` (every one would fail `not_configured`); then up to 40 `compute-neighbours`:
+  `SimilarAwards.pendingNotices`, then open focus tenders whose list is older than 24 h.
+- **`compute-neighbours`**: `SimilarAwards.compute`. **`warm-vector-indexes`** (every 5 min,
+  `indexing` feature, not paid): `warmVectorIndexes` (legacy: 2.1 s cold vs 32 ms warm).
+- `enrich/parse-awards` stamps `is_award` onto indexed chunks, `enrich/classify` stamps the
+  direction, `maintenance/expire-answer-cache` runs `AnswerCache.sweep()` (expiry + size cap).
+
+**Grounding report (L-67)**: `bun run eval:grounding [min-rate]` reads
+`evaluation/goldset/*.txt` (`GOLDSET_DIR` overrides), runs L1 — plus L2/L3 only when
+`ANTHROPIC_API_KEY` is set (paid; use a spend-limited key) — and prints JSON
+`{ measured, note, promptVersion, model, layers, notices: [{ id, requirements, quotes,
+grounded, rate, error }], total: { quotes, grounded, rate, emptyNotices } }`. The gold set has
+no annotations, so only grounding is measured; exit code 1 when the overall rate is below
+`min-rate`.
+
+## Adding a queue (the `extract` / `index` extension point)
+
+1. Write handlers `(payload: JobPayload<'extract-notice'>, context: JobContext) => Promise<JobResult>`.
+2. Build the processor with `queueProcessor('extract', { 'extract-notice': …, 'extract-pending': …,
+'extract-upload': …, 'summarise-notice': … })` — the `QueueHandlers<'extract'>` type makes a
+   missing job a compile error — and provide it:
+
+   ```ts
+   @Module({
+     providers: [
+       ExtractProcessor,
+       { provide: queueProcessorToken('extract'), useExisting: ExtractProcessor },
+     ],
+   })
+   export class ExtractModule {}
+   ```
+
+3. Register it: one import and one entry in `PROCESSOR_MODULES` (`src/processors/registry.ts`).
+
+Boot verifies that every consumed queue has a module and that its processor handles every job
+name of the queue; `extract`/`index` without the module fail with a message naming the AI pipeline.
+Schedules for the queue (`extract-pending`, `index-pending`, `warm-vector-indexes`) are then
+registered automatically by the process consuming it, behind `EXTRACTION_ENABLED` /
+`INDEXING_ENABLED`.
+
+## Notes
+
+- Gemini web search is called over its REST endpoint (`src/infra/gemini-search.ts`) because the
+  `@google/genai` SDK behind `GeminiSearchProvider` is not a dependency of this app.
+- ADB and EBRD rows are stored without the ingest gate (their listings hold open notices only;
+  a declined row would be re-read every tick) and are never pruned.
+- Parity: L-01..L-09, L-10..L-17 and L-18..L-21 orchestration, L-42, L-45 (job side), L-63;
+  AI pipeline: L-21, L-24..L-26, L-30, L-31, L-34, L-39, L-67.

@@ -1,0 +1,36 @@
+{
+  "name": "@pintell/search",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hybrid retrieval over PostgreSQL: pgvector ANN + full-text + reference probe, fused by Reciprocal Rank Fusion; semantic answer cache; similar-award neighbours.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@pintell/ai": "workspace:*",
+    "@pintell/contracts": "workspace:*",
+    "@pintell/db": "workspace:*",
+    "@pintell/domain": "workspace:*",
+    "drizzle-orm": "^0.45.3"
+  },
+  "devDependencies": {
+    "@pintell/config-eslint": "workspace:*",
+    "@pintell/config-typescript": "workspace:*",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

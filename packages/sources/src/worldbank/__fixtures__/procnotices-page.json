@@ -1,0 +1,32 @@
+{
+  "total": "2",
+  "procnotices": [
+    {
+      "id": "OP00458234",
+      "notice_type": "Request for Expression of Interest",
+      "noticedate": "22-Jul-2026",
+      "notice_lang_name": "English",
+      "notice_status": "Published",
+      "submission_deadline_date": "2026-08-12T00:00:00Z",
+      "submission_deadline_time": "17:00",
+      "project_ctry_name": "Western and Central Africa",
+      "project_id": "P176932",
+      "project_name": "Digital Transformation for Africa",
+      "bid_reference_no": "RW-SAA-473606-CS-LCS",
+      "bid_description": "Recruitment of Graphic Design Consultant",
+      "procurement_group": "CS",
+      "procurement_method_code": "LCS",
+      "procurement_method_name": "Least Cost Selection",
+      "contact_email": "buyer@example.org",
+      "submission_date": "2026-07-22T00:00:00Z",
+      "notice_text": "<p>Body</p><script>alert(1)</script>"
+    },
+    {
+      "id": "OP00459233",
+      "notice_type": "Contract Award",
+      "noticedate": "28-Jul-2026",
+      "project_ctry_name": "Micronesia, Federated States of",
+      "notice_text": "<div class='row'><h4>Contract Award</h4></div>"
+    }
+  ]
+}

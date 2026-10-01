@@ -1,0 +1,46 @@
+{
+  "name": "pintell",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "engines": {
+    "node": ">=22.12.0",
+    "bun": ">=1.4.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "check": "turbo run typecheck lint test && bun run check:lines",
+    "check:lines": "bun scripts/check-file-lines.ts",
+    "test:int": "bun run --cwd packages/db vitest run -c vitest.int.config.ts && bun run --cwd packages/search vitest run -c vitest.int.config.ts",
+    "storage:lifecycle": "bun --env-file=.env packages/documents/src/storage/lifecycle-cli.ts",
+    "ebrd:opportunity": "bun run --cwd packages/sources build && node --env-file=.env packages/sources/dist/ebrd/opportunity-cli.js",
+    "report:grounding": "bun --env-file=.env apps/worker/src/scripts/report-grounding.ts",
+    "eval:representative": "bun --env-file=.env packages/search/src/scripts/eval-representative.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "bun run --cwd packages/db generate",
+    "db:migrate": "bun run --cwd packages/db migrate",
+    "db:seed": "bun run --cwd packages/db seed",
+    "authz:schema": "bun run --cwd packages/authz push-schema",
+    "infra:up": "docker compose -f docker-compose.dev.yml up -d",
+    "infra:down": "docker compose -f docker-compose.dev.yml down"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "prettier": "^3.9.9",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "turbo": "^2.11.3",
+    "typescript": "~6.0.3"
+  },
+  "patchedDependencies": {
+    "postgres@3.4.9": "patches/postgres@3.4.9.patch"
+  }
+}

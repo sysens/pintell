@@ -1,0 +1,44 @@
+import { z } from 'zod';
+
+import type { EceppPageOutline } from './opportunity-outline.js';
+import type { EceppPageDiagnosis } from './page-diagnosis.js';
+
+export const ebrdCredentialsSchema = z.object({
+  email: z.email(),
+  password: z.string().min(1),
+});
+export type EbrdCredentials = z.infer<typeof ebrdCredentialsSchema>;
+
+export interface EbrdOpportunity {
+  readonly displayNoticeId: string;
+  readonly eceppId: string;
+  readonly exerciseName: string;
+  readonly url: string;
+  readonly stage: 'opportunity-opened';
+}
+
+/**
+ * A session the portal stopped honouring. `relogin`: a request came back as
+ * another page, a fresh sign-in resumed it. `dropped`: even that failed, so
+ * the session was discarded and the next request starts a new one.
+ */
+export interface EbrdSessionEvent {
+  readonly kind: 'relogin' | 'dropped';
+  readonly request: 'listing' | 'notice' | 'login';
+  readonly page: EceppPageDiagnosis;
+}
+
+/** Where Access Opportunity leads, page by page, as outlines. Nothing is submitted. */
+export interface EbrdOpportunityOutline {
+  readonly displayNoticeId: string;
+  readonly exerciseName: string;
+  readonly pages: readonly EceppPageOutline[];
+}
+
+export interface EbrdOpportunityOptions {
+  readonly credentials?: EbrdCredentials;
+  readonly timeoutMs?: number;
+  readonly requestGapMs?: number;
+  readonly onLogin?: (phase: 'portal' | 'opportunity') => void;
+  readonly onSession?: (event: EbrdSessionEvent) => void;
+}

@@ -1,0 +1,88 @@
+import type { LocaleMessages } from '../../types.js';
+import type { tenderEnumsEn } from './tenders.en.js';
+
+export const tenderEnumsUz = {
+  source: {
+    worldbank: 'Jahon banki',
+    adb: 'Osiyo taraqqiyot banki',
+    ebrd: 'Yevropa tiklanish va taraqqiyot banki',
+    aiib: 'Osiyo infratuzilmaviy investitsiyalar banki',
+    other: 'Boshqa moliyalashtiruvchi',
+  },
+  sourceShort: {
+    worldbank: 'Jahon banki',
+    adb: 'OTB',
+    ebrd: 'YTTB',
+    aiib: 'OIIB',
+    other: 'Boshqa',
+  },
+  provenance: { feed: 'Bank manbasi', manual: 'Pintell mutaxassisi qoʻshgan' },
+  category: {
+    construction: 'Qurilish va ishlar',
+    consulting: 'Konsalting',
+    supply: 'Tovar yetkazib berish',
+    services: 'Xizmatlar',
+    it: 'IT va raqamli xizmatlar',
+    other: 'Boshqa',
+    unknown: 'Turkumlanmagan',
+  },
+  categoryShort: {
+    construction: 'Qurilish',
+    consulting: 'Konsalting',
+    supply: 'Yetkazib berish',
+    services: 'Xizmatlar',
+    it: 'IT',
+    other: 'Boshqa',
+    unknown: 'Turkumlanmagan',
+  },
+  categorySource: {
+    rules: 'Eʼlon matnidagi soʻzlar boʻyicha turkumlangan',
+    ai: 'Eʼlon hujjati asosida sunʼiy intellekt turkumlagan',
+    manual: 'Operator tomonidan qoʻlda belgilangan',
+    agent: 'Agent oʻqib turkumlagan',
+  },
+  subcategory: {
+    engineering: 'Muhandislik, loyihalash va nazorat',
+    audit: 'Audit va moliyaviy boshqaruv',
+    environment_social: 'Ekologik va ijtimoiy masalalar',
+    training: 'Oʻqitish va salohiyatni oshirish',
+    research: 'Tadqiqot va baholash',
+    it_advisory: 'IT va raqamli konsalting',
+    legal_procurement: 'Huquqiy va xarid boʻyicha maslahat',
+    management: 'Loyiha boshqaruviga koʻmak',
+    other: 'Boshqa konsalting',
+  },
+  subcategoryShort: {
+    engineering: 'Muhandislik',
+    audit: 'Audit',
+    environment_social: 'Ekologiya',
+    training: 'Oʻqitish',
+    research: 'Tadqiqot',
+    it_advisory: 'IT konsalting',
+    legal_procurement: 'Huquq',
+    management: 'Boshqaruv',
+    other: 'Boshqa',
+  },
+  audience: { firm: 'Konsalting firmalari', individual: 'Yakka konsultantlar' },
+  stage: {
+    open: 'Ochiq',
+    closed: 'Yopilgan',
+    awarded: 'Gʻolib aniqlangan',
+    information: 'Maʼlumot uchun',
+  },
+  deadlinePrecision: {
+    exact: 'Eʼlondagi aniq vaqt',
+    approximate_zone: 'Taxminiy: davlatda bir necha vaqt mintaqasi bor',
+    end_of_day_utc: 'Vaqt koʻrsatilmagan: kun oxiri deb olingan',
+  },
+  bidderRole: { awarded: 'Gʻolib', evaluated: 'Baholangan', rejected: 'Rad etilgan' },
+  emailSource: {
+    pattern: 'Tasdiqlanmagan — Bank xodimlari manzili andozasiga mos',
+    verified: 'Jahon banki sahifasida eʼlon qilingan',
+  },
+  contactTier: {
+    notice: 'Eʼlonda koʻrsatilgan kontakt',
+    body: 'Eʼlon matnida ham keltirilgan',
+    bank: 'Bankning loyiha jamoasi',
+  },
+} satisfies LocaleMessages<typeof tenderEnumsEn>;

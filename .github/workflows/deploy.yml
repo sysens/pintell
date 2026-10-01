@@ -90,7 +90,8 @@ jobs:
       group: deploy-${{ needs.plan.outputs.environment }}
       cancel-in-progress: false
     permissions:
-      contents: read
+      # write: moves the deploy/<environment> branch Dokploy clones (pin-deploy-branch.sh).
+      contents: write
       packages: write
     env:
       ENVIRONMENT: ${{ needs.plan.outputs.environment }}
@@ -144,6 +145,11 @@ jobs:
       - name: Promote images
         id: promote
         run: bash infra/scripts/promote-images.sh "$IMAGE_NAMESPACE" "$SHA" "$ENVIRONMENT"
+      # Dokploy clones the compose file from deploy/<environment>: the same commit as the images.
+      - name: Pin the stack definition to this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash infra/scripts/pin-deploy-branch.sh "$ENVIRONMENT" "$SHA"
       - name: Deploy with Dokploy
         run: bash infra/scripts/dokploy-deploy.sh "Deploy ${SHA:0:12} (run ${GITHUB_RUN_ID})"
       - name: Verify the release through the public URLs
@@ -155,8 +161,10 @@ jobs:
           (github.event_name != 'workflow_dispatch' || inputs.auto_rollback)
         env:
           PREVIOUS: ${{ steps.previous.outputs.release }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           bash infra/scripts/promote-images.sh "$IMAGE_NAMESPACE" "$PREVIOUS" "$ENVIRONMENT"
+          bash infra/scripts/pin-deploy-branch.sh "$ENVIRONMENT" "$PREVIOUS"
           bash infra/scripts/dokploy-deploy.sh "Rollback to ${PREVIOUS:0:12} after ${SHA:0:12}"
           EXPECTED_RELEASE="$PREVIOUS" bash infra/scripts/verify-release.sh
           echo "::error::${SHA:0:12} failed verification and ${PREVIOUS:0:12} is serving again. Migrations that ran were NOT reverted; see docs/RUNBOOK.md."

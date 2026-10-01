@@ -20,6 +20,7 @@ incident playbooks are in [docs/RUNBOOK.md](../docs/RUNBOOK.md).
 | `scripts/storage-lifecycle.sh`           | deploy.yml, operators   | Applies the documents bucket lifecycle with a release's own rules         |
 | `docker/daemon.json`                     | host Docker             | Log caps for every container, including Dokploy's own                     |
 | `scripts/promote-images.sh`              | deploy.yml              | Moves the `staging`/`production` image tags to a green commit             |
+| `scripts/pin-deploy-branch.sh`           | deploy.yml              | Moves `deploy/<env>` (the branch Dokploy clones) to the deployed commit   |
 | `scripts/dokploy-deploy.sh`              | deploy.yml              | Triggers the Dokploy compose deployment and waits for it                  |
 | `scripts/verify-release.sh`              | deploy.yml, operators   | Proves through the public URLs that every component runs the expected SHA |
 
@@ -32,7 +33,9 @@ incident playbooks are in [docs/RUNBOOK.md](../docs/RUNBOOK.md).
    environment.
 3. **Compose service.** In the environment: Create → Compose, type **Docker Compose** (not
    Stack: the file relies on `depends_on` conditions, which Swarm ignores). Source: this
-   Git repository, branch `main`, compose path `./docker-compose.prod.yml`. The Git source
+   Git repository, branch `deploy/<environment>` (e.g. `deploy/production`; deploy.yml moves
+   it to the commit being deployed with `scripts/pin-deploy-branch.sh`, so the compose file
+   always matches the images, rollbacks included), compose path `./docker-compose.prod.yml`. The Git source
    matters: the file bind-mounts scripts from `./infra`, which a pasted "Raw" compose lacks.
 4. **Environment tab.** Fill in `dokploy/stack.env.example`. `STACK` must differ between
    environments (it names the Traefik routers); `IMAGE_TAG` is the environment name. For EBRD

@@ -29,6 +29,10 @@ x-server-env: &server-env
   DATABASE_URL: postgres://pintell:${PINTELL_DB_PASSWORD:?}@pintell-postgres:5432/pintell
   REDIS_URL: redis://:${REDIS_PASSWORD:?}@pintell-redis:6379
   PERMIFY_ENDPOINT: pintell-permify:3478
+  # Permify listens in plaintext on the private backend network (no TLS configured on the
+  # server); the clients default to TLS, which fails the handshake. Calls stay preshared-key
+  # authenticated.
+  PERMIFY_INSECURE: 'true'
   PERMIFY_TENANT: ${PERMIFY_TENANT:-t1}
   PERMIFY_API_TOKEN: ${PERMIFY_API_TOKEN:?}
   CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?}
@@ -183,6 +187,7 @@ services:
     environment:
       DATABASE_URL: postgres://pintell:${PINTELL_DB_PASSWORD:?}@pintell-postgres:5432/pintell
       PERMIFY_ENDPOINT: pintell-permify:3478
+      PERMIFY_INSECURE: 'true'
       PERMIFY_TENANT: ${PERMIFY_TENANT:-t1}
       PERMIFY_API_TOKEN: ${PERMIFY_API_TOKEN:?}
       RUN_SEED: ${RUN_SEED:-false}

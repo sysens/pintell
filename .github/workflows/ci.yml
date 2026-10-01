@@ -106,6 +106,7 @@ jobs:
     env:
       DATABASE_URL: postgres://pintell:ci-app-password@localhost:5432/pintell
       PERMIFY_ENDPOINT: localhost:3478
+      PERMIFY_INSECURE: 'true'
       PERMIFY_TENANT: t1
       PERMIFY_API_TOKEN: ci-permify-token
     steps:

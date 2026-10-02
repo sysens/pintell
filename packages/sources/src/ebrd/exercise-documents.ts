@@ -16,8 +16,12 @@ export interface EbrdExerciseReader {
     signal?: AbortSignal,
   ): Promise<EceppAccessedExercise | null>;
   exerciseSections(exerciseId: string, signal?: AbortSignal): Promise<EceppSection[]>;
-  downloadFile(url: string, signal?: AbortSignal): Promise<HttpDownload>;
+  /** `archive`: an archive to open on the host, read under the larger archive ceiling. */
+  downloadFile(url: string, signal?: AbortSignal, archive?: boolean): Promise<HttpDownload>;
 }
+
+/** Read under the archive ceiling (RESPONSE_CAPS.archive); the host takes its documents out. */
+const ARCHIVE_NAME = /\.(?:zip|rar|7z|tar|gz|tgz)$/iu;
 
 /**
  * The sections whose files are downloaded and read. The qualification criteria
@@ -162,7 +166,11 @@ async function captureFiles(
       continue;
     }
     try {
-      const file = await capture.reader.downloadFile(url, capture.signal);
+      const file = await capture.reader.downloadFile(
+        url,
+        capture.signal,
+        ARCHIVE_NAME.test(attachment.title),
+      );
       await files.save({
         noticeId,
         attachment,

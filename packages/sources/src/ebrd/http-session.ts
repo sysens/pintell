@@ -20,6 +20,8 @@ import { diagnosePage, EceppPageError } from './page-diagnosis.js';
 
 /** A tender file is read whole under one timeout, longer than a page's. */
 const FILE_TIMEOUT_MS = 180_000;
+/** An archive may be five times a document's ceiling, through a rotating proxy. */
+const ARCHIVE_TIMEOUT_MS = 600_000;
 
 /** One HTTP cookie session per proxy; no browser process or page scripts. */
 export class EbrdHttpSession {
@@ -116,16 +118,18 @@ export class EbrdHttpSession {
   /**
    * One file by GET in the signed-in session. A page served in its place (a
    * sign-in, an error) fails as a session failure, so the session is renewed.
+   * An archive gets the archive ceiling and time: its documents are taken out
+   * on the host, each under the document ceiling.
    */
-  async download(url: string, signal?: AbortSignal): Promise<HttpDownload> {
+  async download(url: string, signal?: AbortSignal, archive = false): Promise<HttpDownload> {
     eceppUrl(url, this.config.listUrl);
     await this.initialize(signal);
     const file = await this.http.download({
       method: 'GET',
       url,
       headers: { accept: '*/*' },
-      maxResponseBytes: RESPONSE_CAPS.document,
-      timeoutMs: FILE_TIMEOUT_MS,
+      maxResponseBytes: archive ? RESPONSE_CAPS.archive : RESPONSE_CAPS.document,
+      timeoutMs: archive ? ARCHIVE_TIMEOUT_MS : FILE_TIMEOUT_MS,
       signal,
     });
     if (file.contentType.toLowerCase().startsWith('text/html') || file.bytes.byteLength === 0) {

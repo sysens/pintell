@@ -54,7 +54,9 @@ export async function expandWithSevenZip(
       print: (line) => output.push(line),
       printErr: (line) => errors.push(line),
     });
-    zip.FS.writeFile(ARCHIVE_PATH, bytes);
+    // Shared, not copied: an archive can be a few hundred MB. The file is read-only, so the
+    // caller's bytes are never written.
+    zip.FS.createDataFile('/', ARCHIVE_PATH.slice(1), bytes, true, false, true);
     zip.callMain(['l', '-slt', '-ba', QUIET_PROGRESS, NO_PASSWORD, ARCHIVE_PATH]);
     const listingError = errorText(errors);
     if (listingError !== null) {

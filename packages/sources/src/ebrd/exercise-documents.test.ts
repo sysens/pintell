@@ -71,6 +71,43 @@ describe('EBRD exercise documents', () => {
     });
   });
 
+  it('reads an archive under the archive ceiling and a document under the document one', async () => {
+    const asked: [string, boolean | undefined][] = [];
+    await exerciseAttachments(
+      {
+        reader: {
+          accessedExercises: () => Promise.resolve([EXERCISE]),
+          accessExercise: () => Promise.resolve(null),
+          exerciseSections: () =>
+            Promise.resolve([
+              section(6, '6. Requirements', 'Lot4_drawings_part2.zip', '107'),
+              section(
+                3,
+                '4. Eligibility and Qualification Criteria',
+                'IV - Eligibility.docx',
+                '104',
+              ),
+            ]),
+          downloadFile: (url, _signal, archive) => {
+            asked.push([url.slice(-3), archive]);
+            return Promise.resolve(download(url));
+          },
+        },
+        files: {
+          save: () => Promise.resolve(),
+          versions: () => Promise.resolve(new Map<string, string | null>()),
+        },
+        stats: createRunStats('ebrd'),
+      },
+      EXERCISE,
+      'EBRD-46340878',
+    );
+    expect(asked).toEqual([
+      ['107', true],
+      ['104', false],
+    ]);
+  });
+
   it('downloads only files not already held, and records a failed one', async () => {
     const saved: CapturedFile[] = [];
     const stats = createRunStats('ebrd');

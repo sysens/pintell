@@ -93,8 +93,9 @@ export class EbrdHttpClient {
     const origin = new URL(this.config.listUrl).origin;
     return this.run((session) => readExerciseSections(session, origin, exerciseId, signal), signal);
   }
-  downloadFile(url: string, signal?: AbortSignal): Promise<HttpDownload> {
-    return this.run((session) => session.download(url, signal), signal);
+  /** `archive` raises the size and time ceilings for an archive to open on the host. */
+  downloadFile(url: string, signal?: AbortSignal, archive = false): Promise<HttpDownload> {
+    return this.run((session) => session.download(url, signal, archive), signal);
   }
   /**
    * The steps of exercises the account already accessed: those named by id, else

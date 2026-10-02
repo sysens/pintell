@@ -21,6 +21,12 @@ export const RESPONSE_CAPS = {
   htmlPage: 4 * MIB,
   /** A file attached to a notice; the document pipeline's own ceiling is 60 MB. */
   document: 60 * MIB,
+  /**
+   * An archive in a section whose documents compliance reads (an ECEPP tender's
+   * Requirements, often split into `…_part1.zip`, `…_part2.zip`): opened on the host and
+   * only its documents kept, each under the 60 MB ceiling.
+   */
+  archive: 300 * MIB,
   /** ADB's per-country IATI activity file; the largest (India) is ~27 MB. */
   iatiFile: 64 * MIB,
   /** A bank's logo: the three measured 1–25 kB. */

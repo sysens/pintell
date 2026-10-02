@@ -7,13 +7,14 @@ host, Cloudflare, Clerk and the observability stack are set up. Incident playboo
 ## The pipeline
 
 ```
-pull request ──► CI: verify · migrations · integration · images (built, not pushed)
+pull request ──► CI: verify · migrations · integration · images it changes (built, booted, not pushed)
 merge to main ─► CI again ─► images pushed to GHCR: api/worker :<sha>, web/console :<sha>-<env>
+                             (an image the change cannot alter is re-tagged from the last green commit)
              └─► Deploy (workflow_run, green only) ─► staging
 manual Deploy (environment: production, reviewer approval) ─► production
 
-Deploy job:  bucket lifecycle (if configured) ─► record running release
-             ─► promote-images.sh (retag <sha> → :<env>)
+Deploy job:  bucket lifecycle (if configured) ─► record running release (deploy/<env>)
+             ─► promote-images.sh (retag <sha> → :<env>) ─► image-releases.sh
              ─► Dokploy compose deploy: pull ─► db-snapshot ─► migrate ─► replace containers
              ─► verify-release.sh through Cloudflare + Traefik ─► on failure: re-promote the
                 previous SHA, redeploy, verify it (the database is never rolled back)
@@ -23,8 +24,16 @@ Why it is built this way, from the legacy incidents (legacy D62/D63):
 
 - **Images carry their commit** (`RELEASE`, OCI label `org.opencontainers.image.revision`),
   and a deploy passes only when the API replicas, every worker and both front ends report
-  the SHA that was shipped. A worker once ran a stale image for weeks; now that fails the
-  deploy within minutes.
+  the commit their shipped image was built from. A worker once ran a stale image for
+  weeks; now that fails the deploy within minutes.
+- **Only what changed is rebuilt and restarted.** `affected-apps.mjs` maps the diff since
+  the last green commit onto each app and the workspaces it reaches; an unaffected image is
+  re-tagged (`reuse-image.sh`), keeps its digest, and Docker leaves its container running,
+  so a web-only change no longer interrupts a worker mid-sync. A re-tag is refused when a
+  front end's public build arguments changed. Repository variable `REUSE_IMAGES=false`
+  rebuilds everything. A change to `docs/` or Markdown alone runs no CI and deploys nothing.
+- **Every new image starts once before it is published** (`boot-image.sh`): the front ends
+  must pass their HEALTHCHECK, the API and the worker must load their whole module graph.
 - **No dump, no deploy.** `db-snapshot` must succeed before `migrate` runs; `migrate` must
   succeed before any API or worker container is replaced.
 - **Health is checked through the proxy**, not inside the container, so a Traefik or
@@ -265,8 +274,8 @@ in a routine deploy.
 
 ## Rollback
 
-- **Automatic**: when verification fails, deploy.yml re-promotes the SHA that was running
-  and verifies it. The job stays red.
+- **Automatic**: when verification fails, deploy.yml re-promotes the commit
+  `deploy/<env>` pointed at before the deploy and verifies it. The job stays red.
 - **Manual**: run Deploy with `environment` and the previous `sha` (any green commit on
   main). No rebuild; the images already exist.
 - **Database: never rolled back automatically.** Because migrations are expand-only, the

@@ -36,8 +36,14 @@ FROM deps AS builder
 COPY --from=pruner /app/out/full/ ./
 ARG TURBO_TEAM
 ENV TURBO_TEAM=${TURBO_TEAM}
+# The entrypoint and the parser threads it starts by file path must exist: a build that
+# leaves one out fails here, not on the first document the worker opens.
 RUN --mount=type=secret,id=turbo_token,env=TURBO_TOKEN \
-    bunx turbo run build --filter=@pintell/worker
+    bunx turbo run build --filter=@pintell/worker \
+ && test -f apps/worker/dist/main.js \
+ && test -f packages/documents/dist/archive/archive-thread.js \
+ && test -f packages/documents/dist/extract/pdf/pdf-thread.js \
+ && test -f packages/documents/dist/extract/legacy/office-thread.js
 # Compiled output, manifests and non-TypeScript assets only (see apps/api/Dockerfile).
 RUN mkdir /release \
  && tar -C /app -cf - \

@@ -38,8 +38,13 @@ COPY --from=pruner /app/out/full/ ./
 ARG TURBO_TEAM
 ENV TURBO_TEAM=${TURBO_TEAM}
 # The remote-cache token is a BuildKit secret: present for this RUN only, never in a layer.
+# A build that leaves out the entrypoint, or the migrator the `migrate` service runs from
+# this image, fails here rather than on deploy.
 RUN --mount=type=secret,id=turbo_token,env=TURBO_TOKEN \
-    bunx turbo run build --filter=@pintell/api
+    bunx turbo run build --filter=@pintell/api \
+ && test -f apps/api/dist/main.js \
+ && test -f packages/db/dist/scripts/migrate.js \
+ && test -f packages/authz/dist/scripts/push-schema.js
 # The runtime gets compiled output, manifests and non-TypeScript assets (SQL migrations and
 # their journal, schema.perm, prompt files). Sources, tests, fixtures and tool configs stay.
 RUN mkdir /release \

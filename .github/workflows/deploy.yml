@@ -9,8 +9,11 @@
 # A red commit therefore has nothing to deploy even if this condition were weakened, which
 # was the legacy objection to a separate, workflow_run-chained deploy.
 #
-# Steps: record the running release -> retag images -> Dokploy deploy (snapshot, migrate,
-# replace) -> verify through the public URLs that every component reports the new SHA.
+# Steps: record the deployed commit -> retag images -> Dokploy deploy (snapshot, migrate,
+# replace) -> verify through the public URLs that every component reports the commit its
+# image was built from: the new SHA for an app the commit changed, the earlier one for an
+# app whose image CI re-tagged (infra/scripts/image-releases.sh). An unchanged image keeps
+# its digest, so Docker leaves that app's container running.
 # On failure the previous release is promoted back and verified. The database is never
 # rolled back automatically; see docs/RUNBOOK.md.
 
@@ -135,16 +138,23 @@ jobs:
             exit 0
           fi
           bash infra/scripts/storage-lifecycle.sh "$IMAGE_NAMESPACE/pintell-api:$SHA"
+      # The commit deploy/<environment> points at is the release running now. The API's own
+      # release is not: an app CI did not rebuild reports the older commit it was built from.
       - name: Record the running release
         id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          release="$(curl -fsS --max-time 10 "$API_URL/v1/health/live?verify=$(date +%s)" | jq -r '.release // empty')" \
-            || { echo "::warning::API unreachable; no automatic rollback target"; release=""; }
+          release="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/deploy/$ENVIRONMENT" --jq .object.sha 2>/dev/null)" \
+            || release="$(curl -fsS --max-time 10 "$API_URL/v1/health/live?verify=$(date +%s)" | jq -r '.release // empty')" \
+            || { echo "::warning::no deploy branch and API unreachable; no automatic rollback target"; release=""; }
           echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "Running before deploy: ${release:-unknown}"
       - name: Promote images
         id: promote
         run: bash infra/scripts/promote-images.sh "$IMAGE_NAMESPACE" "$SHA" "$ENVIRONMENT"
+      - name: Releases the components will report
+        run: bash infra/scripts/image-releases.sh "$IMAGE_NAMESPACE" "$SHA" "$ENVIRONMENT" >> "$GITHUB_ENV"
       # Dokploy clones the compose file from deploy/<environment>: the same commit as the images.
       - name: Pin the stack definition to this commit
         env:
@@ -166,6 +176,10 @@ jobs:
           bash infra/scripts/promote-images.sh "$IMAGE_NAMESPACE" "$PREVIOUS" "$ENVIRONMENT"
           bash infra/scripts/pin-deploy-branch.sh "$ENVIRONMENT" "$PREVIOUS"
           bash infra/scripts/dokploy-deploy.sh "Rollback to ${PREVIOUS:0:12} after ${SHA:0:12}"
+          set -a
+          # shellcheck source=/dev/null
+          source <(bash infra/scripts/image-releases.sh "$IMAGE_NAMESPACE" "$PREVIOUS" "$ENVIRONMENT")
+          set +a
           EXPECTED_RELEASE="$PREVIOUS" bash infra/scripts/verify-release.sh
           echo "::error::${SHA:0:12} failed verification and ${PREVIOUS:0:12} is serving again. Migrations that ran were NOT reverted; see docs/RUNBOOK.md."
       - name: Summary
@@ -174,4 +188,8 @@ jobs:
           {
             echo "### ${ENVIRONMENT}: \`${SHA:0:12}\` — ${{ job.status }}"
             echo "Previously running: \`${{ steps.previous.outputs.release || 'unknown' }}\`"
+            for app in API WORKER WEB CONSOLE; do
+              name="${app}_RELEASE"
+              [ -z "${!name:-}" ] || echo "- ${app,,}: \`${!name:0:12}\`"
+            done
           } >> "$GITHUB_STEP_SUMMARY"

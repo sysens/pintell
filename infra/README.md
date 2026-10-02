@@ -23,6 +23,11 @@ incident playbooks are in [docs/RUNBOOK.md](../docs/RUNBOOK.md).
 | `scripts/pin-deploy-branch.sh`           | deploy.yml              | Moves `deploy/<env>` (the branch Dokploy clones) to the deployed commit   |
 | `scripts/dokploy-deploy.sh`              | deploy.yml              | Triggers the Dokploy compose deployment and waits for it                  |
 | `scripts/verify-release.sh`              | deploy.yml, operators   | Proves through the public URLs that every component runs the expected SHA |
+| `scripts/affected-apps.mjs`              | ci.yml                  | Which images a change can alter; the others are re-tagged, not rebuilt    |
+| `scripts/reuse-image.sh`                 | ci.yml                  | Re-tags an unchanged app's image from the last green commit               |
+| `scripts/boot-image.sh`                  | ci.yml                  | Starts each new image once before it is published                         |
+| `scripts/image-labels.sh`                | reuse and releases      | Reads a published image's OCI labels                                      |
+| `scripts/image-releases.sh`              | deploy.yml              | The commit each component reports (an unchanged one keeps its own)        |
 
 ## Dokploy setup (once per environment)
 

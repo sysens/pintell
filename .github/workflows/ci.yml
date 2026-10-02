@@ -3,13 +3,20 @@
 # main re-runs everything before any image is published. Images are pushed only when every
 # job below passed, which is what makes a published tag mean "this commit is green" and
 # lets deploy.yml refuse anything that was never published (infra/scripts/promote-images.sh).
+#
+# Only the images a change can alter are built (infra/scripts/affected-apps.mjs); every other
+# one is the previous green commit's image re-tagged, so an unchanged app costs no build and
+# keeps running untouched through the deploy. A change to prose alone runs nothing at all:
+# no job reads it, and it has no image to deploy.
 
 name: CI
 
 on:
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
 
 concurrency:
   # A new push to a pull request supersedes the run in flight. Main runs are grouped per
@@ -35,6 +42,44 @@ env:
   TURBO_REMOTE_CACHE_READ_ONLY: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Images this change can alter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # The last green CI run on main names the base commit: all of its images are published.
+      actions: read
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+      affected: ${{ steps.affected.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Base commit
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            sha="$PR_BASE"
+          else
+            sha="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
+              --status success --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Base commit: ${sha:-none, every image is built}"
+      # Repository variable REUSE_IMAGES=false builds every image on every run.
+      - name: Affected images
+        id: affected
+        env:
+          BASE: ${{ vars.REUSE_IMAGES != 'false' && steps.base.outputs.sha || '' }}
+        run: echo "apps=$(node infra/scripts/affected-apps.mjs "$BASE" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
   verify:
     name: Format, lines, typecheck, lint, test, build
     runs-on: ubuntu-24.04
@@ -219,7 +264,7 @@ jobs:
 
   images:
     name: Image ${{ matrix.app }}${{ matrix.environment && format(' ({0})', matrix.environment) || '' }}
-    needs: [verify, migrations, integration]
+    needs: [changes, verify, migrations, integration]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -239,10 +284,14 @@ jobs:
           - { app: console, environment: production, build_args_var: CONSOLE_BUILD_ARGS_PRODUCTION }
     env:
       PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-      # A pull request builds one variant per front end to prove the Dockerfile. Until a
-      # staging host exists (repository variable STAGING_ENABLED), main publishes production only.
+      AFFECTED: ${{ fromJSON(needs.changes.outputs.affected)[matrix.app] }}
+      BASE: ${{ needs.changes.outputs.base }}
+      # A pull request builds one variant per front end to prove the Dockerfile, and only of
+      # the apps it changes. Until a staging host exists (repository variable
+      # STAGING_ENABLED), main publishes production only.
       SKIP: >-
         ${{ (github.event_name == 'pull_request' && matrix.environment == 'production') ||
+        (github.event_name == 'pull_request' && !fromJSON(needs.changes.outputs.affected)[matrix.app]) ||
         (github.event_name != 'pull_request' && matrix.environment == 'staging' && vars.STAGING_ENABLED != 'true') }}
       BUILD_ARGS: ${{ matrix.build_args_var && vars[matrix.build_args_var] || '' }}
       SUFFIX: ${{ matrix.environment && format('-{0}', matrix.environment) || '' }}
@@ -265,6 +314,8 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pintell-${APP}"
           {
             echo "image=${image}"
+            # Labelled on the image, so a re-tag is refused once the public configuration changed.
+            echo "args_hash=$(printf '%s' "$BUILD_ARGS" | sha256sum | cut -d' ' -f1)"
             echo "tags<<TAGS"
             echo "${image}:${GITHUB_SHA}${SUFFIX}"
             echo "${image}:main${SUFFIX}"
@@ -278,14 +329,29 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        if: env.SKIP != 'true'
+      - name: Reuse the base commit's image
+        id: reuse
+        if: env.SKIP != 'true' && env.PUBLISH == 'true' && env.AFFECTED != 'true' && env.BASE != ''
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          ARGS_HASH: ${{ steps.meta.outputs.args_hash }}
+        run: >-
+          bash infra/scripts/reuse-image.sh "$IMAGE" "${BASE}${SUFFIX}" "$ARGS_HASH"
+          "${GITHUB_SHA}${SUFFIX}" "main${SUFFIX}" >> "$GITHUB_OUTPUT"
+      # Built into the runner's Docker first and started once (infra/scripts/boot-image.sh):
+      # an image that cannot start fails here, before anything is published.
+      - name: Build for the boot test
+        if: env.SKIP != 'true' && steps.reuse.outputs.reused != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/${{ matrix.app }}/Dockerfile
-          push: ${{ env.PUBLISH == 'true' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          load: true
+          push: false
+          tags: pintell-${{ matrix.app }}:boot
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.pintell.build-args=${{ steps.meta.outputs.args_hash }}
           build-args: |
             GIT_SHA=${{ github.sha }}
             TURBO_TEAM=${{ vars.TURBO_TEAM }}
@@ -299,8 +365,37 @@ jobs:
           # One scope per app: both front-end variants share the dependency layers.
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,scope=${{ matrix.app }},mode=max
+          # The runner's Docker store takes no attestations; the published build adds them.
+          provenance: false
+          sbom: false
+      - name: Boot test
+        if: env.SKIP != 'true' && steps.reuse.outputs.reused != 'true'
+        run: bash infra/scripts/boot-image.sh "${{ matrix.app }}" "pintell-${{ matrix.app }}:boot" "$GITHUB_SHA"
+      # Every layer is in the builder's cache by now: this only adds the attestations and pushes.
+      - name: Publish
+        if: env.SKIP != 'true' && env.PUBLISH == 'true' && steps.reuse.outputs.reused != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.pintell.build-args=${{ steps.meta.outputs.args_hash }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            TURBO_TEAM=${{ vars.TURBO_TEAM }}
+            ${{ matrix.environment && format('NEXT_PUBLIC_APP_ENV={0}', matrix.environment) || '' }}
+            ${{ env.BUILD_ARGS }}
+          secrets: |
+            turbo_token=${{ secrets.TURBO_TOKEN }}
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
+          cache-from: type=gha,scope=${{ matrix.app }}
           provenance: mode=max
-          sbom: ${{ env.PUBLISH == 'true' }}
+          sbom: true
       - name: Summary
         if: env.SKIP != 'true' && env.PUBLISH == 'true'
-        run: echo "Published \`${{ steps.meta.outputs.image }}:${GITHUB_SHA}${SUFFIX}\`" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          HOW: ${{ steps.reuse.outputs.reused == 'true' && format('re-tagged from {0}', needs.changes.outputs.base) || 'built' }}
+        run: echo "Published \`${{ steps.meta.outputs.image }}:${GITHUB_SHA}${SUFFIX}\` ($HOW)" >> "$GITHUB_STEP_SUMMARY"

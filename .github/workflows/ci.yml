@@ -78,7 +78,11 @@ jobs:
         id: affected
         env:
           BASE: ${{ vars.REUSE_IMAGES != 'false' && steps.base.outputs.sha || '' }}
-        run: echo "apps=$(node infra/scripts/affected-apps.mjs "$BASE" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+        run: |
+          apps="$(node infra/scripts/affected-apps.mjs "$BASE" "$GITHUB_SHA" 2> reasons.txt)"
+          cat reasons.txt
+          { echo "### Images${BASE:+ against ${BASE:0:12}}"; sed 's/^/- /' reasons.txt; } >> "$GITHUB_STEP_SUMMARY"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
 
   verify:
     name: Format, lines, typecheck, lint, test, build

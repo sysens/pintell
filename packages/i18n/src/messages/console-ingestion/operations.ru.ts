@@ -39,6 +39,7 @@ export const ingestionOperationsRu = {
         attempts: 'Попытки',
         nextAttempt: 'Следующая попытка',
         settled: 'Не повторяется',
+        unopenedArchive: 'Архив (не открыт)',
         error: 'Ошибка',
         httpStatus: 'HTTP {status}',
       },

@@ -6,9 +6,11 @@ import {
   queueProcessor,
   queueProcessorToken,
 } from '../../runtime/handler.js';
+import { ArchiveMemberStore, DrizzleArchiveMemberStore } from './archive-members.js';
 import { DiscoverLinksHandler } from './discover-links.handler.js';
 import { DocumentStore, DrizzleDocumentStore } from './document-store.js';
 import { FetchDocumentHandler } from './fetch-document.handler.js';
+import { ArchiveReader } from './harvested-archive.js';
 import { DrizzleLinkStore, LinkStore } from './link-store.js';
 import { ProcessUploadHandler } from './process-upload.handler.js';
 
@@ -35,6 +37,8 @@ export class HarvestProcessor implements QueueProcessor {
   providers: [
     { provide: LinkStore, useClass: DrizzleLinkStore },
     { provide: DocumentStore, useClass: DrizzleDocumentStore },
+    { provide: ArchiveMemberStore, useClass: DrizzleArchiveMemberStore },
+    ArchiveReader,
     DiscoverLinksHandler,
     FetchDocumentHandler,
     ProcessUploadHandler,

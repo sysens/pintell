@@ -124,6 +124,28 @@ describe('URL cleaning', () => {
     expect(extractNoticeLinks('ToR: https://localhost/a')).toEqual([]);
   });
 
+  it('repairs a link whose visible text ran onto its target', () => {
+    // ADB-CSRN-125643: a PDF's hyperlink and its words, flattened into one run.
+    const body =
+      'to cover a larger number of DMCs https://www.pppmonitor.adb.org/https://www.pppmonitor.adb.org/www.adb.';
+    expect(extractNoticeLinks(body).map((link) => link.url)).toEqual([
+      'https://www.pppmonitor.adb.org/',
+    ]);
+    expect(extractNoticeLinks('ToR: https://x.io/https://x.io/docs/tor.pdf')[0]?.url).toBe(
+      'https://x.io/docs/tor.pdf',
+    );
+  });
+
+  it('keeps a URL that carries another address by design', () => {
+    for (const url of [
+      'https://web.archive.org/web/2020/https://borrower.test/tor.pdf',
+      'https://x.io/viewer?url=https://x.io/tor.pdf',
+      'https://x.io/docs/www.plan.pdf',
+    ]) {
+      expect(extractNoticeLinks(`ToR: ${url}`)[0]?.url).toBe(url);
+    }
+  });
+
   it('reads through a no-break space after the colon', () => {
     const links = extractNoticeLinks(
       'Terms of Reference (TOR) can be found at the following link:&nbsp;https://x.io/a',

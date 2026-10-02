@@ -12,6 +12,7 @@ import {
 import type { AttemptFailure, ExtractedContent } from './document-outcome.js';
 import { DocumentStore, type StoredBytes, type StoredDocument } from './document-store.js';
 import { FetchDocumentHandler } from './fetch-document.handler.js';
+import type { ArchiveReading, HarvestedArchive } from './harvested-archive.js';
 
 const DOCUMENT = '6f1c1c52-8b9e-4a53-a0b8-1d7c9e2f4a11';
 const TEXT =
@@ -90,6 +91,7 @@ function setup(
   const store = new MemoryDocuments(document);
   const jobs = new RecordingJobProducer();
   const fetched: string[] = [];
+  const opened: HarvestedArchive[] = [];
   const handler = new FetchDocumentHandler(
     store,
     {
@@ -112,9 +114,34 @@ function setup(
     new FixedClock(now),
     testSettings(features),
     null,
+    {
+      read: (archive: HarvestedArchive) => {
+        opened.push(archive);
+        return Promise.resolve(OPENED);
+      },
+    },
   );
-  return { handler, store, jobs, fetched };
+  return { handler, store, jobs, fetched, opened };
 }
+
+/** Two documents came out of the archive; only the first holds text worth reading. */
+const OPENED: ArchiveReading = {
+  content: {
+    status: 'fetched',
+    format: null,
+    pageCount: null,
+    hasTextLayer: null,
+    text: '',
+    truncated: false,
+    spans: [],
+    problem: null,
+  },
+  members: [
+    { documentId: 'member-1', readable: true },
+    { documentId: 'member-2', readable: false },
+  ],
+  skipped: 1,
+};
 
 const ok: FetchOutcome = {
   kind: 'ok',
@@ -190,6 +217,37 @@ describe('FetchDocumentHandler', () => {
       skipped: 'no_url',
     });
     expect(fetched).toEqual([]);
+  });
+});
+
+describe('FetchDocumentHandler — archives', () => {
+  const zip: FetchOutcome = {
+    ...ok,
+    // A zip's local file header: an archive whatever the host calls it.
+    bytes: new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+    contentType: 'application/zip',
+    finalUrl: 'https://files.asd.md/Registration_Form_W8.zip',
+    format: null,
+  };
+
+  it('opens a public archive and hands each readable document inside it on', async () => {
+    const { handler, store, jobs, opened } = setup(mirrored(), zip, { indexing: true });
+    await expect(handler.handle({ documentId: DOCUMENT }, context)).resolves.toMatchObject({
+      status: 'fetched',
+      archive: { documents: 2, readable: 1, skipped: 1 },
+      followUps: ['index-document'],
+    });
+    expect(opened).toMatchObject([{ id: DOCUMENT, filename: 'Registration_Form_W8.zip' }]);
+    expect(store.saved[0]).toMatchObject({ attempts: 2, content: { status: 'fetched' } });
+    expect(jobs.named('index-document')[0]?.inputs).toEqual([{ documentId: 'member-1' }]);
+  });
+
+  it("never opens a vendor's archive: what comes out of it would be public", async () => {
+    const vendor = mirrored({ origin: 'uploaded', ownerOrganizationId: 'org_1' });
+    const { handler, store, opened } = setup(vendor, zip);
+    await handler.handle({ documentId: DOCUMENT }, context);
+    expect(opened).toEqual([]);
+    expect(store.saved[0]?.content.status).toBe('no_text');
   });
 });
 

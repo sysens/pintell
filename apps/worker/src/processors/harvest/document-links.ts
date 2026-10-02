@@ -28,16 +28,24 @@ export function registration(
   return { url, urlHash, kind, context: context?.slice(0, 500) ?? null };
 }
 
+/** A site's home page: a web page the tender cites, never a document to fetch. */
+function isSiteRoot(url: string): boolean {
+  const parsed = URL.parse(url);
+  return parsed !== null && parsed.pathname === '/' && parsed.search === '';
+}
+
 /**
  * The document links in a notice body (L-17), one per URL with its most
  * specific kind. The body is flattened with link targets kept: the legacy
- * flattener dropped them, so a ToR linked as words was invisible here.
+ * flattener dropped them, so a ToR linked as words was invisible here. A
+ * site's home page is kept as a reference link, recorded and never fetched.
  */
 export function noticeLinks(bodyHtml: string): LinkRegistration[] {
   const text = htmlToText(bodyHtml, { keepLinkTargets: true });
   const byHash = new Map<string, LinkRegistration>();
   for (const link of extractNoticeLinks(text)) {
-    const found = registration(link.url, link.kind, link.context);
+    const kind = isSiteRoot(link.url) ? 'reference_link' : link.kind;
+    const found = registration(link.url, kind, link.context);
     if (found === null) {
       continue;
     }

@@ -37,6 +37,7 @@ export const ingestionOperationsEn = {
         attempts: 'Attempts',
         nextAttempt: 'Next attempt',
         settled: 'Not retried',
+        unopenedArchive: 'Archive (not opened)',
         error: 'Error',
         httpStatus: 'HTTP {status}',
       },

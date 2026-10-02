@@ -84,6 +84,42 @@ function cleanUrl(raw: string): string {
   return url;
 }
 
+/** The start of an absolute URL, wherever it sits in the text. */
+const SCHEME_RE = /https?:\/\//giu;
+/** A path opening with a scheme-less host name: the link's visible text run onto its target. */
+const GLUED_HOST_RE = /^\/www\.[^/]*/iu;
+
+function bareHost(hostname: string): string {
+  return hostname.toLowerCase().replace(/^www\./u, '');
+}
+
+/**
+ * Undoes what a PDF-to-text pass does to a hyperlink: its target and its
+ * visible text run together, as in `https://a.org/https://a.org/www.a`. A URL
+ * that starts again on its own host inside its own path keeps its last copy
+ * (only on the same host: a web archive's `/web/2020/https://b.org/…` is a
+ * real address, and a query may carry a URL by design), and a scheme-less host
+ * name opening the path is cut off with whatever follows it.
+ */
+function repairRunOn(url: string): string {
+  const outer = URL.parse(url);
+  if (outer === null) {
+    return url;
+  }
+  const queryAt = url.indexOf('?');
+  const pathEnd = queryAt < 0 ? url.length : queryAt;
+  const copies = [...url.matchAll(SCHEME_RE)].filter(
+    (copy) => copy.index > 0 && copy.index < pathEnd,
+  );
+  for (const copy of copies.reverse()) {
+    const inner = URL.parse(url.slice(copy.index));
+    if (inner !== null && bareHost(inner.hostname) === bareHost(outer.hostname)) {
+      return repairRunOn(url.slice(copy.index));
+    }
+  }
+  return GLUED_HOST_RE.test(outer.pathname) ? `${outer.origin}/` : url;
+}
+
 function isUsable(url: string): boolean {
   if (!URL.canParse(url)) {
     return false;
@@ -127,7 +163,7 @@ export function extractNoticeLinks(text: string | null | undefined): NoticeLink[
   const decoded = decodeEntities(text);
   const best = new Map<string, NoticeLink>();
   for (const match of decoded.matchAll(URL_RE)) {
-    const url = cleanUrl(match[0]);
+    const url = repairRunOn(cleanUrl(match[0]));
     if (!isUsable(url)) {
       continue;
     }

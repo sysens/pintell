@@ -22,6 +22,15 @@ describe('noticeLinks', () => {
     expect(links[0]?.kind).toBe('tor');
   });
 
+  it("records a site's home page as a reference link, never a document to fetch", () => {
+    const links = noticeLinks(
+      '<p>See the PPP Monitor https://www.pppmonitor.adb.org/https://www.pppmonitor.adb.org/www.adb.</p>',
+    );
+    expect(links).toMatchObject([
+      { url: 'https://www.pppmonitor.adb.org/', kind: 'reference_link' },
+    ]);
+  });
+
   it('finds nothing in a body without links', () => {
     expect(noticeLinks('<p>Expressions of interest must be delivered in person.</p>')).toEqual([]);
   });

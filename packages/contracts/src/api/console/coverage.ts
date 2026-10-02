@@ -15,6 +15,8 @@ export const harvestFailureSchema = z.object({
   httpStatus: z.number().int().nullable(),
   attempts: countSchema,
   lastError: z.string().nullable(),
+  /** An archive that was fetched but could not be opened: `no_text`, yet no scan. */
+  unopenedArchive: z.boolean(),
   lastAttemptAt: isoDateTimeSchema.nullable(),
   nextAttemptAt: isoDateTimeSchema.nullable(),
 });

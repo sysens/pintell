@@ -59,7 +59,7 @@ export function HarvestFailures({
                 )}
               </TableCell>
               <TableCell className="text-xs">
-                {tStatus(failure.status)}
+                {failure.unopenedArchive ? t('unopenedArchive') : tStatus(failure.status)}
                 {failure.httpStatus === null ? null : (
                   <span className="text-muted-foreground">
                     {' · '}

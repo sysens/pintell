@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { ClaudeClient } from '@pintell/ai';
 import type { DocumentStatus, ErrorCode } from '@pintell/contracts';
+import { archiveFormat } from '@pintell/documents/archive';
 import { extractDocument } from '@pintell/documents/extract';
 import {
   DocumentFetcher,
@@ -23,7 +24,8 @@ import { CLAUDE_CLIENT, WORKER_SETTINGS } from '../../infra/tokens.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
 import { notificationRow } from '../shared/notifications.js';
 import { attemptFailure, extractedContent, filenameFromUrl } from './document-outcome.js';
-import { DocumentStore, type StoredDocument } from './document-store.js';
+import { DocumentStore, type StoredBytes, type StoredDocument } from './document-store.js';
+import { ArchiveReader } from './harvested-archive.js';
 import { PublicDocumentFollowUps } from './public-document-follow-ups.js';
 
 /** Who submitted a private URL document; null for the public mirror. */
@@ -61,9 +63,11 @@ function submissionFailureCode(status: DocumentStatus): ErrorCode {
  * redirect hop re-vetted, connections pinned to the checked address, 60 MB
  * cap), stores the bytes content-addressed in R2 (L-20), extracts text and PDF
  * line geometry (L-19), and hands the result on. A mirrored document goes to
- * indexing and to extraction of the open focus notices linking it; a URL a
- * vendor submitted (L-21) goes to private extraction and indexing for that
- * organization only, and its failure is reported to the vendor at once.
+ * indexing and to extraction of the open focus notices linking it, and a
+ * mirrored archive is opened so each document inside it does the same as a
+ * row of its own (`ArchiveReader`); a URL a vendor submitted (L-21) goes to
+ * private extraction and indexing for that organization only, and its failure
+ * is reported to the vendor at once.
  */
 @Injectable()
 export class FetchDocumentHandler {
@@ -78,6 +82,7 @@ export class FetchDocumentHandler {
     private readonly clock: Clock,
     @Inject(WORKER_SETTINGS) private readonly settings: WorkerSettings,
     @Inject(CLAUDE_CLIENT) claude: ClaudeClient | null,
+    @Inject(ArchiveReader) private readonly archives: Pick<ArchiveReader, 'read'>,
   ) {
     this.#public = new PublicDocumentFollowUps(store, jobs, settings, claude);
   }
@@ -131,6 +136,19 @@ export class FetchDocumentHandler {
       suffix: suffixForFormat(outcome.format),
       contentType: contentType === '' ? 'application/octet-stream' : contentType,
     });
+    const filename = filenameFromUrl(outcome.finalUrl);
+    const bytes: StoredBytes = {
+      sha256: stored.sha256,
+      storageKey: stored.key,
+      sizeBytes: stored.size,
+      contentType: outcome.contentType?.slice(0, 200) ?? null,
+      httpStatus: outcome.status,
+      filename: filename === null ? null : sanitizeFilename(filename),
+    };
+    // Only a public archive is opened: the documents inside become public rows.
+    if (submitted === null && archiveFormat(outcome.bytes) !== null) {
+      return this.#readArchive(document, outcome.bytes, bytes, now, context);
+    }
     const content = extractedContent(
       await extractDocument(outcome.bytes, {
         format: outcome.format,
@@ -138,21 +156,7 @@ export class FetchDocumentHandler {
         isolate: true,
       }),
     );
-    const filename = filenameFromUrl(outcome.finalUrl);
-    await this.store.saveContent(
-      document.id,
-      {
-        sha256: stored.sha256,
-        storageKey: stored.key,
-        sizeBytes: stored.size,
-        contentType: outcome.contentType?.slice(0, 200) ?? null,
-        httpStatus: outcome.status,
-        filename: filename === null ? null : sanitizeFilename(filename),
-      },
-      content,
-      document.attempts + 1,
-      now,
-    );
+    await this.store.saveContent(document.id, bytes, content, document.attempts + 1, now);
     let followUps: string[] = [];
     if (submitted !== null) {
       followUps =
@@ -172,6 +176,39 @@ export class FetchDocumentHandler {
       spans: content.spans.length,
       alreadyStored: !stored.created,
       followUps,
+    };
+  }
+
+  /** A public archive: its documents become rows of their own, each read and handed on. */
+  async #readArchive(
+    document: StoredDocument,
+    archive: Uint8Array,
+    bytes: StoredBytes,
+    now: Date,
+    context: JobContext,
+  ): Promise<JobResult> {
+    const reading = await this.archives.read(
+      { id: document.id, bytes: archive, sha256: bytes.sha256, filename: bytes.filename },
+      now,
+    );
+    // After its documents: a crash in between leaves the archive due, never settled half-read.
+    await this.store.saveContent(document.id, bytes, reading.content, document.attempts + 1, now);
+    const readable = reading.members.filter((member) => member.readable);
+    const followUps = new Set<string>();
+    for (const member of readable) {
+      for (const queued of await this.#public.queue(member.documentId, now, context)) {
+        followUps.add(queued);
+      }
+    }
+    return {
+      status: reading.content.status,
+      archive: {
+        documents: reading.members.length,
+        readable: readable.length,
+        skipped: reading.skipped,
+      },
+      error: reading.content.problem,
+      followUps: [...followUps],
     };
   }
 

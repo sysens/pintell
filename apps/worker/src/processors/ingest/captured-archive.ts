@@ -19,7 +19,7 @@ export function archiveSourceKey(sourceKey: string): string {
 }
 
 /** The media type a sniffer needs for plain text; binary formats sniff from their bytes. */
-function memberContentType(path: string): string {
+export function memberContentType(path: string): string {
   if (/\.txt$/iu.test(path)) return 'text/plain';
   if (/\.html?$/iu.test(path)) return 'text/html';
   return 'application/octet-stream';

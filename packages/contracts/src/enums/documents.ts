@@ -73,6 +73,14 @@ export const DOCUMENT_STATUSES = [
 export const documentStatusSchema = z.enum(DOCUMENT_STATUSES);
 export type DocumentStatus = z.infer<typeof documentStatusSchema>;
 
+/**
+ * How `last_error` opens on a fetched archive left `no_text` because it could
+ * not be opened (encrypted, damaged, or holding no document the pipeline
+ * reads), so it is told apart from a scan. An archive that was opened stores
+ * its documents as rows of their own.
+ */
+export const UNOPENED_ARCHIVE_PREFIX = 'archive: ';
+
 /** Statuses worth another attempt (borrowers often open a folder days after publishing). */
 export const RETRYABLE_DOCUMENT_STATUSES = ['pending', 'access_denied', 'unreachable'] as const;
 

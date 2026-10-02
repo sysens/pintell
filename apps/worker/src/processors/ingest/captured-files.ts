@@ -1,17 +1,15 @@
 import type { DocumentKind } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
 import { documents, noticeDocuments } from '@pintell/db/schema';
-import { extractDocument } from '@pintell/documents/extract';
-import { mediaType, sniffFormat, suffixForFormat } from '@pintell/documents/fetch';
-import { ObjectStore, sanitizeFilename } from '@pintell/documents/storage';
+import { ObjectStore } from '@pintell/documents/storage';
 import type { CapturedFile, CapturedFileStore } from '@pintell/sources';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 
 import { Clock } from '../../infra/clock.js';
 import { DATABASE } from '../../infra/tokens.js';
-import { extractedContent } from '../harvest/document-outcome.js';
 import { DocumentStore } from '../harvest/document-store.js';
+import { storeAndRead } from '../harvest/stored-reading.js';
 import {
   ARCHIVE_MEMBER_SEPARATOR,
   archiveSourceKey,
@@ -191,36 +189,15 @@ export class CapturedFileRun implements CapturedFileStore {
 
   private async saveFile(file: CapturedFile): Promise<void> {
     const { attachment } = file;
-    const contentType = mediaType(file.contentType);
-    const stored = await this.objects.putContent(file.bytes, {
-      suffix: suffixForFormat(sniffFormat(file.bytes, contentType)),
-      contentType: contentType === '' ? 'application/octet-stream' : contentType,
-    });
-    const content = extractedContent(
-      await extractDocument(file.bytes, { contentType: file.contentType, isolate: true }),
-    );
-    const filename = file.filename === null ? null : sanitizeFilename(file.filename);
+    const { bytes, content } = await storeAndRead(this.objects, file);
     const documentId = await this.store.saveIdentity({
       sourceKey: attachment.sourceKey,
       version: attachment.version,
       kind: attachment.kind,
       title: attachment.description === '' ? attachment.title : attachment.description,
-      filename,
+      filename: bytes.filename,
     });
-    await this.documents.saveContent(
-      documentId,
-      {
-        sha256: stored.sha256,
-        storageKey: stored.key,
-        sizeBytes: stored.size,
-        contentType: file.contentType.slice(0, 200),
-        httpStatus: null,
-        filename,
-      },
-      content,
-      1,
-      this.clock.now(),
-    );
+    await this.documents.saveContent(documentId, bytes, content, 1, this.clock.now());
     this.saved.push({ documentId, noticeId: file.noticeId });
   }
 }

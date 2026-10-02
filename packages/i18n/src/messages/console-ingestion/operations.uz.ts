@@ -39,6 +39,7 @@ export const ingestionOperationsUz = {
         attempts: 'Urinishlar',
         nextAttempt: 'Keyingi urinish',
         settled: 'Qayta urinilmaydi',
+        unopenedArchive: 'Arxiv (ochilmadi)',
         error: 'Xato',
         httpStatus: 'HTTP {status}',
       },

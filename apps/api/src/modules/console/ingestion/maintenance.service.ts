@@ -10,6 +10,7 @@ import {
   type JobAccepted,
   type PruneActionBody,
   pruneResultSchema,
+  UNOPENED_ARCHIVE_PREFIX,
 } from '@pintell/contracts';
 import { groupCountries } from '@pintell/domain/tenders';
 import type { SQL } from 'drizzle-orm';
@@ -73,6 +74,8 @@ export function harvestReport(
       httpStatus: row.httpStatus,
       attempts: Math.max(0, row.attempts),
       lastError: row.lastError === null ? null : row.lastError.slice(0, MAX_ERROR_CHARS),
+      unopenedArchive:
+        row.status === 'no_text' && (row.lastError?.startsWith(UNOPENED_ARCHIVE_PREFIX) ?? false),
       lastAttemptAt: row.lastAttemptAt?.toISOString() ?? null,
       nextAttemptAt: row.nextAttemptAt?.toISOString() ?? null,
     })),

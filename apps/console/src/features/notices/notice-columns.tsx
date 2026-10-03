@@ -30,21 +30,27 @@ export function useNoticeColumns(format: Formatters): ColumnDef<ConsoleNotice>[]
       {
         id: 'notice',
         header: t('notice'),
-        cell: ({ row }) => (
-          <div className="flex max-w-md min-w-64 flex-col gap-0.5">
-            <Link
-              href={noticeInspectorHref(row.original.id)}
-              className="text-foreground font-semibold underline-offset-4 hover:underline"
-            >
-              {row.original.title === '' ? row.original.id : row.original.title}
-            </Link>
-            <span className="text-muted-foreground font-mono text-xs">
-              {row.original.referenceNo === null
-                ? row.original.id
-                : `${row.original.id} · ${row.original.referenceNo}`}
-            </span>
-          </div>
-        ),
+        // Two lines of title at a fixed width keep every row the same short height; the
+        // whole title is the link's tooltip and the inspector's heading.
+        cell: ({ row }) => {
+          const title = row.original.title === '' ? row.original.id : row.original.title;
+          return (
+            <div className="flex w-96 flex-col gap-0.5">
+              <Link
+                href={noticeInspectorHref(row.original.id)}
+                title={title}
+                className="text-foreground line-clamp-2 font-semibold underline-offset-4 hover:underline"
+              >
+                {title}
+              </Link>
+              <span className="text-muted-foreground truncate font-mono text-xs">
+                {row.original.referenceNo === null
+                  ? row.original.id
+                  : `${row.original.id} · ${row.original.referenceNo}`}
+              </span>
+            </div>
+          );
+        },
       },
       {
         id: 'source',
@@ -71,8 +77,8 @@ export function useNoticeColumns(format: Formatters): ColumnDef<ConsoleNotice>[]
         id: 'type',
         header: t('type'),
         cell: ({ row }) => (
-          <div className="flex max-w-48 flex-col text-xs">
-            <span>{typeLabel(row.original.noticeType)}</span>
+          <div className="flex w-40 flex-col text-xs">
+            <span className="line-clamp-2">{typeLabel(row.original.noticeType)}</span>
             {row.original.noticeStatus === null ? null : (
               <span className="text-muted-foreground">{row.original.noticeStatus}</span>
             )}
@@ -88,7 +94,7 @@ export function useNoticeColumns(format: Formatters): ColumnDef<ConsoleNotice>[]
         id: 'countries',
         header: t('countries'),
         cell: ({ row }) => (
-          <span className="block max-w-44 text-xs">
+          <span className="line-clamp-2 max-w-44 text-xs">
             {row.original.countries.length === 0
               ? tValue('empty')
               : row.original.countries.map((country) => countryLabel(country)).join(', ')}

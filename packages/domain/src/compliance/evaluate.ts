@@ -11,11 +11,12 @@ import type {
 } from '@pintell/contracts';
 
 import { ownValue, type Subject } from './bid.js';
-import { compareOperands, rangeVerdict } from './compare.js';
+import { compareOperands, rangeVerdict, textEquality } from './compare.js';
 import { compareBigInt } from './decimal.js';
 import { kleeneAnd, kleeneNot, kleeneOr } from './kleene.js';
 import type { FxConversion, FxRates } from './money.js';
 import { thresholdOperand, toOperand } from './operand.js';
+import { matchRecordText } from './record-text.js';
 import { firstUnknownReason, type CountTrace, type ScalarTrace, type TraceNode } from './trace.js';
 
 /**
@@ -116,14 +117,12 @@ function matchRecord(
       missingFields.push(filter.field);
       continue;
     }
-    const comparison = compareOperands(
-      filter.op,
-      declared,
-      thresholdOperand(filter.value, undefined),
-      {
-        fx: context.fx,
-      },
-    );
+    const required = thresholdOperand(filter.value, undefined);
+    // Text in a record is read as its field calls for: regions, prose (record-text.ts).
+    const comparison =
+      declared.type === 'text' && required.type === 'text'
+        ? textEquality(filter.op, matchRecordText(filter.field, declared.value, required.value))
+        : compareOperands(filter.op, declared, required, { fx: context.fx });
     verdicts.push(comparison.verdict);
     conversions.push(...comparison.conversions);
     if (comparison.verdict === 'unknown' && comparison.reason !== null) {

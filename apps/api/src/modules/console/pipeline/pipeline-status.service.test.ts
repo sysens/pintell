@@ -180,7 +180,7 @@ describe('PipelineStatusService.compliance health', () => {
       groundingRate: 0.75,
       evaluableShare: 0.5,
       valueMismatch: 4,
-      currentPromptVersion: 'v8',
+      currentPromptVersion: 'v9',
       outdatedRequirements: 9,
     });
     expect(status.spending).toEqual({

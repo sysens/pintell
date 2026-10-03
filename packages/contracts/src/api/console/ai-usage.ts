@@ -52,6 +52,14 @@ export const aiUsageSchema = z.object({
   /** How this deployment reaches Claude, and the gateway's host when through one. */
   route: z.enum(['gateway', 'anthropic', 'none']),
   gateway: z.string().nullable(),
+  /** Automatic extraction and its ceilings; spend is public extraction's, summaries included. */
+  extraction: z.object({
+    automatic: z.boolean(),
+    dailyCapUsd: usdSchema,
+    monthlyCapUsd: usdSchema,
+    spentTodayUsd: usdSchema,
+    spentMonthUsd: usdSchema,
+  }),
   totals: aiUsageTotalsSchema,
   byFeature: z.array(aiUsageTotalsSchema.extend({ feature: aiFeatureSchema })),
   byModel: z.array(aiUsageTotalsSchema.extend({ model: z.string() })),

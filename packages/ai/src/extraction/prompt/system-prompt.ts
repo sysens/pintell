@@ -23,8 +23,12 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * v8: the profile's scalar keys, record entities and record fields are offered
  * as enums in the output schema (each with a free escape), so a tree names what
  * a vendor profile can answer.
+ *
+ * v9: what a tree can check — no filters on prose fields, a degree as
+ * `academic_degree_level`, regions as the document names them in a country
+ * filter, knowledge and skills as a declared yes or no.
  */
-export const PROMPT_VERSION = 'v8';
+export const PROMPT_VERSION = 'v9';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

@@ -110,7 +110,37 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
     sentence: 'Firms debarred by the World Bank are not eligible.',
     expression: { kind: 'scalar', key: 'not_debarred', op: '==', value: true },
   },
+  {
+    sentence:
+      'Experience in at least one donor-funded project in Central Asia on public financial management.',
+    expression: {
+      kind: 'exists',
+      entity: 'assignments',
+      where: [
+        { field: 'funded_by_ifi', op: '==', value: true },
+        { field: 'country', op: '==', value: 'Central Asia' },
+      ],
+    },
+  },
+  {
+    sentence: "A Master's degree in economics, finance or a related field.",
+    expression: { kind: 'scalar', key: 'academic_degree_level', op: '>=', value: 2 },
+  },
 ];
+
+/**
+ * What a tree can and cannot check. The trees a model writes by default
+ * compare the notice's phrases with the bidder's own wording, which never
+ * matches word for word — the engine now reads such a mismatch as open, but
+ * a tree that only ever asks is worth less than one that can answer.
+ */
+const CHECKABLE_RULES = `WHAT A TREE CAN CHECK
+A tree is only worth what it compares. Write one the profile can answer, or leave the criterion to the bidder:
+- Never filter prose with == or !=. description, title, role, client, sector, degree and field hold the bidder's own wording, where no phrase of the document will be found. Filter on the structured fields instead (country, value, completed_year, start_year, end_year, funded_by_ifi, successfully_completed) and leave the subject matter to the label and the quote.
+- A degree is the scalar academic_degree_level: 1 for a bachelor's, 2 for a master's, 3 for a doctorate, compared with >=.
+- A country filter takes a country, or a region exactly as the document names it ("Central Asia", "CIS", "South Caucasus"): the engine knows which countries a region covers. Never put a region in any other field.
+- A language is an exists over languages with language == the language; add proficiency only when the document grades it.
+- Knowledge, familiarity or a skill the profile cannot hold — of a procedure, a policy, a donor's guidelines; analytical, writing or communication skills; the ability to work independently — is a yes or no the bidder declares: {"kind":"scalar","key":<the criterion's key>,"op":"==","value":true}.`;
 
 function renderVocabulary(): string {
   const scalars = PROFILE_SCALAR_FIELDS.map((field) => `${field.key} (${field.kind})`).join(', ');
@@ -159,6 +189,8 @@ Operators are >=, >, <=, <, ==, !=. Nest at most one level: the children of any/
 Name what the vendor profile holds, so the tree can be evaluated:
 ${renderVocabulary()}
 A scalar's key is the declared value it compares; when the profile has none for this criterion, use the requirement's own key.
+
+${CHECKABLE_RULES}
 
 Worked examples:
 ${renderExamples()}

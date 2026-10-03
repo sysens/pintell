@@ -30,7 +30,7 @@ const call: AiCallRowView = {
 
 const repository: Pick<
   AiUsageRepository,
-  'totals' | 'byFeature' | 'byModel' | 'byDay' | 'failures' | 'recent'
+  'totals' | 'byFeature' | 'byModel' | 'byDay' | 'failures' | 'recent' | 'spend'
 > = {
   totals: () => Promise.resolve(totals),
   byFeature: () => Promise.resolve([{ feature: 'extraction', ...totals }]),
@@ -38,6 +38,7 @@ const repository: Pick<
   byDay: () => Promise.resolve([{ day: '2026-10-03', ...totals }]),
   failures: () => Promise.resolve([{ reason: 'server_error', count: 1 }]),
   recent: () => Promise.resolve([call]),
+  spend: () => Promise.resolve({ todayUsd: 0.55, monthUsd: 0.64 }),
 };
 
 describe('AiUsageService', () => {
@@ -51,6 +52,7 @@ describe('AiUsageService', () => {
       windowDays: 7,
       route: 'gateway',
       gateway: 'cleanapis.com',
+      extraction: { automatic: false, dailyCapUsd: 5, spentTodayUsd: 0.55, spentMonthUsd: 0.64 },
       totals: { requests: 3, failed: 1, inputTokens: 13_776, costUsd: 0.081359, averageMs: 30_001 },
       byDay: [{ day: '2026-10-03', requests: 3 }],
       failures: [{ reason: 'server_error', count: 1 }],

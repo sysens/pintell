@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AiCallStatus, AiFeature } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { type DatabaseHandle, type ExtractionSpend, publicExtractionSpend } from '@pintell/db';
 import { aiCalls } from '@pintell/db/schema';
 import { and, desc, eq, gte, isNotNull, type SQL, sql } from 'drizzle-orm';
 
@@ -114,6 +114,11 @@ export class AiUsageRepository {
       .groupBy(aiCalls.failure)
       .orderBy(desc(sql`count(*)`))
       .limit(FAILURE_REASONS);
+  }
+
+  /** What public extraction has spent today and this month, as the worker's ceilings count it. */
+  spend(now: Date): Promise<ExtractionSpend> {
+    return publicExtractionSpend(this.database.db, now);
   }
 
   recent(since: Date): Promise<AiCallRowView[]> {

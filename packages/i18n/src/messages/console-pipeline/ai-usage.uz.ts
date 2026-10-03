@@ -13,6 +13,12 @@ export const pipelineAiUsageUz = {
       anthropic: 'Claude Anthropic API orqali chaqiriladi.',
       none: 'Model sozlanmagan: barcha AI funksiyalari oʻchiq.',
     },
+    extraction: {
+      on: 'Avtomatik ajratish yoqiq.',
+      off: 'Avtomatik ajratish oʻchiq: ajratishni faqat operator ishga tushiradi.',
+      spend:
+        'Bugun {today} sarflandi ({dailyCap} chegaradan); shu oy {month} ({monthlyCap} chegaradan).',
+    },
     tiles: {
       requests: 'Soʻrovlar',
       successRate: 'Muvaffaqiyat',

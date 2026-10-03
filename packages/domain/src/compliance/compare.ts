@@ -160,7 +160,7 @@ function equality(op: ComparisonOp, equal: boolean): Comparison {
  * declaration that may or may not name what was asked ("ISO 9001" against
  * "ISO 9001:2015") is left open rather than failed.
  */
-function textEquality(op: ComparisonOp, match: TextMatch): Comparison {
+export function textEquality(op: ComparisonOp, match: TextMatch): Comparison {
   return match === 'undecided' ? UNDECIDED : equality(op, match === 'match');
 }
 

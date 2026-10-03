@@ -50,6 +50,11 @@ x-server-env: &server-env
   # both of its values are set. Model ids are then the gateway's (claude-sonnet-5).
   LLM_GATEWAY_URL: ${LLM_GATEWAY_URL:-}
   LLM_GATEWAY_API_KEY: ${LLM_GATEWAY_API_KEY:-}
+  # Automatic requirement extraction (paid): new notices, new documents and the sweep of open
+  # focus notices. Off by default; the caps stop paid layers for the day or the month.
+  EXTRACTION_ENABLED: ${EXTRACTION_ENABLED:-false}
+  EXTRACTION_DAILY_CAP_USD: ${EXTRACTION_DAILY_CAP_USD:-5}
+  EXTRACTION_MONTHLY_CAP_USD: ${EXTRACTION_MONTHLY_CAP_USD:-50}
   # Blank keeps each app's default model (claude-opus-5).
   EXTRACTION_MODEL: ${EXTRACTION_MODEL:-}
   CHAT_MODEL: ${CHAT_MODEL:-}

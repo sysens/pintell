@@ -13,6 +13,11 @@ export const pipelineAiUsageRu = {
       anthropic: 'Claude вызывается через API Anthropic.',
       none: 'Модель не настроена: все функции ИИ выключены.',
     },
+    extraction: {
+      on: 'Автоматическое извлечение включено.',
+      off: 'Автоматическое извлечение выключено: чтение запускает только оператор.',
+      spend: 'Сегодня потрачено {today} из {dailyCap}; в этом месяце {month} из {monthlyCap}.',
+    },
     tiles: {
       requests: 'Запросы',
       successRate: 'Успешность',

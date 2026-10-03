@@ -114,9 +114,22 @@ export function AiUsageView() {
         )
       ) : (
         <>
-          <p className="text-muted-foreground text-sm">
-            {t(`route.${data.route}`, { gateway: data.gateway ?? '' })}
-          </p>
+          <div className="text-muted-foreground flex flex-col gap-0.5 text-sm">
+            <p>{t(`route.${data.route}`, { gateway: data.gateway ?? '' })}</p>
+            <p>
+              <span
+                className={data.extraction.automatic ? 'text-foreground font-semibold' : undefined}
+              >
+                {t(data.extraction.automatic ? 'extraction.on' : 'extraction.off')}
+              </span>{' '}
+              {t('extraction.spend', {
+                today: content.usd(data.extraction.spentTodayUsd),
+                dailyCap: content.usd(data.extraction.dailyCapUsd),
+                month: content.usd(data.extraction.spentMonthUsd),
+                monthlyCap: content.usd(data.extraction.monthlyCapUsd),
+              })}
+            </p>
+          </div>
           <UsageTiles usage={data} format={format} content={content} />
           <BreakdownCards usage={data} format={format} content={content} />
           <CallsCards usage={data} format={format} content={content} />

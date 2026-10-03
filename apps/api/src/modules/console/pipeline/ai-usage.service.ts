@@ -40,19 +40,27 @@ export class AiUsageService {
 
   async usage(days: number, now: Date = new Date()): Promise<AiUsage> {
     const since = new Date(now.getTime() - days * DAY_MS);
-    const [totals, byFeature, byModel, byDay, failures, recent] = await Promise.all([
+    const [totals, byFeature, byModel, byDay, failures, recent, spend] = await Promise.all([
       this.repository.totals(since),
       this.repository.byFeature(since),
       this.repository.byModel(since),
       this.repository.byDay(since),
       this.repository.failures(since),
       this.repository.recent(since),
+      this.repository.spend(now),
     ]);
     return {
       checkedAt: now.toISOString(),
       windowDays: days,
       route: this.settings.aiRoute,
       gateway: this.settings.aiGateway,
+      extraction: {
+        automatic: this.settings.extractionEnabled,
+        dailyCapUsd: money(this.settings.extractionDailyCapUsd),
+        monthlyCapUsd: money(this.settings.extractionMonthlyCapUsd),
+        spentTodayUsd: money(spend.todayUsd),
+        spentMonthUsd: money(spend.monthUsd),
+      },
       totals: toTotals(totals),
       byFeature: byFeature.map((row) => ({ feature: row.feature, ...toTotals(row) })),
       byModel: byModel.map((row) => ({ model: row.model, ...toTotals(row) })),

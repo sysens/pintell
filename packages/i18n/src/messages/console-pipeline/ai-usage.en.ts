@@ -11,6 +11,11 @@ export const pipelineAiUsageEn = {
       anthropic: "Claude is reached through Anthropic's API.",
       none: 'No model is configured: every AI feature is off.',
     },
+    extraction: {
+      on: 'Automatic extraction is on.',
+      off: 'Automatic extraction is off: only an operator starts a read.',
+      spend: 'Spent today {today} of {dailyCap}; this month {month} of {monthlyCap}.',
+    },
     tiles: {
       requests: 'Requests',
       successRate: 'Success rate',

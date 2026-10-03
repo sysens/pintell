@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { ensureError } from '@pintell/contracts';
+import { type AiFeature, ensureError } from '@pintell/contracts';
 
 /**
  * One Messages API request. The beta surface is used throughout because the
@@ -21,6 +21,8 @@ export interface ClaudeSendOptions {
   onText?: (delta: string) => void;
   /** Cancels the request (the SSE client went away, the job was cancelled). */
   signal?: AbortSignal;
+  /** What the call is for, as the AI usage log records it (see call-recorder.ts). */
+  feature?: AiFeature;
 }
 
 /**

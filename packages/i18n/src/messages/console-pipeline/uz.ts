@@ -1,4 +1,5 @@
 import type { Messages } from '../../canonical.js';
+import { pipelineAiUsageUz } from './ai-usage.uz.js';
 import { pipelineComplianceUz } from './compliance.uz.js';
 import { pipelineExplorerUz } from './explorer.uz.js';
 import { pipelineNoticesUz } from './notices.uz.js';
@@ -7,6 +8,7 @@ import { pipelineSharedUz } from './shared.uz.js';
 
 export const consolePipelineUz = {
   meta: {
+    aiUsage: 'AI sarfi',
     compliance: 'Talablarni ajratish',
     index: 'Qidiruv indeksi',
     notices: 'Eʼlonlar',
@@ -15,6 +17,7 @@ export const consolePipelineUz = {
   },
   ...pipelineSharedUz,
   ...pipelineComplianceUz,
+  ...pipelineAiUsageUz,
   ...pipelineSearchIndexUz,
   ...pipelineNoticesUz,
   ...pipelineExplorerUz,

@@ -32,6 +32,7 @@ export {
   registerDocumentLinks,
   type RegisteredDocumentLinks,
 } from './queries/document-links.js';
+export { aiCallSink, type AiCallRow, recordAiCall } from './queries/ai-calls.js';
 export { type ExtractionSpend, publicExtractionSpend } from './queries/extraction-spend.js';
 export { latestFxQuotes, type StoredFxQuote } from './queries/fx-quotes.js';
 export { inheritProjectSectors, type SectorInheritanceScope } from './queries/project-sectors.js';

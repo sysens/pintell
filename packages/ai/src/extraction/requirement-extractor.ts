@@ -102,6 +102,7 @@ export class RequirementExtractor {
   ): Promise<ExtractionResult> {
     const call = await callClaude(this.client, this.buildRequest(request), {
       promptVersion: PROMPT_VERSION,
+      feature: 'extraction',
       ...(options.signal === undefined ? {} : { signal: options.signal }),
       ...(this.dependencies.now === undefined ? {} : { now: this.dependencies.now }),
     });

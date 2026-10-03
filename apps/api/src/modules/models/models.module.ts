@@ -1,5 +1,7 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
+import { aiCallSink, type DatabaseHandle } from '@pintell/db';
 
+import { DATABASE } from '../../infrastructure/database/database.module.js';
 import { loadModelConfig } from './model-config.js';
 import { ModelRuntime } from './model-runtime.js';
 
@@ -10,7 +12,18 @@ import { ModelRuntime } from './model-runtime.js';
  */
 @Module({
   providers: [
-    { provide: ModelRuntime, useFactory: () => ModelRuntime.fromConfig(loadModelConfig()) },
+    {
+      provide: ModelRuntime,
+      // Every model call is logged to ai_calls for the console's AI usage page.
+      useFactory: (database: DatabaseHandle) => {
+        const logger = new Logger('AiCalls');
+        const calls = aiCallSink(database.db, (error, call) => {
+          logger.warn({ err: error, feature: call.feature }, 'AI call not recorded');
+        });
+        return ModelRuntime.fromConfig(loadModelConfig(), calls);
+      },
+      inject: [DATABASE],
+    },
   ],
   exports: [ModelRuntime],
 })

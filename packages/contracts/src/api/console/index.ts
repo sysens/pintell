@@ -1,4 +1,5 @@
 export * from './access.js';
+export * from './ai-usage.js';
 export * from './coverage.js';
 export * from './experts.js';
 export * from './explorer.js';

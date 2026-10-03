@@ -60,14 +60,25 @@ export interface ConsoleSettings {
   readonly extractionEnabled: boolean;
   readonly indexingEnabled: boolean;
   readonly rfpInTorCompliance: boolean;
-  /** An Anthropic key is configured: L2/L3 can run. */
+  /** An Anthropic key or a model gateway is configured: L2/L3 can run. */
   readonly modelAvailable: boolean;
+  /** How Claude is reached, and the gateway's host when through one (never its key). */
+  readonly aiRoute: 'gateway' | 'anthropic' | 'none';
+  readonly aiGateway: string | null;
   /** A Gemini key is configured: embeddings can run. */
   readonly embeddingsAvailable: boolean;
   readonly staleSyncMinutes: number;
   /** The worker's ceilings on public extraction spend, in US dollars. */
   readonly extractionDailyCapUsd: number;
   readonly extractionMonthlyCapUsd: number;
+}
+
+/** Anthropic's API, or a gateway serving Claude (both of its settings present). */
+function aiRoute(env: z.output<typeof consoleEnvSchema>): ConsoleSettings['aiRoute'] {
+  if (env.LLM_GATEWAY_URL !== undefined && env.LLM_GATEWAY_API_KEY !== undefined) {
+    return 'gateway';
+  }
+  return env.ANTHROPIC_API_KEY === undefined ? 'none' : 'anthropic';
 }
 
 export function loadConsoleSettings(source: EnvSource = process.env): ConsoleSettings {
@@ -84,10 +95,10 @@ export function loadConsoleSettings(source: EnvSource = process.env): ConsoleSet
     extractionEnabled: env.EXTRACTION_ENABLED,
     indexingEnabled: env.INDEXING_ENABLED,
     rfpInTorCompliance: env.RFP_IN_TOR_COMPLIANCE,
-    // Anthropic's API, or a gateway serving Claude (both of its settings present).
-    modelAvailable:
-      env.ANTHROPIC_API_KEY !== undefined ||
-      (env.LLM_GATEWAY_URL !== undefined && env.LLM_GATEWAY_API_KEY !== undefined),
+    modelAvailable: aiRoute(env) !== 'none',
+    aiRoute: aiRoute(env),
+    aiGateway:
+      aiRoute(env) === 'gateway' ? (URL.parse(env.LLM_GATEWAY_URL ?? '')?.hostname ?? null) : null,
     embeddingsAvailable: env.GEMINI_API_KEY !== undefined,
     staleSyncMinutes: env.CONSOLE_STALE_SYNC_MINUTES,
     extractionDailyCapUsd: env.EXTRACTION_DAILY_CAP_USD,

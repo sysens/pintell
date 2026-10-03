@@ -1,6 +1,7 @@
 import type { ConsoleModule } from '@pintell/contracts';
 import type { AppMessages } from '@pintell/i18n';
 import {
+  CpuIcon,
   ActivityIcon,
   ArchiveRestoreIcon,
   Building2Icon,
@@ -91,7 +92,10 @@ export const MODULE_NAV: Readonly<Record<ConsoleModule, ModuleNav>> = {
   },
   compliance: {
     group: 'pipeline',
-    entries: [{ label: 'compliance', href: '/compliance', icon: ShieldCheckIcon }],
+    entries: [
+      { label: 'compliance', href: '/compliance', icon: ShieldCheckIcon, exact: true },
+      { label: 'aiUsage', href: '/compliance/ai', icon: CpuIcon },
+    ],
   },
   index: {
     group: 'pipeline',

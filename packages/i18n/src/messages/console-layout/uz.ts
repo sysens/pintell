@@ -26,6 +26,7 @@ export const consoleLayoutUz = {
     expertCategories: 'Ekspert toifalari',
     expertTerms: 'Lugʻatlar',
     compliance: 'Talablarni ajratish',
+    aiUsage: 'AI sarfi',
     searchIndex: 'Qidiruv indeksi',
     notices: 'Eʼlonlar',
     documents: 'Hujjatlar',

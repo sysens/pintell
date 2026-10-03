@@ -51,7 +51,9 @@ export class ClaudeSearchProvider implements SearchProvider {
               { type: 'web_search_20260209', name: 'web_search', max_uses: request.maxSearches },
             ],
           }),
-          request.signal === undefined ? {} : { signal: request.signal },
+          request.signal === undefined
+            ? { feature: 'search' }
+            : { feature: 'search', signal: request.signal },
         );
       } catch (caught) {
         const error = ensureError(caught);

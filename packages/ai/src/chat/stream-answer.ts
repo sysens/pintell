@@ -66,6 +66,7 @@ export async function streamChatAnswer(
         };
   const call = await callClaude(client, built.request, {
     promptVersion: CHAT_PROMPT_VERSION,
+    feature: 'chat',
     ...(onText === undefined ? {} : { onText }),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
     ...(options.now === undefined ? {} : { now: options.now }),

@@ -3,10 +3,11 @@ import {
   type ClaudeClient,
   claudeRoute,
   createConfiguredClaudeClient,
+  withCallRecorder,
 } from '@pintell/ai';
 import { ClaudeSearchProvider, selectSearchProvider } from '@pintell/ai/enrichment';
 import { createAuthz } from '@pintell/authz';
-import { createDatabase, type DatabaseHandle } from '@pintell/db';
+import { aiCallSink, createDatabase, type Database, type DatabaseHandle } from '@pintell/db';
 import { DocumentFetcher, HostThrottle } from '@pintell/documents/fetch';
 import { ObjectStore } from '@pintell/documents/storage';
 import { createPostHog, createRedis, type Logger, TelegramNotifier } from '@pintell/server-kit';
@@ -115,7 +116,19 @@ function clientProviders(env: WorkerEnv, settings: WorkerSettings): Provider[] {
     },
     {
       provide: CLAUDE_CLIENT,
-      useFactory: (): ClaudeClient | null => createConfiguredClaudeClient(claudeAccess(env)),
+      // Every call is logged to ai_calls for the console's AI usage page.
+      useFactory: (db: Database, logger: Logger): ClaudeClient | null => {
+        const client = createConfiguredClaudeClient(claudeAccess(env));
+        return client === null
+          ? null
+          : withCallRecorder(
+              client,
+              aiCallSink(db, (error, call) => {
+                logger.warn({ err: error, feature: call.feature }, 'AI call not recorded');
+              }),
+            );
+      },
+      inject: [DATABASE, LOGGER],
     },
     {
       provide: SEARCH_PROVIDER,

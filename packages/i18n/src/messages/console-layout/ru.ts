@@ -26,6 +26,7 @@ export const consoleLayoutRu = {
     expertCategories: 'Категории экспертов',
     expertTerms: 'Справочники',
     compliance: 'Извлечение требований',
+    aiUsage: 'Расход ИИ',
     searchIndex: 'Поисковый индекс',
     notices: 'Объявления',
     documents: 'Документы',

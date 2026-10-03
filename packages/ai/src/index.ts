@@ -23,6 +23,7 @@ export {
   type ClaudeSendOptions,
   TextListenerError,
 } from './core/claude-client.js';
+export { type AiCallRecord, type AiCallSink, withCallRecorder } from './core/call-recorder.js';
 export {
   type ClaudeAccess,
   claudeRoute,

@@ -95,6 +95,7 @@ export const CONSOLE_ROUTES = {
     merge: (key: string): string => `${requirementKey(key)}/merge`,
   },
   compliance: `${CONSOLE}/compliance`,
+  aiUsage: `${CONSOLE}/ai-usage`,
   index: `${CONSOLE}/index`,
   categories: {
     export: `${CONSOLE}/categories/export`,

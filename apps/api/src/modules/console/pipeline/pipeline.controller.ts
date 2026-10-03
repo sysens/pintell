@@ -5,9 +5,14 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   SerializeOptions,
 } from '@nestjs/common';
 import {
+  type AiUsage,
+  type AiUsageQuery,
+  aiUsageQuerySchema,
+  aiUsageSchema,
   type ComplianceStatus,
   complianceStatusSchema,
   type ConsoleIndexStatus,
@@ -23,6 +28,7 @@ import {
 import { RequireConsoleModule } from '../../../common/authz/access.decorators.js';
 import { RateLimit } from '../../../common/rate-limit/rate-limit.policies.js';
 import { Actor, type ConsoleActor } from '../shared/actor.js';
+import { AiUsageService } from './ai-usage.service.js';
 import { IndexActionsService } from './index-actions.service.js';
 import { PipelineStatusService } from './pipeline-status.service.js';
 
@@ -32,6 +38,7 @@ export class PipelineController {
   constructor(
     private readonly status: PipelineStatusService,
     private readonly indexActions: IndexActionsService,
+    private readonly aiUsageService: AiUsageService,
   ) {}
 
   @Get('compliance')
@@ -39,6 +46,14 @@ export class PipelineController {
   @SerializeOptions({ schema: complianceStatusSchema })
   compliance(): Promise<ComplianceStatus> {
     return this.status.compliance();
+  }
+
+  /** Every model call in the window: counts, failures, tokens and cost. */
+  @Get('ai-usage')
+  @RequireConsoleModule('compliance')
+  @SerializeOptions({ schema: aiUsageSchema })
+  aiUsage(@Query({ schema: aiUsageQuerySchema }) query: AiUsageQuery): Promise<AiUsage> {
+    return this.aiUsageService.usage(query.days);
   }
 
   @Get('index')

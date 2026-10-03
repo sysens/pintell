@@ -1,4 +1,6 @@
 import {
+  type AiUsage,
+  aiUsageSchema,
   API_ROUTES,
   type ArchiveProgress,
   archiveProgressSchema,
@@ -76,6 +78,11 @@ export function consoleOperationsApi(t: Transport) {
       t.json(
         { method: 'GET', path: routes.compliance, signal: options?.signal },
         complianceStatusSchema,
+      ),
+    aiUsage: (days: number, options?: CallOptions): Promise<AiUsage> =>
+      t.json(
+        { method: 'GET', path: routes.aiUsage, query: { days }, signal: options?.signal },
+        aiUsageSchema,
       ),
     indexStatus: (options?: CallOptions): Promise<ConsoleIndexStatus> =>
       t.json(

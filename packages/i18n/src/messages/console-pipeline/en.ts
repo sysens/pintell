@@ -1,3 +1,4 @@
+import { pipelineAiUsageEn } from './ai-usage.en.js';
 import { pipelineComplianceEn } from './compliance.en.js';
 import { pipelineExplorerEn } from './explorer.en.js';
 import { pipelineNoticesEn } from './notices.en.js';
@@ -11,6 +12,7 @@ import { pipelineSharedEn } from './shared.en.js';
  */
 export const consolePipelineEn = {
   meta: {
+    aiUsage: 'AI usage',
     compliance: 'Compliance extraction',
     index: 'Search index',
     notices: 'Notices',
@@ -19,6 +21,7 @@ export const consolePipelineEn = {
   },
   ...pipelineSharedEn,
   ...pipelineComplianceEn,
+  ...pipelineAiUsageEn,
   ...pipelineSearchIndexEn,
   ...pipelineNoticesEn,
   ...pipelineExplorerEn,

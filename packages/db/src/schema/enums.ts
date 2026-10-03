@@ -1,4 +1,6 @@
 import {
+  AI_CALL_STATUSES,
+  AI_FEATURES,
   ALERT_FREQUENCIES,
   APPLIES_TO,
   ASSESSMENT_STATUSES,
@@ -51,6 +53,10 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 // the API validators and both front ends share one list of values. Adding a
 // value is `ALTER TYPE … ADD VALUE` (a generated migration); removing one needs
 // a hand-written migration that rewrites the rows first.
+
+// ai usage
+export const aiFeatureEnum = pgEnum('ai_feature', AI_FEATURES);
+export const aiCallStatusEnum = pgEnum('ai_call_status', AI_CALL_STATUSES);
 
 // tenders
 export const noticeSourceEnum = pgEnum('notice_source', NOTICE_SOURCES);

@@ -12,7 +12,7 @@ import {
   RateLimitError,
   UnprocessableEntityError,
 } from '@anthropic-ai/sdk';
-import { ensureError } from '@pintell/contracts';
+import { type AiFeature, ensureError } from '@pintell/contracts';
 
 import type { ClaudeClient, ClaudeMessage, ClaudeRequest } from './claude-client.js';
 import { costOfLines, type TokenUsage, usageLines } from './cost.js';
@@ -37,6 +37,8 @@ export type ClaudeCallResult =
 
 export interface CallOptions {
   promptVersion: string;
+  /** What the call is for, as the AI usage log records it. */
+  feature?: AiFeature;
   onText?: (delta: string) => void;
   signal?: AbortSignal;
   /** Monotonic milliseconds; injectable so tests are deterministic. */
@@ -65,6 +67,7 @@ export async function callClaude(
     message = await client.send(request, {
       ...(options.onText === undefined ? {} : { onText: options.onText }),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
+      ...(options.feature === undefined ? {} : { feature: options.feature }),
     });
   } catch (caught) {
     const error = ensureError(caught);
@@ -122,7 +125,7 @@ export function messageText(message: Pick<ClaudeMessage, 'content'>): string {
   return text;
 }
 
-function failureForStop(message: ClaudeMessage): AiFailure | null {
+export function failureForStop(message: ClaudeMessage): AiFailure | null {
   switch (message.stop_reason) {
     case 'refusal': {
       const category = message.stop_details?.category ?? 'unspecified';

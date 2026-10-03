@@ -1,4 +1,9 @@
-import { type ClaudeClient, createConfiguredClaudeClient } from '@pintell/ai';
+import {
+  type AiCallSink,
+  type ClaudeClient,
+  createConfiguredClaudeClient,
+  withCallRecorder,
+} from '@pintell/ai';
 import { createGeminiEmbedder, type Embedder } from '@pintell/ai/embeddings';
 import { createReranker, type Reranker } from '@pintell/ai/rerank';
 
@@ -20,8 +25,9 @@ export class ModelRuntime {
     readonly reranker: Reranker | null = null,
   ) {}
 
-  static fromConfig(config: ModelConfig): ModelRuntime {
-    const claude = createConfiguredClaudeClient({
+  /** `calls`: where every model call is logged (ai_calls), when the deployment keeps the log. */
+  static fromConfig(config: ModelConfig, calls: AiCallSink | null = null): ModelRuntime {
+    const client = createConfiguredClaudeClient({
       anthropicApiKey: config.anthropicApiKey,
       gatewayUrl: config.gatewayUrl,
       gatewayApiKey: config.gatewayApiKey,
@@ -29,6 +35,7 @@ export class ModelRuntime {
       // A reader is waiting: one retry, then the failure is reported in-band.
       maxRetries: 1,
     });
+    const claude = client === null || calls === null ? client : withCallRecorder(client, calls);
     // Interactive: one quick retry instead of the indexer's patient backoff.
     const embedder = createGeminiEmbedder({
       apiKey: config.geminiApiKey,

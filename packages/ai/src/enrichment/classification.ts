@@ -111,6 +111,7 @@ export async function classifyTender(
 ): Promise<ClassificationResult> {
   const call = await callClaude(client, buildClassificationRequest(input, options.settings), {
     promptVersion: CLASSIFICATION_PROMPT_VERSION,
+    feature: 'classification',
     ...(options.signal === undefined ? {} : { signal: options.signal }),
     ...(options.now === undefined ? {} : { now: options.now }),
   });

@@ -60,6 +60,8 @@ import { OrganizationsController } from './organizations/organizations.controlle
 import { OrganizationsRepository } from './organizations/organizations.repository.js';
 import { OrganizationsService } from './organizations/organizations.service.js';
 import { QuotaPolicyService } from './organizations/quota-policy.service.js';
+import { AiUsageRepository } from './pipeline/ai-usage.repository.js';
+import { AiUsageService } from './pipeline/ai-usage.service.js';
 import { ComplianceStatusRepository } from './pipeline/compliance-status.repository.js';
 import { IndexActionsService } from './pipeline/index-actions.service.js';
 import { IndexCoverageRepository } from './pipeline/index-coverage.repository.js';
@@ -109,6 +111,8 @@ import { ConsoleSettingsModule } from './shared/console-settings.js';
     JobStatusService,
     ComplianceStatusRepository,
     ExtractionHealthRepository,
+    AiUsageRepository,
+    AiUsageService,
     IndexCoverageRepository,
     PipelineStatusService,
     IndexActionsService,

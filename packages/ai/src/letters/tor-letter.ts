@@ -161,6 +161,7 @@ export async function streamTorRequestLetter(
 ): Promise<TorLetterResult> {
   const call = await callClaude(client, buildTorLetterRequest(input, options.settings), {
     promptVersion: TOR_LETTER_PROMPT_VERSION,
+    feature: 'tor_letter',
     ...(options.onText === undefined ? {} : { onText: options.onText }),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
     ...(options.now === undefined ? {} : { now: options.now }),

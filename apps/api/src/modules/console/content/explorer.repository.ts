@@ -5,7 +5,7 @@ import type {
   ExtractionLayer,
   ExtractionRunStatus,
 } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { type DatabaseHandle, qualified } from '@pintell/db';
 import {
   documents,
   extractionRuns,
@@ -87,11 +87,11 @@ export interface LatestRunRow {
 }
 
 const publicDocumentCount =
-  sql<number>`(select count(*) from ${noticeDocuments} inner join ${documents} on ${documents.id} = ${noticeDocuments.documentId} where ${noticeDocuments.noticeId} = ${notices.id} and ${documents.ownerOrganizationId} is null)`.mapWith(
+  sql<number>`(select count(*) from ${noticeDocuments} inner join ${documents} on ${documents.id} = ${noticeDocuments.documentId} where ${noticeDocuments.noticeId} = ${qualified(notices.id)} and ${documents.ownerOrganizationId} is null)`.mapWith(
     Number,
   );
 const publicRequirementCount =
-  sql<number>`(select count(*) from ${requirements} where ${requirements.noticeId} = ${notices.id} and ${requirements.ownerOrganizationId} is null)`.mapWith(
+  sql<number>`(select count(*) from ${requirements} where ${requirements.noticeId} = ${qualified(notices.id)} and ${requirements.ownerOrganizationId} is null)`.mapWith(
     Number,
   );
 

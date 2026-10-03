@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { EmailSource } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { type DatabaseHandle, qualified } from '@pintell/db';
 import {
   isOpportunityNotice,
   notices,
@@ -121,7 +121,7 @@ export class TeamLeadsRepository {
         email: teamLeads.email,
         emailSource: teamLeads.emailSource,
         checkedAt: checkedAt.mapWith(teamLeads.enrichedAt),
-        projects: sql<number>`(select count(*) from ${projectTeamLeads} where ${projectTeamLeads.teamLeadSlug} = ${teamLeads.slug})::int`,
+        projects: sql<number>`(select count(*) from ${projectTeamLeads} where ${projectTeamLeads.teamLeadSlug} = ${qualified(teamLeads.slug)})::int`,
         openNotices: sql<number>`(select count(*) from ${notices} where ${notices.projectId} in (${ledBy}) and ${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)})::int`,
       })
       .from(teamLeads)

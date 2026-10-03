@@ -5,6 +5,7 @@ import type {
   DocumentStage,
   DocumentStatus,
 } from '@pintell/contracts';
+import { qualified } from '@pintell/db';
 import { documents, noticeDocuments, notices, requirements } from '@pintell/db/schema';
 import { inArray, type SQL, sql } from 'drizzle-orm';
 
@@ -45,6 +46,9 @@ export function statusesForStages(stages: readonly DocumentStage[]): DocumentSta
   return all.filter((status) => stages.includes(documentStage(status)));
 }
 
+/** The row the subqueries below correlate with; see `qualified`. */
+const documentId = qualified(documents.id);
+
 /** Columns `toConsoleDocument` reads; the lists come from correlated subqueries. */
 export const documentColumns = {
   id: documents.id,
@@ -67,15 +71,15 @@ export const documentColumns = {
   createdAt: documents.createdAt,
   noticeIds: sql<
     string[]
-  >`coalesce((select array_agg(${noticeDocuments.noticeId} order by ${noticeDocuments.noticeId}) from ${noticeDocuments} where ${noticeDocuments.documentId} = ${documents.id}), '{}'::text[])`,
+  >`coalesce((select array_agg(${noticeDocuments.noticeId} order by ${noticeDocuments.noticeId}) from ${noticeDocuments} where ${noticeDocuments.documentId} = ${documentId}), '{}'::text[])`,
   projectIds: sql<
     string[]
-  >`coalesce((select array_agg(distinct ${notices.projectId}) from ${noticeDocuments} inner join ${notices} on ${notices.id} = ${noticeDocuments.noticeId} where ${noticeDocuments.documentId} = ${documents.id} and ${notices.projectId} is not null), '{}'::text[])`,
+  >`coalesce((select array_agg(distinct ${notices.projectId}) from ${noticeDocuments} inner join ${notices} on ${notices.id} = ${noticeDocuments.noticeId} where ${noticeDocuments.documentId} = ${documentId} and ${notices.projectId} is not null), '{}'::text[])`,
   linkContext: sql<
     string | null
-  >`(select ${noticeDocuments.linkText} from ${noticeDocuments} where ${noticeDocuments.documentId} = ${documents.id} and ${noticeDocuments.linkText} is not null order by ${noticeDocuments.discoveredAt} limit 1)`,
+  >`(select ${noticeDocuments.linkText} from ${noticeDocuments} where ${noticeDocuments.documentId} = ${documentId} and ${noticeDocuments.linkText} is not null order by ${noticeDocuments.discoveredAt} limit 1)`,
   requirements:
-    sql<number>`(select count(*) from ${requirements} where ${requirements.sourceDocumentId} = ${documents.id})`.mapWith(
+    sql<number>`(select count(*) from ${requirements} where ${requirements.sourceDocumentId} = ${documentId})`.mapWith(
       Number,
     ),
 };

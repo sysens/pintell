@@ -1,6 +1,7 @@
 import type { DocumentKind } from '@pintell/contracts';
 import { sql } from 'drizzle-orm';
 
+import { qualified } from '../helpers/qualified.js';
 import { requirements } from '../schema/compliance-requirements.js';
 import { documents, noticeDocuments } from '../schema/documents.js';
 
@@ -14,4 +15,4 @@ export const linkedDocumentKind = sql<DocumentKind>`case when ${noticeDocuments.
  * `RFP_IN_TOR_COMPLIANCE` switch filters the same rows in a live assessment
  * and in a cached score.
  */
-export const requirementSourceKind = sql<DocumentKind | null>`(select ${linkedDocumentKind} from ${documents} left join ${noticeDocuments} on ${noticeDocuments.documentId} = ${documents.id} and ${noticeDocuments.noticeId} = ${requirements.noticeId} where ${documents.id} = ${requirements.sourceDocumentId})`;
+export const requirementSourceKind = sql<DocumentKind | null>`(select ${linkedDocumentKind} from ${documents} left join ${noticeDocuments} on ${noticeDocuments.documentId} = ${documents.id} and ${noticeDocuments.noticeId} = ${qualified(requirements.noticeId)} where ${documents.id} = ${qualified(requirements.sourceDocumentId)})`;

@@ -8,6 +8,7 @@ import {
   projectIdSchema,
   timeZoneSchema,
 } from '@pintell/contracts';
+import { qualified } from '@pintell/db';
 import { notices, users } from '@pintell/db/schema';
 import { formatLocalClock, parseLocalTime } from '@pintell/domain/tenders';
 import { sql } from 'drizzle-orm';
@@ -60,7 +61,7 @@ export const recordColumns = {
   createdByUserId: notices.createdByUserId,
   createdByName: sql<
     string | null
-  >`(select ${users.fullName} from ${users} where ${users.id} = ${notices.createdByUserId})`,
+  >`(select ${users.fullName} from ${users} where ${users.id} = ${qualified(notices.createdByUserId)})`,
   createdAt: notices.createdAt,
   updatedAt: notices.updatedAt,
 };

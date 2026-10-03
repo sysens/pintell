@@ -8,6 +8,7 @@ import type {
   NoticeSource,
   TenderCategory,
 } from '@pintell/contracts';
+import { qualified } from '@pintell/db';
 import { notices, users } from '@pintell/db/schema';
 import { tenderStage } from '@pintell/domain/tenders';
 import { sql } from 'drizzle-orm';
@@ -90,7 +91,7 @@ export const noticeDetailColumns = {
   createdByUserId: notices.createdByUserId,
   createdByName: sql<
     string | null
-  >`(select ${users.fullName} from ${users} where ${users.id} = ${notices.createdByUserId})`,
+  >`(select ${users.fullName} from ${users} where ${users.id} = ${qualified(notices.createdByUserId)})`,
   bodyHtml: notices.bodyHtml,
   bodyRaw: notices.bodyRaw,
 };

@@ -145,20 +145,23 @@ export class RecommendationsRepository {
     limit: number,
     audience?: ConsultingAudience,
   ): Promise<CandidateRow[]> {
-    const sectorHit =
-      profile.sectors.length === 0
-        ? sql`0`
-        : sql`case when ${inArray(notices.category, [...profile.sectors])} then 1 else 0 end`;
-    const countryHit =
-      profile.countries.length === 0
-        ? sql`0`
-        : sql`case when ${arrayOverlaps(notices.countries, [...profile.countries])} then 1 else 0 end`;
+    // An empty profile adds no key: a bare `0` in ORDER BY is read as column position 0.
+    const hits = [
+      ...(profile.sectors.length === 0
+        ? []
+        : [sql`case when ${inArray(notices.category, [...profile.sectors])} then 1 else 0 end`]),
+      ...(profile.countries.length === 0
+        ? []
+        : [
+            sql`case when ${arrayOverlaps(notices.countries, [...profile.countries])} then 1 else 0 end`,
+          ]),
+    ];
     return this.database.db
       .select(listColumns)
       .from(notices)
       .leftJoin(projects, eq(projects.id, notices.projectId))
       .where(and(openOpportunity(now), sql`not ${scoredBy(organizationId)}`, forAudience(audience)))
-      .orderBy(desc(sectorHit), desc(countryHit), asc(notices.deadlineAt), asc(notices.id))
+      .orderBy(...hits.map((hit) => desc(hit)), asc(notices.deadlineAt), asc(notices.id))
       .limit(limit);
   }
 

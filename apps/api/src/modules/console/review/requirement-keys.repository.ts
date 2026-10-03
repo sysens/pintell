@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { LocalizedText } from '@pintell/contracts';
-import type { DatabaseHandle, Executor } from '@pintell/db';
+import { type DatabaseHandle, type Executor, qualified } from '@pintell/db';
 import { requirementKeys, requirements } from '@pintell/db/schema';
 import { and, asc, eq, like, not, type SQL, sql } from 'drizzle-orm';
 
@@ -40,7 +40,7 @@ const keyColumns = {
   isCanonical: requirementKeys.isCanonical,
   active: requirementKeys.active,
   usage:
-    sql<number>`(select count(*) from ${requirements} where ${requirements.key} = ${requirementKeys.key})`.mapWith(
+    sql<number>`(select count(*) from ${requirements} where ${requirements.key} = ${qualified(requirementKeys.key)})`.mapWith(
       Number,
     ),
   createdAt: requirementKeys.createdAt,

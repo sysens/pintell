@@ -8,6 +8,7 @@ import type {
   ExtractionRunStatus,
   Grounding,
 } from '@pintell/contracts';
+import { qualified } from '@pintell/db';
 import {
   awardBidders,
   contractAwards,
@@ -28,7 +29,7 @@ import { numericOrNull, numericValue, safeHttpUrl } from '../shared/sql.js';
  */
 
 const perRun = (table: typeof requirements | typeof expertPositions) =>
-  sql<number>`(select count(*) from ${table} where ${table.runId} = ${extractionRuns.id})`.mapWith(
+  sql<number>`(select count(*) from ${table} where ${table.runId} = ${qualified(extractionRuns.id)})`.mapWith(
     Number,
   );
 

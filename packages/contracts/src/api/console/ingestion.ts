@@ -73,10 +73,17 @@ export type SyncRunListQuery = z.infer<typeof syncRunListQuerySchema>;
 export const syncRunListResponseSchema = pageSchema(syncRunSchema);
 export type SyncRunListResponse = z.infer<typeof syncRunListResponseSchema>;
 
+/**
+ * A partition's stable key, which is also its id: `recent`, `country:Kyrgyz
+ * Republic`, `country:India|method:QCBS`. Colons, bars and spaces are part of
+ * it, so it is not an `idSchema`; routes carry it percent-encoded.
+ */
+export const partitionKeySchema = z.string().min(1).max(200);
+
 /** One slice of the World Bank archive walk (the API caps offsets at 100k). */
 export const partitionSchema = z.object({
-  id: idSchema,
-  key: z.string().min(1),
+  id: partitionKeySchema,
+  key: partitionKeySchema,
   kind: partitionKindSchema,
   label: z.string(),
   filters: z.record(z.string(), z.string()),

@@ -26,6 +26,7 @@ export {
   STALE_RESERVATION_AGE_MS,
   usagePeriod,
 } from './helpers/token-quota.js';
+export { qualified } from './helpers/qualified.js';
 export { excluded } from './helpers/upsert.js';
 export {
   type DocumentLinkInput,

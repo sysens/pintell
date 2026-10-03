@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ConsoleModule } from '@pintell/contracts';
-import type { DatabaseHandle, Executor } from '@pintell/db';
+import { type DatabaseHandle, type Executor, qualified } from '@pintell/db';
 import { consoleRoleMembers, consoleRoles, users } from '@pintell/db/schema';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 
@@ -28,7 +28,7 @@ const roleColumns = {
   description: consoleRoles.description,
   modules: consoleRoles.modules,
   memberCount:
-    sql<number>`(select count(*) from ${consoleRoleMembers} where ${consoleRoleMembers.roleId} = ${consoleRoles.id})`.mapWith(
+    sql<number>`(select count(*) from ${consoleRoleMembers} where ${consoleRoleMembers.roleId} = ${qualified(consoleRoles.id)})`.mapWith(
       Number,
     ),
   createdAt: consoleRoles.createdAt,

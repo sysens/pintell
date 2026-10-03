@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ExpertFacet } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { type DatabaseHandle, qualified } from '@pintell/db';
 import { expertCategories, experts, expertTypeLinks, expertTypes } from '@pintell/db/schema';
 import { asc, eq, type SQL, sql } from 'drizzle-orm';
 
@@ -62,7 +62,7 @@ export class FacetsRepository {
   /** Families and roles in the source list's order, each with its directory size. */
   taxonomy(): Promise<TaxonomyRow[]> {
     const tally =
-      sql<number>`(select count(*) from ${expertTypeLinks} where ${expertTypeLinks.typeSlug} = ${expertTypes.slug})`.mapWith(
+      sql<number>`(select count(*) from ${expertTypeLinks} where ${expertTypeLinks.typeSlug} = ${qualified(expertTypes.slug)})`.mapWith(
         Number,
       );
     return this.database.db
@@ -81,7 +81,7 @@ export class FacetsRepository {
   /** Active categories only; a deactivated one is kept for history, not offered. */
   categories(): Promise<CategoryCountRow[]> {
     const tally =
-      sql<number>`(select count(*) from ${experts} where ${experts.categoryId} = ${expertCategories.id})`.mapWith(
+      sql<number>`(select count(*) from ${experts} where ${experts.categoryId} = ${qualified(expertCategories.id)})`.mapWith(
         Number,
       );
     return this.database.db

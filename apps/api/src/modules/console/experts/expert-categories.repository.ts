@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Locale } from '@pintell/contracts';
-import type { DatabaseHandle, Executor } from '@pintell/db';
+import { type DatabaseHandle, type Executor, qualified } from '@pintell/db';
 import { expertCategories, experts } from '@pintell/db/schema';
 import { and, asc, eq, ne, or, type SQL, sql } from 'drizzle-orm';
 
@@ -34,7 +34,7 @@ const categoryColumns = {
   isActive: expertCategories.isActive,
   position: expertCategories.position,
   expertCount:
-    sql<number>`(select count(*) from ${experts} where ${experts.categoryId} = ${expertCategories.id})`.mapWith(
+    sql<number>`(select count(*) from ${experts} where ${experts.categoryId} = ${qualified(expertCategories.id)})`.mapWith(
       Number,
     ),
   createdAt: expertCategories.createdAt,

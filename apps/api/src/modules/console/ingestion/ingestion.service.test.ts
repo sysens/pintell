@@ -1,3 +1,4 @@
+import { partitionSchema } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -113,6 +114,12 @@ describe('partition planning', () => {
       progressPercent: 50,
     });
     expect(toPartition(partition({ status: 'subdivided' })).progressPercent).toBe(100);
+  });
+
+  it('serializes keys with colons, bars and spaces as the id', () => {
+    for (const id of ['recent', 'country:Kyrgyz Republic', 'country:India|method:QCBS']) {
+      expect(partitionSchema.parse(toPartition(partition({ id }))).id).toBe(id);
+    }
   });
 });
 

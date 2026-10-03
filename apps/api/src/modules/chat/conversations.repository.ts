@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ChatRole, JsonValue, RetrievalMode } from '@pintell/contracts';
-import type { DatabaseHandle, Executor } from '@pintell/db';
+import { type DatabaseHandle, type Executor, qualified } from '@pintell/db';
 import { chatConversations, chatMessages, notices } from '@pintell/db/schema';
 import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 
@@ -60,7 +60,7 @@ export interface TurnWrite {
 }
 
 const messageCount =
-  sql<number>`(select count(*) from ${chatMessages} where ${chatMessages.conversationId} = ${chatConversations.id})`.mapWith(
+  sql<number>`(select count(*) from ${chatMessages} where ${chatMessages.conversationId} = ${qualified(chatConversations.id)})`.mapWith(
     Number,
   );
 

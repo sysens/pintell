@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createClaudeClientFromOptions, DEFAULT_CLAUDE_MODEL } from '@pintell/ai';
+import { createConfiguredClaudeClient, DEFAULT_CLAUDE_MODEL } from '@pintell/ai';
 import {
   DEFAULT_KEY_CATALOGUE,
   PROMPT_VERSION,
@@ -147,10 +147,11 @@ export async function runGroundingReport(
   const directory =
     config.GOLDSET_DIR ?? resolve(import.meta.dirname, '../../../../../evaluation/goldset');
   const files = (await readdir(directory)).filter((name) => name.endsWith('.txt')).sort();
-  const client =
-    config.ANTHROPIC_API_KEY === undefined
-      ? null
-      : createClaudeClientFromOptions({ apiKey: config.ANTHROPIC_API_KEY });
+  const client = createConfiguredClaudeClient({
+    anthropicApiKey: config.ANTHROPIC_API_KEY,
+    gatewayUrl: config.LLM_GATEWAY_URL,
+    gatewayApiKey: config.LLM_GATEWAY_API_KEY,
+  });
   const model = config.EXTRACTION_MODEL ?? DEFAULT_CLAUDE_MODEL;
   const extractor = client === null ? null : new RequirementExtractor(client, { model });
   const layers: ExtractionLayer[] = extractor === null ? ['L1'] : ['L1', 'L2', 'L3'];

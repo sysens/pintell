@@ -1,4 +1,4 @@
-import { type ClaudeClient, createClaudeClientFromOptions } from '@pintell/ai';
+import { type ClaudeClient, createConfiguredClaudeClient } from '@pintell/ai';
 import { createGeminiEmbedder, type Embedder } from '@pintell/ai/embeddings';
 import { createReranker, type Reranker } from '@pintell/ai/rerank';
 
@@ -21,15 +21,14 @@ export class ModelRuntime {
   ) {}
 
   static fromConfig(config: ModelConfig): ModelRuntime {
-    const claude =
-      config.anthropicApiKey === undefined
-        ? null
-        : createClaudeClientFromOptions({
-            apiKey: config.anthropicApiKey,
-            timeoutMs: config.timeoutMs,
-            // A reader is waiting: one SDK retry, then the failure is reported in-band.
-            maxRetries: 1,
-          });
+    const claude = createConfiguredClaudeClient({
+      anthropicApiKey: config.anthropicApiKey,
+      gatewayUrl: config.gatewayUrl,
+      gatewayApiKey: config.gatewayApiKey,
+      timeoutMs: config.timeoutMs,
+      // A reader is waiting: one retry, then the failure is reported in-band.
+      maxRetries: 1,
+    });
     // Interactive: one quick retry instead of the indexer's patient backoff.
     const embedder = createGeminiEmbedder({
       apiKey: config.geminiApiKey,

@@ -46,6 +46,15 @@ x-server-env: &server-env
   # Optional, as in the apps' env schema: without a key the model features stay off and
   # say so (console: "model key not configured") instead of failing the whole stack.
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  # An OpenAI-compatible gateway serving Claude, used instead of ANTHROPIC_API_KEY when
+  # both of its values are set. Model ids are then the gateway's (claude-sonnet-5).
+  LLM_GATEWAY_URL: ${LLM_GATEWAY_URL:-}
+  LLM_GATEWAY_API_KEY: ${LLM_GATEWAY_API_KEY:-}
+  # Blank keeps each app's default model (claude-opus-5).
+  EXTRACTION_MODEL: ${EXTRACTION_MODEL:-}
+  CHAT_MODEL: ${CHAT_MODEL:-}
+  CHAT_FAST_MODEL: ${CHAT_FAST_MODEL:-}
+  TOR_LETTER_MODEL: ${TOR_LETTER_MODEL:-}
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   POSTHOG_KEY: ${POSTHOG_KEY:-}
   POSTHOG_HOST: ${POSTHOG_HOST:-https://eu.i.posthog.com}

@@ -223,6 +223,14 @@ hand: `docker exec <api-container> node /app/packages/authz/dist/scripts/push-sc
   `NEXT_PUBLIC_POSTHOG_KEY` (web).
 - **Anthropic / Gemini**: separate keys per environment with provider-side spend limits;
   staging keys get low limits. Rotating a key = update Dokploy env + redeploy.
+- **Model gateway (instead of Anthropic's API)**: `LLM_GATEWAY_URL` (an OpenAI-compatible
+  `…/v1`, e.g. `https://cleanapis.com/v1`) and `LLM_GATEWAY_API_KEY`. With both set, every
+  Claude call goes through it (`packages/ai/src/core/gateway`); model ids are then the
+  gateway's own, so set `EXTRACTION_MODEL`, `CHAT_MODEL` and `TOR_LETTER_MODEL` to one it
+  lists (`claude-sonnet-5`). Runs are costed at the prices its `GET /models` publishes, so
+  the extraction spend caps hold. Lost on the way: prompt caching, the effort knob, the
+  refusal fallback and Claude's web search (enrichment search stays on Gemini). Vendor
+  uploads are read through the gateway too, so it must be one the owner accepts for them.
 
 ## CI/CD configuration (GitHub)
 

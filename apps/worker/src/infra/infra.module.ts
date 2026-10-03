@@ -1,4 +1,9 @@
-import { createClaudeClientFromOptions, type ClaudeClient } from '@pintell/ai';
+import {
+  type ClaudeAccess,
+  type ClaudeClient,
+  claudeRoute,
+  createConfiguredClaudeClient,
+} from '@pintell/ai';
 import { ClaudeSearchProvider, selectSearchProvider } from '@pintell/ai/enrichment';
 import { createAuthz } from '@pintell/authz';
 import { createDatabase, type DatabaseHandle } from '@pintell/db';
@@ -30,6 +35,15 @@ import {
 
 /** A liveness probe only needs the first bytes: a live host answers, a dead one does not. */
 const LIVENESS_MAX_BYTES = 256 * 1024;
+
+/** How this worker reaches Claude: a gateway, Anthropic's API, or not at all. */
+export function claudeAccess(env: WorkerEnv): ClaudeAccess {
+  return {
+    anthropicApiKey: env.ANTHROPIC_API_KEY,
+    gatewayUrl: env.LLM_GATEWAY_URL,
+    gatewayApiKey: env.LLM_GATEWAY_API_KEY,
+  };
+}
 
 function connectionProviders(env: WorkerEnv, logger: Logger): Provider[] {
   const service = env.SERVICE_NAME;
@@ -101,10 +115,7 @@ function clientProviders(env: WorkerEnv, settings: WorkerSettings): Provider[] {
     },
     {
       provide: CLAUDE_CLIENT,
-      useFactory: (): ClaudeClient | null =>
-        env.ANTHROPIC_API_KEY === undefined
-          ? null
-          : createClaudeClientFromOptions({ apiKey: env.ANTHROPIC_API_KEY }),
+      useFactory: (): ClaudeClient | null => createConfiguredClaudeClient(claudeAccess(env)),
     },
     {
       provide: SEARCH_PROVIDER,
@@ -114,7 +125,11 @@ function clientProviders(env: WorkerEnv, settings: WorkerSettings): Provider[] {
             env.GEMINI_API_KEY === undefined
               ? null
               : new GeminiRestSearchProvider(env.GEMINI_API_KEY),
-          anthropic: claude === null ? null : new ClaudeSearchProvider(claude),
+          // Claude's web search is a server tool of Anthropic's API; no gateway carries it.
+          anthropic:
+            claude === null || claudeRoute(claudeAccess(env)) !== 'anthropic'
+              ? null
+              : new ClaudeSearchProvider(claude),
         }),
       inject: [CLAUDE_CLIENT],
     },

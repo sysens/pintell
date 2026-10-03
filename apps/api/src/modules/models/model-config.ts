@@ -92,6 +92,9 @@ export interface RerankConfig {
 
 export interface ModelConfig {
   readonly anthropicApiKey: string | undefined;
+  /** An OpenAI-compatible gateway serving Claude; used instead of the key above when set. */
+  readonly gatewayUrl: string | undefined;
+  readonly gatewayApiKey: string | undefined;
   readonly geminiApiKey: string | undefined;
   readonly timeoutMs: number;
   readonly chat: ChatModelConfig;
@@ -104,6 +107,8 @@ export interface ModelConfig {
 export function toModelConfig(env: ModelEnv): ModelConfig {
   return {
     anthropicApiKey: env.ANTHROPIC_API_KEY,
+    gatewayUrl: env.LLM_GATEWAY_URL,
+    gatewayApiKey: env.LLM_GATEWAY_API_KEY,
     geminiApiKey: env.GEMINI_API_KEY,
     timeoutMs: env.ANTHROPIC_TIMEOUT_MS,
     chat: {

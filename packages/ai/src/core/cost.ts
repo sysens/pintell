@@ -55,8 +55,31 @@ export interface UsageLine {
   usage: TokenUsage;
 }
 
+/**
+ * Rates a model gateway publishes for what it serves, keyed by the model id its
+ * answers carry (`cleanapis.com/claude-sonnet-5`, see core/gateway). A gateway
+ * bills by its own list, not Anthropic's, so its runs are costed at it.
+ */
+const gatewayPrices = new Map<string, ModelPrice>();
+
+export function publishGatewayPrices(prices: ReadonlyMap<string, ModelPrice>): void {
+  for (const [model, price] of prices) {
+    gatewayPrices.set(model, price);
+  }
+}
+
+/**
+ * A model's rates: a gateway's own when it published them, else the
+ * published Claude rates of the model behind the gateway prefix — an
+ * estimate rather than the 0 that would let a spend cap never trip.
+ */
 export function priceFor(model: string): ModelPrice | null {
-  const key = matchModelKey(model, Object.keys(MODEL_PRICES));
+  const published = gatewayPrices.get(model);
+  if (published !== undefined) {
+    return published;
+  }
+  const bare = model.slice(model.lastIndexOf('/') + 1).replace(/\.(\d)/gu, '-$1');
+  const key = matchModelKey(bare, Object.keys(MODEL_PRICES));
   return key === null ? null : (MODEL_PRICES[key] ?? null);
 }
 

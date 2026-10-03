@@ -24,12 +24,24 @@ export {
   TextListenerError,
 } from './core/claude-client.js';
 export {
+  type ClaudeAccess,
+  claudeRoute,
+  type ClaudeRoute,
+  createConfiguredClaudeClient,
+} from './core/client-factory.js';
+export {
+  createGatewayClaudeClient,
+  type GatewayClientOptions,
+} from './core/gateway/gateway-client.js';
+export { UnsupportedGatewayRequestError } from './core/gateway/gateway-request.js';
+export {
   addUsage,
   costOfLines,
   estimateCost,
   MODEL_PRICES,
   type ModelPrice,
   priceFor,
+  publishGatewayPrices,
   type TokenUsage,
   totalInputTokens,
   type UsageLine,

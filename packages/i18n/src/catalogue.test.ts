@@ -99,6 +99,7 @@ const ENUM_SOURCES: Readonly<Record<keyof typeof CANONICAL_MESSAGES.enums, reado
   documentOrigin: contracts.DOCUMENT_ORIGINS,
   documentStatus: contracts.DOCUMENT_STATUSES,
   documentFormat: contracts.DOCUMENT_FORMATS,
+  noTextReason: contracts.NO_TEXT_REASONS,
   extractionLayer: contracts.EXTRACTION_LAYERS,
   extractionRunStatus: contracts.EXTRACTION_RUN_STATUSES,
   importance: contracts.IMPORTANCE_LEVELS,

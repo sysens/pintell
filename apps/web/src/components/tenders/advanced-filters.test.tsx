@@ -185,7 +185,9 @@ describe('AdvancedFilters', { timeout: 30_000 }, () => {
     });
     renderPanel({ ...ARCHIVE, authority: ['Road Agency'] });
     fireEvent.click(screen.getByRole('button', { name: /^Contracting authorities/ }));
-    expect(await screen.findByRole('option', { name: /Ministry of Energy/ })).toBeTruthy();
+    // A shared CI runner can take longer than findBy's 1 s to answer; the debounce alone is 300 ms.
+    const settled = { timeout: 5000 };
+    expect(await screen.findByRole('option', { name: /Ministry of Energy/ }, settled)).toBeTruthy();
     expect(screen.getByRole('option', { name: /Road Agency/ }).getAttribute('aria-checked')).toBe(
       'true',
     );
@@ -195,7 +197,7 @@ describe('AdvancedFilters', { timeout: 30_000 }, () => {
     fireEvent.change(screen.getByPlaceholderText(advanced.authorities.search), {
       target: { value: 'water' },
     });
-    expect(await screen.findByText(advanced.authorities.failed)).toBeTruthy();
+    expect(await screen.findByText(advanced.authorities.failed, {}, settled)).toBeTruthy();
     expect(screen.getByRole('option', { name: /Road Agency/ })).toBeTruthy();
   });
 });

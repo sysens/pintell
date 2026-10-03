@@ -25,7 +25,23 @@ interface StatedNumber {
   readonly year: boolean;
   /** A count of records, where one needs no digit. */
   readonly count: boolean;
+  /** A code on a scale, stated in words rather than digits ("a master's degree" is 2). */
+  readonly words?: RegExp;
 }
+
+/**
+ * Scalars whose number is a code on a closed scale, never printed as such: the
+ * quote grounds the code by naming its level. `academic_degree_level` follows
+ * ACADEMIC_DEGREE_LEVELS (1 bachelor, 2 master, 3 doctorate); an "advanced
+ * university degree" is a master's or higher.
+ */
+const SCALE_WORDS: Readonly<Record<string, Readonly<Record<number, RegExp>>>> = {
+  academic_degree_level: {
+    1: /bachelor|undergraduate|college degree|university degree|first degree|\bb\.?\s?(?:sc|a|eng)\b/iu,
+    2: /master|magist|advanced (?:university )?degree|post-?graduate|graduate degree|\bm\.?\s?(?:sc|a|ba|eng)\b/iu,
+    3: /doctor|ph\.?\s?d/iu,
+  },
+};
 
 const YEAR_FIELD_RE = /(?:^|_)year$/;
 
@@ -55,7 +71,8 @@ export function expressionNumbers(node: ExpressionNode): StatedNumber[] {
   switch (node.kind) {
     case 'scalar': {
       const stated = valueNumber(node.key, node.value);
-      return stated === null ? [] : [stated];
+      const words = stated === null ? undefined : SCALE_WORDS[node.key]?.[stated.value];
+      return stated === null ? [] : [words === undefined ? stated : { ...stated, words }];
     }
     case 'count':
       return [{ value: node.value, year: false, count: true }, ...filterNumbers(node.where)];
@@ -101,6 +118,9 @@ export function ungroundedNumbers(
   const stated = quotedNumbers(quote);
   return expressionNumbers(expression).flatMap((number) => {
     if (number.count && (number.value === 0 || number.value === 1)) {
+      return [];
+    }
+    if (number.words?.test(quote) === true) {
       return [];
     }
     const key = keyOf(number.value);

@@ -135,7 +135,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
  * a tree that only ever asks is worth less than one that can answer.
  */
 const CHECKABLE_RULES = `WHAT A TREE CAN CHECK
-A tree is only worth what it compares. Write one the profile can answer, or leave the criterion to the bidder:
+A tree is only worth what it compares. Write one the profile can answer; when none can, the criterion still goes in, as a yes or no the bidder declares (the last rule). Never leave a criterion out because it is hard to check, and keep every stated preference as one with isMandatory false:
 - Never filter prose with == or !=. description, title, role, client, sector, degree and field hold the bidder's own wording, where no phrase of the document will be found. Filter on the structured fields instead (country, value, completed_year, start_year, end_year, funded_by_ifi, successfully_completed) and leave the subject matter to the label and the quote.
 - A degree is the scalar academic_degree_level: 1 for a bachelor's, 2 for a master's, 3 for a doctorate, compared with >=.
 - A country filter takes a country, or a region exactly as the document names it ("Central Asia", "CIS", "South Caucasus"): the engine knows which countries a region covers. Never put a region in any other field.

@@ -49,6 +49,26 @@ describe('ungroundedNumbers', () => {
     expect(ungroundedNumbers(turnover(28_000_000), quote)).toEqual([]);
   });
 
+  it('grounds a degree level by the degree the quote names, not by a digit', () => {
+    const degree = (value: number): ExpressionNode => ({
+      kind: 'scalar',
+      key: 'academic_degree_level',
+      op: '>=',
+      value,
+    });
+    expect(
+      ungroundedNumbers(degree(1), "(a) Bachelor's degree, or equivalent, in Accounting."),
+    ).toEqual([]);
+    expect(
+      ungroundedNumbers(degree(1), "A college degree (bachelor's degree or higher) in IT"),
+    ).toEqual([]);
+    expect(
+      ungroundedNumbers(degree(2), 'an advanced university degree in transport, economics'),
+    ).toEqual([]);
+    expect(ungroundedNumbers(degree(3), 'a PhD in economics')).toEqual([]);
+    expect(ungroundedNumbers(degree(2), "a bachelor's degree in engineering")).toEqual([2]);
+  });
+
   it('names a threshold the quote does not state', () => {
     expect(ungroundedNumbers(turnover(38_000_000), quote)).toEqual([38_000_000]);
   });

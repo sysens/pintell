@@ -27,8 +27,12 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * v9: what a tree can check — no filters on prose fields, a degree as
  * `academic_degree_level`, regions as the document names them in a country
  * filter, knowledge and skills as a declared yes or no.
+ *
+ * v10: a criterion no tree can check still goes in as a declared yes or no,
+ * and stated preferences are kept (v9 was read as leave them out: 48 rows of
+ * ten notices fell to 37).
  */
-export const PROMPT_VERSION = 'v9';
+export const PROMPT_VERSION = 'v10';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

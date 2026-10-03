@@ -270,7 +270,9 @@ jobs:
     name: Image ${{ matrix.app }}${{ matrix.environment && format(' ({0})', matrix.environment) || '' }}
     needs: [changes, verify, migrations, integration]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Two builds per image (boot test, then publish): the worker's Chromium layers come from
+    # the Actions cache, which has been seen to serve them at a few hundred KB/s.
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write

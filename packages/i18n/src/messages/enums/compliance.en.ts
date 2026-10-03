@@ -13,6 +13,7 @@ import type {
   Grounding,
   Importance,
   NotApplicableReason,
+  NoTextReason,
   ProfileFieldKind,
   RequirementStanding,
   ReviewStatus,
@@ -25,6 +26,7 @@ interface ComplianceEnumLabels {
   readonly documentOrigin: Readonly<Record<DocumentOrigin, string>>;
   readonly documentStatus: Readonly<Record<DocumentStatus, string>>;
   readonly documentFormat: Readonly<Record<DocumentFormat, string>>;
+  readonly noTextReason: Readonly<Record<NoTextReason, string>>;
   readonly extractionLayer: Readonly<Record<ExtractionLayer, string>>;
   readonly extractionRunStatus: Readonly<Record<ExtractionRunStatus, string>>;
   readonly importance: Readonly<Record<Importance, string>>;
@@ -67,6 +69,11 @@ export const complianceEnumsEn = {
     unreachable: 'The host could not be reached',
     no_text: 'No text layer (a scan)',
     rejected: 'Refused',
+  },
+  noTextReason: {
+    scan: 'No text layer (a scan)',
+    archive: 'Archive (not opened)',
+    unreadable: 'No readable text',
   },
   documentFormat: {
     pdf: 'PDF',

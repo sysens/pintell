@@ -7,6 +7,7 @@ import {
   type DocumentRequestContact,
   type ErrorCode,
   errorCodeSchema,
+  noTextReason,
 } from '@pintell/contracts';
 
 import { emailOrNull, httpUrlOrNull, textOrNull } from '../catalog/wire.js';
@@ -114,6 +115,7 @@ export function toDocumentState(record: DocumentStateRecord): DocumentState {
     pageCount: count(record.pageCount),
     textChars: holdsText ? count(record.textChars) : null,
     hasTextLayer: record.hasTextLayer,
+    noTextReason: noTextReason(record),
     attempts: Math.max(0, record.attempts),
     error: documentError(record),
     extraction: extraction(record),

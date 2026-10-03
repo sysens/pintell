@@ -27,7 +27,7 @@ export function HeldDocumentRow({ document }: { document: DocumentState }) {
   const state =
     document.stage === 'ready'
       ? document.status === 'no_text'
-        ? enums('documentStatus.no_text')
+        ? enums(`noTextReason.${document.noTextReason ?? 'unreadable'}`)
         : document.textChars === null
           ? enums('documentStage.ready')
           : t('chars', { chars: formatNumber(document.textChars, locale) })

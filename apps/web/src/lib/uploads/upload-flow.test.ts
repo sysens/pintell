@@ -34,6 +34,7 @@ function documentAt(stage: DocumentStage): DocumentState {
     pageCount: 1,
     textChars: 120,
     hasTextLayer: true,
+    noTextReason: null,
     attempts: 1,
     error: stage === 'failed' ? { code: 'unsupported_document', detail: null } : null,
     extraction: null,

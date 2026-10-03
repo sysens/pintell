@@ -81,6 +81,31 @@ export type DocumentStatus = z.infer<typeof documentStatusSchema>;
  */
 export const UNOPENED_ARCHIVE_PREFIX = 'archive: ';
 
+/**
+ * Why a stored file gave no text (`no_text`), as a reader is told:
+ * - `scan`: a PDF without a text layer; OCR can read it later.
+ * - `archive`: an archive that could not be opened (encrypted, damaged, no document inside).
+ * - `unreadable`: a format no extractor reads, a damaged file, or too few words to use.
+ */
+export const NO_TEXT_REASONS = ['scan', 'archive', 'unreadable'] as const;
+export const noTextReasonSchema = z.enum(NO_TEXT_REASONS);
+export type NoTextReason = z.infer<typeof noTextReasonSchema>;
+
+/** The reason a document row holds no text, from what the worker recorded; null unless `no_text`. */
+export function noTextReason(document: {
+  readonly status: DocumentStatus;
+  readonly hasTextLayer: boolean | null;
+  readonly lastError: string | null;
+}): NoTextReason | null {
+  if (document.status !== 'no_text') {
+    return null;
+  }
+  if (document.lastError?.startsWith(UNOPENED_ARCHIVE_PREFIX) === true) {
+    return 'archive';
+  }
+  return document.hasTextLayer === false ? 'scan' : 'unreadable';
+}
+
 /** Statuses worth another attempt (borrowers often open a folder days after publishing). */
 export const RETRYABLE_DOCUMENT_STATUSES = ['pending', 'access_denied', 'unreachable'] as const;
 

@@ -29,6 +29,7 @@ function held(
     pageCount: 3,
     textChars: 6761,
     hasTextLayer: true,
+    noTextReason: null,
     attempts: 1,
     error: null,
     extraction: null,
@@ -73,6 +74,24 @@ describe('DocumentsBlock', () => {
       screen.getByText('4. Eligibility and Qualification Criteria — IV - Criteria.docx'),
     ).toBeTruthy();
     expect(screen.getByText('6. Forms — Form A.pdf')).toBeTruthy();
+  });
+
+  it('says why a file gave no text: a scan, or an archive it could not open', () => {
+    const scan = { ...held('1', 'tor', 'Scanned ToR.pdf'), status: 'no_text' as const };
+    const archive = { ...held('2', 'bidding', 'Forms.zip'), status: 'no_text' as const };
+    const groups = documentGroups([
+      { ...scan, hasTextLayer: false, noTextReason: 'scan' },
+      { ...archive, format: null, hasTextLayer: null, noTextReason: 'archive' },
+    ]);
+    renderWithIntl(
+      <DocumentsBlock groups={groups} tor={{ state: 'none' }} tenderTitle="T" viewer="member" />,
+    );
+    expect(
+      screen.getByText('PDF · Downloaded from the bank’s portal · No text layer (a scan)'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Downloaded from the bank’s portal · Archive (not opened)'),
+    ).toBeTruthy();
   });
 
   it('says how to obtain the ToR while none is held', () => {

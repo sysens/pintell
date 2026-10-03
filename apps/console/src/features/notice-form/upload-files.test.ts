@@ -39,6 +39,7 @@ function documentState(id: string): DocumentState {
     pageCount: null,
     textChars: null,
     hasTextLayer: null,
+    noTextReason: null,
     attempts: 0,
     error: null,
     extraction: null,

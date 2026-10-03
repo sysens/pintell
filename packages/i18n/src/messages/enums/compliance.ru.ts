@@ -27,6 +27,11 @@ export const complianceEnumsRu = {
     no_text: 'Нет текстового слоя (скан)',
     rejected: 'Отклонён',
   },
+  noTextReason: {
+    scan: 'Нет текстового слоя (скан)',
+    archive: 'Архив (не открыт)',
+    unreadable: 'Текст не прочитан',
+  },
   documentFormat: {
     pdf: 'PDF',
     docx: 'Word (DOCX)',

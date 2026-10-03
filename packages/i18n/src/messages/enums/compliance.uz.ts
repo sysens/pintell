@@ -27,6 +27,11 @@ export const complianceEnumsUz = {
     no_text: 'Matn qatlami yoʻq (skaner)',
     rejected: 'Rad etildi',
   },
+  noTextReason: {
+    scan: 'Matn qatlami yoʻq (skaner)',
+    archive: 'Arxiv (ochilmadi)',
+    unreadable: 'Oʻqiladigan matn chiqmadi',
+  },
   documentFormat: {
     pdf: 'PDF',
     docx: 'Word (DOCX)',

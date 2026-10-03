@@ -33,7 +33,7 @@ export function DocumentRow({ document }: { document: DocumentState }) {
   const problem =
     document.stage === 'ready'
       ? document.status === 'no_text'
-        ? enums('documentStatus.no_text')
+        ? enums(`noTextReason.${document.noTextReason ?? 'unreadable'}`)
         : null
       : UNREADABLE_STATUSES.has(document.status)
         ? enums(`documentStatus.${document.status}`)

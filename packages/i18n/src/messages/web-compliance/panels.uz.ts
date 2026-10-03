@@ -9,8 +9,13 @@ export const compliancePanelsUz = {
     processing: 'Ishlanmoqda: {stage}',
     done: 'Ishlab chiqildi.',
     doneFound: '{count, plural, other {Ishlab chiqildi: # ta talab topildi.}}',
-    noText:
-      'Ishlab chiqildi, lekin faylda matn qatlami yoʻq (skaner), shuning uchun undan hech narsa oʻqilmadi.',
+    noText: {
+      scan: 'Ishlab chiqildi, lekin faylda matn qatlami yoʻq (skaner), shuning uchun undan hech narsa oʻqilmadi.',
+      archive:
+        'Ishlab chiqildi, lekin arxivni ochib boʻlmadi, shuning uchun undan hech narsa oʻqilmadi.',
+      unreadable:
+        'Ishlab chiqildi, lekin fayldan oʻqiladigan matn chiqmadi, shuning uchun undan hech narsa oʻqilmadi.',
+    },
     failed: 'Ishlab chiqilmadi: {reason}',
     processingFailed: 'hujjatni oʻqib boʻlmadi',
     transferFailed:

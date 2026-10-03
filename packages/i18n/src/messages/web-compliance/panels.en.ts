@@ -8,7 +8,12 @@ export const compliancePanelsEn = {
     done: 'Processed.',
     doneFound:
       '{count, plural, one {Processed: # requirement found.} other {Processed: # requirements found.}}',
-    noText: 'Processed, but the file has no text layer (a scan), so nothing could be read from it.',
+    noText: {
+      scan: 'Processed, but the file has no text layer (a scan), so nothing could be read from it.',
+      archive: 'Processed, but the archive could not be opened, so nothing could be read from it.',
+      unreadable:
+        'Processed, but no readable text came out of the file, so nothing could be read from it.',
+    },
     failed: 'Not processed: {reason}',
     processingFailed: 'the document could not be read',
     transferFailed: 'the file could not be sent to storage. Check your connection and try again.',

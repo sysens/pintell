@@ -5,6 +5,7 @@ import {
   documentKindSchema,
   documentOriginSchema,
   documentStatusSchema,
+  noTextReasonSchema,
 } from '../../enums/documents.js';
 import { documentStageSchema, extractionStateSchema } from '../../enums/product.js';
 import { errorCodeSchema } from '../../primitives/errors.js';
@@ -36,7 +37,8 @@ export type DocumentExtraction = z.infer<typeof documentExtractionSchema>;
 /**
  * `GET /v1/documents/:id` — one document and where it is in the pipeline.
  * Clients poll this after an upload until `stage` is `ready` or `failed`.
- * `status` `no_text` with stage `ready` is a normal outcome (a scan), not an error.
+ * `status` `no_text` with stage `ready` is a normal outcome (a scan), not an error;
+ * `noTextReason` says which.
  */
 export const documentStateSchema = z.object({
   id: idSchema,
@@ -61,6 +63,8 @@ export const documentStateSchema = z.object({
   pageCount: countSchema.nullable(),
   textChars: countSchema.nullable(),
   hasTextLayer: z.boolean().nullable(),
+  /** Why no text came out, for `no_text` (a scan, an unopened archive…); null otherwise. */
+  noTextReason: noTextReasonSchema.nullable().default(null),
   attempts: countSchema,
   error: documentErrorSchema.nullable(),
   extraction: documentExtractionSchema.nullable(),

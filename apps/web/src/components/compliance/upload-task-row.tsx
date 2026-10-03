@@ -69,7 +69,7 @@ export function UploadTaskRow({
       const found = state.document.extraction?.requirementsFound ?? null;
       text =
         state.document.status === 'no_text'
-          ? t('noText')
+          ? t(`noText.${state.document.noTextReason ?? 'unreadable'}`)
           : found === null
             ? t('done')
             : t('doneFound', { count: found });

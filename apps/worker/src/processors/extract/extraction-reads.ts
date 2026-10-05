@@ -1,10 +1,6 @@
 import { MIN_USEFUL_CHARS, type VocabularyEntry } from '@pintell/ai/extraction';
 import type { DocumentKind } from '@pintell/contracts';
-import {
-  type Executor,
-  latestUsableDocumentFetches,
-  publicExtractionRuns,
-} from '@pintell/db';
+import { type Executor, latestUsableDocumentFetches, publicExtractionRuns } from '@pintell/db';
 import {
   documents,
   documentTexts,
@@ -17,17 +13,7 @@ import {
   requirementKeys,
 } from '@pintell/db/schema';
 import { layerLabel, type RunRecord } from '@pintell/domain/compliance';
-import {
-  and,
-  arrayOverlaps,
-  asc,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  sql,
-} from 'drizzle-orm';
+import { and, arrayOverlaps, asc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {

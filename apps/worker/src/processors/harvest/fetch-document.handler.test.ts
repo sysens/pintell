@@ -53,8 +53,7 @@ class MemoryDocuments extends DocumentStore {
 
   readonly notifications: { userId: string; organizationId: string; type: string }[] = [];
 
-  // Asked-about tenders: the only ones read again while automatic extraction is off.
-  readonly requested: string[] = [];
+  readonly requested: string[] = []; // read again while automatic extraction is off
 
   openNoticesLinking(_documentId: string, _now: Date, scope: DocumentReadScope): Promise<string[]> {
     return Promise.resolve(scope.requestedOnly ? this.requested : ['OP00000001']);

@@ -9,9 +9,10 @@ import { CitationDock } from '@/components/citations/citation-dock';
 import { SplitLayout } from '@/components/split/split-layout';
 import { useApiErrorMessage } from '@/lib/api/browser';
 import type { DockedCitation } from '@/lib/citations/dock-store';
-import { useAssessment } from '@/lib/compliance/queries';
+import { useAnalysis, useAssessment } from '@/lib/compliance/queries';
 import { useDeclarations } from '@/lib/compliance/use-declarations';
 
+import { AnalysisCard } from './analysis-card';
 import { ComplianceFooter } from './compliance-footer';
 import { DocumentSlots } from './document-slots';
 import { ExpertPositionsPanel } from './expert-positions-panel';
@@ -44,6 +45,8 @@ export function ComplianceWorkspace({ tenderId }: { tenderId: string }) {
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [passage, setPassage] = useState<DockedCitation | null>(null);
   const assessment = useAssessment(tenderId);
+  // Until the tender is analysed, an empty list means "not read yet", which the card says.
+  const analysed = useAnalysis(tenderId).data?.state === 'done';
   const declarations = useDeclarations(tenderId, assessment.data);
 
   const onShow = useCallback((requirementId: string) => {
@@ -93,6 +96,7 @@ export function ComplianceWorkspace({ tenderId }: { tenderId: string }) {
         </div>
       </div>
       <SourceStrip tenderId={tenderId} />
+      <AnalysisCard tenderId={tenderId} />
       <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="flex min-w-0 flex-col gap-5">
           {data === undefined ? (
@@ -116,11 +120,13 @@ export function ComplianceWorkspace({ tenderId }: { tenderId: string }) {
               <StatusBanner assessment={data} />
               <ReadinessMeter score={data.score} status={data.status} saving={declarations.busy} />
               {data.groups.length === 0 ? (
-                <EmptyState
-                  icon={<ListChecksIcon />}
-                  title={t('empty.title')}
-                  description={t('empty.body')}
-                />
+                analysed ? (
+                  <EmptyState
+                    icon={<ListChecksIcon />}
+                    title={t('empty.title')}
+                    description={t('empty.body')}
+                  />
+                ) : null
               ) : (
                 <RequirementGroups
                   assessment={data}

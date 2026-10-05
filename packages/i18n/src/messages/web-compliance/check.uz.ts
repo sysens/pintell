@@ -141,6 +141,22 @@ export const complianceCheckUz = {
   },
   empty: {
     title: 'Tekshiriladigan talablar yoʻq',
-    body: 'Bu tenderdan hali hech narsa oʻqilmagan. Texnik topshiriq yoki tender hujjatini qoʻshing — talablar shu yerda paydo boʻladi.',
+    body: 'Tekshiruv bu tenderning eʼloni va hujjatlaridan talab topmadi. Texnik topshiriq sizda boʻlsa, uni qoʻshing — u ham oʻqiladi.',
+  },
+  analysis: {
+    title: 'Bu tender boʻyicha muvofiqlikni tekshiring',
+    body: 'AI eʼlon matnini va uning hujjatlarini (texnik topshiriq, tender hujjati) oʻqib, har bir talabni manbadagi gapi bilan chiqaradi. Bu bir-ikki daqiqa oladi. Boshqa kompaniya allaqachon tekshirgan tender esa darhol va bepul ochiladi.',
+    action: 'Muvofiqlikni tekshirish',
+    quota: 'Bugun {limit} tadan {remaining} ta yangi tekshiruv qoldi',
+    runningTitle: 'Tender oʻqilmoqda…',
+    runningBody:
+      'Eʼlon va uning hujjatlari oʻqilmoqda. Odatda bir-ikki daqiqa oladi; sahifa oʻzi yangilanadi.',
+    failedTitle: 'Tekshiruv yakunlanmadi',
+    failedBody: 'Bu tenderni oʻqib boʻlmadi. Qayta urinib koʻring — takroriy tekshiruv bepul.',
+    retry: 'Qayta urinish',
+    closed:
+      'Bu tender yopilgan yoki tahlil hozir mavjud emas, shuning uchun uni tekshirib boʻlmaydi.',
+    quotaExhausted:
+      'Bugungi {limit} ta yangi tekshiruv tugadi. Tekshirilgan tenderlar ochiq qoladi; yangilarini ertaga tekshirish mumkin.',
   },
 } as const satisfies LocaleMessages<typeof complianceCheckEn>;

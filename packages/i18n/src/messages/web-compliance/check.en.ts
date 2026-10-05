@@ -138,6 +138,21 @@ export const complianceCheckEn = {
   },
   empty: {
     title: 'No requirements to check',
-    body: 'Nothing has been read from this tender yet. Add the Terms of Reference or the bidding document and the requirements will appear here.',
+    body: 'The check found no requirements in this tender’s notice or documents. If you hold its Terms of Reference, add it and it will be read too.',
+  },
+  analysis: {
+    title: 'Check this tender’s compliance',
+    body: 'The assistant reads the notice and its documents (the Terms of Reference, the bidding document) and lists every requirement with the sentence it came from. It takes a minute or two. A tender another company has already checked opens at once, at no cost.',
+    action: 'Check compliance',
+    quota: '{remaining} of {limit} new checks left today',
+    runningTitle: 'Reading the tender…',
+    runningBody:
+      'The notice and its documents are being read. This usually takes one or two minutes; the page updates by itself.',
+    failedTitle: 'The check did not finish',
+    failedBody: 'Reading this tender failed. Try again; a repeat check is free.',
+    retry: 'Try again',
+    closed: 'This tender has closed or analysis is unavailable right now, so it cannot be checked.',
+    quotaExhausted:
+      'Today’s {limit} new checks are used up. Tenders already checked stay open; new ones can be checked tomorrow.',
   },
 } as const;

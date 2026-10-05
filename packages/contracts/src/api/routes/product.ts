@@ -30,6 +30,7 @@ export const PRODUCT_ROUTES = {
     requirements: (id: string): string => `${tender(id)}/requirements`,
     experts: (id: string): string => `${tender(id)}/experts`,
     summary: (id: string): string => `${tender(id)}/summary`,
+    analysis: (id: string): string => `${tender(id)}/analysis`,
     assessment: (id: string): string => `${tender(id)}/assessment`,
     declarations: (id: string): string => `${tender(id)}/declarations`,
     match: (id: string): string => `${tender(id)}/match`,

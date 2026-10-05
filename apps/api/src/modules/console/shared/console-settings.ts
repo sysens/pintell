@@ -42,6 +42,8 @@ const consoleEnvSchema = z.object({
   RFP_IN_TOR_COMPLIANCE: envBoolean(true),
   /** Three bank-sync cycles (every 5 minutes) without a completed run is stale. */
   CONSOLE_STALE_SYNC_MINUTES: envInt(5, 10_080).default(15),
+  /** New tenders one organization may send for analysis per UTC day (re-reads are free). */
+  ANALYSIS_DAILY_LIMIT: envInt(0, 10_000).default(20),
   ...extractionSpendEnv.shape,
 });
 
@@ -71,6 +73,8 @@ export interface ConsoleSettings {
   /** The worker's ceilings on public extraction spend, in US dollars. */
   readonly extractionDailyCapUsd: number;
   readonly extractionMonthlyCapUsd: number;
+  /** Tenders one organization may send for a first analysis per UTC day. */
+  readonly analysisDailyLimit: number;
 }
 
 /** Anthropic's API, or a gateway serving Claude (both of its settings present). */
@@ -103,6 +107,7 @@ export function loadConsoleSettings(source: EnvSource = process.env): ConsoleSet
     staleSyncMinutes: env.CONSOLE_STALE_SYNC_MINUTES,
     extractionDailyCapUsd: env.EXTRACTION_DAILY_CAP_USD,
     extractionMonthlyCapUsd: env.EXTRACTION_MONTHLY_CAP_USD,
+    analysisDailyLimit: env.ANALYSIS_DAILY_LIMIT,
   };
 }
 

@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 
 import { ConsoleSettingsModule } from '../console/shared/console-settings.js';
 
+import { AnalysisRepository } from './analysis.repository.js';
+import { AnalysisService } from './analysis.service.js';
 import { AssessmentService } from './assessment.service.js';
 import { ComplianceController } from './compliance.controller.js';
 import { ComplianceContextService } from './compliance-context.service.js';
@@ -13,7 +15,7 @@ import { ScoresRepository } from './scores.repository.js';
 import { SummaryRepository } from './summary.repository.js';
 import { VendorRepository } from './vendor.repository.js';
 
-/** Requirements, summary, assessment, declarations and match of one tender (L-24..L-32). */
+/** Requirements, summary, analysis, assessment, declarations and match of one tender (L-24..L-32). */
 @Module({
   imports: [ConsoleSettingsModule],
   controllers: [ComplianceController],
@@ -27,6 +29,8 @@ import { VendorRepository } from './vendor.repository.js';
     RequirementsService,
     AssessmentService,
     MatchService,
+    AnalysisRepository,
+    AnalysisService,
   ],
   exports: [
     ComplianceContextService,

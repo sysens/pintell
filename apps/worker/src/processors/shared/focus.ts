@@ -34,3 +34,25 @@ export function focusScope(features: FeatureFlags): FocusScope {
     countries: { canonicalCountry, focusCountries },
   };
 }
+
+/**
+ * Which open notices linking a newly readable document are read again. Under
+ * automatic extraction, every focus notice (a known group only: an unknown
+ * group widens what is stored, never what is spent). Otherwise only tenders
+ * an organization asked to have analysed, in any country: their analysis is
+ * then kept current, and no other tender is read with the model.
+ */
+export interface DocumentReadScope {
+  /** Canonical focus countries the notice must touch; null for any country. */
+  readonly members: readonly string[] | null;
+  readonly requestedOnly: boolean;
+}
+
+/** Null when nothing is read again (automatic extraction with an unknown group). */
+export function documentReadScope(features: FeatureFlags): DocumentReadScope | null {
+  if (!features.extraction) {
+    return { members: null, requestedOnly: true };
+  }
+  const members = groupCountries(features.focusCountryGroup);
+  return members === null ? null : { members, requestedOnly: false };
+}

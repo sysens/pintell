@@ -51,8 +51,12 @@ x-server-env: &server-env
   LLM_GATEWAY_URL: ${LLM_GATEWAY_URL:-}
   LLM_GATEWAY_API_KEY: ${LLM_GATEWAY_API_KEY:-}
   # Automatic requirement extraction (paid): new notices, new documents and the sweep of open
-  # focus notices. Off by default; the caps stop paid layers for the day or the month.
+  # focus notices. Off by default: the model then reads a tender only when a company asks
+  # ("Check compliance"), the read is shared, and the free rules read every tender. The caps
+  # stop paid layers for the day or the month.
   EXTRACTION_ENABLED: ${EXTRACTION_ENABLED:-false}
+  # New tenders one company may send for analysis per UTC day; already-read tenders are free.
+  ANALYSIS_DAILY_LIMIT: ${ANALYSIS_DAILY_LIMIT:-20}
   EXTRACTION_DAILY_CAP_USD: ${EXTRACTION_DAILY_CAP_USD:-5}
   EXTRACTION_MONTHLY_CAP_USD: ${EXTRACTION_MONTHLY_CAP_USD:-50}
   # Blank keeps each app's default model (claude-opus-5).

@@ -65,18 +65,39 @@ const job = {
 };
 
 describe('ExtractNoticeHandler', () => {
-  it('spends nothing on an automatic follow-up while EXTRACTION_ENABLED is off', async () => {
+  it('reads an automatic follow-up with the free rules alone while EXTRACTION_ENABLED is off', async () => {
     const claude = new ScriptedClaude();
     const { handler, store } = setup({ extraction: false }, claude);
-    await expect(handler.handle(job, context)).resolves.toEqual({ skipped: 'extraction_disabled' });
-    expect(store.runs).toEqual([]);
+    await expect(handler.handle(job, context)).resolves.toMatchObject({ layers: 'L1' });
+    expect(store.runs.map((run) => run.layers)).toEqual([['L1']]);
+    expect(claude.requests).toEqual([]);
+    // Nothing free asked for: nothing to run.
+    await expect(handler.handle({ ...job, layers: ['L2'] }, context)).resolves.toEqual({
+      skipped: 'extraction_disabled',
+    });
   });
 
-  it('still reads a notice an operator asked for when the switch is off', async () => {
-    const { handler, store } = setup({ extraction: false }, new ScriptedClaude(experienceAnswer()));
-    const result = await handler.handle({ ...job, reason: 'operator' }, context);
-    expect(result).toMatchObject({ status: 'ok', requirements: 3 });
-    expect(store.runs).toHaveLength(1);
+  it('still reads a notice an operator or an organization asked for when the switch is off', async () => {
+    for (const reason of ['operator', 'requested'] as const) {
+      const { handler, store } = setup(
+        { extraction: false },
+        new ScriptedClaude(experienceAnswer()),
+      );
+      const result = await handler.handle({ ...job, reason }, context);
+      expect(result).toMatchObject({ status: 'ok', layers: 'L1,L2', requirements: 3 });
+      expect(store.runs).toHaveLength(1);
+    }
+  });
+
+  it('reads a requested tender in full when a new document triggers it, with its summary', async () => {
+    const { handler, store, jobs } = setup(
+      { extraction: false },
+      new ScriptedClaude(experienceAnswer()),
+    );
+    store.requested.add('OP-1');
+    const result = await handler.handle({ ...job, reason: 'new_document' }, context);
+    expect(result).toMatchObject({ status: 'ok', layers: 'L1,L2', summary: true });
+    expect(jobs.named('summarise-notice')).toEqual([]);
   });
 
   it('skips a notice that is not stored', async () => {

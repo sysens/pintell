@@ -17,7 +17,7 @@ import type { JobContext } from '../../runtime/handler.js';
 import { registration } from '../harvest/document-links.js';
 import { DocumentStore } from '../harvest/document-store.js';
 import { LinkStore } from '../harvest/link-store.js';
-import { focusScope } from '../shared/focus.js';
+import { documentReadScope } from '../shared/focus.js';
 import { CapturedDocumentStore, type SavedCapture } from './captured-files.js';
 import { ProjectStore } from './project-store.js';
 import {
@@ -150,16 +150,19 @@ export class ListingExtras {
       );
       queued.push('index-document');
     }
-    const members = focusScope(features).members;
-    if (!features.extraction || members === null || documentIds.length === 0) {
+    const scope = documentReadScope(features);
+    if (scope === null || documentIds.length === 0) {
       return queued;
     }
     const noticeIds = new Set<string>();
     for (const documentId of documentIds) {
-      const linking = await this.documents.openNoticesLinking(documentId, run.now, members);
+      const linking = await this.documents.openNoticesLinking(documentId, run.now, scope);
       for (const noticeId of linking.filter((id) => !run.extracting.has(id))) {
         noticeIds.add(noticeId);
       }
+    }
+    if (noticeIds.size === 0) {
+      return queued;
     }
     const layers = [...defaultLayers(this.claude !== null)];
     await this.jobs.enqueueMany(
@@ -168,9 +171,7 @@ export class ListingExtras {
       [...noticeIds].map((noticeId) => ({ noticeId, layers, reason: 'new_document' as const })),
       options,
     );
-    if (noticeIds.size > 0) {
-      queued.push('extract-notice');
-    }
+    queued.push('extract-notice');
     return queued;
   }
 }

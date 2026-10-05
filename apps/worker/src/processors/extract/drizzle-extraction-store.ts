@@ -2,6 +2,7 @@ import type { VocabularyEntry } from '@pintell/ai/extraction';
 import type { JsonObject } from '@pintell/contracts';
 import { type Database, type ExtractionSpend, publicExtractionSpend } from '@pintell/db';
 import {
+  analysisRequests,
   complianceScores,
   indexedSources,
   matchScores,
@@ -127,6 +128,15 @@ export class DrizzleExtractionStore extends ExtractionStore {
       .from(matchScores)
       .where(eq(matchScores.noticeId, noticeId));
     return [...new Set([...compliance, ...match].map((row) => row.organizationId))].sort();
+  }
+
+  async isRequested(noticeId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ noticeId: analysisRequests.noticeId })
+      .from(analysisRequests)
+      .where(eq(analysisRequests.noticeId, noticeId))
+      .limit(1);
+    return row !== undefined;
   }
 
   async isIndexed(noticeId: string): Promise<boolean> {

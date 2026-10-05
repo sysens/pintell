@@ -88,6 +88,7 @@ export function consoleSettings(overrides: Partial<ConsoleSettings> = {}): Conso
     staleSyncMinutes: 60,
     extractionDailyCapUsd: 5,
     extractionMonthlyCapUsd: 50,
+    analysisDailyLimit: 20,
     ...overrides,
   };
 }

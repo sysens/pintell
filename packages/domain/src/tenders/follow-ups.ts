@@ -14,7 +14,6 @@ export interface WrittenNotice {
 export interface FollowUpFlags {
   readonly harvest: boolean;
   readonly indexing: boolean;
-  readonly extraction: boolean;
   readonly focusCountryGroup: string;
 }
 
@@ -27,7 +26,11 @@ export interface NoticeFollowUps {
   /** New notices exist: `instant` saved searches are due. */
   readonly instantDigest: boolean;
   readonly indexNoticeIds: readonly string[];
-  /** New open opportunities in the focus group: read their requirements now. */
+  /**
+   * New open opportunities in the focus group: read their requirements now.
+   * Always planned — the free rule layer reads every one; the worker adds the
+   * model layers only when automatic extraction is on or an organization asked.
+   */
   readonly extractNoticeIds: readonly string[];
   /**
    * Notices whose direction nobody set: classify them now. A sync classifies
@@ -39,9 +42,9 @@ export interface NoticeFollowUps {
 
 /**
  * Pure: the follow-ups for a set of writes, the same for a bank sync and an
- * operator's hand-entered notice. Paid work (extraction, indexing) is only
- * planned when its flag is on; the periodic sweeps are the safety net for
- * anything a follow-up misses.
+ * operator's hand-entered notice. Indexing is only planned when its flag is
+ * on; extraction always is, and its paid layers are the worker's decision. The
+ * periodic sweeps are the safety net for anything a follow-up misses.
  */
 export function planNoticeFollowUps(
   written: {
@@ -71,9 +74,7 @@ export function planNoticeFollowUps(
       flags.harvest && touched.some((notice) => notice.hasBody && isOpportunity(notice.noticeType)),
     instantDigest: created.length > 0,
     indexNoticeIds: flags.indexing ? [...new Set(touched.map((notice) => notice.id))] : [],
-    extractNoticeIds: flags.extraction
-      ? [...new Set(created.filter(focus).map((notice) => notice.id))]
-      : [],
+    extractNoticeIds: [...new Set(created.filter(focus).map((notice) => notice.id))],
     classifyNoticeIds: [...new Set(written.unclassified ?? [])],
   };
 }

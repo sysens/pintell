@@ -1,6 +1,7 @@
 import type { DocumentOrigin, DocumentStatus, JsonObject } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
 import {
+  analysisRequests,
   documents,
   documentSpans,
   documentTexts,
@@ -10,10 +11,11 @@ import {
   notifications,
 } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, arrayOverlaps, eq, gte } from 'drizzle-orm';
+import { and, arrayOverlaps, eq, exists, gte } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DATABASE } from '../../infra/tokens.js';
+import type { DocumentReadScope } from '../shared/focus.js';
 import type { AttemptFailure, ExtractedContent } from './document-outcome.js';
 
 /** A document row as fetch and upload processing read it. */
@@ -54,11 +56,11 @@ export abstract class DocumentStore {
     now: Date,
   ): Promise<void>;
   abstract markRejected(documentId: string, reason: string, now: Date): Promise<void>;
-  /** Open focus opportunities linking this document (their extraction may now read it). */
+  /** Open opportunities in the scope linking this document (their extraction may now read it). */
   abstract openNoticesLinking(
     documentId: string,
     now: Date,
-    members: readonly string[] | null,
+    scope: DocumentReadScope,
   ): Promise<string[]>;
   abstract notify(
     userId: string,
@@ -199,8 +201,9 @@ export class DrizzleDocumentStore extends DocumentStore {
   async openNoticesLinking(
     documentId: string,
     now: Date,
-    members: readonly string[] | null,
+    scope: DocumentReadScope,
   ): Promise<string[]> {
+    const { members } = scope;
     const rows = await this.db
       .select({ id: notices.id })
       .from(noticeDocuments)
@@ -211,6 +214,14 @@ export class DrizzleDocumentStore extends DocumentStore {
           isOpportunityNotice(),
           gte(notices.deadlineAt, now),
           members === null ? undefined : arrayOverlaps(notices.countries, [...members]),
+          scope.requestedOnly
+            ? exists(
+                this.db
+                  .select({ noticeId: analysisRequests.noticeId })
+                  .from(analysisRequests)
+                  .where(eq(analysisRequests.noticeId, notices.id)),
+              )
+            : undefined,
         ),
       );
     return rows.map((row) => row.id);

@@ -42,31 +42,31 @@ Shared fragments come from `@pintell/server-kit` (root `.env.example`). Required
 channel, or neither), `CONSOLE_URL`, `PERMIFY_*`, `DATABASE_POOL_MAX`, `LOG_LEVEL`, `RELEASE`,
 `APP_ENV`, `SERVICE_NAME` (default `worker`).
 
-| Variable                     | Default           | Meaning                                                                                |
-| ---------------------------- | ----------------- | -------------------------------------------------------------------------------------- |
-| `WORKER_QUEUES`              | required          | Comma list of queues this process consumes; unknown or repeated names fail the boot.   |
-| `WORKER_HEALTH_PORT`         | `9464`            | Port of `GET /health/live`.                                                            |
-| `WORKER_SHUTDOWN_TIMEOUT_MS` | `45000`           | How long active jobs may finish after SIGTERM (below the 60 s stop grace).             |
-| `UPSTREAM_USER_AGENT`        | `Pintell/1.0 (…)` | User agent for every upstream and document host; put a contact URL in it.              |
-| `SCHEDULES_ENABLED`          | `true`            | Register recurring job schedulers at boot (off: none touched at all).                  |
-| `INITIAL_SYNC_ENABLED`       | `true`            | On an empty `notices` table, an `ingest` worker queues one `startup` sync per source.  |
-| `INGEST_FOCUS_ONLY`          | `true`            | Store only notices of the focus group (World Bank ingest gate).                        |
-| `FOCUS_COUNTRY_GROUP`        | `cis_plus`        | The focus group; unknown ⇒ ingest widens (logged), prune refuses.                      |
-| `ADB_SYNC_ENABLED`           | `true`            | Schedule the ADB listing sync.                                                         |
-| `ADB_BROWSER_ENABLED`        | `true`            | Read ADB project pages in Chromium when IATI lacks a project or its file fails.        |
-| `ADB_BROWSER_PYTHON`         | `python`          | Python with `nodriver` installed; the worker image sets its own virtualenv path.       |
-| `EBRD_SYNC_ENABLED`          | `true`            | Schedule the EBRD listing sync.                                                        |
-| `AIIB_SYNC_ENABLED`          | `true`            | Schedule the AIIB static-register sync.                                                |
-| `BACKFILL_ENABLED`           | `true`            | Schedule and run archive backfill slices.                                              |
-| `HARVEST_ENABLED`            | `true`            | Schedule discovery and fetch linked documents.                                         |
-| `AI_CLASSIFY_ENABLED`        | `false`           | Paid: escalate unsure rule classifications to Claude.                                  |
-| `ENRICHMENT_AI_ENABLED`      | `false`           | Paid: winner websites and team-lead profiles via web search.                           |
-| `EXTRACTION_ENABLED`         | `false`           | Paid: `extract-pending` schedule and `extract-notice` follow-ups.                      |
-| `INDEXING_ENABLED`           | `false`           | Paid: `index-pending` schedule and `index-*` follow-ups.                               |
-| `RFP_IN_TOR_COMPLIANCE`      | `true`            | Read RFP sections as part of the ToR for compliance (the API shows them the same way). |
-| `AI_SEARCH_PROVIDER`         | `auto`            | `auto` = Gemini or nothing; `gemini`; `anthropic` (billed search).                     |
-| `EXTRACTION_MODEL`           | `claude-opus-5`   | Claude model for L2/L3 and summaries (`src/processors/extract/extract-config.ts`).     |
-| `EMBEDDING_TEXTS_PER_MINUTE` | `0`               | Texts per minute this process embeds (shared by its jobs); `0` = unpaced.              |
+| Variable                     | Default           | Meaning                                                                                                              |
+| ---------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `WORKER_QUEUES`              | required          | Comma list of queues this process consumes; unknown or repeated names fail the boot.                                 |
+| `WORKER_HEALTH_PORT`         | `9464`            | Port of `GET /health/live`.                                                                                          |
+| `WORKER_SHUTDOWN_TIMEOUT_MS` | `45000`           | How long active jobs may finish after SIGTERM (below the 60 s stop grace).                                           |
+| `UPSTREAM_USER_AGENT`        | `Pintell/1.0 (…)` | User agent for every upstream and document host; put a contact URL in it.                                            |
+| `SCHEDULES_ENABLED`          | `true`            | Register recurring job schedulers at boot (off: none touched at all).                                                |
+| `INITIAL_SYNC_ENABLED`       | `true`            | On an empty `notices` table, an `ingest` worker queues one `startup` sync per source.                                |
+| `INGEST_FOCUS_ONLY`          | `true`            | Store only notices of the focus group (World Bank ingest gate).                                                      |
+| `FOCUS_COUNTRY_GROUP`        | `cis_plus`        | The focus group; unknown ⇒ ingest widens (logged), prune refuses.                                                    |
+| `ADB_SYNC_ENABLED`           | `true`            | Schedule the ADB listing sync.                                                                                       |
+| `ADB_BROWSER_ENABLED`        | `true`            | Read ADB project pages in Chromium when IATI lacks a project or its file fails.                                      |
+| `ADB_BROWSER_PYTHON`         | `python`          | Python with `nodriver` installed; the worker image sets its own virtualenv path.                                     |
+| `EBRD_SYNC_ENABLED`          | `true`            | Schedule the EBRD listing sync.                                                                                      |
+| `AIIB_SYNC_ENABLED`          | `true`            | Schedule the AIIB static-register sync.                                                                              |
+| `BACKFILL_ENABLED`           | `true`            | Schedule and run archive backfill slices.                                                                            |
+| `HARVEST_ENABLED`            | `true`            | Schedule discovery and fetch linked documents.                                                                       |
+| `AI_CLASSIFY_ENABLED`        | `false`           | Paid: escalate unsure rule classifications to Claude.                                                                |
+| `ENRICHMENT_AI_ENABLED`      | `false`           | Paid: winner websites and team-lead profiles via web search.                                                         |
+| `EXTRACTION_ENABLED`         | `false`           | Paid: model layers for every focus notice and the `extract-pending` schedule. Off: L1 only, model layers on request. |
+| `INDEXING_ENABLED`           | `false`           | Paid: `index-pending` schedule and `index-*` follow-ups.                                                             |
+| `RFP_IN_TOR_COMPLIANCE`      | `true`            | Read RFP sections as part of the ToR for compliance (the API shows them the same way).                               |
+| `AI_SEARCH_PROVIDER`         | `auto`            | `auto` = Gemini or nothing; `gemini`; `anthropic` (billed search).                                                   |
+| `EXTRACTION_MODEL`           | `claude-opus-5`   | Claude model for L2/L3 and summaries (`src/processors/extract/extract-config.ts`).                                   |
+| `EMBEDDING_TEXTS_PER_MINUTE` | `0`               | Texts per minute this process embeds (shared by its jobs); `0` = unpaced.                                            |
 
 Tunables (`src/config/tunables.ts`, listed in the root `.env.example`) are all optional and
 default to the shipped values: `*_INTERVAL_MINUTES` retime a schedule on its own minute offset
@@ -141,8 +141,9 @@ list shows. Semantics are documented on the builder in `packages/db/src/queries/
 Parity L-21, L-24..L-26, L-30, L-31, L-34, L-39, L-67. Both modules are registered in
 `src/processors/registry.ts`; their own variables are parsed when the module is built.
 
-- **`extract-notice`** `{ noticeId, layers, force, reason }`: skipped unless `reason` is
-  `operator` or `EXTRACTION_ENABLED` is on. `pendingDecision` (unless `force`) over the public
+- **`extract-notice`** `{ noticeId, layers, force, reason }`: the model layers (L2, L3) run
+  when `EXTRACTION_ENABLED` is on, `reason` is `operator` or `requested`, or an organization has
+  asked for the tender's analysis (`analysis_requests`); otherwise only L1 runs. `pendingDecision` (unless `force`) over the public
   runs and the fetch time of the newest usable mirrored document; then L1 → L2
   (`prepareNoticeBody` + `RequirementExtractor`) → L3 (`selectNoticeDocuments`, `planDocument`,
   `readDocument`, ≤ 3 documents) over canonical text. A `running` run row is written first (a

@@ -141,6 +141,8 @@ export abstract class ExtractionStore {
   abstract publicSpend(now: Date): Promise<ExtractionSpend>;
   /** Organizations holding a cached compliance or match score for the notice. */
   abstract scoredOrganizations(noticeId: string): Promise<string[]>;
+  /** Some organization asked for the notice's analysis: its model read is wanted. */
+  abstract isRequested(noticeId: string): Promise<boolean>;
   /** Whether the notice body has an index entry at all. */
   abstract isIndexed(noticeId: string): Promise<boolean>;
   abstract members(organizationId: string): Promise<string[]>;

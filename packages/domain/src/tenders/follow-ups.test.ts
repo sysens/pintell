@@ -6,7 +6,6 @@ const now = new Date('2026-09-24T08:00:00.000Z');
 const OFF: FollowUpFlags = {
   harvest: true,
   indexing: false,
-  extraction: false,
   focusCountryGroup: 'cis_plus',
 };
 const open: WrittenNotice = {
@@ -19,19 +18,19 @@ const open: WrittenNotice = {
 };
 
 describe('planNoticeFollowUps', () => {
-  it('plans the free follow-ups of a new notice while the paid switches are off', () => {
+  it('plans the free follow-ups of a new notice, the rule read included, while indexing is off', () => {
     expect(planNoticeFollowUps({ created: [open], updated: [] }, { now, flags: OFF })).toEqual({
       parseAwards: false,
       discoverLinks: true,
       instantDigest: true,
       indexNoticeIds: [],
-      extractNoticeIds: [],
+      extractNoticeIds: ['MAN-7Q2K9D4XWE'],
       classifyNoticeIds: [],
     });
   });
 
   it('indexes every written notice and extracts only new open focus opportunities', () => {
-    const flags = { ...OFF, indexing: true, extraction: true };
+    const flags = { ...OFF, indexing: true };
     const abroad = { ...open, id: 'MAN-2', countries: ['India'] };
     const edited = { ...open, id: 'MAN-3' };
     const plan = planNoticeFollowUps(

@@ -48,7 +48,6 @@ export class ManualNoticeFollowUps {
         flags: {
           harvest: this.settings.harvestEnabled,
           indexing: this.settings.indexingEnabled,
-          extraction: this.settings.extractionEnabled,
           focusCountryGroup: this.settings.focusGroup,
         },
       },

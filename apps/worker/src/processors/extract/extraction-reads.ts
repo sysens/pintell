@@ -1,6 +1,10 @@
 import { MIN_USEFUL_CHARS, type VocabularyEntry } from '@pintell/ai/extraction';
 import type { DocumentKind } from '@pintell/contracts';
-import type { Executor } from '@pintell/db';
+import {
+  type Executor,
+  latestUsableDocumentFetches,
+  publicExtractionRuns,
+} from '@pintell/db';
 import {
   documents,
   documentTexts,
@@ -22,7 +26,6 @@ import {
   inArray,
   isNotNull,
   isNull,
-  max,
   sql,
 } from 'drizzle-orm';
 import { z } from 'zod';
@@ -117,23 +120,8 @@ export async function publicRunRows(
   if (noticeIds.length === 0) {
     return byNotice;
   }
-  const rows = await db
-    .select({
-      noticeId: extractionRuns.noticeId,
-      layers: extractionRuns.layers,
-      status: extractionRuns.status,
-      createdAt: extractionRuns.createdAt,
-    })
-    .from(extractionRuns)
-    .where(
-      and(
-        inArray(extractionRuns.noticeId, [...noticeIds]),
-        isNull(extractionRuns.ownerOrganizationId),
-        // A summary call is recorded for its cost; it never read the notice's criteria.
-        eq(extractionRuns.purpose, 'extraction'),
-      ),
-    );
-  for (const row of rows) {
+  // A summary call is recorded for its cost; it never read the notice's criteria.
+  for (const row of await publicExtractionRuns(db, noticeIds)) {
     const runs = byNotice.get(row.noticeId) ?? [];
     runs.push({ layers: layerLabel(row.layers), status: row.status, createdAt: row.createdAt });
     byNotice.set(row.noticeId, runs);
@@ -190,20 +178,7 @@ export async function readCandidateRows(
     return [];
   }
   const runs = await publicRunRows(db, ids);
-  const latest = await db
-    .select({ noticeId: noticeDocuments.noticeId, fetchedAt: max(documents.fetchedAt) })
-    .from(noticeDocuments)
-    .innerJoin(documents, eq(documents.id, noticeDocuments.documentId))
-    .where(
-      and(
-        inArray(noticeDocuments.noticeId, ids),
-        isNull(documents.ownerOrganizationId),
-        eq(documents.status, 'fetched'),
-        gte(documents.textChars, MIN_USEFUL_CHARS),
-      ),
-    )
-    .groupBy(noticeDocuments.noticeId);
-  const fetched = new Map(latest.map((row) => [row.noticeId, row.fetchedAt]));
+  const fetched = await latestUsableDocumentFetches(db, ids, MIN_USEFUL_CHARS);
   return ids.map((noticeId) => ({
     noticeId,
     runs: runs.get(noticeId) ?? [],

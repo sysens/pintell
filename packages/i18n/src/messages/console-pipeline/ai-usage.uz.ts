@@ -14,8 +14,8 @@ export const pipelineAiUsageUz = {
       none: 'Model sozlanmagan: barcha AI funksiyalari oʻchiq.',
     },
     extraction: {
-      on: 'Avtomatik ajratish yoqiq.',
-      off: 'Avtomatik ajratish oʻchiq: ajratishni faqat operator ishga tushiradi.',
+      on: 'Avtomatik ajratish yoqiq: har bir yangi fokus tenderi AI bilan oʻqiladi.',
+      off: 'Soʻrov boʻyicha: AI tenderni faqat kompaniya «Muvofiqlikni tekshirish»ni bosganda yoki operator ishga tushirganda oʻqiydi. Bepul qoidalar (L1) har bir tenderni oʻqiydi.',
       spend:
         'Bugun {today} sarflandi ({dailyCap} chegaradan); shu oy {month} ({monthlyCap} chegaradan).',
     },

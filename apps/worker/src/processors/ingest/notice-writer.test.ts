@@ -141,14 +141,14 @@ describe('planFollowUps', () => {
     updated,
   });
 
-  it('plans only free follow-ups while the paid flags are off', () => {
+  it('plans the free follow-ups, the rule read included, while the paid flags are off', () => {
     const plan = planFollowUps([result([written])], { now, features: TEST_FEATURES });
     expect(plan).toEqual({
       parseAwards: false,
       discoverLinks: true,
       instantDigest: true,
       indexNoticeIds: [],
-      extractNoticeIds: [],
+      extractNoticeIds: [written.id],
       classifyNoticeIds: [],
     });
   });

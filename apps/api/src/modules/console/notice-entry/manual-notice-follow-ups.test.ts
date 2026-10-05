@@ -71,7 +71,8 @@ describe('ManualNoticeFollowUps', () => {
     };
     const followUps = new ManualNoticeFollowUps(broken, consoleSettings(), silent);
     const outcome = await followUps.dispatch(write, 'req-1', NOW);
-    expect(outcome.failed).toEqual(['classify', 'fetch-document']);
+    // The rule read of the new notice is planned too, and fails with the other batched steps.
+    expect(outcome.failed).toEqual(['extract-notice', 'classify', 'fetch-document']);
     expect(outcome.queued).toEqual(['discover-links', 'saved-search-digest']);
   });
 });

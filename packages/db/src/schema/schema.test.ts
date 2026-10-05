@@ -11,7 +11,7 @@ const configs = tables.map((table) => getTableConfig(table));
 
 describe('schema invariants', () => {
   it('exports every table', () => {
-    expect(configs).toHaveLength(55);
+    expect(configs).toHaveLength(56);
   });
 
   it('gives every foreign key an explicit ON DELETE action', () => {

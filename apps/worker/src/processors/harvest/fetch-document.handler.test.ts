@@ -12,6 +12,7 @@ import {
 import type { AttemptFailure, ExtractedContent } from './document-outcome.js';
 import { DocumentStore, type StoredBytes, type StoredDocument } from './document-store.js';
 import { FetchDocumentHandler } from './fetch-document.handler.js';
+import type { DocumentReadScope } from '../shared/focus.js';
 import type { ArchiveReading, HarvestedArchive } from './harvested-archive.js';
 
 const DOCUMENT = '6f1c1c52-8b9e-4a53-a0b8-1d7c9e2f4a11';
@@ -52,8 +53,11 @@ class MemoryDocuments extends DocumentStore {
 
   readonly notifications: { userId: string; organizationId: string; type: string }[] = [];
 
-  openNoticesLinking(): Promise<string[]> {
-    return Promise.resolve(['OP00000001']);
+  // Asked-about tenders: the only ones read again while automatic extraction is off.
+  readonly requested: string[] = [];
+
+  openNoticesLinking(_documentId: string, _now: Date, scope: DocumentReadScope): Promise<string[]> {
+    return Promise.resolve(scope.requestedOnly ? this.requested : ['OP00000001']);
   }
 
   notify(userId: string, organizationId: string, type: string): Promise<void> {
@@ -155,6 +159,14 @@ const ok: FetchOutcome = {
 const context = testContext({ queue: 'harvest', name: 'fetch-document' });
 
 describe('FetchDocumentHandler', () => {
+  it('reads a tender an organization asked about again once its new document is in', async () => {
+    const { handler, store, jobs } = setup(mirrored(), ok);
+    store.requested.push('OP00000001');
+    const result = await handler.handle({ documentId: DOCUMENT }, context);
+    expect(result).toMatchObject({ followUps: ['extract-notice'] });
+    expect(jobs.named('extract-notice')[0]?.inputs).toMatchObject([{ noticeId: 'OP00000001' }]);
+  });
+
   it('stores the bytes, the text and the name the host served them under', async () => {
     const { handler, store, jobs } = setup(mirrored(), ok);
     await expect(handler.handle({ documentId: DOCUMENT }, context)).resolves.toMatchObject({

@@ -53,6 +53,8 @@ export class MemoryExtractionStore extends ExtractionStore {
   readonly notifications: SentNotification[] = [];
   readonly scored = new Map<string, string[]>();
   readonly indexed = new Set<string>();
+  /** Notices some organization asked to have analysed. */
+  readonly requested = new Set<string>();
   readonly memberships = new Map<string, string[]>();
   roles: string[] = ['team_leader', 'road_engineer'];
   vocabulary: VocabularyEntry[] = CANONICAL_REQUIREMENT_KEYS.map((key) => ({
@@ -200,6 +202,10 @@ export class MemoryExtractionStore extends ExtractionStore {
 
   scoredOrganizations(noticeId: string): Promise<string[]> {
     return Promise.resolve(this.scored.get(noticeId) ?? []);
+  }
+
+  isRequested(noticeId: string): Promise<boolean> {
+    return Promise.resolve(this.requested.has(noticeId));
   }
 
   isIndexed(noticeId: string): Promise<boolean> {

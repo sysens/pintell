@@ -88,20 +88,19 @@ export class ExtractNoticeHandler {
   ) {}
 
   async handle(payload: JobPayload<'extract-notice'>, context: JobContext): Promise<JobResult> {
-    // Automatic follow-ups queued before the switch went off must not spend;
-    // an operator's request is a decision somebody made.
-    if (payload.reason !== 'operator' && !this.settings.features.extraction) {
-      return { skipped: 'extraction_disabled' };
-    }
     const notice = await this.store.notice(payload.noticeId);
     if (notice === null) {
       return { skipped: 'missing' };
     }
-    const cap =
-      this.extractor === null ? null : await this.spend.reached(payload.layers, this.clock.now());
-    const layers = affordableLayers(payload.layers, cap);
+    const paid = await this.#paidAllowed(payload, notice.id);
+    const wanted = paid ? payload.layers : payload.layers.filter((layer) => layer === 'L1');
+    if (wanted.length === 0) {
+      return { skipped: 'extraction_disabled' };
+    }
+    const cap = this.extractor === null ? null : await this.spend.reached(wanted, this.clock.now());
+    const layers = affordableLayers(wanted, cap);
     if (layers.length === 0) {
-      return { skipped: 'spend_cap', cap, layers: payload.layers.join(',') };
+      return { skipped: 'spend_cap', cap, layers: wanted.join(',') };
     }
     const readsDocuments = layers.includes('L3');
     const linked = await this.store.linkedDocuments(notice.id, readsDocuments);
@@ -113,7 +112,7 @@ export class ExtractNoticeHandler {
     if (decision !== 'read') {
       return cap === null
         ? { skipped: decision, layers: layers.join(',') }
-        : { skipped: 'spend_cap', cap, layers: payload.layers.join(',') };
+        : { skipped: 'spend_cap', cap, layers: wanted.join(',') };
     }
     const write = await this.#read(
       notice,
@@ -124,11 +123,28 @@ export class ExtractNoticeHandler {
       cap,
     );
     const queued = await this.followUps.dispatch(
-      await this.#steps(notice, write.write, context),
+      await this.#steps(notice, write.write, paid, context),
       context,
     );
     context.log.info({ ...passSummary(write.runId, write.write) }, 'notice extracted');
     return { ...passSummary(write.runId, write.write), followUps: queued };
+  }
+
+  /**
+   * Whether the model layers may run. While automatic extraction is on, for
+   * every notice; otherwise only for a tender an organization asked to have
+   * analysed (its read is then shared) or an operator chose. Anything else —
+   * an automatic follow-up, or a job queued before the switch went off — is
+   * read by the free rules alone.
+   */
+  async #paidAllowed(payload: JobPayload<'extract-notice'>, noticeId: string): Promise<boolean> {
+    if (this.settings.features.extraction) {
+      return true;
+    }
+    if (payload.reason === 'operator' || payload.reason === 'requested') {
+      return true;
+    }
+    return this.store.isRequested(noticeId);
   }
 
   async #read(
@@ -200,6 +216,7 @@ export class ExtractNoticeHandler {
   async #steps(
     notice: ExtractionNotice,
     write: RunWrite,
+    paid: boolean,
     context: JobContext,
   ): Promise<FollowUpStep[]> {
     const options = { requestId: context.requestId };
@@ -227,7 +244,7 @@ export class ExtractNoticeHandler {
       });
     }
     const wantsSummary =
-      features.extraction &&
+      paid &&
       this.extractor !== null &&
       write.summary === null &&
       write.rows.requirements.some((row) => row.grounding === 'verified');

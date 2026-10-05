@@ -2,11 +2,13 @@
 
 import type {
   Assessment,
+  ExtractionState,
   MatchScore,
   PartnersResponse,
   SimilarAwardsResponse,
   SourceViewerPayload,
   TenderDocuments,
+  TenderAnalysis,
   TenderExperts,
   TenderScopeSummary,
 } from '@pintell/contracts';
@@ -17,6 +19,7 @@ import { useApiClient } from '@/lib/api/browser';
 /** Query keys of one tender's member panels; the first two parts invalidate them all. */
 export const tenderKeys = {
   all: (tenderId: string) => ['tender-tools', tenderId] as const,
+  analysis: (tenderId: string) => ['tender-tools', tenderId, 'analysis'] as const,
   assessments: (tenderId: string) => ['tender-tools', tenderId, 'assessment'] as const,
   assessment: (tenderId: string) => ['tender-tools', tenderId, 'assessment', 'profile'] as const,
   summary: (tenderId: string) => ['tender-tools', tenderId, 'summary'] as const,
@@ -42,6 +45,21 @@ export function useAssessment(tenderId: string): UseQueryResult<Assessment> {
     queryKey: tenderKeys.assessment(tenderId),
     queryFn: ({ signal }) => api.compliance.assess(tenderId, {}, { signal }),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** States in which the analysis is still being read: the page polls until it settles. */
+export function isAnalysing(state: ExtractionState | undefined): boolean {
+  return state === 'queued' || state === 'running';
+}
+
+/** The tender's shared analysis; polled while a read is queued or running. */
+export function useAnalysis(tenderId: string): UseQueryResult<TenderAnalysis> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: tenderKeys.analysis(tenderId),
+    queryFn: ({ signal }) => api.compliance.analysis(tenderId, { signal }),
+    refetchInterval: (query) => (isAnalysing(query.state.data?.state) ? 4000 : false),
   });
 }
 

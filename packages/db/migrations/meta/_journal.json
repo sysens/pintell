@@ -113,6 +113,13 @@
       "when": 1791022455613,
       "tag": "0015_ai_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1791203269410,
+      "tag": "0016_analysis_requests",
+      "breakpoints": true
     }
   ]
 }

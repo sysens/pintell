@@ -12,8 +12,8 @@ export const pipelineAiUsageEn = {
       none: 'No model is configured: every AI feature is off.',
     },
     extraction: {
-      on: 'Automatic extraction is on.',
-      off: 'Automatic extraction is off: only an operator starts a read.',
+      on: 'Automatic extraction is on: every new focus tender is read with the model.',
+      off: 'On request: the model reads a tender only when a company clicks “Check compliance” or an operator starts a read. The free rules (L1) read every tender.',
       spend: 'Spent today {today} of {dailyCap}; this month {month} of {monthlyCap}.',
     },
     tiles: {

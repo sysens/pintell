@@ -1,4 +1,6 @@
 import {
+  type AnalysisRequestResponse,
+  analysisRequestResponseSchema,
   API_ROUTES,
   assessmentSchema,
   matchScoreSchema,
@@ -14,6 +16,8 @@ import {
   type RecommendationsResponse,
   type SourceViewerPayload,
   type sourceViewerQuerySchema,
+  type TenderAnalysis,
+  tenderAnalysisSchema,
   type TenderRequirements,
   type TenderScopeSummary,
 } from '@pintell/contracts';
@@ -33,6 +37,18 @@ export function complianceApi(t: Transport) {
       t.json(
         { method: 'GET', path: API_ROUTES.tenders.requirements(tenderId), signal: options?.signal },
         tenderRequirementsSchema,
+      ),
+    /** Where the tender's shared analysis stands, and today's allowance. */
+    analysis: (tenderId: string, options?: CallOptions): Promise<TenderAnalysis> =>
+      t.json(
+        { method: 'GET', path: API_ROUTES.tenders.analysis(tenderId), signal: options?.signal },
+        tenderAnalysisSchema,
+      ),
+    /** Asks for the analysis: starts the read, or reuses one another organization started. */
+    requestAnalysis: (tenderId: string, options?: CallOptions): Promise<AnalysisRequestResponse> =>
+      t.json(
+        { method: 'POST', path: API_ROUTES.tenders.analysis(tenderId), signal: options?.signal },
+        analysisRequestResponseSchema,
       ),
     summary: (tenderId: string, options?: CallOptions): Promise<TenderScopeSummary> =>
       t.json(

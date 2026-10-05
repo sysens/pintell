@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Param, Post, Put, Req, SerializeOptions } from '@nestjs/common';
 import {
+  type AnalysisRequestResponse,
+  analysisRequestResponseSchema,
   type AssessBody,
   assessBodySchema,
   type Assessment,
@@ -10,6 +12,8 @@ import {
   type MatchScore,
   matchScoreSchema,
   noticeIdSchema,
+  type TenderAnalysis,
+  tenderAnalysisSchema,
   type TenderRequirements,
   tenderRequirementsSchema,
   type TenderScopeSummary,
@@ -23,6 +27,7 @@ import { RequireOrganization } from '../../common/authz/access.decorators.js';
 import { RequestLocale } from '../../common/http/locale.js';
 import { clientInfo } from '../../infrastructure/audit/audit.service.js';
 import { organizationOf } from '../member/active-organization.js';
+import { AnalysisService } from './analysis.service.js';
 import { AssessmentService } from './assessment.service.js';
 import { MatchService } from './match.service.js';
 import { RequirementsService } from './requirements.service.js';
@@ -39,7 +44,28 @@ export class ComplianceController {
     private readonly requirementsService: RequirementsService,
     private readonly assessments: AssessmentService,
     private readonly matches: MatchService,
+    private readonly analyses: AnalysisService,
   ) {}
+
+  /** Where the tender's shared analysis stands, and how much of today's allowance is left. */
+  @Get(':id/analysis')
+  @SerializeOptions({ schema: tenderAnalysisSchema })
+  analysis(
+    @Param('id', { schema: noticeIdSchema }) noticeId: string,
+    @CurrentPrincipal() principal: Principal,
+  ): Promise<TenderAnalysis> {
+    return this.analyses.view(organizationOf(principal), noticeId);
+  }
+
+  /** Asks for the tender's analysis: starts the read, or reuses the one that exists. */
+  @Post(':id/analysis')
+  @SerializeOptions({ schema: analysisRequestResponseSchema })
+  requestAnalysis(
+    @Param('id', { schema: noticeIdSchema }) noticeId: string,
+    @CurrentPrincipal() principal: Principal,
+  ): Promise<AnalysisRequestResponse> {
+    return this.analyses.request(organizationOf(principal), principal.userId, noticeId);
+  }
 
   @Get(':id/requirements')
   @SerializeOptions({ schema: tenderRequirementsSchema })

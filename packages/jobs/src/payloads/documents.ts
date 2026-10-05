@@ -41,8 +41,17 @@ export const processUploadPayload = jobPayload({
 
 // -- extract ------------------------------------------------------------------
 
-/** Why an extraction run was queued; stored on the run for the compliance console. */
-export const EXTRACTION_REASONS = ['new_notice', 'new_document', 'schedule', 'operator'] as const;
+/**
+ * Why an extraction run was queued; stored on the run for the compliance console.
+ * `requested`: an organization asked for the tender's analysis on its compliance page.
+ */
+export const EXTRACTION_REASONS = [
+  'new_notice',
+  'new_document',
+  'schedule',
+  'operator',
+  'requested',
+] as const;
 export const extractionReasonSchema = z.enum(EXTRACTION_REASONS);
 export type ExtractionReason = z.infer<typeof extractionReasonSchema>;
 

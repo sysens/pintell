@@ -159,6 +159,13 @@ export {
   type RunRecord,
 } from './pipeline/already-read.js';
 export {
+  analysisState,
+  type AnalysisInputs,
+  hasModelRead,
+  QUEUED_STALE_MS,
+  RUNNING_STALE_MS,
+} from './pipeline/analysis-state.js';
+export {
   selectDisplayPositions,
   selectDisplayRequirements,
   type DisplaySelection,

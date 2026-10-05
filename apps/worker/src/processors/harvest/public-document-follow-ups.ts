@@ -4,14 +4,14 @@ import { defaultLayers } from '@pintell/domain/compliance';
 import type { WorkerSettings } from '../../config/env.js';
 import type { JobProducer } from '../../infra/job-producer.js';
 import type { JobContext } from '../../runtime/handler.js';
-import { focusScope } from '../shared/focus.js';
+import { documentReadScope } from '../shared/focus.js';
 import type { DocumentStore } from './document-store.js';
 
 /**
  * What a readable public document is handed on to, whether the harvest
- * fetched it or an operator uploaded it: indexing, and extraction of the
- * open focus notices linking it, each only when its switch is on. Built by
- * each handler from its own dependencies.
+ * fetched it or an operator uploaded it: indexing when its switch is on, and
+ * extraction of the open notices linking it that `documentReadScope` names.
+ * Built by each handler from its own dependencies.
  */
 export class PublicDocumentFollowUps {
   constructor(
@@ -29,11 +29,10 @@ export class PublicDocumentFollowUps {
       await this.jobs.enqueue('index', 'index-document', { documentId }, options);
       queued.push('index-document');
     }
-    // Paid reading stays inside a known focus group: an unknown group widens
-    // what is stored, never what is spent.
-    const members = focusScope(features).members;
-    if (features.extraction && members !== null) {
-      const noticeIds = await this.store.openNoticesLinking(documentId, now, members);
+    const scope = documentReadScope(features);
+    const noticeIds =
+      scope === null ? [] : await this.store.openNoticesLinking(documentId, now, scope);
+    if (noticeIds.length > 0) {
       const layers = [...defaultLayers(this.claude !== null)];
       await this.jobs.enqueueMany(
         'extract',
@@ -41,9 +40,7 @@ export class PublicDocumentFollowUps {
         noticeIds.map((noticeId) => ({ noticeId, layers, reason: 'new_document' as const })),
         options,
       );
-      if (noticeIds.length > 0) {
-        queued.push('extract-notice');
-      }
+      queued.push('extract-notice');
     }
     return queued;
   }

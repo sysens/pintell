@@ -58,6 +58,7 @@ describe('SyncWorldBankHandler', () => {
     expect(cache.bumped).toEqual(['tenders']);
     expect(jobs.calls.map((call) => call.name).sort()).toEqual([
       'discover-links',
+      'extract-notice',
       'saved-search-digest',
     ]);
     expect(jobs.named('saved-search-digest')[0]?.inputs).toEqual([{ frequency: 'instant' }]);

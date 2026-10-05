@@ -86,7 +86,7 @@ x-worker: &worker
 
 services:
   postgres:
-    image: pgvector/pgvector:0.8.6-pg17-bookworm
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
     restart: unless-stopped
     # Sized against this container's mem_limit, never host RAM (legacy D63): shared_buffers
     # 25%, effective_cache_size ~75%. SSD: random_page_cost 1.1, effective_io_concurrency
@@ -174,7 +174,7 @@ services:
   # Restore point before every migration (infra/postgres/pre-deploy-snapshot.sh).
   db-snapshot:
     <<: *hardened
-    image: pgvector/pgvector:0.8.6-pg17-bookworm
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
     entrypoint: ['bash', '/opt/pintell/pre-deploy-snapshot.sh']
     environment:
       PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}

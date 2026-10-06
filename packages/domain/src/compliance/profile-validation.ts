@@ -73,7 +73,7 @@ export function profileIssues(
           code: 'unknown_evidence',
         });
       }
-      const number = record['contract_number'];
+      const number = record.contract_number;
       if (entity === 'contracts' && typeof number === 'string' && number.trim() !== '') {
         const key = number.trim().toLowerCase();
         if (contractNumbers.has(key)) {

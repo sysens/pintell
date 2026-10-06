@@ -236,6 +236,19 @@ export {
 export { recordFingerprint } from './similarity-key.js';
 export { type SimilarityCandidate, similarityCandidates } from './similarity.js';
 
+// The M3 gold-set evaluation (M3 §6): the engine against a subject-matter reader.
+export {
+  extractionMetrics,
+  type GoldCase,
+  type GoldCriterion,
+  type GoldVerdict,
+  goldVerdicts,
+  type LabelledKey,
+  M3_TARGETS,
+  type VerdictMetrics,
+  verdictMetrics,
+} from './evaluation/m3-metrics.js';
+
 // Sanctions screening (M3 §5): a close name is for review, never a finding.
 export { nameKey, nameSimilarity } from './sanctions/names.js';
 export {

@@ -70,3 +70,24 @@ product uses for highlights (`@pintell/domain`). Its contract:
   model key. It makes paid network calls, so it is not part of `bun run test`, and CI
   deliberately holds no model keys today.
 - **Not measured**: precision and recall, for the reason above.
+
+## M3 gold set (`m3/`)
+
+The decision engine — not extraction — measured against a subject-matter
+reader (M3 Notes §6). Each `m3/<tender>.json` holds one tender:
+
+- `criteria`: the criteria as the reader writes them — `id`, `key`, `tier`
+  (`gate`, `minimum`, `graded`, `strategic`), `semantic` (true for "similar
+  work" a code cannot fully decide), optional `appliesTo` and
+  `ambiguityFlags`, and the `expression` in the engine's grammar;
+- `profiles`: a few firm profiles (strong, medium, weak) in the profile's own
+  vocabulary, evidence ids included where the reader treats a fact as proven;
+- `expected`: for every profile, the reader's verdict per criterion
+  (`satisfied`, `failed`, `unknown`).
+
+`bun run eval:m3` prints agreement, the false-pass rate on gate and minimum
+criteria, similar-work false fails and the unknown share beside the pilot's
+targets (≥85%, ≤2%, 0, ≤20%). `bukhara-wss.json` is the PDF's worked example.
+The plan is 30–50 historical REOIs (AIIB, WB STEP, ADB, IsDB; Uzbekistan and
+Central Asia) with three profiles each, labelled by the subject-matter
+reader — not by the process being measured.

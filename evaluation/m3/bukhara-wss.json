@@ -1,0 +1,148 @@
+{
+  "id": "bukhara-wss",
+  "source": "AIIB REOI, Bukhara water supply and sewerage PM & supervision (M3 Notes, worked example)",
+  "referenceYear": 2022,
+  "criteria": [
+    {
+      "id": "c3",
+      "key": "similar_contracts_count",
+      "label": "At least 1 water supply or sewerage project as lead consultant, consulting budget at least USD 5 million, since 2016",
+      "tier": "minimum",
+      "semantic": false,
+      "expression": {
+        "kind": "count",
+        "entity": "contracts",
+        "op": ">=",
+        "value": 1,
+        "where": [
+          { "field": "lead", "op": "==", "value": true },
+          {
+            "field": "consulting_value",
+            "op": ">=",
+            "value": { "amount": 5000000, "currency": "USD" }
+          },
+          { "field": "completed_year", "op": ">=", "value": 2016 },
+          { "field": "sector", "op": "==", "value": "water_sanitation" }
+        ]
+      }
+    },
+    {
+      "id": "c4",
+      "key": "specific_experience",
+      "label": "Project management experience in water supply or sewerage, consulting budget at least USD 5 million, since 2016",
+      "tier": "minimum",
+      "semantic": true,
+      "expression": {
+        "kind": "count",
+        "entity": "contracts",
+        "op": ">=",
+        "value": 1,
+        "where": [
+          { "field": "services", "op": "==", "value": "project_management" },
+          {
+            "field": "consulting_value",
+            "op": ">=",
+            "value": { "amount": 5000000, "currency": "USD" }
+          },
+          { "field": "completed_year", "op": ">=", "value": 2016 },
+          { "field": "sector", "op": "==", "value": "water_sanitation" }
+        ]
+      }
+    },
+    {
+      "id": "c5",
+      "key": "annual_turnover_avg",
+      "label": "Annual turnover of at least USD 5 million in any year since 2016",
+      "tier": "minimum",
+      "semantic": false,
+      "expression": {
+        "kind": "exists",
+        "entity": "turnover",
+        "where": [
+          { "field": "year", "op": ">=", "value": 2016 },
+          { "field": "total", "op": ">=", "value": { "amount": 5000000, "currency": "USD" } }
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "key": "specific_experience",
+      "label": "At least 1 IFI-financed water project with a total project cost of at least USD 100 million",
+      "tier": "minimum",
+      "semantic": false,
+      "expression": {
+        "kind": "count",
+        "entity": "contracts",
+        "op": ">=",
+        "value": 1,
+        "where": [
+          { "field": "funded_by_ifi", "op": "==", "value": true },
+          {
+            "field": "project_value",
+            "op": ">=",
+            "value": { "amount": 100000000, "currency": "USD" }
+          },
+          { "field": "sector", "op": "==", "value": "water_sanitation" }
+        ]
+      }
+    }
+  ],
+  "profiles": {
+    "navoiy": {
+      "scalars": { "country_of_incorporation": "Uzbekistan", "date_established": "2009-04-12" },
+      "collections": {
+        "contracts": [
+          {
+            "title": "Samarkand WSS supervision (a-001)",
+            "firm_role": "sole_consultant",
+            "consulting_value": { "amount": 3200000, "currency": "USD" },
+            "project_value": { "amount": 180000000, "currency": "USD" },
+            "completed_year": 2022,
+            "funded_by_ifi": true,
+            "funders": ["ADB"],
+            "sector": "water_sanitation",
+            "subsectors": ["water_supply"],
+            "services": ["construction_supervision"],
+            "evidence_ids": ["d-a001"]
+          },
+          {
+            "title": "Water supply and sewerage, World Bank (a-007)",
+            "firm_role": "jv_member",
+            "consulting_value": { "amount": 6500000, "currency": "USD" },
+            "completed_year": 2024,
+            "funded_by_ifi": true,
+            "funders": ["WB"],
+            "sector": "water_sanitation",
+            "subsectors": ["water_supply", "sewerage"],
+            "services": ["construction_supervision"],
+            "evidence_ids": ["d-a007"]
+          }
+        ],
+        "turnover": [
+          {
+            "year": 2022,
+            "total": { "amount": 1600000, "currency": "USD" },
+            "audited": true,
+            "evidence_ids": ["d-t2022"]
+          },
+          {
+            "year": 2023,
+            "total": { "amount": 1900000, "currency": "USD" },
+            "audited": true,
+            "evidence_ids": ["d-t2023"]
+          },
+          {
+            "year": 2024,
+            "total": { "amount": 2100000, "currency": "USD" },
+            "audited": true,
+            "evidence_ids": ["d-t2024"]
+          }
+        ]
+      },
+      "evidence": { "date_established": ["d-registration"] }
+    }
+  },
+  "expected": {
+    "navoiy": { "c3": "failed", "c4": "unknown", "c5": "failed", "c6": "satisfied" }
+  }
+}

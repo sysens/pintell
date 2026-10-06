@@ -37,6 +37,7 @@ export function passSummary(runId: string, write: RunWrite): JsonObject {
     evaluationCriteria: write.rows.criteria.length,
     requiredDocuments: write.rows.requiredDocuments.length,
     summary: write.summary !== null,
+    tenderRules: write.tenderRules !== null,
     costUsd: write.run.costUsd,
     error: write.run.error,
   };

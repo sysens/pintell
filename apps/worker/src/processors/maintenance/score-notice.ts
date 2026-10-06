@@ -1,4 +1,5 @@
 import {
+  type AmbiguityFlag,
   type AppliesTo,
   type ConsultingAudience,
   type ConsultingSubcategory,
@@ -55,6 +56,8 @@ export interface StoredRequirement {
   readonly appliesTo: AppliesTo;
   readonly isMandatory: boolean;
   readonly importance: string | null;
+  /** What the tender's wording leaves open: such a criterion is asked, not decided. */
+  readonly ambiguityFlags: readonly AmbiguityFlag[];
   readonly layer: ExtractionLayer;
   readonly grounding: Grounding;
   readonly reviewStatus: ReviewStatus;

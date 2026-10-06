@@ -7,6 +7,7 @@ import type { DocumentPlan } from './documents.js';
 import type { KeyCatalogue } from './key-catalogue.js';
 import type { ExtractionOutput } from './normalise.js';
 import type { RequirementExtractor } from './requirement-extractor.js';
+import { mergeTenderRules } from './tender-rules.js';
 
 export interface DocumentReadRequest {
   plan: DocumentPlan;
@@ -37,6 +38,7 @@ export function emptyOutput(): ExtractionOutput {
     evaluationCriteria: [],
     requiredDocuments: [],
     scopeSummary: null,
+    tenderRules: null,
     extractionConfidence: 1,
     needsReview: false,
     rejected: [],
@@ -127,6 +129,7 @@ function mergeInto(
     })),
   );
   target.scopeSummary ??= next.scopeSummary;
+  target.tenderRules = mergeTenderRules([target.tenderRules, next.tenderRules]);
   // The least confident chunk decides: one garbled part of a document is
   // enough to send the run to a reviewer.
   target.extractionConfidence = first

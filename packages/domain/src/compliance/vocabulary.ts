@@ -1,4 +1,5 @@
 import {
+  DERIVED_RECORD_FIELDS,
   PROFILE_COLLECTIONS,
   PROFILE_SCALAR_FIELDS,
   type ExpressionNode,
@@ -35,13 +36,16 @@ interface NamedCollection {
 export function profileVocabulary(
   scalars: readonly NamedField[] = PROFILE_SCALAR_FIELDS,
   collections: readonly NamedCollection[] = PROFILE_COLLECTIONS,
+  derived: Readonly<Record<string, readonly NamedField[]>> = DERIVED_RECORD_FIELDS,
 ): ProfileVocabulary {
   return {
     scalars: new Set(scalars.map((field) => field.key)),
     entities: new Map(
       collections.map((collection) => [
         collection.entity,
-        new Set(collection.fields.map((field) => field.key)),
+        new Set(
+          [...collection.fields, ...(derived[collection.entity] ?? [])].map((field) => field.key),
+        ),
       ]),
     ),
   };

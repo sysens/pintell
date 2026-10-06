@@ -65,6 +65,8 @@ export function requirement(overrides: Partial<StoredRequirement> = {}): StoredR
     isMandatory: true,
     importance: 'high',
     confidence: 0.9,
+    tier: 'minimum',
+    ambiguityFlags: [],
     reviewStatus: 'not_required',
     layer: 'L2',
     grounding: 'verified',

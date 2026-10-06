@@ -1,9 +1,12 @@
+import { mergeTenderRules } from '@pintell/ai/extraction';
+import type { TenderRulesDraft } from '@pintell/contracts';
 import type { Executor } from '@pintell/db';
 import {
   evaluationCriteria,
   expertPositions,
   extractionRuns,
   noticeSummaries,
+  noticeTenderRules,
   requiredDocuments,
   requirementKeys,
   requirements,
@@ -129,6 +132,41 @@ async function insertRows(
 }
 
 /**
+ * The rules a pass read, over what earlier passes read: a field this pass left
+ * silent keeps its earlier answer (a document pass rarely restates the notice's
+ * JV rule), a field it states replaces it (an amended tender says it again).
+ */
+async function upsertTenderRules(
+  tx: Executor,
+  noticeId: string,
+  runId: string,
+  rules: TenderRulesDraft,
+): Promise<void> {
+  const [earlier] = await tx
+    .select()
+    .from(noticeTenderRules)
+    .where(eq(noticeTenderRules.noticeId, noticeId))
+    .for('update');
+  const merged = mergeTenderRules([rules, earlier ?? null]) ?? rules;
+  const values = {
+    selectionMethod: merged.selectionMethod,
+    submissionLanguages: [...merged.submissionLanguages],
+    jvAllowed: merged.jvAllowed,
+    jvEvaluation: merged.jvEvaluation,
+    subconsultantExperienceCounted: merged.subconsultantExperienceCounted,
+    oneEoiPerFirm: merged.oneEoiPerFirm,
+    keyExpertsEvaluatedAtShortlist: merged.keyExpertsEvaluatedAtShortlist,
+    ambiguityFlags: [...merged.ambiguityFlags],
+    evidenceQuotes: [...merged.evidenceQuotes],
+    runId,
+  };
+  await tx
+    .insert(noticeTenderRules)
+    .values({ noticeId, ...values })
+    .onConflictDoUpdate({ target: noticeTenderRules.noticeId, set: values });
+}
+
+/**
  * The run's end in one transaction: the run row, the rows it replaces, the
  * `other:` keys, the new rows and the summary. A run row without its rows,
  * or rows without their run, would both misreport what happened.
@@ -169,6 +207,9 @@ export async function finishRunTransaction(
           // A new summary is a new text: an earlier review does not vouch for it.
           set: { runId, ...write.summary, reviewedByUserId: null, reviewedAt: null },
         });
+    }
+    if (write.tenderRules !== null) {
+      await upsertTenderRules(tx, write.noticeId, runId, write.tenderRules);
     }
   });
 }

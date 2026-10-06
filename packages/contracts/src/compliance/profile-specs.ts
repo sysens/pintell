@@ -46,6 +46,16 @@ export function profileCollectionsFor(type: AccountType): readonly ProfileCollec
   return COLLECTIONS_BY_TYPE[type];
 }
 
+/**
+ * Record fields a criterion may filter on that nobody enters: the engine
+ * derives them from stored ones (`lead` is true for a sole consultant or a JV
+ * lead, from `firm_role`). Offered to the extraction model and counted as
+ * evaluable; never shown in the editor.
+ */
+export const DERIVED_RECORD_FIELDS: Readonly<Record<string, readonly ProfileFieldSpec[]>> = {
+  contracts: [{ key: 'lead', kind: 'boolean' }],
+};
+
 /** The spec of a collection field, legacy fields included (what the engine and the prompt read). */
 export function collectionField(entity: string, key: string): ProfileFieldSpec | undefined {
   return PROFILE_COLLECTIONS.find((spec) => spec.entity === entity)?.fields.find(

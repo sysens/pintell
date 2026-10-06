@@ -44,6 +44,7 @@ export interface AnswerParts {
   readonly evaluationCriteria?: Row[];
   readonly requiredDocuments?: Row[];
   readonly scopeSummary?: { en: string; uz: string; ru: string } | null;
+  readonly tenderRules?: Row | null;
   readonly extractionConfidence?: number;
 }
 
@@ -55,6 +56,7 @@ export function answer(parts: AnswerParts = {}, model = 'claude-opus-5'): Claude
     evaluationCriteria: parts.evaluationCriteria ?? [],
     requiredDocuments: parts.requiredDocuments ?? [],
     ...(parts.scopeSummary === undefined ? {} : { scopeSummary: parts.scopeSummary }),
+    tenderRules: parts.tenderRules ?? null,
     extractionConfidence: parts.extractionConfidence ?? 0.9,
   };
   return {

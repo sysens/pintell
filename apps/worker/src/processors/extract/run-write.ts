@@ -1,9 +1,20 @@
-import type { ExtractionLayer, ExtractionRunStatus, JsonObject } from '@pintell/contracts';
+import type {
+  ExtractionLayer,
+  ExtractionRunStatus,
+  JsonObject,
+  TenderRulesDraft,
+} from '@pintell/contracts';
 import type { GroundingVerdict } from '@pintell/domain/compliance';
 
 import { type ExtractedRows, extractedRows } from './extracted-rows.js';
 import type { PipelineResult } from './pipeline.js';
-import { chooseSummary, lowestConfidence, type SummaryWrite, summaryWrite } from './readings.js';
+import {
+  chooseSummary,
+  chooseTenderRules,
+  lowestConfidence,
+  type SummaryWrite,
+  summaryWrite,
+} from './readings.js';
 
 export {
   type CriterionWrite,
@@ -52,6 +63,8 @@ export interface RunWrite {
   readonly rows: ExtractedRows;
   readonly scope: RowScope;
   readonly summary: SummaryWrite | null;
+  /** The tender's rules a public pass read, merged into what earlier passes read. */
+  readonly tenderRules: TenderRulesDraft | null;
 }
 
 export type RowTarget =
@@ -153,5 +166,7 @@ export function buildRunWrite(result: PipelineResult, context: RunContext): RunW
     rows,
     scope,
     summary: context.withSummary ? summaryWrite(chooseSummary(readings), confidence) : null,
+    // A private upload is one organization's copy: it never states the public tender's rules.
+    tenderRules: context.target.kind === 'public' ? chooseTenderRules(readings) : null,
   };
 }

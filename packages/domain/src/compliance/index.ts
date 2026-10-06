@@ -8,6 +8,7 @@ export { matchText, type TextMatch } from './text-match.js';
 export {
   declaredResult,
   evaluateRequirement,
+  isOpenCriterion,
   NO_FX,
   type EvaluableRequirement,
 } from './requirement.js';

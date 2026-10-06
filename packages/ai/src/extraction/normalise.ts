@@ -10,12 +10,15 @@ import {
   requiredDocumentDraftSchema,
   type RequirementDraft,
   requirementDraftSchema,
+  type TenderRulesDraft,
 } from '@pintell/contracts';
 import { z } from 'zod';
 
 import { summariseIssues } from '../core/structured-output.js';
 import { clamp, criterionRow, documentRow, expertRow, requirementRow } from './answer-rows.js';
 import { type ScopeSummary, scopeSummarySchema } from './output-schema.js';
+import { readTenderRules } from './tender-rules.js';
+import { settleValueBasis } from './value-basis.js';
 
 /** The answer's outer shape. Rows stay raw JSON here so one bad row cannot sink the rest. */
 export const extractionEnvelopeSchema = z.object({
@@ -24,6 +27,7 @@ export const extractionEnvelopeSchema = z.object({
   evaluationCriteria: z.array(z.json()),
   requiredDocuments: z.array(z.json()),
   scopeSummary: z.json().optional(),
+  tenderRules: z.json().optional(),
   extractionConfidence: z.number(),
 });
 export type ExtractionEnvelope = z.infer<typeof extractionEnvelopeSchema>;
@@ -34,6 +38,7 @@ export const ANSWER_SECTIONS = [
   'evaluationCriteria',
   'requiredDocuments',
   'scopeSummary',
+  'tenderRules',
 ] as const;
 export type AnswerSection = (typeof ANSWER_SECTIONS)[number];
 
@@ -50,6 +55,8 @@ export interface ExtractionOutput {
   evaluationCriteria: EvaluationCriterionDraft[];
   requiredDocuments: RequiredDocumentDraft[];
   scopeSummary: ScopeSummary | null;
+  /** The selection's rules (JV, one EOI, language), when the source states any. */
+  tenderRules: TenderRulesDraft | null;
   /** The model's confidence in the whole answer, clamped to 0–1. */
   extractionConfidence: number;
   /** Below the review threshold (TZ §2.4): hold the run for an operator. */
@@ -149,7 +156,10 @@ export function normaliseEnvelope(
     } else if (options.excludeKeys.has(draft.value.key)) {
       excludedKeysReturned += 1;
     } else if (isNew(`r|${draft.value.key}|${draft.value.evidenceQuote.toLowerCase()}`)) {
-      requirements.push(draft.value);
+      requirements.push({
+        ...draft.value,
+        ...settleValueBasis(draft.value.expression, draft.value.ambiguityFlags ?? []),
+      });
     }
   });
 
@@ -194,6 +204,10 @@ export function normaliseEnvelope(
     }
   });
 
+  const tenderRules = readTenderRules(envelope.tenderRules);
+  if (!tenderRules.ok) {
+    reject('tenderRules', 0, tenderRules.reason);
+  }
   const extractionConfidence = clamp(envelope.extractionConfidence, 0, 1);
   return {
     requirements,
@@ -201,6 +215,7 @@ export function normaliseEnvelope(
     evaluationCriteria,
     requiredDocuments,
     scopeSummary: summaryFrom(envelope.scopeSummary, reject),
+    tenderRules: tenderRules.ok ? tenderRules.rules : null,
     extractionConfidence,
     needsReview: extractionConfidence < REVIEW_CONFIDENCE_THRESHOLD,
     rejected,

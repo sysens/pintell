@@ -96,6 +96,49 @@ export const REQUIREMENT_STANDINGS = ['counted', 'not_applicable', 'awaiting_rev
 export const requirementStandingSchema = z.enum(REQUIREMENT_STANDINGS);
 export type RequirementStanding = z.infer<typeof requirementStandingSchema>;
 
+/**
+ * What a criterion decides, read off the tender (M3 §1): a `gate` excludes a
+ * firm that misses it (eligibility, registration, debarment, language); a
+ * `minimum` is a pass/fail shortlisting threshold; a `graded` criterion earns
+ * points and excludes nobody; a `strategic` rule constrains how to bid (one
+ * EOI per firm) rather than who may.
+ */
+export const REQUIREMENT_TIERS = ['gate', 'minimum', 'graded', 'strategic'] as const;
+export const requirementTierSchema = z.enum(REQUIREMENT_TIERS);
+export type RequirementTier = z.infer<typeof requirementTierSchema>;
+
+/**
+ * What a tender's wording leaves open, flagged at extraction (M3 §3). A flag
+ * holds the criterion at `unknown` — the firm asks for a clarification — except
+ * `value_basis_unclear`, which the engine settles by reading both value bases,
+ * and `jv_application_unclear`, which matters only to a joint venture.
+ */
+export const AMBIGUITY_FLAGS = [
+  /** An amount without saying whether of the consulting contract or the whole project. */
+  'value_basis_unclear',
+  /** Whether a joint venture meets the threshold per member or combined. */
+  'jv_application_unclear',
+  /** The period the experience must fall in (from when, completed or started). */
+  'period_unclear',
+  /** The role the firm must have held (lead, member, subconsultant). */
+  'role_unclear',
+  /** What counts as similar work. */
+  'scope_unclear',
+  /** The threshold itself (a number cut or garbled in the text). */
+  'threshold_unclear',
+  /** The currency of an amount. */
+  'currency_unclear',
+  /** The tender's language versions say different things. */
+  'versions_conflict',
+] as const;
+export const ambiguityFlagSchema = z.enum(AMBIGUITY_FLAGS);
+export type AmbiguityFlag = z.infer<typeof ambiguityFlagSchema>;
+
+/** How a tender evaluates a joint venture's experience (M3 §1, "JV qoidalari"). */
+export const JV_EVALUATIONS = ['combined', 'each_member', 'lead_only'] as const;
+export const jvEvaluationSchema = z.enum(JV_EVALUATIONS);
+export type JvEvaluation = z.infer<typeof jvEvaluationSchema>;
+
 /** Why a criterion does not apply: it binds firms only, or an individual only. */
 export const NOT_APPLICABLE_REASONS = ['firm_only', 'individual_only'] as const;
 export const notApplicableReasonSchema = z.enum(NOT_APPLICABLE_REASONS);

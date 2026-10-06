@@ -191,7 +191,8 @@ function evaluateCount(
   }
   // Claimed records may be all the bid has: they can carry it only once proven.
   const proven = context.requireEvidence === true ? verifiedMatched : matched;
-  const unverified = matched - verifiedMatched;
+  // Matches the verdict could not count for want of a document; none when claims count.
+  const unverified = matched - proven;
   const target = BigInt(required);
   const verdict = rangeVerdict(
     op,

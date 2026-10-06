@@ -209,11 +209,30 @@ describe('the M3 worked example', () => {
 
   it('leaves a criterion the REOI itself leaves open undecided, whatever the profile', () => {
     const result = evaluateRequirement(
-      { ...c6, ambiguityFlags: ['jv_rule_unclear'] },
+      { ...c6, ambiguityFlags: ['scope_unclear'] },
       singleBid(navoiy),
       M3,
     );
     expect(result.verdict).toBe('unknown');
     expect(result.unknownReason).toBe('ambiguous_criterion');
+  });
+
+  it('decides what a flag cannot change: a JV rule for a firm alone, a basis the engine reads', () => {
+    const alone = evaluateRequirement(
+      { ...c6, ambiguityFlags: ['jv_application_unclear', 'value_basis_unclear'] },
+      singleBid(navoiy),
+      M3,
+    );
+    expect(alone.verdict).toBe('satisfied');
+    const jvBid = bidOf([
+      { name: 'Navoiy Muhandislik', capability: navoiy, isLead: true },
+      { name: 'Fiktiv Water Consult GmbH', capability: partner },
+    ]);
+    const jv = evaluateRequirement(
+      { ...c6, appliesTo: 'jv_each', ambiguityFlags: ['jv_application_unclear'] },
+      jvBid,
+      M3,
+    );
+    expect(jv.unknownReason).toBe('ambiguous_criterion');
   });
 });

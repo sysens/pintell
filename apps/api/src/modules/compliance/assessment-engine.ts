@@ -79,6 +79,7 @@ export function evaluables(rows: readonly VisibleRequirement[], locale: Locale):
     appliesTo: row.appliesTo,
     isMandatory: row.isMandatory,
     importance: row.importance,
+    ambiguityFlags: row.ambiguityFlags,
     awaitingReview: isAwaitingReview(row),
     row,
   }));

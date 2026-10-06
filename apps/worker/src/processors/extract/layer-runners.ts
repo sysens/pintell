@@ -16,7 +16,7 @@ import {
   type ModelLayer,
 } from '@pintell/domain/compliance';
 
-import { cacheTokensOf, type ModelReading, usageOfCalls } from './readings.js';
+import { cacheTokensOf, groundedRules, type ModelReading, usageOfCalls } from './readings.js';
 
 /** A model call that failed for a reason a retry will not fix. */
 export interface LayerFailure {
@@ -125,6 +125,7 @@ async function readNoticeBody(
       layer: 'L2',
       documentId: null,
       summary: null,
+      tenderRules: null,
       confidence: null,
       ...cacheTokensOf(calls),
     });
@@ -138,6 +139,7 @@ async function readNoticeBody(
     layer: 'L2',
     documentId: null,
     summary: result.value.scopeSummary,
+    tenderRules: groundedRules(result.value.tenderRules, prepared.source.text),
     confidence: result.value.extractionConfidence,
     ...cacheTokensOf(calls),
   });
@@ -183,6 +185,7 @@ async function readLinkedDocument(
     layer: 'L3',
     documentId: document.id,
     summary: reading.output.scopeSummary,
+    tenderRules: groundedRules(reading.output.tenderRules, document.text),
     confidence: reading.chunksRead > 0 ? reading.output.extractionConfidence : null,
     ...cacheTokensOf(reading.calls),
   });

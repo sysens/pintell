@@ -171,6 +171,7 @@ export class DrizzleScoreStore extends ScoreStore {
         appliesTo: requirements.appliesTo,
         isMandatory: requirements.isMandatory,
         importance: requirements.importance,
+        ambiguityFlags: requirements.ambiguityFlags,
         layer: requirements.layer,
         grounding: requirements.grounding,
         reviewStatus: requirements.reviewStatus,

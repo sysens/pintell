@@ -1,7 +1,9 @@
 import {
+  ambiguityFlagSchema,
   appliesToSchema,
   CANONICAL_REQUIREMENT_KEYS,
   countNodeSchema,
+  DERIVED_RECORD_FIELDS,
   evaluationPartSchema,
   existsNodeSchema,
   importanceSchema,
@@ -9,11 +11,13 @@ import {
   PROFILE_COLLECTIONS,
   PROFILE_SCALAR_FIELDS,
   recordFilterSchema,
+  requirementTierSchema,
   scalarNodeSchema,
 } from '@pintell/contracts';
 import { z } from 'zod';
 
 import { type StructuredSchema, toStructuredSchema } from '../core/structured-schema.js';
+import { tenderRulesWire } from './tender-rules.js';
 
 /**
  * A name from a closed list, beside a free string for what the list does not
@@ -41,7 +45,10 @@ const entityWire = vocabularyWire(
   'a record kind in snake_case, only when no collection above fits',
 );
 const fieldWire = vocabularyWire(
-  PROFILE_COLLECTIONS.flatMap((collection) => collection.fields.map((field) => field.key)),
+  PROFILE_COLLECTIONS.flatMap((collection) => [
+    ...collection.fields.map((field) => field.key),
+    ...(DERIVED_RECORD_FIELDS[collection.entity] ?? []).map((field) => field.key),
+  ]),
   'a field name in snake_case, only when no field above fits',
 );
 const filterWire = recordFilterSchema.extend({ field: fieldWire });
@@ -104,6 +111,12 @@ function requirementWire(keys: readonly string[]) {
     appliesTo: appliesToSchema,
     isMandatory: z.boolean(),
     importance: importanceSchema,
+    tier: requirementTierSchema.describe(
+      'gate excludes a bidder who misses it; minimum is a pass/fail shortlisting threshold; graded earns points; strategic constrains how to bid',
+    ),
+    ambiguityFlags: z
+      .array(ambiguityFlagSchema)
+      .describe('What the wording leaves open; empty when the criterion is clear'),
     confidence: z.number().describe('0 to 1: how sure you are of this reading'),
   });
 }
@@ -177,6 +190,7 @@ export function extractionWireSchema(options: OutputSchemaOptions) {
     expertPositions: z.array(expertWire(options.roleSlugs)),
     evaluationCriteria: z.array(evaluationCriterionWire),
     requiredDocuments: z.array(requiredDocumentWire),
+    tenderRules: tenderRulesWire.nullable(),
     extractionConfidence: z.number().describe('0 to 1: how complete and reliable this answer is'),
   };
   return options.withScopeSummary

@@ -184,6 +184,8 @@ export class RecommendationsRepository {
         isMandatory: requirements.isMandatory,
         importance: requirements.importance,
         confidence: requirements.confidence,
+        tier: requirements.tier,
+        ambiguityFlags: requirements.ambiguityFlags,
         reviewStatus: requirements.reviewStatus,
         layer: requirements.layer,
         grounding: requirements.grounding,

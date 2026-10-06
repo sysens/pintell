@@ -75,3 +75,4 @@ export {
   RequirementExtractor,
 } from './requirement-extractor.js';
 export { sentences, sentenceSpans, type Span } from './sentences.js';
+export { mergeTenderRules, readTenderRules, type TenderRulesReading } from './tender-rules.js';

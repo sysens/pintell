@@ -37,6 +37,7 @@ function requirement(overrides: Partial<StoredRequirement> = {}): StoredRequirem
     appliesTo: 'single',
     isMandatory: true,
     importance: 'high',
+    ambiguityFlags: [],
     layer: 'L2',
     grounding: 'verified',
     reviewStatus: 'not_required',
@@ -157,6 +158,14 @@ describe('scoreNotice', () => {
     const scores = scoreNotice(organization(), notice, [requirement(), broken], fx, now);
     expect(scores.invalidRequirements).toBe(1);
     expect(scores.compliance?.requirements).toBe(1);
+  });
+
+  it('holds a criterion the tender leaves open at incomplete, however strong the profile', () => {
+    const open = requirement({ ambiguityFlags: ['threshold_unclear'] });
+    expect(scoreNotice(organization(), notice, [open], fx, now).compliance).toMatchObject({
+      status: 'incomplete',
+      satisfied: 0,
+    });
   });
 
   it('applies no audience gate for an organization that declared no kind', () => {

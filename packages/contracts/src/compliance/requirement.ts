@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-import { appliesToSchema, importanceSchema } from '../enums/compliance.js';
+import {
+  AMBIGUITY_FLAGS,
+  ambiguityFlagSchema,
+  appliesToSchema,
+  importanceSchema,
+  jvEvaluationSchema,
+  requirementTierSchema,
+} from '../enums/compliance.js';
 import { evaluationPartSchema, positionAssessmentSchema } from '../enums/opportunity.js';
 import { expressionNodeSchema } from './expression.js';
 import { requirementKeySchema } from './requirement-keys.js';
@@ -24,8 +31,35 @@ export const requirementDraftSchema = z.object({
   evidenceQuote: z.string().min(1).max(4000),
   /** The model's own confidence (0–1). Below the review threshold the row goes to operators. */
   confidence: z.number().min(0).max(1),
+  /** Gate, minimum, graded or strategic (M3 §1); absent where a layer cannot tell. */
+  tier: requirementTierSchema.optional(),
+  /** What the wording leaves open; a flagged criterion is asked, not decided (M3 §3). */
+  ambiguityFlags: z.array(ambiguityFlagSchema).max(AMBIGUITY_FLAGS.length).optional(),
 });
 export type RequirementDraft = z.infer<typeof requirementDraftSchema>;
+
+/**
+ * The selection's own rules, read once per tender beside its criteria (M3 §3,
+ * "jv_rules", "submission"): they decide how to bid rather than who qualifies.
+ * Every field is null where the text does not say, which is not the same as
+ * "no" — an unstated JV rule is a question for the client, not a refusal.
+ */
+export const tenderRulesDraftSchema = z.object({
+  /** QCBS, QBS, FBS, LCS, CQS… as the tender names it. */
+  selectionMethod: z.string().min(1).max(40).nullable(),
+  /** ISO 639-1 codes of the languages an EOI may be written in. */
+  submissionLanguages: z.array(z.string().regex(/^[a-z]{2}$/)).max(5),
+  jvAllowed: z.boolean().nullable(),
+  jvEvaluation: jvEvaluationSchema.nullable(),
+  subconsultantExperienceCounted: z.boolean().nullable(),
+  oneEoiPerFirm: z.boolean().nullable(),
+  /** Whether experts are scored at shortlisting (the WB template says they are not). */
+  keyExpertsEvaluatedAtShortlist: z.boolean().nullable(),
+  ambiguityFlags: z.array(ambiguityFlagSchema).max(AMBIGUITY_FLAGS.length),
+  /** The sentences that state the rules, verbatim, for grounding and display. */
+  evidenceQuotes: z.array(z.string().min(1).max(4000)).max(8),
+});
+export type TenderRulesDraft = z.infer<typeof tenderRulesDraftSchema>;
 
 /** Rows extracted with less confidence than this are held for human review (TZ §2.4). */
 export const REVIEW_CONFIDENCE_THRESHOLD = 0.7;

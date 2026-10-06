@@ -1,4 +1,4 @@
-import type { ExpressionNode } from '@pintell/contracts';
+import type { AmbiguityFlag, ExpressionNode, RequirementTier } from '@pintell/contracts';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -58,6 +58,14 @@ export const requirements = pgTable(
     // The model's own confidence. Below REVIEW_CONFIDENCE_THRESHOLD the row is
     // held for operator review.
     confidence: real().notNull(),
+    // Gate, minimum, graded or strategic (M3 §1); null where the reading did not say.
+    tier: text().$type<RequirementTier>(),
+    // What the tender's wording leaves open: a flagged criterion is asked, not decided.
+    ambiguityFlags: text()
+      .array()
+      .$type<AmbiguityFlag[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     reviewStatus: reviewStatusEnum().notNull().default('not_required'),
     reviewedByUserId: text().references(() => users.id, { onDelete: 'set null' }),
     reviewedAt: timestamptz(),
@@ -73,6 +81,10 @@ export const requirements = pgTable(
       .where(sql`${t.reviewStatus} = 'pending'`),
     ...provenanceIndexes('requirements', t),
     check('requirements_confidence_range', sql`${t.confidence} between 0 and 1`),
+    check(
+      'requirements_tier',
+      sql`${t.tier} is null or ${t.tier} in ('gate', 'minimum', 'graded', 'strategic')`,
+    ),
   ],
 );
 

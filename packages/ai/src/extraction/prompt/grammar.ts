@@ -1,5 +1,6 @@
 import {
   type CanonicalRequirementKey,
+  DERIVED_RECORD_FIELDS,
   type ExpressionNode,
   PROFILE_COLLECTIONS,
   PROFILE_SCALAR_FIELDS,
@@ -71,7 +72,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
           op: '>=',
           value: 2,
           where: [
-            { field: 'value', op: '>=', value: usd(22_400_000) },
+            { field: 'consulting_value', op: '>=', value: usd(22_400_000) },
             { field: 'completed_year', op: '>=', value: 2016 },
           ],
         },
@@ -81,10 +82,38 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
           op: '>=',
           value: 1,
           where: [
-            { field: 'value', op: '>=', value: usd(42_000_000) },
+            { field: 'consulting_value', op: '>=', value: usd(42_000_000) },
             { field: 'completed_year', op: '>=', value: 2016 },
           ],
         },
+      ],
+    },
+  },
+  {
+    sentence:
+      'At least 1 project in the field of water supply or sewerage systems as a leading consulting company, with a consulting budget of at least USD 5 million, since 1 January 2016.',
+    expression: {
+      kind: 'count',
+      entity: 'contracts',
+      op: '>=',
+      value: 1,
+      where: [
+        { field: 'sector', op: '==', value: 'water_sanitation' },
+        { field: 'lead', op: '==', value: true },
+        { field: 'consulting_value', op: '>=', value: usd(5_000_000) },
+        { field: 'completed_year', op: '>=', value: 2016 },
+      ],
+    },
+  },
+  {
+    sentence:
+      'At least 1 experience in an IFI-financed project with a total project cost of at least USD 100 million.',
+    expression: {
+      kind: 'exists',
+      entity: 'contracts',
+      where: [
+        { field: 'funded_by_ifi', op: '==', value: true },
+        { field: 'project_value', op: '>=', value: usd(100_000_000) },
       ],
     },
   },
@@ -136,18 +165,26 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
  */
 const CHECKABLE_RULES = `WHAT A TREE CAN CHECK
 A tree is only worth what it compares. Write one the profile can answer; when none can, the criterion still goes in, as a yes or no the bidder declares (the last rule). Never leave a criterion out because it is hard to check, and keep every stated preference as one with isMandatory false:
-- Never filter prose with == or !=. description, title, role, client, sector, degree and field hold the bidder's own wording, where no phrase of the document will be found. Filter on the structured fields instead (country, value, completed_year, start_year, end_year, funded_by_ifi, successfully_completed) and leave the subject matter to the label and the quote.
+- Never filter prose with == or !=. description, title, client, partners and framework — and an expert's role, degree and field — hold the bidder's own wording, where no phrase of the document will be found. Filter on the structured fields instead (country, consulting_value, project_value, completed_year, start_year, lead, firm_role, status, funded_by_ifi, funder_type, client_type, successfully_completed, and the coded sector, subsectors and services below) and leave the rest of the subject matter to the label and the quote.
 - A degree is the scalar academic_degree_level: 1 for a bachelor's, 2 for a master's, 3 for a doctorate, compared with >=.
 - A country filter takes a country, or a region exactly as the document names it ("Central Asia", "CIS", "South Caucasus"): the engine knows which countries a region covers. Never put a region in any other field.
 - A language is an exists over languages with language == the language; add proficiency only when the document grades it.
 - Knowledge, familiarity or a skill the profile cannot hold — of a procedure, a policy, a donor's guidelines; analytical, writing or communication skills; the ability to work independently — is a yes or no the bidder declares: {"kind":"scalar","key":<the criterion's key>,"op":"==","value":true}.`;
 
+/** What the editor offers today, plus derived fields: a legacy name is read, never taught. */
 function renderVocabulary(): string {
-  const scalars = PROFILE_SCALAR_FIELDS.map((field) => `${field.key} (${field.kind})`).join(', ');
-  const collections = PROFILE_COLLECTIONS.map(
-    (collection) =>
-      `  ${collection.entity}: ${collection.fields.map((field) => `${field.key} (${field.kind})`).join(', ')}`,
-  ).join('\n');
+  const scalars = PROFILE_SCALAR_FIELDS.filter((field) => field.legacy !== true)
+    .map((field) => `${field.key} (${field.kind})`)
+    .join(', ');
+  const collections = PROFILE_COLLECTIONS.filter((collection) => collection.legacy !== true)
+    .map((collection) => {
+      const fields = [
+        ...collection.fields.filter((field) => field.legacy !== true),
+        ...(DERIVED_RECORD_FIELDS[collection.entity] ?? []),
+      ];
+      return `  ${collection.entity}: ${fields.map((field) => `${field.key} (${field.kind})`).join(', ')}`;
+    })
+    .join('\n');
   return `Declared values a scalar can name:\n  ${scalars}\nRecord collections a count or exists can run over (entity: fields):\n${collections}`;
 }
 

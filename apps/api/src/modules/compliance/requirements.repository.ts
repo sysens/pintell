@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  AmbiguityFlag,
   AppliesTo,
   ConsultingAudience,
   ConsultingSubcategory,
@@ -9,6 +10,7 @@ import type {
   ExtractionProgress,
   Grounding,
   Importance,
+  RequirementTier,
   ReviewStatus,
   TenderCategory,
 } from '@pintell/contracts';
@@ -60,6 +62,10 @@ export interface StoredRequirement {
   readonly isMandatory: boolean;
   readonly importance: Importance;
   readonly confidence: number;
+  /** Gate, minimum, graded or strategic; null where the reading did not say. */
+  readonly tier: RequirementTier | null;
+  /** What the tender's wording leaves open: such a criterion is asked, not decided. */
+  readonly ambiguityFlags: readonly AmbiguityFlag[];
   readonly reviewStatus: ReviewStatus;
   readonly layer: ExtractionLayer;
   readonly grounding: Grounding;
@@ -136,6 +142,8 @@ export class RequirementsRepository {
         isMandatory: requirements.isMandatory,
         importance: requirements.importance,
         confidence: requirements.confidence,
+        tier: requirements.tier,
+        ambiguityFlags: requirements.ambiguityFlags,
         reviewStatus: requirements.reviewStatus,
         layer: requirements.layer,
         grounding: requirements.grounding,

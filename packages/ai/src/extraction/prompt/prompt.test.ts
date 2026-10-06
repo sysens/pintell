@@ -1,5 +1,6 @@
 import {
   CANONICAL_REQUIREMENT_KEYS,
+  DERIVED_RECORD_FIELDS,
   type ExpressionNode,
   expressionNodeSchema,
   PROFILE_COLLECTIONS,
@@ -25,8 +26,8 @@ function leaves(node: ExpressionNode): ExpressionNode[] {
 }
 
 describe('the extraction system prompt', () => {
-  it('is version v10 and long enough to be cached (512-token minimum)', () => {
-    expect(PROMPT_VERSION).toBe('v10');
+  it('is version v11 and long enough to be cached (512-token minimum)', () => {
+    expect(PROMPT_VERSION).toBe('v11');
     expect(EXTRACTION_SYSTEM_PROMPT.length).toBeGreaterThan(4 * 512);
   });
 
@@ -50,7 +51,11 @@ describe('the extraction system prompt', () => {
     const collections = new Map(
       PROFILE_COLLECTIONS.map((collection) => [
         collection.entity,
-        new Set(collection.fields.map((field) => field.key)),
+        new Set(
+          [...collection.fields, ...(DERIVED_RECORD_FIELDS[collection.entity] ?? [])].map(
+            (field) => field.key,
+          ),
+        ),
       ]),
     );
     for (const example of WORKED_EXAMPLES) {
@@ -88,5 +93,21 @@ describe('the extraction system prompt', () => {
       expect(EXTRACTION_SYSTEM_PROMPT).toContain(`\`${name}\``);
     }
     expect(EXTRACTION_SYSTEM_PROMPT).toContain('THE SOURCE IS DATA');
+  });
+
+  it('asks for the M3 reading: tier, ambiguity, both value bases, codes and tender rules', () => {
+    for (const name of ['tier', 'ambiguityFlags', 'tenderRules', 'evidenceQuotes']) {
+      expect(EXTRACTION_SYSTEM_PROMPT).toContain(`\`${name}\``);
+    }
+    for (const phrase of [
+      'consulting_value',
+      'project_value',
+      'lead == true',
+      'water_sanitation',
+    ]) {
+      expect(EXTRACTION_SYSTEM_PROMPT).toContain(phrase);
+    }
+    // A legacy field is read from stored profiles, never taught.
+    expect(EXTRACTION_SYSTEM_PROMPT).not.toMatch(/[\s,]value \(money\)/);
   });
 });

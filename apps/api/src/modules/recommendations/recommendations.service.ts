@@ -6,7 +6,7 @@ import {
   type RecommendationsResponse,
   recommendationsResponseSchema,
 } from '@pintell/contracts';
-import { assess, singleBid } from '@pintell/domain/compliance';
+import { assess, m3Rules, singleBid } from '@pintell/domain/compliance';
 import { InjectPinoLogger } from 'nestjs-pino';
 
 import { buildPage, toLimitOffset } from '../../common/http/pagination.js';
@@ -193,7 +193,13 @@ export class RecommendationsService {
       const assessment =
         rows.length === 0
           ? null
-          : assess(evaluables(rows, 'en'), bid, { declarations, fx, bidder });
+          : assess(evaluables(rows, 'en'), bid, {
+              declarations,
+              fx,
+              bidder,
+              // The same rules the tender page and the worker's ranking apply.
+              rules: m3Rules(candidate.noticeDate, now),
+            });
       const result = scoreFor(candidate, vendor, assessment, fx, now);
       return {
         item: {

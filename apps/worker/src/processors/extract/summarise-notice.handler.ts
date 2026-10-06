@@ -198,5 +198,7 @@ export function summaryRunWrite(
     rows: NO_ROWS,
     scope: { kind: 'public', replaceLayers: [] },
     summary,
+    // A summary call keeps the summary only, as it keeps none of the criteria.
+    tenderRules: null,
   };
 }

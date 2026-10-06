@@ -1,4 +1,5 @@
 import {
+  type AmbiguityFlag,
   type AppliesTo,
   type EvaluationPart,
   type ExpressionNode,
@@ -6,6 +7,7 @@ import {
   type Importance,
   OTHER_KEY_PREFIX,
   type PositionAssessment,
+  type RequirementTier,
   type ReviewStatus,
 } from '@pintell/contracts';
 import type { AcceptedItem, GroundingVerdict } from '@pintell/domain/compliance';
@@ -35,6 +37,9 @@ export interface RequirementWrite extends RowBase {
   readonly importance: Importance;
   readonly confidence: number;
   readonly reviewStatus: ReviewStatus;
+  /** Null where the reading did not place the criterion. */
+  readonly tier: RequirementTier | null;
+  readonly ambiguityFlags: AmbiguityFlag[];
 }
 
 export interface ExpertWrite extends RowBase {
@@ -129,6 +134,8 @@ export function extractedRows(
       importance: item.draft.importance,
       confidence: item.draft.confidence,
       reviewStatus: reviewStatusFor(item.draft.confidence),
+      tier: item.draft.tier ?? null,
+      ambiguityFlags: [...(item.draft.ambiguityFlags ?? [])],
     })),
     experts: outcome.experts.map((item) => ({
       ...base(item),

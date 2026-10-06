@@ -127,6 +127,13 @@
       "when": 1791283580108,
       "tag": "0017_evidence_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1791285421924,
+      "tag": "0018_tender_rules",
+      "breakpoints": true
     }
   ]
 }

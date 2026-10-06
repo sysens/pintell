@@ -162,4 +162,47 @@ describe('money and review helpers', () => {
     expect(reviewStatusFor(0.7)).toBe('not_required');
     expect(reviewStatusFor(null)).toBe('not_required');
   });
+
+  it('stores what the reading says a criterion decides and leaves open', async () => {
+    const result = await pass({
+      requirements: [
+        requirementRow('general_experience_years', EXPERIENCE_QUOTE, {
+          tier: 'minimum',
+          ambiguityFlags: ['period_unclear'],
+        }),
+      ],
+    });
+    const row = buildRunWrite(result, context).rows.requirements.find(
+      (requirement) => requirement.key === 'general_experience_years',
+    );
+    expect(row).toMatchObject({ tier: 'minimum', ambiguityFlags: ['period_unclear'] });
+  });
+
+  it('keeps the tender rules only when every quote is in the notice, and never from an upload', async () => {
+    const rules = {
+      evidenceQuotes: [EXPERIENCE_QUOTE],
+      selectionMethod: 'QCBS',
+      submissionLanguages: ['en'],
+      jvAllowed: true,
+      jvEvaluation: 'each_member',
+      subconsultantExperienceCounted: false,
+      oneEoiPerFirm: true,
+      keyExpertsEvaluatedAtShortlist: false,
+      ambiguityFlags: ['jv_application_unclear'],
+    };
+    const grounded = buildRunWrite(await pass({ tenderRules: rules }), context);
+    expect(grounded.tenderRules).toMatchObject({
+      jvEvaluation: 'each_member',
+      oneEoiPerFirm: true,
+    });
+    const invented = await pass({
+      tenderRules: { ...rules, evidenceQuotes: [EXPERIENCE_QUOTE, 'JVs are not permitted.'] },
+    });
+    expect(buildRunWrite(invented, context).tenderRules).toBeNull();
+    const upload: RunContext = {
+      ...context,
+      target: { kind: 'private', ownerOrganizationId: 'org_1', documentId: 'doc_1' },
+    };
+    expect(buildRunWrite(await pass({ tenderRules: rules }), upload).tenderRules).toBeNull();
+  });
 });

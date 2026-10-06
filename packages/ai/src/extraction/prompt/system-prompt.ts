@@ -1,6 +1,7 @@
 import { DEFAULT_KEY_CATALOGUE, type KeyCatalogue } from '../key-catalogue.js';
 import { grammarSection } from './grammar.js';
 import { LABELS_SECTION } from './labels.js';
+import { CODES_SECTION, TENDER_RULES_SECTION, TIER_SECTION } from './m3-section.js';
 import { EXPERTS_SECTION, MODULE_ONE_SECTION } from './module-one.js';
 import { CLOSING_SECTION, READING_SECTION } from './reading.js';
 
@@ -31,8 +32,15 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * v10: a criterion no tree can check still goes in as a declared yes or no,
  * and stated preferences are kept (v9 was read as leave them out: 48 rows of
  * ten notices fell to 37).
+ *
+ * v11 (M3 Notes): each criterion's tier (gate, minimum, graded, strategic) and
+ * ambiguity flags; the two value bases of a project (consulting_value,
+ * project_value) with `value` only for an unclear basis; roles, sectors,
+ * subsectors and services as codes, `lead` derived from the firm's role; the
+ * selection's own rules (JV, one EOI, submission language, experts at
+ * shortlisting) as `tenderRules`.
  */
-export const PROMPT_VERSION = 'v10';
+export const PROMPT_VERSION = 'v11';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;
@@ -55,6 +63,9 @@ export function extractionSystemPrompt(catalogue: KeyCatalogue = DEFAULT_KEY_CAT
   const prompt = [
     READING_SECTION,
     grammarSection(catalogue),
+    TIER_SECTION,
+    CODES_SECTION,
+    TENDER_RULES_SECTION,
     LABELS_SECTION,
     EXPERTS_SECTION,
     MODULE_ONE_SECTION,

@@ -21,6 +21,8 @@ export function requirementRow(key: string, quote: string, overrides: Row = {}):
     appliesTo: 'single',
     isMandatory: true,
     importance: 'medium',
+    tier: 'minimum',
+    ambiguityFlags: [],
     confidence: 0.9,
     ...overrides,
   };
@@ -51,6 +53,7 @@ export interface AnswerParts {
   evaluationCriteria?: Row[];
   requiredDocuments?: Row[];
   scopeSummary?: { en: string; uz: string; ru: string } | null;
+  tenderRules?: Row | null;
   extractionConfidence?: number;
 }
 
@@ -61,6 +64,7 @@ export function answerPayload(parts: AnswerParts = {}): object {
     evaluationCriteria: parts.evaluationCriteria ?? [],
     requiredDocuments: parts.requiredDocuments ?? [],
     ...(parts.scopeSummary === undefined ? {} : { scopeSummary: parts.scopeSummary }),
+    tenderRules: parts.tenderRules ?? null,
     extractionConfidence: parts.extractionConfidence ?? 0.9,
   };
 }

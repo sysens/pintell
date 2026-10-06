@@ -23,6 +23,18 @@ export interface EvaluableRequirement {
 export const NO_FX: EvaluationContext = { fx: null };
 
 /**
+ * Whether the tender's wording keeps a criterion open for this bid. Two flags
+ * do not: the engine settles an unclear value basis itself by reading both
+ * bases (`value_basis_unclear` -> a `value` filter), and how a joint venture is
+ * measured cannot matter to a firm bidding alone.
+ */
+export function isOpenCriterion(flags: readonly string[], jointVenture: boolean): boolean {
+  return flags.some(
+    (flag) => flag !== 'value_basis_unclear' && (flag !== 'jv_application_unclear' || jointVenture),
+  );
+}
+
+/**
  * The member a `single` requirement is read against when a joint venture
  * bids: the designated lead, else the first member. The qualification matrix
  * that would say otherwise is in Section III, which a notice rarely carries.
@@ -52,7 +64,7 @@ export function evaluateRequirement(
   } as const;
   const jointVenture = isJointVenture(bid);
   const facts = { referenceYear: context.referenceYear ?? null };
-  const open = (requirement.ambiguityFlags?.length ?? 0) > 0;
+  const open = isOpenCriterion(requirement.ambiguityFlags ?? [], jointVenture);
 
   if (!jointVenture || requirement.appliesTo === 'single') {
     const subject = memberSubject(bid, singleEntityIndex(bid), jointVenture, facts);

@@ -1,7 +1,11 @@
 import type { CallMeta } from '@pintell/ai';
-import type { ScopeSummary } from '@pintell/ai/extraction';
-import { REVIEW_CONFIDENCE_THRESHOLD, type ReviewStatus } from '@pintell/contracts';
-import type { LayerUsage, ModelLayer } from '@pintell/domain/compliance';
+import { mergeTenderRules, type ScopeSummary } from '@pintell/ai/extraction';
+import {
+  REVIEW_CONFIDENCE_THRESHOLD,
+  type ReviewStatus,
+  type TenderRulesDraft,
+} from '@pintell/contracts';
+import { type LayerUsage, type ModelLayer, sourceVerifier } from '@pintell/domain/compliance';
 
 /**
  * What a model call said beyond its drafts. The layer contract carries drafts
@@ -13,6 +17,8 @@ export interface ModelReading {
   /** Null for the notice body. */
   readonly documentId: string | null;
   readonly summary: ScopeSummary | null;
+  /** The selection's rules this source states, every quote found in it; else null. */
+  readonly tenderRules: TenderRulesDraft | null;
   /** The answer's `extractionConfidence`; null when no call of the reading succeeded. */
   readonly confidence: number | null;
   readonly cacheReadTokens: number;
@@ -43,6 +49,31 @@ export function reviewStatusFor(confidence: number | null): ReviewStatus {
 export function chooseSummary(readings: readonly ModelReading[]): ScopeSummary | null {
   const body = readings.find((reading) => reading.layer === 'L2' && reading.summary !== null);
   return body?.summary ?? readings.find((reading) => reading.summary !== null)?.summary ?? null;
+}
+
+/**
+ * Rules whose every quote is in the source they were read from. The rules of a
+ * selection decide gates (a JV the tender forbids, a language), where a false
+ * pass is the costliest mistake, so one quote the source does not hold drops
+ * the whole reading rather than the one sentence: which field it backed is
+ * not recorded.
+ */
+export function groundedRules(
+  rules: TenderRulesDraft | null,
+  source: string,
+): TenderRulesDraft | null {
+  if (rules === null) {
+    return null;
+  }
+  const verify = sourceVerifier(source);
+  return rules.evidenceQuotes.every((quote) => verify(quote) === 'verified') ? rules : null;
+}
+
+/** The pass's rules: the notice body's first, then each document's, field by field. */
+export function chooseTenderRules(readings: readonly ModelReading[]): TenderRulesDraft | null {
+  const body = readings.filter((reading) => reading.layer === 'L2');
+  const documents = readings.filter((reading) => reading.layer !== 'L2');
+  return mergeTenderRules([...body, ...documents].map((reading) => reading.tenderRules));
 }
 
 /** The least confident answer decides: one garbled source is enough to ask a reviewer. */

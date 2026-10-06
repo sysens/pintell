@@ -3,8 +3,11 @@ import {
   EVALUATION_PARTS,
   importanceSchema,
   POSITION_ASSESSMENTS,
+  REQUIREMENT_TIERS,
 } from '@pintell/contracts';
 import { z } from 'zod';
+
+import { flagsRow } from './tender-rules.js';
 
 export const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
@@ -27,6 +30,12 @@ export const requirementRow = z.object({
   appliesTo: appliesToSchema,
   isMandatory: z.boolean(),
   importance: importanceSchema,
+  // Optional in the contract: a row without a tier is still a criterion.
+  tier: z
+    .enum(REQUIREMENT_TIERS)
+    .nullish()
+    .transform((value) => value ?? undefined),
+  ambiguityFlags: flagsRow,
   confidence: z.number().transform((value) => clamp(value, 0, 1)),
 });
 

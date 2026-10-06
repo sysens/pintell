@@ -8,6 +8,7 @@ import { complianceEnumsEn } from './messages/enums/compliance.en.js';
 import { opportunityEnumsEn } from './messages/enums/opportunity.en.js';
 import { platformEnumsEn } from './messages/enums/platform.en.js';
 import { productEnumsEn } from './messages/enums/product.en.js';
+import { profileEnumsEn } from './messages/enums/profile.en.js';
 import { tenderEnumsEn } from './messages/enums/tenders.en.js';
 import { FIELD_ISSUE_CODES } from './messages/errors/en.js';
 
@@ -41,6 +42,7 @@ describe('catalogue structure', () => {
       opportunityEnumsEn,
       platformEnumsEn,
       productEnumsEn,
+      profileEnumsEn,
     ].flatMap((part) => Object.keys(part));
     expect(new Set(groups).size).toBe(groups.length);
     expect(Object.keys(CANONICAL_MESSAGES.enums)).toHaveLength(groups.length);
@@ -158,6 +160,10 @@ const ENUM_SOURCES: Readonly<Record<keyof typeof CANONICAL_MESSAGES.enums, reado
   retrievalDegradedReason: contracts.RETRIEVAL_DEGRADED_REASONS,
   notificationKind: contracts.NOTIFICATION_KINDS,
   enrichStep: contracts.ENRICH_STEPS,
+  profileSection: contracts.PROFILE_SECTIONS,
+  profilePriority: contracts.PROFILE_PRIORITIES,
+  // One group per vocabulary; each group's codes are checked in profile-labels.test.ts.
+  vocab: Object.keys(contracts.PROFILE_VOCABULARIES),
 };
 
 describe('enums namespace', () => {

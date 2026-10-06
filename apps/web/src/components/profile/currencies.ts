@@ -1,0 +1,23 @@
+/** ISO 4217 codes offered in money inputs: the banks' lending currencies and the region's own. */
+export const CURRENCIES = [
+  'USD',
+  'EUR',
+  'GBP',
+  'JPY',
+  'CNY',
+  'CHF',
+  'UZS',
+  'KZT',
+  'KGS',
+  'TJS',
+  'TMT',
+  'AZN',
+  'GEL',
+  'AMD',
+  'RUB',
+  'TRY',
+  'AED',
+  'INR',
+  'PKR',
+  'MNT',
+] as const;

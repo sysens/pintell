@@ -1,42 +1,41 @@
 'use client';
 
-import { type AccountType, profileCollectionsFor, type VendorProfile } from '@pintell/contracts';
-import {
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Form,
-  toast,
-  useZodForm,
-} from '@pintell/ui';
+import type { AccountType, EvidenceDocument, VendorProfile } from '@pintell/contracts';
+import { Form, toast, useZodForm } from '@pintell/ui';
 import { useMutation } from '@tanstack/react-query';
-import { CircleCheckIcon, InfoIcon, UndoIcon } from 'lucide-react';
+import { InfoIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import { useRouter } from '@/i18n/navigation';
 import { useApiClient, useApiErrorMessage } from '@/lib/api/browser';
 import type { CountryOption } from '@/lib/i18n/countries';
+import { withoutEvidence } from '@/lib/profile/evidence';
 import {
   profileFormSchema,
   toFormValues,
   toProfileInput,
   type ProfileFormValues,
 } from '@/lib/profile/form';
+import { formWithoutEvidence } from '@/lib/profile/form-evidence';
+import { type SaveIssue, saveIssues } from '@/lib/profile/save-issues';
+import { editorSections } from '@/lib/profile/sections';
 import { useUnsavedGuard } from '@/lib/profile/use-unsaved-guard';
 
 import { CollectionEditor } from './collection-editor';
+import { EvidenceDocumentsProvider } from './evidence-context';
+import { EvidencePanel } from './evidence-panel';
 import { ProfileBasics } from './profile-basics';
+import { ConsentDialog, LeaveDialog } from './profile-dialogs';
 import { ProfileNav } from './profile-nav';
-import { ProfileScalars } from './profile-scalars';
+import { ExpertScalars } from './profile-scalars';
+import { ProfileSections } from './profile-sections';
+import { SaveBar } from './save-bar';
 
 export interface ProfileEditorProps {
   profile: VendorProfile;
+  /** The organization's evidence documents, newest first. */
+  evidence: readonly EvidenceDocument[];
   /** A company edits its company profile; an expert, their expert profile. */
   accountType: AccountType;
   /** Organization admins edit; members read. */
@@ -46,24 +45,27 @@ export interface ProfileEditorProps {
 }
 
 /**
- * Legacy L-61: what the account declares about itself, with the fields its
- * type asks for (a company's or an expert's). An empty field
+ * Legacy L-61 and M3: what the account declares about itself, with the
+ * fields its type asks for — a company's in the M3 sections A–J, an expert's
+ * as one person's record — and the documents that verify them. An empty field
  * is a question, not a "no": nothing is required beyond name and kind, and a
  * partly filled profile yields "not established yet" verdicts, never failures.
  */
 export function ProfileEditor({
   profile,
+  evidence,
   accountType,
   canEdit,
   countries,
   currentYear,
 }: ProfileEditorProps) {
   const t = useTranslations('webProfile');
-  const common = useTranslations('common');
   const describe = useApiErrorMessage();
   const api = useApiClient();
   const router = useRouter();
   const [stored, setStored] = useState(profile);
+  const [documents, setDocuments] = useState(evidence);
+  const [issues, setIssues] = useState<readonly SaveIssue[]>([]);
   const [consentOpen, setConsentOpen] = useState(false);
   const schema = useMemo(
     () => profileFormSchema(currentYear, accountType),
@@ -77,10 +79,22 @@ export function ProfileEditor({
   const save = useMutation({
     mutationFn: (values: ProfileFormValues) =>
       api.organization.updateProfile(toProfileInput(values, stored, accountType)),
+    onMutate: () => {
+      setIssues([]);
+    },
     onSuccess: (saved) => {
       setStored(saved);
       form.reset(toFormValues(saved, accountType));
       toast.success(t('saved'));
+    },
+    onError: (error) => {
+      // The API names each refused field (an unknown code, a document no
+      // longer held, a contract entered twice): mark the input and list it.
+      const refused = saveIssues(error);
+      for (const issue of refused) {
+        form.setError(issue.path, { type: 'server', message: issue.code });
+      }
+      setIssues(refused);
     },
   });
 
@@ -93,139 +107,109 @@ export function ProfileEditor({
     save.mutate(values);
   });
 
+  /** A deleted document is unlinked from every fact, here as on the server. */
+  const removeDocument = (documentId: string): void => {
+    setDocuments((current) => current.filter((document) => document.id !== documentId));
+    const next = withoutEvidence(stored, documentId);
+    setStored(next);
+    if (form.formState.isDirty) {
+      form.reset(formWithoutEvidence(form.getValues(), documentId), { keepDefaultValues: true });
+    } else {
+      form.reset(toFormValues(next, accountType));
+    }
+  };
+
   const disabled = !canEdit || save.isPending;
-  const dirty = form.formState.isDirty;
+  const expert = accountType === 'expert';
   return (
-    <Form {...form}>
-      <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="hidden lg:sticky lg:top-20 lg:block">
-          <ProfileNav accountType={accountType} />
-        </aside>
-        <form
-          onSubmit={(event) => void submit(event)}
-          className="@container flex min-w-0 flex-col gap-5"
-          noValidate
-        >
-          {canEdit ? null : (
-            <p
-              role="status"
-              className="bg-muted/50 text-foreground flex items-start gap-2 rounded-lg border px-4 py-3 text-sm"
+    <EvidenceDocumentsProvider value={documents}>
+      <Form {...form}>
+        <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <aside className="hidden lg:sticky lg:top-20 lg:block">
+            <ProfileNav accountType={accountType} />
+          </aside>
+          <div className="@container flex min-w-0 flex-col gap-5">
+            <form
+              onSubmit={(event) => void submit(event)}
+              className="flex min-w-0 flex-col gap-5"
+              noValidate
             >
-              <InfoIcon
-                aria-hidden="true"
-                className="text-muted-foreground mt-0.5 size-4 shrink-0"
-              />
-              {t('readOnly')}
-            </p>
-          )}
-          <ProfileBasics accountType={accountType} countries={countries} disabled={disabled} />
-          <ProfileScalars accountType={accountType} disabled={disabled} />
-          {profileCollectionsFor(accountType).map((spec) => (
-            <CollectionEditor
-              key={spec.entity}
-              spec={spec}
-              accountType={accountType}
-              disabled={disabled}
-            />
-          ))}
-          {canEdit ? (
-            <div className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 backdrop-blur">
-              <span
-                role="status"
-                className="text-muted-foreground flex min-w-0 flex-1 items-center gap-2 text-sm"
-              >
-                {dirty ? (
-                  <>
-                    <span aria-hidden="true" className="bg-warning size-2 shrink-0 rounded-full" />
-                    {t('unsaved')}
-                  </>
-                ) : (
-                  <>
-                    <CircleCheckIcon aria-hidden="true" className="size-4 shrink-0" />
-                    {t('allSaved')}
-                  </>
-                )}
-              </span>
-              {save.error === null ? null : (
+              {canEdit ? null : (
                 <p
-                  role="alert"
-                  className="text-destructive-foreground w-full text-sm sm:order-first"
+                  role="status"
+                  className="bg-muted/50 text-foreground flex items-start gap-2 rounded-lg border px-4 py-3 text-sm"
                 >
-                  {describe(save.error)}
+                  <InfoIcon
+                    aria-hidden="true"
+                    className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                  />
+                  {t('readOnly')}
                 </p>
               )}
-              {dirty ? (
-                <Button
-                  variant="ghost"
-                  className="max-sm:h-11"
-                  disabled={save.isPending}
-                  onClick={() => {
+              <ProfileBasics accountType={accountType} countries={countries} disabled={disabled} />
+              {expert ? (
+                <>
+                  <ExpertScalars disabled={disabled} />
+                  {editorSections('expert').flatMap((section) =>
+                    section.collections.map((spec) => (
+                      <CollectionEditor
+                        key={spec.entity}
+                        spec={spec}
+                        accountType={accountType}
+                        disabled={disabled}
+                      />
+                    )),
+                  )}
+                </>
+              ) : (
+                <ProfileSections disabled={disabled} />
+              )}
+              {canEdit ? (
+                <SaveBar
+                  accountType={accountType}
+                  dirty={form.formState.isDirty}
+                  pending={save.isPending}
+                  error={save.error === null ? null : describe(save.error)}
+                  issues={issues}
+                  onDiscard={() => {
+                    setIssues([]);
                     form.reset(toFormValues(stored, accountType));
                   }}
-                >
-                  <UndoIcon aria-hidden="true" />
-                  {t('discard')}
-                </Button>
+                />
               ) : null}
-              <Button type="submit" className="max-sm:h-11" disabled={save.isPending || !dirty}>
-                {save.isPending ? common('state.saving') : common('action.save')}
-              </Button>
-            </div>
-          ) : null}
-        </form>
-      </div>
-      <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
-        <DialogContent closeLabel={common('action.close')}>
-          <DialogHeader>
-            <DialogTitle>{t('consent.title')}</DialogTitle>
-            <DialogDescription>
-              {accountType === 'expert' ? t('expert.consentBody') : t('consent.body')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">{common('action.cancel')}</Button>
-            </DialogClose>
-            <Button onClick={() => void submit()}>{t('consent.accept')}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={guard.blocked !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            guard.release();
-          }
-        }}
-      >
-        <DialogContent closeLabel={common('action.close')}>
-          <DialogHeader>
-            <DialogTitle>{t('guard.title')}</DialogTitle>
-            <DialogDescription>{t('guard.body')}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={guard.release}>
-              {t('guard.stay')}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                const target = guard.blocked;
-                form.reset(toFormValues(stored, accountType));
-                guard.release();
-                if (target !== null) {
-                  router.push(
-                    target.href,
-                    target.locale === null ? undefined : { locale: target.locale },
-                  );
-                }
+            </form>
+            <EvidencePanel
+              documents={documents}
+              canEdit={canEdit}
+              onUploaded={(document) => {
+                setDocuments((current) => [document, ...current]);
               }}
-            >
-              {t('guard.leave')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </Form>
+              onRemoved={removeDocument}
+            />
+          </div>
+        </div>
+        <ConsentDialog
+          open={consentOpen}
+          expert={expert}
+          onOpenChange={setConsentOpen}
+          onAccept={() => void submit()}
+        />
+        <LeaveDialog
+          open={guard.blocked !== null}
+          onStay={guard.release}
+          onLeave={() => {
+            const target = guard.blocked;
+            form.reset(toFormValues(stored, accountType));
+            guard.release();
+            if (target !== null) {
+              router.push(
+                target.href,
+                target.locale === null ? undefined : { locale: target.locale },
+              );
+            }
+          }}
+        />
+      </Form>
+    </EvidenceDocumentsProvider>
   );
 }

@@ -6,4 +6,6 @@
 export const profileAnchor = {
   scalar: (key: string): string => `field-${key}`,
   collection: (entity: string): string => `collection-${entity}`,
+  /** An M3 section of the company editor (`legal`, `projects`…). */
+  section: (section: string): string => `section-${section}`,
 };

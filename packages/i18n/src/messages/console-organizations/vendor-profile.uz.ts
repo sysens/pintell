@@ -1,4 +1,5 @@
 import type { LocaleMessages } from '../../types.js';
+import { profileRecordLabelsUz, profileScalarLabelsUz } from '../profile-fields/uz.js';
 import type { vendorProfileEn } from './vendor-profile.en.js';
 
 export const vendorProfileUz = {
@@ -18,51 +19,29 @@ export const vendorProfileUz = {
     sectors: 'Sohalar',
     countries: 'Ishlagan mamlakatlar',
     noneChosen: 'Tanlanmagan',
-    scalars: 'Moliyaviy va huquqiy holat',
     otherValues: 'Boshqa bildirilgan qiymatlar',
     undeclared: 'Bildirilmagan',
     declaredNone: 'Bildirilgan: yoʻq',
     records: '{count, plural, other {# ta yozuv}}',
+    documents: '{count, plural, other {# ta dalil hujjati}}',
     money: '{amount} {currency}',
     yes: 'Ha',
     no: 'Yoʻq',
     collection: {
-      contracts: 'Bajarilgan shartnomalar',
+      contracts: 'Loyihalar',
+      turnover: 'Yillik aylanma',
+      registrations: 'Roʻyxatdan oʻtishlar',
+      staff: 'Mutaxassislik boʻyicha xodimlar',
       experts: 'Asosiy mutaxassislar',
       certificates: 'Sertifikatlar',
       equipment: 'Uskunalar',
+      conflict_sources: 'Ehtimoliy manfaatlar toʻqnashuvi',
       languages: 'Tillar',
       assignments: 'Bajarilgan loyihalar',
       education: 'Taʼlim',
     },
     recordField: {
-      contracts: {
-        description: 'Tavsif',
-        client: 'Buyurtmachi',
-        country: 'Mamlakat',
-        sector: 'Soha',
-        value: 'Shartnoma qiymati',
-        completed_year: 'Yakunlangan yili',
-        successfully_completed: 'Muvaffaqiyatli yakunlangan',
-        funded_by_ifi: 'XMI tomonidan moliyalashtirilgan',
-      },
-      experts: {
-        name: 'Ismi',
-        role: 'Roli',
-        years_experience: 'Tajriba yillari',
-        degree: 'Ilmiy daraja',
-      },
-      certificates: {
-        name: 'Sertifikat',
-        issuer: 'Bergan tashkilot',
-        issued_year: 'Berilgan yili',
-        valid_until_year: 'Amal qilish muddati (yil)',
-      },
-      equipment: {
-        name: 'Nomi',
-        quantity: 'Soni',
-        owned: 'Oʻzlariniki (ijarada emas)',
-      },
+      ...profileRecordLabelsUz,
       languages: { language: 'Til', proficiency: 'Daraja' },
       assignments: {
         title: 'Loyiha',
@@ -86,6 +65,7 @@ export const vendorProfileUz = {
       'Ekspert saytda oʻzi haqida bildirgan maʼlumotlar; yakka topshiriqlar uchun muvofiqlik tekshiruvlari shular asosida hisoblanadi. Ularni faqat ekspertning oʻzi oʻzgartiradi.',
     expertScalars: 'Malaka va holat',
     scalarField: {
+      ...profileScalarLabelsUz,
       academic_degree_level: 'Eng yuqori ilmiy daraja (0 yoʻq, 1 bakalavr, 2 magistr, 3 doktor)',
       professional_certification: 'Kasbiy sertifikat',
     },

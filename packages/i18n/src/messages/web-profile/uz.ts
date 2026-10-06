@@ -1,5 +1,8 @@
 import type { Messages } from '../../canonical.js';
+import { profileRecordLabelsUz, profileScalarLabelsUz } from '../profile-fields/uz.js';
+import { evidenceProfileUz } from './evidence.uz.js';
 import { expertCollectionsUz, expertProfileUz, expertRecordFieldsUz } from './expert.uz.js';
+import { companyCollectionsUz, profileSectionsUz } from './sections.uz.js';
 
 export const webProfileUz = {
   meta: {
@@ -25,12 +28,8 @@ export const webProfileUz = {
     countries: 'Ishlagan yoki ishlay oladigan mamlakatlaringiz (tanlangan: {count})',
     countriesFilter: 'Mamlakatni topish',
   },
-  scalars: {
-    title: 'Moliyaviy va huquqiy holat',
-    hint: 'Summalar valyuta bilan kiritiladi: valyutasiz raqamni chegaraviy qiymat bilan solishtirib boʻlmaydi va u “aniqlanmagan” boʻlib qoladi.',
-    bidSecurityHint:
-      'Bitta tender uchun taqdim eta oladigan eng katta taklif taʼminoti (bank kafolati yoki garov). Bundan kattasini talab qiluvchi tenderlarda bu talab bajarilmagan deb koʻrsatiladi.',
-  },
+  ...profileSectionsUz,
+  scalarField: profileScalarLabelsUz,
   field: {
     amountPlaceholder: 'Summa',
     currency: '{field} valyutasi',
@@ -42,8 +41,16 @@ export const webProfileUz = {
       number: 'Raqam kiriting.',
       year: 'Toʻrt xonali yilni kiriting.',
       flag: 'Ha, yoʻq yoki javob berilmagan variantini tanlang.',
+      date: 'Sanani YYYY-MM-DD koʻrinishida kiriting.',
+      code: 'Roʻyxatdan qiymat tanlang.',
+      unknown_code: 'Roʻyxatdan qiymat tanlang: erkin matnni mezon bilan solishtirib boʻlmaydi.',
+      unknown_evidence: 'Tanlangan hujjat endi saqlanmayapti. Boshqasini tanlang.',
+      duplicate_contract: 'Bu shartnoma raqami boshqa loyihada allaqachon kiritilgan.',
     },
     notDeclared: 'Koʻrsatilmagan',
+    listHint: 'Har bir qatorga bittadan.',
+    chosen: '{count, plural, =0 {Hech narsa tanlanmagan} other {# ta tanlangan}}',
+    filter: 'Roʻyxatdan topish',
   },
   collections: {
     stateLegend: 'Nimani bildirasiz: {collection}',
@@ -56,52 +63,11 @@ export const webProfileUz = {
     row: '{number}-yozuv',
     removeRow: '{number}-yozuvni oʻchirish',
     addRow: 'Yozuv qoʻshish',
-    contracts: {
-      title: 'Bajarilgan shartnomalar',
-      hint: 'Oʻxshash tajriba sifatida hisoblanadigan shartnomalar: qiymati, yili va XMI tomonidan moliyalashtirilganmi.',
-    },
-    experts: {
-      title: 'Asosiy mutaxassislar',
-      hint: 'Asosiy lavozimlarga taklif qila oladigan xodimlaringiz.',
-    },
-    certificates: {
-      title: 'Sertifikatlar',
-      hint: 'Tashkilotda mavjud sifat, ekologik va kasbiy sertifikatlar.',
-    },
-    equipment: {
-      title: 'Uskunalar',
-      hint: 'Oʻzingizga tegishli yoki ijaraga olishingiz mumkin boʻlgan texnika va uskunalar.',
-    },
+    ...companyCollectionsUz,
     ...expertCollectionsUz,
   },
   recordField: {
-    contracts: {
-      description: 'Tavsif',
-      client: 'Buyurtmachi',
-      country: 'Mamlakat',
-      sector: 'Soha',
-      value: 'Shartnoma qiymati',
-      completed_year: 'Yakunlangan yili',
-      successfully_completed: 'Muvaffaqiyatli yakunlangan',
-      funded_by_ifi: 'XMI tomonidan moliyalashtirilgan',
-    },
-    experts: {
-      name: 'Ismi',
-      role: 'Roli',
-      years_experience: 'Tajriba yillari',
-      degree: 'Ilmiy daraja',
-    },
-    certificates: {
-      name: 'Sertifikat',
-      issuer: 'Bergan tashkilot',
-      issued_year: 'Berilgan yili',
-      valid_until_year: 'Amal qilish muddati (yil)',
-    },
-    equipment: {
-      name: 'Nomi',
-      quantity: 'Soni',
-      owned: 'Oʻzimizniki (ijarada emas)',
-    },
+    ...profileRecordLabelsUz,
     ...expertRecordFieldsUz,
   },
   consent: {
@@ -117,11 +83,13 @@ export const webProfileUz = {
   },
   allSaved: 'Barcha oʻzgarishlar saqlangan.',
   discard: 'Oʻzgarishlarni bekor qilish',
+  ...evidenceProfileUz,
   ...expertProfileUz,
   nav: {
     label: 'Profil boʻlimlari',
     declared: '{total} tadan {declared} tasi koʻrsatilgan',
     records: '{count, plural, other {# ta yozuv}}',
     sections: '{total} ta boʻlimdan {done} tasi toʻldirilgan',
+    documents: '{count, plural, =0 {Hozircha hujjat yoʻq} other {# ta hujjat}}',
   },
 } as const satisfies Messages<'webProfile'>;

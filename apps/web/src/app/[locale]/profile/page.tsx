@@ -31,16 +31,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Legacy L-61: the profile every compliance verdict is computed from. A
- * company edits its "Company profile" (the organization's standing, contracts,
- * key experts, equipment); an expert their "Expert profile" (degree,
- * experience, languages, education, assignments, certifications).
+ * Legacy L-61 and M3: the profile every compliance verdict is computed from.
+ * A company edits its "Company profile" in the M3 sections (legal details,
+ * registrations, financials, projects, staff, certificates, integrity,
+ * languages); an expert their "Expert profile" (degree, experience,
+ * languages, education, assignments, certifications). Both keep the evidence
+ * documents that turn a claimed fact into a verified one.
  */
 export default async function ProfilePage({ params }: Props) {
   const locale = await resolveLocale(params);
   const { me, api } = await requireMember(routes.profile, locale);
   const accountType = accountTypeOf(me.organization?.kind ?? null);
-  const profile = await api.organization.profile();
+  const [profile, evidence] = await Promise.all([
+    api.organization.profile(),
+    api.organization.evidence.list(),
+  ]);
   const t = await getTranslations({ locale, namespace: 'webProfile' });
   const expert = accountType === 'expert';
   return (
@@ -54,6 +59,7 @@ export default async function ProfilePage({ params }: Props) {
           />
           <ProfileEditor
             profile={profile}
+            evidence={evidence.items}
             accountType={accountType}
             canEdit={me.organization?.role === 'admin'}
             countries={countryOptions(locale)}

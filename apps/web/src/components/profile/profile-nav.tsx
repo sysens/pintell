@@ -1,23 +1,18 @@
 'use client';
 
-import {
-  type AccountType,
-  profileCollectionsFor,
-  profileScalarFieldsFor,
-} from '@pintell/contracts';
+import type { AccountType } from '@pintell/contracts';
 import { cn } from '@pintell/ui';
-import { CircleCheckIcon, CircleDashedIcon } from 'lucide-react';
+import { CircleCheckIcon, CircleDashedIcon, FileTextIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 
-import { profileAnchor } from '@/lib/profile/anchors';
 import { isProfileEntity } from '@/lib/profile/entities';
 import type { ProfileFormValues } from '@/lib/profile/form';
+import { editorSections, type EditorSection, PROFILE_SECTION_IDS } from '@/lib/profile/sections';
 
-import { basicsDeclared, collectionAnswered, scalarsDeclared } from './profile-progress';
-
-/** Anchor ids of the two sections that are not collections. */
-export const PROFILE_SECTION_IDS = { basics: 'profile-basics', scalars: 'profile-scalars' };
+import { useEvidenceDocuments } from './evidence-context';
+import { useSectionTitle } from './profile-sections';
+import { basicsDeclared, collectionAnswered, sectionDeclared } from './profile-progress';
 
 interface NavEntry {
   id: string;
@@ -29,38 +24,32 @@ interface NavEntry {
 
 /**
  * The profile's sections with what each already declares, updated as the
- * form is filled in. Completion is shown with an icon and in words, never by
- * colour alone; an unanswered section is a gap in the checks, not an error.
+ * form is filled in: a company's M3 sections, an expert's card of values and
+ * collections, then the evidence documents. Completion is shown with an icon
+ * and in words, never by colour alone; an unanswered section is a gap in the
+ * checks, not an error.
  */
 export function ProfileNav({ accountType }: { accountType: AccountType }) {
   const t = useTranslations('webProfile');
+  const sectionTitle = useSectionTitle();
+  const documents = useEvidenceDocuments();
   const { control } = useFormContext<ProfileFormValues>();
   const [name, kind, country, sectors, countries, scalars, collections] = useWatch({
     control,
     name: ['name', 'kind', 'country', 'sectors', 'countries', 'scalars', 'collections'],
   });
   const basics = basicsDeclared({ name, kind, country, sectors, countries });
-  const fields = scalarsDeclared(profileScalarFieldsFor(accountType), scalars);
   const expert = accountType === 'expert';
-  const entries: NavEntry[] = [
-    {
-      id: PROFILE_SECTION_IDS.basics,
-      label: expert ? t('expert.basics.title') : t('basics.title'),
-      status: t('nav.declared', { declared: basics.declared, total: basics.total }),
-      complete: basics.declared === basics.total,
-    },
-    {
-      id: PROFILE_SECTION_IDS.scalars,
-      label: expert ? t('expert.scalars.title') : t('scalars.title'),
-      status: t('nav.declared', { declared: fields.declared, total: fields.total }),
-      complete: fields.declared === fields.total,
-    },
-    ...profileCollectionsFor(accountType).map((spec) => {
-      const collection = collections[spec.entity];
+
+  const entryOf = (section: EditorSection): NavEntry => {
+    const [only] = section.collections;
+    if (section.section === null && section.scalars.length === 0 && only !== undefined) {
+      // An expert's collection: its own state, in words.
+      const collection = collections[only.entity];
       const answered = collectionAnswered(collection);
       return {
-        id: profileAnchor.collection(spec.entity),
-        label: isProfileEntity(spec.entity) ? t(`collections.${spec.entity}.title`) : spec.entity,
+        id: section.id,
+        label: isProfileEntity(only.entity) ? t(`collections.${only.entity}.title`) : only.entity,
         status: answered
           ? collection?.state === 'none'
             ? t('collections.state.none')
@@ -68,9 +57,33 @@ export function ProfileNav({ accountType }: { accountType: AccountType }) {
           : t('collections.state.undeclared'),
         complete: answered,
       };
-    }),
+    }
+    const count = sectionDeclared(section, scalars, collections);
+    return {
+      id: section.id,
+      label: section.section === null ? t('expert.scalars.title') : sectionTitle(section.section),
+      status: t('nav.declared', { declared: count.declared, total: count.total }),
+      complete: count.declared === count.total,
+    };
+  };
+
+  const entries: NavEntry[] = [
+    {
+      id: PROFILE_SECTION_IDS.basics,
+      label: expert ? t('expert.basics.title') : t('basics.title'),
+      status: t('nav.declared', { declared: basics.declared, total: basics.total }),
+      complete: basics.declared === basics.total,
+    },
+    ...editorSections(accountType).map(entryOf),
   ];
+  const stored = documents.filter((document) => document.status === 'stored').length;
   const done = entries.filter((entry) => entry.complete).length;
+  const evidence: NavEntry = {
+    id: PROFILE_SECTION_IDS.evidence,
+    label: t('evidence.title'),
+    status: t('nav.documents', { count: stored }),
+    complete: stored > 0,
+  };
   return (
     <nav aria-label={t('nav.label')} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5 px-2">
@@ -88,8 +101,13 @@ export function ProfileNav({ accountType }: { accountType: AccountType }) {
         </span>
       </div>
       <ul className="flex flex-col gap-0.5">
-        {entries.map((entry) => {
-          const Icon = entry.complete ? CircleCheckIcon : CircleDashedIcon;
+        {[...entries, evidence].map((entry) => {
+          const Icon =
+            entry.id === PROFILE_SECTION_IDS.evidence
+              ? FileTextIcon
+              : entry.complete
+                ? CircleCheckIcon
+                : CircleDashedIcon;
           return (
             <li key={entry.id}>
               <a

@@ -13,7 +13,7 @@ import { useApi } from '@/lib/api/use-api';
 import type { Formatters } from '@/lib/format/use-format';
 import { useUpstreamLabel } from '@/lib/i18n/use-upstream-label';
 
-import { collectionEntries, declaredCounts, scalarEntries } from './vendor-profile';
+import { collectionEntries, declaredCounts, scalarEntries, scalarSections } from './vendor-profile';
 import { CollectionSection, ScalarList } from './vendor-profile-sections';
 
 function ProfileBasics({ profile, format }: { profile: ConsoleVendorProfile; format: Formatters }) {
@@ -71,9 +71,10 @@ function ProfileBasics({ profile, format }: { profile: ConsoleVendorProfile; for
 
 /**
  * The organization's declared profile, read-only (legacy admin VendorProfile): the fields
- * the vendor edits on the web, each declared or not, and every record collection in its
- * explicit state — not declared, declared none, or its records. An expert account shows
- * its expert profile (degree, languages, education, assignments) instead of a company's.
+ * the vendor edits on the web, each declared or not, a company's in its M3 sections, and
+ * every record collection in its explicit state — not declared, declared none, or its
+ * records. An expert account shows its expert profile (degree, languages, education,
+ * assignments) instead of a company's.
  */
 export function VendorProfileCard({
   organizationId,
@@ -85,6 +86,7 @@ export function VendorProfileCard({
   format: Formatters;
 }) {
   const t = useTranslations('consoleOrganizations.vendorProfile');
+  const tSection = useTranslations('enums.profileSection');
   const expert = accountType === 'expert';
   const title = expert ? t('expertTitle') : t('title');
   const description = expert ? t('expertDescription') : t('description');
@@ -127,13 +129,23 @@ export function VendorProfileCard({
             : t('declared', { ...declaredCounts(profile.capability, accountType) })}
         </p>
         <ProfileBasics profile={profile} format={format} />
-        <section
-          className="flex flex-col gap-2"
-          aria-label={expert ? t('expertScalars') : t('scalars')}
-        >
-          <h3 className="text-sm font-semibold">{expert ? t('expertScalars') : t('scalars')}</h3>
-          <ScalarList entries={sections.scalars.fields} format={format} />
-        </section>
+        {expert ? (
+          <section className="flex flex-col gap-2" aria-label={t('expertScalars')}>
+            <h3 className="text-sm font-semibold">{t('expertScalars')}</h3>
+            <ScalarList entries={sections.scalars.fields} format={format} />
+          </section>
+        ) : (
+          scalarSections(sections.scalars.fields).map((group) => (
+            <section
+              key={group.section}
+              className="flex flex-col gap-2"
+              aria-label={tSection(group.section)}
+            >
+              <h3 className="text-sm font-semibold">{tSection(group.section)}</h3>
+              <ScalarList entries={group.fields} format={format} />
+            </section>
+          ))
+        )}
         {sections.scalars.others.length === 0 ? null : (
           <section className="flex flex-col gap-2" aria-label={t('otherValues')}>
             <h3 className="text-sm font-semibold">{t('otherValues')}</h3>

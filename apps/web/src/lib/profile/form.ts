@@ -8,28 +8,35 @@ import {
   type ProfileRecord,
   type ProfileValue,
   vendorSectorSchema,
+  type VendorCapability,
   type VendorProfile,
   type VendorProfileInput,
 } from '@pintell/contracts';
 import { z } from 'zod';
 
+import { evidenceScalarsFor } from './evidence';
 import {
   checkFields,
   EMPTY_FIELD,
+  type FieldValue,
   fieldValueSchema,
   fromField,
   fromRecord,
+  listEntries,
   toField,
   toRecord,
 } from './fields';
+import { keptRecordFields, ROW_ORIGIN, rowOrigin } from './rows';
 
 export {
   EMPTY_FIELD,
   fieldIssue,
   fieldValueSchema,
+  listEntries,
   type FieldIssue,
   type FieldValue,
 } from './fields';
+export { ROW_ORIGIN } from './rows';
 
 /** A record collection's three explicit states: not declared, declared as none, or rows. */
 export const COLLECTION_STATES = ['undeclared', 'none', 'rows'] as const;
@@ -44,7 +51,8 @@ const collectionSchema = z.object({
  * The editor's schema for an account of `accountType`: `currentYear` bounds
  * year fields, and the kind must belong to the account (a company is a firm
  * or a contractor, an expert an individual). Only the account's own fields
- * are checked; the other account's are not on the form.
+ * are checked; the other account's are not on the form. `evidence` holds the
+ * documents behind each scalar, one id per line, as the record fields do.
  */
 export function profileFormSchema(currentYear: number, accountType: AccountType) {
   return z
@@ -55,6 +63,7 @@ export function profileFormSchema(currentYear: number, accountType: AccountType)
       sectors: z.array(vendorSectorSchema).max(6),
       countries: z.array(z.string().min(1).max(100)).max(100),
       scalars: z.record(z.string(), fieldValueSchema),
+      evidence: z.record(z.string(), fieldValueSchema),
       collections: z.record(z.string(), collectionSchema),
     })
     .superRefine((form, ctx) => {
@@ -93,17 +102,19 @@ export function profileFormSchema(currentYear: number, accountType: AccountType)
 export type ProfileFormValues = z.infer<ReturnType<typeof profileFormSchema>>;
 
 /** An empty row of a collection, for "add a row". */
-export function emptyRow(entity: string): Record<string, typeof EMPTY_FIELD> {
+export function emptyRow(entity: string): Record<string, FieldValue> {
   const spec = PROFILE_COLLECTIONS.find((collection) => collection.entity === entity);
   return Object.fromEntries((spec?.fields ?? []).map((field) => [field.key, EMPTY_FIELD]));
 }
 
 /**
  * The stored profile as the form of an account of `accountType`: an absent key
- * is "not declared", `[]` is "declared none".
+ * is "not declared", `[]` is "declared none". A stored record that holds
+ * fields the editor no longer shows remembers where it came from, so saving
+ * keeps those fields.
  */
 export function toFormValues(profile: VendorProfile, accountType: AccountType): ProfileFormValues {
-  const { scalars, collections } = profile.capability;
+  const { scalars, collections, evidence } = profile.capability;
   return {
     name: profile.name,
     kind: profile.kind,
@@ -116,6 +127,12 @@ export function toFormValues(profile: VendorProfile, accountType: AccountType): 
         toField(spec.kind, scalars[spec.key]),
       ]),
     ),
+    evidence: Object.fromEntries(
+      evidenceScalarsFor(accountType).map((spec) => [
+        spec.key,
+        toField('evidence', evidence?.[spec.key]),
+      ]),
+    ),
     collections: Object.fromEntries(
       profileCollectionsFor(accountType).map((spec) => {
         const rows = collections[spec.entity];
@@ -123,17 +140,46 @@ export function toFormValues(profile: VendorProfile, accountType: AccountType): 
           rows === undefined ? 'undeclared' : rows.length === 0 ? 'none' : 'rows';
         return [
           spec.entity,
-          { state, rows: (rows ?? []).map((row) => toRecord(spec.fields, row)) },
+          {
+            state,
+            rows: (rows ?? []).map((row, index) => {
+              const record = toRecord(spec.fields, row);
+              return Object.keys(keptRecordFields(spec, row)).length === 0
+                ? record
+                : { ...record, [ROW_ORIGIN]: { value: String(index), currency: '' } };
+            }),
+          },
         ];
       }),
     ),
   };
 }
 
+/** Scalar evidence as the API takes it: the form's own keys replaced, any other key kept. */
+function evidenceInput(
+  values: ProfileFormValues,
+  stored: VendorProfile,
+  accountType: AccountType,
+): VendorCapability['evidence'] {
+  const specs = evidenceScalarsFor(accountType);
+  const keys = new Set(specs.map((spec) => spec.key));
+  const evidence: Record<string, string[]> = Object.fromEntries(
+    Object.entries(stored.capability.evidence ?? {}).filter(([key]) => !keys.has(key)),
+  );
+  for (const spec of specs) {
+    const ids = listEntries(values.evidence[spec.key]?.value ?? '');
+    if (ids.length > 0) {
+      evidence[spec.key] = ids;
+    }
+  }
+  return Object.keys(evidence).length === 0 ? undefined : evidence;
+}
+
 /**
  * Form values as `PUT /organization/profile` takes them. Values the editor
- * does not show (keys added later, by another client, or the other account
- * type's) are kept, so saving this form never erases what it cannot show.
+ * does not show (keys added later, by another client, the other account
+ * type's, or a record's legacy fields) are kept, so saving this form never
+ * erases what it cannot show.
  */
 export function toProfileInput(
   values: ProfileFormValues,
@@ -158,19 +204,26 @@ export function toProfileInput(
   );
   for (const spec of collectionSpecs) {
     const collection = values.collections[spec.entity];
-    if (collection !== undefined && collection.state !== 'undeclared') {
-      collections[spec.entity] =
-        collection.state === 'none'
-          ? []
-          : collection.rows.map((row) => fromRecord(spec.fields, row));
+    if (collection === undefined || collection.state === 'undeclared') {
+      continue;
     }
+    const storedRows = stored.capability.collections[spec.entity] ?? [];
+    collections[spec.entity] =
+      collection.state === 'none'
+        ? []
+        : collection.rows.map((row) => ({
+            ...keptRecordFields(spec, rowOrigin(row, storedRows)),
+            ...fromRecord(spec.fields, row),
+          }));
   }
+  const evidence = evidenceInput(values, stored, accountType);
   return {
     name: values.name.trim(),
     kind: values.kind === '' ? stored.kind : values.kind,
     country: values.country === '' ? null : values.country,
     sectors: values.sectors,
     countries: values.countries,
-    capability: { scalars, collections },
+    capability:
+      evidence === undefined ? { scalars, collections } : { scalars, collections, evidence },
   };
 }

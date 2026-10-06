@@ -1,4 +1,7 @@
+import { profileRecordLabelsEn, profileScalarLabelsEn } from '../profile-fields/en.js';
+import { evidenceProfileEn } from './evidence.en.js';
 import { expertCollectionsEn, expertProfileEn, expertRecordFieldsEn } from './expert.en.js';
+import { companyCollectionsEn, profileSectionsEn } from './sections.en.js';
 
 /** The vendor profile editor of apps/web. */
 export const webProfileEn = {
@@ -25,12 +28,8 @@ export const webProfileEn = {
     countries: 'Countries you have worked in or can work in (chosen: {count})',
     countriesFilter: 'Find a country',
   },
-  scalars: {
-    title: 'Financial and legal standing',
-    hint: 'Amounts need a currency: a figure without one cannot be compared with a threshold and stays “not established”.',
-    bidSecurityHint:
-      'The largest bid security (a bank guarantee or deposit) you can post for one tender. Tenders that ask for more show as not met.',
-  },
+  ...profileSectionsEn,
+  scalarField: profileScalarLabelsEn,
   field: {
     amountPlaceholder: 'Amount',
     currency: 'Currency of {field}',
@@ -41,8 +40,16 @@ export const webProfileEn = {
       number: 'Enter a number in digits.',
       year: 'Enter a four-digit year.',
       flag: 'Choose yes, no or not answered.',
+      date: 'Enter a date as YYYY-MM-DD.',
+      code: 'Choose a value from the list.',
+      unknown_code: 'Choose a value from the list: free text cannot be matched with a criterion.',
+      unknown_evidence: 'A chosen document is no longer stored. Choose another one.',
+      duplicate_contract: 'This contract number is already entered for another project.',
     },
     notDeclared: 'Not declared',
+    listHint: 'One entry per line.',
+    chosen: '{count, plural, =0 {Nothing chosen} one {# chosen} other {# chosen}}',
+    filter: 'Find in the list',
   },
   collections: {
     stateLegend: 'What you declare about: {collection}',
@@ -55,52 +62,11 @@ export const webProfileEn = {
     row: 'Record {number}',
     removeRow: 'Remove record {number}',
     addRow: 'Add a record',
-    contracts: {
-      title: 'Completed contracts',
-      hint: 'Contracts that count as similar experience: value, year and whether an IFI financed them.',
-    },
-    experts: {
-      title: 'Key experts',
-      hint: 'People you can propose for key positions.',
-    },
-    certificates: {
-      title: 'Certificates',
-      hint: 'Quality, environmental and professional certificates the organization holds.',
-    },
-    equipment: {
-      title: 'Equipment',
-      hint: 'Machinery and equipment you own or can lease.',
-    },
+    ...companyCollectionsEn,
     ...expertCollectionsEn,
   },
   recordField: {
-    contracts: {
-      description: 'Description',
-      client: 'Client',
-      country: 'Country',
-      sector: 'Sector',
-      value: 'Contract value',
-      completed_year: 'Year completed',
-      successfully_completed: 'Completed successfully',
-      funded_by_ifi: 'Financed by an IFI',
-    },
-    experts: {
-      name: 'Name',
-      role: 'Role',
-      years_experience: 'Years of experience',
-      degree: 'Degree',
-    },
-    certificates: {
-      name: 'Certificate',
-      issuer: 'Issued by',
-      issued_year: 'Year issued',
-      valid_until_year: 'Valid until (year)',
-    },
-    equipment: {
-      name: 'Item',
-      quantity: 'Quantity',
-      owned: 'Owned (not leased)',
-    },
+    ...profileRecordLabelsEn,
     ...expertRecordFieldsEn,
   },
   consent: {
@@ -116,11 +82,13 @@ export const webProfileEn = {
   },
   allSaved: 'All changes are saved.',
   discard: 'Discard changes',
+  ...evidenceProfileEn,
   ...expertProfileEn,
   nav: {
     label: 'Profile sections',
     declared: '{declared} of {total} declared',
     records: '{count, plural, one {# record} other {# records}}',
     sections: '{done} of {total} sections answered',
+    documents: '{count, plural, =0 {No documents yet} one {# document} other {# documents}}',
   },
 } as const;

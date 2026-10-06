@@ -1,3 +1,5 @@
+import { profileRecordLabelsEn, profileScalarLabelsEn } from '../profile-fields/en.js';
+
 /** The organization's declared profile, read-only on its detail page. */
 export const vendorProfileEn = {
   vendorProfile: {
@@ -16,51 +18,29 @@ export const vendorProfileEn = {
     sectors: 'Sectors',
     countries: 'Countries of work',
     noneChosen: 'None chosen',
-    scalars: 'Financial and legal standing',
     otherValues: 'Other declared values',
     undeclared: 'Not declared',
     declaredNone: 'Declared: none',
     records: '{count, plural, one {# record} other {# records}}',
+    documents: '{count, plural, one {# evidence document} other {# evidence documents}}',
     money: '{amount} {currency}',
     yes: 'Yes',
     no: 'No',
     collection: {
-      contracts: 'Completed contracts',
+      contracts: 'Projects',
+      turnover: 'Annual turnover',
+      registrations: 'Registrations',
+      staff: 'Staff by discipline',
       experts: 'Key experts',
       certificates: 'Certificates',
       equipment: 'Equipment',
+      conflict_sources: 'Possible conflicts of interest',
       languages: 'Languages',
       assignments: 'Past assignments',
       education: 'Education',
     },
     recordField: {
-      contracts: {
-        description: 'Description',
-        client: 'Client',
-        country: 'Country',
-        sector: 'Sector',
-        value: 'Contract value',
-        completed_year: 'Year completed',
-        successfully_completed: 'Completed successfully',
-        funded_by_ifi: 'Financed by an IFI',
-      },
-      experts: {
-        name: 'Name',
-        role: 'Role',
-        years_experience: 'Years of experience',
-        degree: 'Degree',
-      },
-      certificates: {
-        name: 'Certificate',
-        issuer: 'Issued by',
-        issued_year: 'Year issued',
-        valid_until_year: 'Valid until (year)',
-      },
-      equipment: {
-        name: 'Item',
-        quantity: 'Quantity',
-        owned: 'Owned (not leased)',
-      },
+      ...profileRecordLabelsEn,
       languages: { language: 'Language', proficiency: 'Level' },
       assignments: {
         title: 'Assignment',
@@ -84,6 +64,7 @@ export const vendorProfileEn = {
       'What the expert declares about themselves on the web; eligibility checks for individual assignments are computed from it. Only the expert changes it.',
     expertScalars: 'Qualifications and standing',
     scalarField: {
+      ...profileScalarLabelsEn,
       academic_degree_level: 'Highest completed degree (0 none, 1 bachelor, 2 master, 3 doctorate)',
       professional_certification: 'Professional certification',
     },

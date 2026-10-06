@@ -6,6 +6,8 @@ import {
   type VendorProfile,
 } from '@pintell/contracts';
 
+import { editorSections } from '@/lib/profile/sections';
+
 /** How much of the profile an account of its type has answered. */
 export interface Completeness {
   /** Answered items: the four basics, each single value, each collection. */
@@ -57,7 +59,17 @@ export function profileCompleteness(profile: VendorProfile, type: AccountType): 
   );
   const items = [...basics, ...scalars, ...collections];
   const declared = items.filter(Boolean).length;
-  const sections = [basics.every(Boolean), scalars.every(Boolean), ...collections];
+  // The editor's own sections: a company's M3 sections, an expert's values and collections.
+  const sections = [
+    basics.every(Boolean),
+    ...editorSections(type).map(
+      (section) =>
+        section.scalars.every((spec) => answered(profile.capability.scalars[spec.key])) &&
+        section.collections.every(
+          (spec) => profile.capability.collections[spec.entity] !== undefined,
+        ),
+    ),
+  ];
   return {
     declared,
     total: items.length,

@@ -1,5 +1,8 @@
 import type { Messages } from '../../canonical.js';
+import { profileRecordLabelsRu, profileScalarLabelsRu } from '../profile-fields/ru.js';
+import { evidenceProfileRu } from './evidence.ru.js';
 import { expertCollectionsRu, expertProfileRu, expertRecordFieldsRu } from './expert.ru.js';
+import { companyCollectionsRu, profileSectionsRu } from './sections.ru.js';
 
 export const webProfileRu = {
   meta: {
@@ -25,12 +28,8 @@ export const webProfileRu = {
     countries: 'Страны, где вы работали или можете работать (выбрано: {count})',
     countriesFilter: 'Найти страну',
   },
-  scalars: {
-    title: 'Финансовое и правовое положение',
-    hint: 'Суммы указываются с валютой: число без валюты нельзя сравнить с порогом, и оно остаётся «не установленным».',
-    bidSecurityHint:
-      'Наибольшее обеспечение заявки (банковская гарантия или залог), которое вы можете предоставить по одному тендеру. Если тендер требует больше, требование будет показано как невыполненное.',
-  },
+  ...profileSectionsRu,
+  scalarField: profileScalarLabelsRu,
   field: {
     amountPlaceholder: 'Сумма',
     currency: 'Валюта поля «{field}»',
@@ -41,8 +40,17 @@ export const webProfileRu = {
       number: 'Введите число цифрами.',
       year: 'Введите год из четырёх цифр.',
       flag: 'Выберите «да», «нет» или «без ответа».',
+      date: 'Введите дату в формате ГГГГ-ММ-ДД.',
+      code: 'Выберите значение из списка.',
+      unknown_code: 'Выберите значение из списка: свободный текст нельзя сопоставить с критерием.',
+      unknown_evidence: 'Выбранный документ больше не хранится. Выберите другой.',
+      duplicate_contract: 'Этот номер контракта уже указан в другом проекте.',
     },
     notDeclared: 'Не указано',
+    listHint: 'По одному значению в строке.',
+    chosen:
+      '{count, plural, =0 {Ничего не выбрано} one {Выбрано: #} few {Выбрано: #} many {Выбрано: #} other {Выбрано: #}}',
+    filter: 'Найти в списке',
   },
   collections: {
     stateLegend: 'Что вы заявляете: {collection}',
@@ -55,52 +63,11 @@ export const webProfileRu = {
     row: 'Запись {number}',
     removeRow: 'Удалить запись {number}',
     addRow: 'Добавить запись',
-    contracts: {
-      title: 'Выполненные контракты',
-      hint: 'Контракты, засчитываемые как аналогичный опыт: стоимость, год и финансирование МФИ.',
-    },
-    experts: {
-      title: 'Ключевые эксперты',
-      hint: 'Специалисты, которых вы можете предложить на ключевые позиции.',
-    },
-    certificates: {
-      title: 'Сертификаты',
-      hint: 'Сертификаты качества, экологические и профессиональные сертификаты организации.',
-    },
-    equipment: {
-      title: 'Оборудование',
-      hint: 'Техника и оборудование, которыми вы владеете или которые можете арендовать.',
-    },
+    ...companyCollectionsRu,
     ...expertCollectionsRu,
   },
   recordField: {
-    contracts: {
-      description: 'Описание',
-      client: 'Заказчик',
-      country: 'Страна',
-      sector: 'Отрасль',
-      value: 'Стоимость контракта',
-      completed_year: 'Год завершения',
-      successfully_completed: 'Успешно завершён',
-      funded_by_ifi: 'Финансировался МФИ',
-    },
-    experts: {
-      name: 'Имя',
-      role: 'Роль',
-      years_experience: 'Лет опыта',
-      degree: 'Степень',
-    },
-    certificates: {
-      name: 'Сертификат',
-      issuer: 'Кем выдан',
-      issued_year: 'Год выдачи',
-      valid_until_year: 'Действует до (год)',
-    },
-    equipment: {
-      name: 'Наименование',
-      quantity: 'Количество',
-      owned: 'В собственности (не в аренде)',
-    },
+    ...profileRecordLabelsRu,
     ...expertRecordFieldsRu,
   },
   consent: {
@@ -116,11 +83,14 @@ export const webProfileRu = {
   },
   allSaved: 'Все изменения сохранены.',
   discard: 'Отменить изменения',
+  ...evidenceProfileRu,
   ...expertProfileRu,
   nav: {
     label: 'Разделы профиля',
     declared: 'Указано {declared} из {total}',
     records: '{count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}',
     sections: 'Заполнено разделов: {done} из {total}',
+    documents:
+      '{count, plural, =0 {Документов пока нет} one {# документ} few {# документа} many {# документов} other {# документа}}',
   },
 } as const satisfies Messages<'webProfile'>;

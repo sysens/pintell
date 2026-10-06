@@ -27,8 +27,6 @@ const CURRENCY = /^[A-Z]{3}$/;
 const DECIMAL = /^\d+(\.\d{1,2})?$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const LIST_KINDS: ReadonlySet<ProfileFieldKind> = new Set(['codes', 'texts', 'evidence']);
-
 export type FieldIssue = 'amount' | 'currency' | 'number' | 'year' | 'flag' | 'date' | 'code';
 
 /** The entries of a list field, one per line. */
@@ -128,9 +126,6 @@ export function fromField(kind: ProfileFieldKind, field: FieldValue): ProfileVal
   if (value === '') {
     return undefined;
   }
-  if (LIST_KINDS.has(kind)) {
-    return listEntries(value);
-  }
   switch (kind) {
     case 'money':
       return { amount: Number(value), currency: field.currency };
@@ -139,7 +134,13 @@ export function fromField(kind: ProfileFieldKind, field: FieldValue): ProfileVal
       return Number(value);
     case 'boolean':
       return value === 'yes';
-    default:
+    case 'codes':
+    case 'texts':
+    case 'evidence':
+      return listEntries(value);
+    case 'text':
+    case 'date':
+    case 'code':
       return value;
   }
 }

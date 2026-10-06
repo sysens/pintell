@@ -1,54 +1,78 @@
 'use client';
 
-import { type AccountType, profileScalarFieldsFor } from '@pintell/contracts';
-import { GraduationCapIcon, LandmarkIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import type { AccountType, ProfileScalarSpec } from '@pintell/contracts';
+import { GraduationCapIcon } from 'lucide-react';
+import { useMessages, useTranslations } from 'next-intl';
 
 import { DetailSection } from '@/components/market/detail-section';
 import { profileAnchor } from '@/lib/profile/anchors';
+import { evidenceScalarsFor } from '@/lib/profile/evidence';
+import { editorSections, PROFILE_SECTION_IDS } from '@/lib/profile/sections';
 
 import { ProfileField } from './profile-field';
-import { PROFILE_SECTION_IDS } from './profile-nav';
+import { ScalarEvidence } from './scalar-evidence';
 import { useProfileLabels } from './use-profile-labels';
 
 /**
- * The single declared values of the account's own editor: a company's
- * financial and legal standing, or an expert's qualifications and standing
- * (degree, experience, certification, licence, conflict of interest).
+ * Single declared values in a grid, each with its priority, its hint and,
+ * unless the firm's own word settles it, the documents that verify it.
  */
-export function ProfileScalars({
+export function ScalarGrid({
+  specs,
   accountType,
   disabled,
 }: {
+  specs: readonly ProfileScalarSpec[];
   accountType: AccountType;
   disabled: boolean;
 }) {
-  const t = useTranslations('webProfile');
+  const messages = useMessages();
+  const hints: Readonly<Record<string, string>> = messages.webProfile.scalarHint;
   const { scalar, options } = useProfileLabels(accountType);
-  const expert = accountType === 'expert';
-  const Icon = expert ? GraduationCapIcon : LandmarkIcon;
+  const withEvidence = new Set(evidenceScalarsFor(accountType).map((spec) => spec.key));
   return (
-    <DetailSection
-      id={PROFILE_SECTION_IDS.scalars}
-      title={expert ? t('expert.scalars.title') : t('scalars.title')}
-      description={expert ? t('expert.scalars.hint') : t('scalars.hint')}
-      icon={<Icon aria-hidden="true" />}
-    >
-      <div className="grid gap-x-5 gap-y-4 @2xl:grid-cols-2">
-        {profileScalarFieldsFor(accountType).map((spec) => (
-          <div key={spec.key} id={profileAnchor.scalar(spec.key)} className="scroll-mt-24">
+    <div className="grid gap-x-5 gap-y-5 @2xl:grid-cols-2">
+      {specs.map((spec) => {
+        const anchor = profileAnchor.scalar(spec.key);
+        return (
+          <div key={spec.key} id={anchor} className="scroll-mt-24">
             <ProfileField
               base={`scalars.${spec.key}`}
               kind={spec.kind}
-              id={`${profileAnchor.scalar(spec.key)}-input`}
+              id={`${anchor}-input`}
               label={scalar(spec.key)}
-              hint={spec.key === 'bid_security' ? t('scalars.bidSecurityHint') : undefined}
+              hint={hints[spec.key]}
               options={options(spec)}
+              vocabulary={spec.vocabulary}
+              priority={spec.priority}
               disabled={disabled}
-            />
+            >
+              {withEvidence.has(spec.key) ? (
+                <ScalarEvidence fieldKey={spec.key} id={`${anchor}-evidence`} disabled={disabled} />
+              ) : null}
+            </ProfileField>
           </div>
-        ))}
-      </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * An expert's single values in one card: degree, experience, certification,
+ * licence and the standing declarations of one person.
+ */
+export function ExpertScalars({ disabled }: { disabled: boolean }) {
+  const t = useTranslations('webProfile.expert.scalars');
+  const [values] = editorSections('expert');
+  return (
+    <DetailSection
+      id={PROFILE_SECTION_IDS.scalars}
+      title={t('title')}
+      description={t('hint')}
+      icon={<GraduationCapIcon aria-hidden="true" />}
+    >
+      <ScalarGrid specs={values?.scalars ?? []} accountType="expert" disabled={disabled} />
     </DetailSection>
   );
 }

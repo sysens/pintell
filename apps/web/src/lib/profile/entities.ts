@@ -5,9 +5,13 @@
  */
 export const PROFILE_ENTITIES = [
   'contracts',
+  'turnover',
+  'registrations',
+  'staff',
   'experts',
   'certificates',
   'equipment',
+  'conflict_sources',
   'languages',
   'assignments',
   'education',

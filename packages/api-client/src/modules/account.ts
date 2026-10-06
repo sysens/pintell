@@ -27,6 +27,7 @@ import {
 
 import type { CallOptions, Transport } from '../transport.js';
 import type { BodyOf, QueryOf } from '../types.js';
+import { evidenceApi } from './evidence.js';
 
 export type UpdateVendorProfileInput = BodyOf<typeof vendorProfileInputSchema>;
 export type CreateSavedSearchInput = BodyOf<typeof createSavedSearchBodySchema>;
@@ -50,7 +51,7 @@ export function healthApi(t: Transport) {
   };
 }
 
-/** The signed-in user, their organization's vendor profile and its usage. */
+/** The signed-in user, their organization's vendor profile, its evidence and its usage. */
 export function organizationApi(t: Transport) {
   return {
     me: (options?: CallOptions): Promise<Me> =>
@@ -68,6 +69,8 @@ export function organizationApi(t: Transport) {
         { method: 'PUT', path: API_ROUTES.organization.profile, body, signal: options?.signal },
         vendorProfileSchema,
       ),
+    /** The documents profile facts point at; a fact with one is verified. */
+    evidence: evidenceApi(t),
     usage: (options?: CallOptions): Promise<OrganizationUsage> =>
       t.json(
         { method: 'GET', path: API_ROUTES.organization.usage, signal: options?.signal },

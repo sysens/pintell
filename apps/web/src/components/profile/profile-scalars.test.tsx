@@ -1,12 +1,14 @@
 import type { AccountType, VendorProfile } from '@pintell/contracts';
 import { screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
 
 import { toFormValues, type ProfileFormValues } from '@/lib/profile/form';
 import { renderWithIntl } from '@/testing/render';
 
-import { ProfileScalars } from './profile-scalars';
+import { ExpertScalars } from './profile-scalars';
+import { ProfileSections } from './profile-sections';
 
 const PROFILE: VendorProfile = {
   organizationId: 'org_1',
@@ -19,18 +21,19 @@ const PROFILE: VendorProfile = {
   updatedAt: null,
 };
 
-function Harness({ accountType }: { accountType: AccountType }) {
+function Harness({ accountType, children }: { accountType: AccountType; children: ReactNode }) {
   const form = useForm<ProfileFormValues>({ defaultValues: toFormValues(PROFILE, accountType) });
-  return (
-    <FormProvider {...form}>
-      <ProfileScalars accountType={accountType} disabled={false} />
-    </FormProvider>
-  );
+  return <FormProvider {...form}>{children}</FormProvider>;
 }
 
-describe('ProfileScalars', () => {
+// The company editor renders every M3 section at once into a cold jsdom.
+describe('profile values', { timeout: 30_000 }, () => {
   it('asks an expert about the person, with the degree as a choice', () => {
-    renderWithIntl(<Harness accountType="expert" />);
+    renderWithIntl(
+      <Harness accountType="expert">
+        <ExpertScalars disabled={false} />
+      </Harness>,
+    );
     expect(screen.getByRole('heading', { name: 'Qualifications and standing' })).toBeTruthy();
     const degree = screen.getByRole('combobox', { name: 'Highest completed degree' });
     expect(
@@ -40,13 +43,35 @@ describe('ProfileScalars', () => {
     ).toEqual(['Not answered', 'No degree', 'Bachelor’s', 'Master’s', 'Doctorate (PhD)']);
     expect(within(degree).getByRole('option', { selected: true }).textContent).toBe('Master’s');
     expect(screen.getByLabelText('Years of professional experience')).toBeTruthy();
-    expect(screen.queryByLabelText('Average annual turnover')).toBeNull();
+    expect(screen.queryByLabelText('Liquid assets or credit lines')).toBeNull();
   });
 
-  it('keeps the company editor’s financial and legal standing', () => {
-    renderWithIntl(<Harness accountType="company" />);
-    expect(screen.getByRole('heading', { name: 'Financial and legal standing' })).toBeTruthy();
-    expect(screen.getByLabelText('Average annual turnover')).toBeTruthy();
+  it('lays the company profile out in the M3 sections, each value with its priority', () => {
+    renderWithIntl(
+      <Harness accountType="company">
+        <ProfileSections disabled={false} />
+      </Harness>,
+    );
+    for (const name of [
+      'A. Legal details',
+      'B. Registration with bank portals',
+      'C. Financial details',
+      'D. Projects',
+      'E. Staff',
+      'G. Integrity and conflict of interest',
+      'I. Working languages',
+    ]) {
+      expect(screen.getByRole('heading', { name, level: 2 })).toBeTruthy();
+    }
+    const legal = screen.getByRole('region', { name: 'A. Legal details' });
+    const ownership = within(legal).getByRole('combobox', { name: 'Ownership' });
+    expect(within(ownership).getByRole('option', { name: 'Private (domestic)' })).toBeTruthy();
+    expect(within(legal).getByLabelText('Date established').getAttribute('type')).toBe('date');
+    expect(within(legal).getByLabelText('Former names').tagName).toBe('TEXTAREA');
+    expect(within(legal).getByRole('group', { name: 'Core business' })).toBeTruthy();
+    expect(within(legal).getAllByText('Required').length).toBeGreaterThan(5);
+    const projects = screen.getByRole('region', { name: 'D. Projects' });
+    expect(within(projects).getByRole('region', { name: 'Projects' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Highest completed degree' })).toBeNull();
   });
 });

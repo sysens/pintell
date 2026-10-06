@@ -1,4 +1,5 @@
 import type { LocaleMessages } from '../../types.js';
+import { profileRecordLabelsRu, profileScalarLabelsRu } from '../profile-fields/ru.js';
 import type { vendorProfileEn } from './vendor-profile.en.js';
 
 export const vendorProfileRu = {
@@ -18,51 +19,30 @@ export const vendorProfileRu = {
     sectors: 'Отрасли',
     countries: 'Страны работы',
     noneChosen: 'Не выбраны',
-    scalars: 'Финансовое и правовое положение',
     otherValues: 'Другие заявленные значения',
     undeclared: 'Не заявлено',
     declaredNone: 'Заявлено: нет',
     records: '{count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}',
+    documents:
+      '{count, plural, one {# подтверждающий документ} few {# подтверждающих документа} many {# подтверждающих документов} other {# подтверждающего документа}}',
     money: '{amount} {currency}',
     yes: 'Да',
     no: 'Нет',
     collection: {
-      contracts: 'Выполненные контракты',
+      contracts: 'Проекты',
+      turnover: 'Годовой оборот',
+      registrations: 'Регистрации',
+      staff: 'Персонал по специальностям',
       experts: 'Ключевые эксперты',
       certificates: 'Сертификаты',
       equipment: 'Оборудование',
+      conflict_sources: 'Возможный конфликт интересов',
       languages: 'Языки',
       assignments: 'Выполненные проекты',
       education: 'Образование',
     },
     recordField: {
-      contracts: {
-        description: 'Описание',
-        client: 'Заказчик',
-        country: 'Страна',
-        sector: 'Отрасль',
-        value: 'Стоимость контракта',
-        completed_year: 'Год завершения',
-        successfully_completed: 'Успешно завершён',
-        funded_by_ifi: 'Финансировался МФИ',
-      },
-      experts: {
-        name: 'Имя',
-        role: 'Роль',
-        years_experience: 'Лет опыта',
-        degree: 'Степень',
-      },
-      certificates: {
-        name: 'Сертификат',
-        issuer: 'Кем выдан',
-        issued_year: 'Год выдачи',
-        valid_until_year: 'Действует до (год)',
-      },
-      equipment: {
-        name: 'Наименование',
-        quantity: 'Количество',
-        owned: 'В собственности (не в аренде)',
-      },
+      ...profileRecordLabelsRu,
       languages: { language: 'Язык', proficiency: 'Уровень' },
       assignments: {
         title: 'Проект',
@@ -86,6 +66,7 @@ export const vendorProfileRu = {
       'То, что эксперт заявляет о себе на сайте; по этим данным вычисляются проверки соответствия для индивидуальных заданий. Изменить их может только сам эксперт.',
     expertScalars: 'Квалификация и статус',
     scalarField: {
+      ...profileScalarLabelsRu,
       academic_degree_level: 'Высшая степень (0 нет, 1 бакалавр, 2 магистр, 3 доктор)',
       professional_certification: 'Профессиональный сертификат',
     },

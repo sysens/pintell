@@ -2,6 +2,7 @@ import { complianceEnumsEn } from './compliance.en.js';
 import { opportunityEnumsEn } from './opportunity.en.js';
 import { platformEnumsEn } from './platform.en.js';
 import { productEnumsEn } from './product.en.js';
+import { profileEnumsEn } from './profile.en.js';
 import { tenderEnumsEn } from './tenders.en.js';
 
 /**
@@ -16,4 +17,5 @@ export const enumsEn = {
   ...opportunityEnumsEn,
   ...platformEnumsEn,
   ...productEnumsEn,
+  ...profileEnumsEn,
 } as const;

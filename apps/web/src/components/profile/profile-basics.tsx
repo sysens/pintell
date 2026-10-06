@@ -16,8 +16,7 @@ import { DetailSection } from '@/components/market/detail-section';
 import { NativeSelect } from '@/components/market/native-select';
 import type { CountryOption } from '@/lib/i18n/countries';
 import type { ProfileFormValues } from '@/lib/profile/form';
-
-import { PROFILE_SECTION_IDS } from './profile-nav';
+import { PROFILE_SECTION_IDS } from '@/lib/profile/sections';
 
 const SECTORS = TENDER_CATEGORIES.filter(
   (category): category is VendorSector => category !== 'unknown',

@@ -31,10 +31,17 @@ describe('profile form for an expert account', () => {
     expect(Object.keys(values.scalars)).toEqual([
       'general_experience_years',
       'not_debarred',
+      'no_conflict_of_interest',
       'academic_degree_level',
       'professional_certification',
       'professional_license',
-      'no_conflict_of_interest',
+    ]);
+    // A diploma or a licence can verify a value; a declaration needs no document.
+    expect(Object.keys(values.evidence)).toEqual([
+      'general_experience_years',
+      'academic_degree_level',
+      'professional_certification',
+      'professional_license',
     ]);
     expect(Object.keys(values.collections)).toEqual([
       'certificates',

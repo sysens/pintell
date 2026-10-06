@@ -3,6 +3,7 @@ import { complianceEnumsUz } from './compliance.uz.js';
 import { opportunityEnumsUz } from './opportunity.uz.js';
 import { platformEnumsUz } from './platform.uz.js';
 import { productEnumsUz } from './product.uz.js';
+import { profileEnumsUz } from './profile.uz.js';
 import { tenderEnumsUz } from './tenders.uz.js';
 
 export const enumsUz = {
@@ -11,4 +12,5 @@ export const enumsUz = {
   ...opportunityEnumsUz,
   ...platformEnumsUz,
   ...productEnumsUz,
+  ...profileEnumsUz,
 } satisfies Messages<'enums'>;

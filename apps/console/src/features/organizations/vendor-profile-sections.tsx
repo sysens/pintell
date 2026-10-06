@@ -17,9 +17,13 @@ import {
 
 const ENTITIES = [
   'contracts',
+  'turnover',
+  'registrations',
+  'staff',
   'experts',
   'certificates',
   'equipment',
+  'conflict_sources',
   'languages',
   'assignments',
   'education',
@@ -31,9 +35,14 @@ function isEntity(entity: string): entity is Entity {
   return ENTITIES.some((known) => known === entity);
 }
 
-/** One declared value in the operator's language; money keeps its own currency. */
+/**
+ * One declared value in the operator's language; money keeps its own
+ * currency, a code reads as its label (or as itself when the vocabulary has
+ * no such code), evidence as the number of documents behind the fact.
+ */
 function ValueText({ value, format }: { value: ShownValue; format: Formatters }) {
   const t = useTranslations('consoleOrganizations.vendorProfile');
+  const messages = useMessages();
   switch (value.type) {
     case 'text':
       return <span className="whitespace-pre-line">{value.text}</span>;
@@ -41,10 +50,18 @@ function ValueText({ value, format }: { value: ShownValue; format: Formatters })
       return format.number(value.value);
     case 'year':
       return String(value.value);
+    case 'date':
+      return format.calendarDate(value.value);
     case 'money':
       return t('money', { amount: format.number(value.amount), currency: value.currency });
     case 'flag':
       return value.value ? t('yes') : t('no');
+    case 'codes': {
+      const labels: Readonly<Record<string, string>> = messages.enums.vocab[value.vocabulary];
+      return value.codes.map((code) => labels[code] ?? code).join(', ');
+    }
+    case 'documents':
+      return t('documents', { count: value.count });
   }
 }
 
@@ -65,12 +82,20 @@ export function ScalarList({
     <KeyValueList
       items={entries.map((entry) => ({
         id: entry.key,
-        label: isCanonicalKey(entry.key) ? tKeys(entry.key) : (named[entry.key] ?? entry.key),
+        label: named[entry.key] ?? (isCanonicalKey(entry.key) ? tKeys(entry.key) : entry.key),
         value:
           entry.value === null ? (
             <span className="text-muted-foreground">{t('undeclared')}</span>
           ) : (
-            <ValueText value={entry.value} format={format} />
+            <span>
+              <ValueText value={entry.value} format={format} />
+              {entry.evidence === 0 ? null : (
+                <span className="text-muted-foreground">
+                  {' · '}
+                  {t('documents', { count: entry.evidence })}
+                </span>
+              )}
+            </span>
           ),
       }))}
     />
@@ -88,7 +113,7 @@ function useRecordColumns(entry: CollectionEntry, format: Formatters): ColumnDef
       id: field.key,
       header: labels[field.key] ?? field.key,
       cell: ({ row }) => {
-        const value = showValue(row.original[field.key], field.kind);
+        const value = showValue(row.original[field.key], field.kind, field.vocabulary);
         return value === null ? (
           <span className="text-muted-foreground">{tValue('empty')}</span>
         ) : (

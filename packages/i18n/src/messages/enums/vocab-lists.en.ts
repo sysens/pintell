@@ -1,0 +1,188 @@
+import type { VocabularyLabels } from './vocab-sectors.en.js';
+
+/** The other controlled lists of the company profile (roles, clients, funders, forms…). */
+export const vocabListsEn = {
+  firm_roles: {
+    sole_consultant: 'Sole consultant',
+    jv_lead: 'Joint-venture lead',
+    jv_member: 'Joint-venture member',
+    sub_consultant: 'Sub-consultant',
+  },
+  assignment_statuses: {
+    completed: 'Completed',
+    ongoing: 'Ongoing',
+    suspended: 'Suspended',
+    terminated: 'Terminated',
+  },
+  client_types: {
+    piu: 'Project implementation unit (PIU)',
+    ministry: 'Ministry',
+    state_agency: 'State agency or committee',
+    utility_soe: 'Utility or state-owned enterprise',
+    local_government: 'Local government',
+    ifi_direct: 'The bank itself (Bank-executed)',
+    private: 'Private company',
+    ngo: 'Non-governmental organization',
+    other: 'Other',
+  },
+  funder_types: {
+    ifi_mdb: 'International financial institution or multilateral bank',
+    bilateral: 'Bilateral donor',
+    un_agency: 'UN agency',
+    climate_fund: 'Climate fund',
+    government_budget: 'Government budget',
+    private: 'Private',
+    mixed: 'Mixed',
+  },
+  funders: {
+    WB: 'World Bank (IBRD/IDA)',
+    ADB: 'Asian Development Bank',
+    AIIB: 'Asian Infrastructure Investment Bank',
+    EBRD: 'European Bank for Reconstruction and Development',
+    IsDB: 'Islamic Development Bank',
+    EIB: 'European Investment Bank',
+    NDB: 'New Development Bank',
+    EDB: 'Eurasian Development Bank',
+    OPEC_FUND: 'OPEC Fund for International Development',
+    AFD: 'Agence Française de Développement',
+    KFW: 'KfW Development Bank',
+    JICA: 'Japan International Cooperation Agency',
+    KEXIM_EDCF: 'Korea Eximbank / EDCF',
+    KOICA: 'Korea International Cooperation Agency',
+    SFD: 'Saudi Fund for Development',
+    KFAED: 'Kuwait Fund for Arab Economic Development',
+    ADFD: 'Abu Dhabi Fund for Development',
+    GIZ: 'GIZ',
+    EU: 'European Union',
+    GCF: 'Green Climate Fund',
+    UNDP: 'UNDP',
+    OTHER: 'Other',
+  },
+  contract_forms: {
+    fidic_red: 'FIDIC Red Book',
+    fidic_yellow: 'FIDIC Yellow Book',
+    fidic_silver: 'FIDIC Silver Book',
+    fidic_mdb_pink: 'FIDIC MDB Harmonised (Pink Book)',
+    fidic_green: 'FIDIC Green Book (short form)',
+    fidic_white: 'FIDIC White Book (client–consultant)',
+    national_form: 'National contract form',
+    other: 'Other',
+    not_applicable: 'Not applicable',
+  },
+  ownership_types: {
+    private_domestic: 'Private (domestic)',
+    private_foreign: 'Private (foreign capital)',
+    state_100: '100% state-owned',
+    state_majority: 'State share over 50%',
+    state_minority: 'State share up to 50%',
+  },
+  core_business_types: {
+    consulting_engineering: 'Engineering consulting',
+    design_institute: 'Design institute',
+    supervision: 'Construction supervision',
+    management_consulting: 'Management consulting',
+    research_institute: 'Research institute',
+    contractor_with_consulting: 'Contractor with a consulting arm',
+    other: 'Other',
+  },
+  staff_disciplines: {
+    civil_structural: 'Civil and structural',
+    roads: 'Road engineering',
+    hydraulic_water: 'Hydraulic and water engineering',
+    mechanical: 'Mechanical',
+    electrical: 'Electrical',
+    geotechnical: 'Geotechnical',
+    surveying: 'Surveying',
+    architecture: 'Architecture',
+    environmental: 'Environmental',
+    social_resettlement: 'Social and resettlement',
+    hse: 'Health, safety and environment',
+    cost_quantity: 'Cost and quantity surveying',
+    procurement_contracts: 'Procurement and contracts',
+    finance_economics: 'Finance and economics',
+    legal: 'Legal',
+    it_gis: 'IT and GIS',
+    planning_scheduling: 'Planning and scheduling',
+    quality: 'Quality control',
+    other: 'Other',
+  },
+  certifications: {
+    ISO_9001: 'ISO 9001 (quality management)',
+    ISO_14001: 'ISO 14001 (environmental management)',
+    ISO_45001: 'ISO 45001 (occupational health and safety)',
+    ISO_27001: 'ISO 27001 (information security)',
+    ISO_37001: 'ISO 37001 (anti-bribery management)',
+    OTHER: 'Other',
+  },
+  registration_systems: {
+    ADB_CMS: 'ADB Consultant Management System (CMS)',
+    EBRD_ECEPP: 'EBRD Client E-Procurement Portal (ECEPP)',
+    UNGM: 'United Nations Global Marketplace (UNGM)',
+    WBG_EPROCURE: 'World Bank Group eProcure',
+    AIIB: 'AIIB supplier registration',
+    ISDB: 'IsDB registration',
+    UZ_XARID: 'Uzbekistan public procurement portal',
+    OTHER: 'Other',
+  },
+  registration_statuses: {
+    active: 'Active',
+    pending: 'Pending',
+    not_registered: 'Not registered',
+    expired: 'Expired',
+  },
+  languages: {
+    en: 'English',
+    ru: 'Russian',
+    uz: 'Uzbek',
+    kk: 'Kazakh',
+    ky: 'Kyrgyz',
+    tg: 'Tajik',
+    tr: 'Turkish',
+    de: 'German',
+    fr: 'French',
+    zh: 'Chinese',
+    ar: 'Arabic',
+  },
+  conflict_relationships: {
+    prepared_tor: 'We prepared its terms of reference',
+    prepared_feasibility: 'We prepared its feasibility study',
+    prepared_design: 'We prepared its design',
+    prepared_bidding_docs: 'We prepared its bidding documents',
+    current_contract_same_client: 'We hold a current contract with the same client',
+    contractor_on_same_project: 'We are a contractor on the same project',
+    other: 'Other',
+  },
+  evidence_types: {
+    contract: 'Contract',
+    completion_certificate: 'Completion certificate',
+    client_reference: 'Client reference letter',
+    payment_proof: 'Proof of payment',
+    bank_project_document: 'Bank project document',
+    award_notice_url: 'Contract award notice',
+    registration_certificate: 'Registration certificate',
+    charter: 'Charter',
+    financial_statement: 'Financial statement',
+    audit_report: 'Audit report',
+    license: 'Licence',
+    certificate: 'Certificate',
+    staff_summary: 'Staff summary',
+    declaration: 'Declaration',
+    other: 'Other',
+  },
+} as const satisfies VocabularyLabels<
+  | 'firm_roles'
+  | 'assignment_statuses'
+  | 'client_types'
+  | 'funder_types'
+  | 'funders'
+  | 'contract_forms'
+  | 'ownership_types'
+  | 'core_business_types'
+  | 'staff_disciplines'
+  | 'certifications'
+  | 'registration_systems'
+  | 'registration_statuses'
+  | 'languages'
+  | 'conflict_relationships'
+  | 'evidence_types'
+>;

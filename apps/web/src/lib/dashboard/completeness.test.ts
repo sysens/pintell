@@ -20,8 +20,11 @@ describe('profileCompleteness', () => {
     // 4 basics + 6 expert values + 4 expert collections.
     expect(expert).toMatchObject({ declared: 1, total: 14, percent: 7 });
     expect(expert.sections).toEqual({ done: 0, total: 6 });
-    // 4 basics + 9 company values + 4 company collections.
-    expect(profileCompleteness({ ...BLANK, kind: 'firm' }, 'company').total).toBe(17);
+    // 4 basics + 26 company values + 7 company collections (M3 sections A–I).
+    const company = profileCompleteness({ ...BLANK, kind: 'firm' }, 'company');
+    expect(company.total).toBe(37);
+    // The basics and the nine sections the company editor lays out (A–I and other details).
+    expect(company.sections).toEqual({ done: 0, total: 10 });
   });
 
   it('counts a collection declared as none and never an amount without a currency', () => {

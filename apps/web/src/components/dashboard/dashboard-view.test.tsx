@@ -136,8 +136,8 @@ describe('DashboardView', () => {
   it('reports profile completeness as a labelled progress bar', () => {
     render({});
     const bar = screen.getByRole('progressbar', { name: 'Profile completeness' });
-    // 4 basics declared out of 4 basics + 9 values + 4 collections.
-    expect(bar.getAttribute('aria-valuenow')).toBe('24');
-    expect(screen.getByText('24% complete')).toBeTruthy();
+    // 4 basics declared out of 4 basics + 26 values + 7 collections of the M3 company profile.
+    expect(bar.getAttribute('aria-valuenow')).toBe('11');
+    expect(screen.getByText('11% complete')).toBeTruthy();
   });
 });

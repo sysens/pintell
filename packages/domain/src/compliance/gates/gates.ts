@@ -5,6 +5,7 @@ import type {
   NoticeSource,
   OrganizationKind,
   ProfileRecord,
+  ScreeningResult,
   TenderRulesDraft,
   VendorCapability,
   Verdict,
@@ -24,7 +25,18 @@ export interface GateInput {
   /** An individual consultant has no country of incorporation or e-procurement account. */
   readonly bidderKind: OrganizationKind | null;
   readonly tenderRules: TenderRulesDraft | null;
+  /** The latest sanctions screening of the firm's names; null before the first one. */
+  readonly screening?: GateScreening | null | undefined;
 }
+
+export interface GateScreening {
+  readonly result: ScreeningResult;
+  readonly checkedAt: Date;
+}
+
+/** A screening older than this no longer vouches for anything (M3 §2: "debarment … haftada bir"). */
+export const SCREENING_FRESH_DAYS = 7;
+const DAY_MS = 86_400_000;
 
 function gate(kind: GateKind, verdict: Verdict, reason: GateReason, detail?: string): Gate {
   return { kind, verdict, reason, detail: detail ?? null };
@@ -125,15 +137,31 @@ function languageGate(capability: VendorCapability, rules: TenderRulesDraft | nu
     : gate('language', 'failed', 'language_not_held', detail);
 }
 
-/** The firm's own declaration; sanctions screening (when run) refines it. */
-function debarmentGate(capability: VendorCapability): Gate {
+/**
+ * The firm's own declaration, refined by the sanctions screening. A name that
+ * comes close to a listed one holds the gate open for review — never "failed":
+ * a fuzzy match is not a finding (M3 §5). Only the firm's own "I am debarred"
+ * fails it. A recent clean screening backs the declaration.
+ */
+function debarmentGate(
+  capability: VendorCapability,
+  screening: GateScreening | null,
+  now: Date,
+): Gate {
   const declared = capability.scalars.not_debarred;
-  if (declared === true) {
-    return gate('debarment', 'satisfied', 'declared_clear');
+  if (declared === false) {
+    return gate('debarment', 'failed', 'declared_debarred');
   }
-  return declared === false
-    ? gate('debarment', 'failed', 'declared_debarred')
-    : gate('debarment', 'unknown', 'not_declared');
+  if (screening?.result === 'possible_match') {
+    return gate('debarment', 'unknown', 'possible_sanction_match');
+  }
+  if (declared !== true) {
+    return gate('debarment', 'unknown', 'not_declared');
+  }
+  const fresh =
+    screening !== null &&
+    now.getTime() - screening.checkedAt.getTime() <= SCREENING_FRESH_DAYS * DAY_MS;
+  return gate('debarment', 'satisfied', fresh ? 'screened_clear' : 'declared_clear');
 }
 
 /** Whether the tender says how a JV is measured: an open rule is a letter to the client. */
@@ -164,7 +192,7 @@ export function systemGates(input: GateInput): Gate[] {
     firm ? eligibilityGate(input.bank, input.capability) : null,
     firm ? registrationGate(input.bank, input.capability, input.now) : null,
     languageGate(input.capability, input.tenderRules),
-    debarmentGate(input.capability),
+    debarmentGate(input.capability, input.screening ?? null, input.now),
     jvGate(input.tenderRules),
   ];
   return gates.filter((entry): entry is Gate => entry !== null);

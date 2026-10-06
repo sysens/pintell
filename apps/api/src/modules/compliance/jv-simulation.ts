@@ -78,7 +78,7 @@ export function simulateJv(
       entry.appliesTo === 'single' ? { ...entry, appliesTo: silent } : entry,
     );
     const run = runAssessment(requirements, bid, declarations, context.fx, bidder, rules);
-    const card = decisionFor(run, bid, context.notice, vendor.kind, now);
+    const card = decisionFor(run, bid, context.notice, vendor.kind, now, vendor.screening);
     return {
       scenario,
       gateCriteria: card?.gateCriteria ?? NONE,

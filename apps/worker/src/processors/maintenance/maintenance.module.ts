@@ -20,6 +20,11 @@ import {
 } from './reclaim-token-reservations.handler.js';
 import { RecomputeScoresHandler } from './recompute-scores.handler.js';
 import { DrizzleScoreStore, ScoreStore } from './score-store.js';
+import {
+  DrizzleScreeningStore,
+  ScreeningStore,
+  ScreenOrganizationsHandler,
+} from './screen-organizations.handler.js';
 
 @Injectable()
 export class MaintenanceProcessor implements QueueProcessor {
@@ -31,19 +36,21 @@ export class MaintenanceProcessor implements QueueProcessor {
     answers: ExpireAnswerCacheHandler,
     scores: RecomputeScoresHandler,
     reservations: ReclaimTokenReservationsHandler,
+    screening: ScreenOrganizationsHandler,
   ) {
     this.handlers = queueProcessor('maintenance', {
       'prune-out-of-scope': (payload, context) => prune.handle(payload, context),
       'expire-answer-cache': () => answers.handle(),
       'recompute-scores': (payload, context) => scores.handle(payload, context),
       'reclaim-token-reservations': (payload, context) => reservations.handle(payload, context),
+      'screen-organizations': (payload) => screening.handle(payload),
     }).handlers;
   }
 }
 
 /**
- * Scope pruning, cache expiry, score recomputation and orphaned token
- * reservations (L-07, L-37, L-27/L-32, L-40).
+ * Scope pruning, cache expiry, score recomputation, orphaned token
+ * reservations and sanctions screening (L-07, L-37, L-27/L-32, L-40, M3 §5).
  */
 @Module({
   providers: [
@@ -51,10 +58,12 @@ export class MaintenanceProcessor implements QueueProcessor {
     { provide: AnswerCacheStore, useClass: DrizzleAnswerCacheStore },
     { provide: ScoreStore, useClass: DrizzleScoreStore },
     { provide: ReservationStore, useClass: DrizzleReservationStore },
+    { provide: ScreeningStore, useClass: DrizzleScreeningStore },
     PruneOutOfScopeHandler,
     ExpireAnswerCacheHandler,
     RecomputeScoresHandler,
     ReclaimTokenReservationsHandler,
+    ScreenOrganizationsHandler,
     MaintenanceProcessor,
     { provide: queueProcessorToken('maintenance'), useExisting: MaintenanceProcessor },
   ],

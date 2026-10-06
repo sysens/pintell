@@ -29,6 +29,13 @@ import {
   RatesFeed,
   RefreshFxHandler,
 } from './refresh-fx.handler.js';
+import {
+  DrizzleSanctionsStore,
+  HttpSanctionsFeed,
+  RefreshSanctionsHandler,
+  SanctionsFeed,
+  SanctionsStore,
+} from './refresh-sanctions.handler.js';
 import { RefreshSourceLogosHandler } from './refresh-source-logos.handler.js';
 import { DrizzleSourceLogoStore, SourceLogoStore } from './source-logo-store.js';
 import { SyncListingHandlers } from './sync-listing.handler.js';
@@ -54,6 +61,7 @@ export class IngestProcessor implements QueueProcessor {
     project: SyncProjectHandler,
     fx: RefreshFxHandler,
     logos: RefreshSourceLogosHandler,
+    sanctions: RefreshSanctionsHandler,
   ) {
     this.handlers = queueProcessor('ingest', {
       'sync-worldbank': (payload, context) => worldBank.handle(payload, context),
@@ -65,6 +73,7 @@ export class IngestProcessor implements QueueProcessor {
       'sync-project': (payload, context) => project.handle(payload, context),
       'refresh-fx': (payload, context) => fx.handle(payload, context),
       'refresh-source-logos': (payload, context) => logos.handle(payload, context),
+      'refresh-sanctions': (_payload, context) => sanctions.handle(context),
     }).handlers;
   }
 }
@@ -91,6 +100,8 @@ export class IngestProcessor implements QueueProcessor {
     { provide: RatesFeed, useClass: EcbRatesFeed },
     { provide: FxRateStore, useClass: DrizzleFxRateStore },
     { provide: SourceLogoStore, useClass: DrizzleSourceLogoStore },
+    { provide: SanctionsFeed, useClass: HttpSanctionsFeed },
+    { provide: SanctionsStore, useClass: DrizzleSanctionsStore },
     { provide: ForecastStore, useClass: DrizzleForecastStore },
     SyncWorldBankHandler,
     SyncWorldBankPipelineHandler,
@@ -100,6 +111,7 @@ export class IngestProcessor implements QueueProcessor {
     SyncProjectHandler,
     RefreshFxHandler,
     RefreshSourceLogosHandler,
+    RefreshSanctionsHandler,
     IngestProcessor,
     { provide: queueProcessorToken('ingest'), useExisting: IngestProcessor },
   ],

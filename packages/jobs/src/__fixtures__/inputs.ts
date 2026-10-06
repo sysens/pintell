@@ -10,6 +10,7 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'backfill-slice': {},
   'sync-project': { projectId: 'P123456' },
   'refresh-fx': { date: '2026-09-01' },
+  'refresh-sanctions': {},
   'refresh-source-logos': {},
   'discover-links': {},
   'fetch-document': { documentId: 'doc-1' },
@@ -37,5 +38,6 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'prune-out-of-scope': {},
   'expire-answer-cache': {},
   'recompute-scores': {},
+  'screen-organizations': {},
   'reclaim-token-reservations': {},
 };

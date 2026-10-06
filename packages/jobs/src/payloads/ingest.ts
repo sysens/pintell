@@ -81,3 +81,6 @@ export const refreshSourceLogosPayload = jobPayload({});
 export const refreshFxPayload = jobPayload({
   date: z.iso.date().optional(),
 });
+
+/** Reload the published debarment lists (M3 §5); every organization is screened again after. */
+export const refreshSanctionsPayload = jobPayload({});

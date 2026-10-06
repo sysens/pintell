@@ -19,6 +19,7 @@ export * from './jv-partners.js';
 export * from './people.js';
 export * from './projects.js';
 export * from './retrieval.js';
+export * from './sanctions.js';
 export * from './tender-rules.js';
 export * from './tenders.js';
 export * from './relations/accounts.js';

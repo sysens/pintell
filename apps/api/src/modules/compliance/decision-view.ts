@@ -1,4 +1,5 @@
 import type { DecisionCard, OrganizationKind } from '@pintell/contracts';
+import type { GateScreening } from '@pintell/domain/compliance';
 import { type Bid, decisionCard, leadMember, systemGates } from '@pintell/domain/compliance';
 
 import type { EngineRun } from './assessment-engine.js';
@@ -16,6 +17,7 @@ export function decisionFor(
   notice: NoticeFacts,
   bidderKind: OrganizationKind | null,
   now: Date,
+  screening: GateScreening | null = null,
 ): DecisionCard | null {
   if (run.final.status === 'unrated') {
     return null;
@@ -28,6 +30,7 @@ export function decisionFor(
     capability: firm.capability,
     bidderKind,
     tenderRules: notice.tenderRules,
+    screening,
   });
   const criteria = run.final.results
     .filter((entry) => entry.standing === 'counted')

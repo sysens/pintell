@@ -65,6 +65,7 @@ describe('job routing', () => {
         'backfill-slice',
         'sync-project',
         'refresh-fx',
+        'refresh-sanctions',
       ],
       harvest: ['discover-links', 'fetch-document', 'process-upload'],
       extract: ['extract-notice', 'extract-upload', 'summarise-notice'],
@@ -76,7 +77,12 @@ describe('job routing', () => {
         'deadline-reminder',
         'profile-freshness',
       ],
-      maintenance: ['prune-out-of-scope', 'expire-answer-cache', 'recompute-scores'],
+      maintenance: [
+        'prune-out-of-scope',
+        'expire-answer-cache',
+        'recompute-scores',
+        'screen-organizations',
+      ],
     } as const;
     for (const queue of QUEUE_NAMES) {
       expect(jobNamesOf(queue)).toEqual(expect.arrayContaining([...documented[queue]]));

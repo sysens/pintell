@@ -188,17 +188,19 @@ export class OrganizationProfileService {
   }
 
   /**
-   * Cached readiness scores depend on the profile. Assessments are recomputed on
-   * read anyway, so a queue outage delays list ordering, not correctness; it is
-   * logged instead of failing a save that already committed.
+   * Cached readiness scores depend on the profile, and the sanctions screening
+   * on the names it holds. Assessments are recomputed on read anyway and the
+   * weekly screening runs regardless, so a queue outage delays freshness, not
+   * correctness; it is logged instead of failing a save that already committed.
    */
   private async recomputeScores(organizationId: string): Promise<void> {
     try {
       await this.jobs.enqueue('maintenance', 'recompute-scores', { organizationId });
+      await this.jobs.enqueue('maintenance', 'screen-organizations', { organizationId });
     } catch (error) {
       this.logger.warn(
         { err: ensureError(error), organizationId },
-        'score recomputation not queued after a profile change',
+        'score recomputation or screening not queued after a profile change',
       );
     }
   }

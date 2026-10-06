@@ -74,6 +74,7 @@ export function draft(fields: Partial<RequirementDraft> = {}): RequirementDraft 
 /** Rates as a table: `{ 'EUR>USD': 1.1 }` is one euro buying 1.1 dollars. */
 export function rates(table: Record<string, number>): FxRates {
   return {
-    getRate: (from, to) => (Object.hasOwn(table, `${from}>${to}`) ? (table[`${from}>${to}`] ?? null) : null),
+    getRate: (from, to) =>
+      Object.hasOwn(table, `${from}>${to}`) ? (table[`${from}>${to}`] ?? null) : null,
   };
 }

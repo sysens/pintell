@@ -1,7 +1,5 @@
-import type { BackoffOptions } from 'bullmq';
-import type { z } from 'zod';
-
 import { digestIds } from './digest-ids.js';
+import { defineJob, type JobOverrides } from './job-definition.js';
 import {
   computeNeighboursPayload,
   discoverLinksPayload,
@@ -21,6 +19,7 @@ import {
 import {
   backfillSlicePayload,
   refreshFxPayload,
+  refreshSanctionsPayload,
   refreshSourceLogosPayload,
   syncAdbPayload,
   syncAiibPayload,
@@ -41,34 +40,10 @@ import {
   pruneOutOfScopePayload,
   reclaimTokenReservationsPayload,
   recomputeScoresPayload,
+  screenOrganizationsPayload,
   savedSearchDigestPayload,
   syncProjectsPayload,
 } from './payloads/operations.js';
-import type { QueueName } from './queues.js';
-
-export interface JobOverrides {
-  readonly attempts?: number;
-  readonly backoff?: BackoffOptions;
-}
-
-export interface JobDefinition<Queue extends QueueName, Payload extends z.ZodObject> {
-  readonly queue: Queue;
-  readonly payload: Payload;
-  /**
-   * The parts that make two requests "the same work". Everything else in the
-   * payload (trigger, reason, request id) is bookkeeping and never splits a
-   * duplicate into two runs.
-   */
-  readonly dedupe: (payload: z.output<Payload>) => readonly string[];
-  readonly overrides?: JobOverrides;
-}
-
-/** Identity helper that keeps the queue literal and types `dedupe` from the schema. */
-function defineJob<const Queue extends QueueName, Payload extends z.ZodObject>(
-  definition: JobDefinition<Queue, Payload>,
-): JobDefinition<Queue, Payload> {
-  return definition;
-}
 
 const ALL = '*';
 const once: JobOverrides = { attempts: 1 };
@@ -84,6 +59,8 @@ const listingBackoff: JobOverrides = {
  * Every job the worker knows, keyed by BullMQ job name. A producer can only
  * enqueue these names, with these payloads, on these queues.
  */
+export type { JobOverrides };
+
 export const JOBS = {
   // ingest
   'sync-worldbank': defineJob({
@@ -132,6 +109,11 @@ export const JOBS = {
     queue: 'ingest',
     payload: refreshFxPayload,
     dedupe: (p) => [p.date ?? 'latest'],
+  }),
+  'refresh-sanctions': defineJob({
+    queue: 'ingest',
+    payload: refreshSanctionsPayload,
+    dedupe: () => ['all'],
   }),
   'refresh-source-logos': defineJob({
     queue: 'ingest',
@@ -287,6 +269,11 @@ export const JOBS = {
   'recompute-scores': defineJob({
     queue: 'maintenance',
     payload: recomputeScoresPayload,
+    dedupe: (p) => [p.organizationId ?? ALL],
+  }),
+  'screen-organizations': defineJob({
+    queue: 'maintenance',
+    payload: screenOrganizationsPayload,
     dedupe: (p) => [p.organizationId ?? ALL],
   }),
   'reclaim-token-reservations': defineJob({

@@ -5,6 +5,7 @@ import {
   markNotificationsReadResponseSchema,
   meSchema,
   notificationListResponseSchema,
+  organizationScreeningSchema,
   organizationUsageSchema,
   savedSearchListResponseSchema,
   savedSearchSchema,
@@ -17,6 +18,7 @@ import {
   type Me,
   type notificationListQuerySchema,
   type NotificationListResponse,
+  type OrganizationScreening,
   type OrganizationUsage,
   type SavedSearch,
   type SavedSearchListResponse,
@@ -74,6 +76,12 @@ export function organizationApi(t: Transport) {
     evidence: evidenceApi(t),
     /** Firms the organization would bid with, and the JV reading of a tender with one. */
     partners: partnersApi(t),
+    /** The latest sanctions screening of the organization's names (informational). */
+    screening: (options?: CallOptions): Promise<OrganizationScreening> =>
+      t.json(
+        { method: 'GET', path: API_ROUTES.organization.screening, signal: options?.signal },
+        organizationScreeningSchema,
+      ),
     usage: (options?: CallOptions): Promise<OrganizationUsage> =>
       t.json(
         { method: 'GET', path: API_ROUTES.organization.usage, signal: options?.signal },

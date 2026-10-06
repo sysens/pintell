@@ -145,7 +145,14 @@ export class AssessmentService {
       excluded: context.visible.excluded,
       declarations: context.declarations,
       profileName: context.vendor.name,
-      decision: decisionFor(run, choice.bid, context.notice, context.vendor.kind, assessedAt),
+      decision: decisionFor(
+        run,
+        choice.bid,
+        context.notice,
+        context.vendor.kind,
+        assessedAt,
+        context.vendor.screening,
+      ),
       profileUpdatedAt: choice.isStoredProfile ? context.vendor.profileUpdatedAt : null,
       assessedAt,
     });

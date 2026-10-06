@@ -198,7 +198,10 @@ describe('OrganizationProfileService', () => {
       },
     });
     expect(JSON.stringify(audit.entries[0]?.metadata)).not.toContain('300000');
-    expect(queued).toEqual(['maintenance/recompute-scores/{"organizationId":"org_1"}']);
+    expect(queued).toEqual([
+      'maintenance/recompute-scores/{"organizationId":"org_1"}',
+      'maintenance/screen-organizations/{"organizationId":"org_1"}',
+    ]);
   });
 
   it('a later save keeps the Clerk name and the grant as they are', async () => {

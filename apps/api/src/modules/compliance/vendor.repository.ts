@@ -2,13 +2,19 @@ import { Injectable } from '@nestjs/common';
 import {
   type Declaration,
   type OrganizationKind,
+  type ScreeningResult,
   type TenderCategory,
   tenderCategorySchema,
   type VendorCapability,
   vendorCapabilitySchema,
 } from '@pintell/contracts';
 import { type DatabaseHandle, excluded, type Executor } from '@pintell/db';
-import { declarations, organizations, vendorProfiles } from '@pintell/db/schema';
+import {
+  declarations,
+  organizations,
+  sanctionsScreenings,
+  vendorProfiles,
+} from '@pintell/db/schema';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
@@ -25,6 +31,8 @@ export interface VendorFacts {
   readonly countries: readonly string[];
   /** Null until the profile is first saved. */
   readonly profileUpdatedAt: Date | null;
+  /** The latest sanctions screening of the organization's names; null before the first. */
+  readonly screening: { readonly result: ScreeningResult; readonly checkedAt: Date } | null;
 }
 
 /** A stored answer, filed under the criterion it answers (it outlives any one row). */
@@ -69,9 +77,12 @@ export class VendorRepository {
         sectors: vendorProfiles.sectors,
         countries: vendorProfiles.countries,
         updatedAt: vendorProfiles.updatedAt,
+        screeningResult: sanctionsScreenings.result,
+        screenedAt: sanctionsScreenings.checkedAt,
       })
       .from(organizations)
       .leftJoin(vendorProfiles, eq(vendorProfiles.organizationId, organizations.id))
+      .leftJoin(sanctionsScreenings, eq(sanctionsScreenings.organizationId, organizations.id))
       .where(and(eq(organizations.id, organizationId), isNull(organizations.deletedAt)))
       .limit(1);
     if (row === undefined) {
@@ -87,6 +98,10 @@ export class VendorRepository {
       sectors: parseSectors(row.sectors),
       countries: row.countries ?? [],
       profileUpdatedAt: row.updatedAt,
+      screening:
+        row.screeningResult === null || row.screenedAt === null
+          ? null
+          : { result: row.screeningResult, checkedAt: row.screenedAt },
     };
   }
 

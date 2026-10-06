@@ -174,6 +174,8 @@ export const GATE_REASONS = [
   'language_not_held',
   'languages_missing',
   'declared_clear',
+  'screened_clear',
+  'possible_sanction_match',
   'declared_debarred',
   'not_declared',
   'jv_rule_clear',
@@ -197,6 +199,14 @@ export const RECOMMENDATIONS = [
 ] as const;
 export const recommendationSchema = z.enum(RECOMMENDATIONS);
 export type Recommendation = z.infer<typeof recommendationSchema>;
+
+/**
+ * A sanctions screening's outcome (M3 §5). Never "debarred": a name that comes
+ * close to a listed one is a possible match for a person to review.
+ */
+export const SCREENING_RESULTS = ['no_match', 'possible_match'] as const;
+export const screeningResultSchema = z.enum(SCREENING_RESULTS);
+export type ScreeningResult = z.infer<typeof screeningResultSchema>;
 
 /** Profile facts time has overtaken (M3 §2 "Yangilanish"), for the weekly reminder. */
 export const STALE_FACT_KINDS = [

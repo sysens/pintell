@@ -95,6 +95,7 @@ export function vendor(
     sectors: ['consulting'],
     countries: ['Uzbekistan'],
     profileUpdatedAt: new Date('2026-08-01T00:00:00Z'),
+    screening: null,
     ...overrides,
   };
 }

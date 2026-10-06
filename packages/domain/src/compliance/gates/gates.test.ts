@@ -99,6 +99,20 @@ describe('systemGates', () => {
     expect(verdicts({ bank: 'ebrd', capability: russia }).eligibility).toBe('unknown');
   });
 
+  it('backs the declaration with a recent clean screening, and asks about a close name', () => {
+    const debarment = (screening: GateInput['screening']) =>
+      systemGates(input({ screening })).find((gate) => gate.kind === 'debarment');
+    const recent = new Date('2026-10-04T00:00:00Z');
+    expect(debarment({ result: 'no_match', checkedAt: recent })?.reason).toBe('screened_clear');
+    const old = new Date('2026-09-01T00:00:00Z');
+    expect(debarment({ result: 'no_match', checkedAt: old })?.reason).toBe('declared_clear');
+    // A fuzzy match is never a finding: the gate waits for a person, it does not fail.
+    expect(debarment({ result: 'possible_match', checkedAt: recent })).toMatchObject({
+      verdict: 'unknown',
+      reason: 'possible_sanction_match',
+    });
+  });
+
   it('fails a language the firm declares it does not work in', () => {
     const russianOnly = withScalars({ working_languages: ['ru'] });
     expect(verdicts({ capability: russianOnly }).language).toBe('failed');

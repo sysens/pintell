@@ -190,6 +190,15 @@ export const RECURRING_SCHEDULES: readonly AnyRecurringSchedule[] = [
     feature: 'fx',
     paid: false,
   }),
+  // The banks update their debarment lists rarely: weekly, Sunday night.
+  schedule({
+    id: 'refresh-sanctions',
+    job: 'refresh-sanctions',
+    payload: {},
+    pattern: '28 2 * * 0',
+    feature: 'sync',
+    paid: false,
+  }),
   // The pipeline moves by weeks; daily at 04:43 UTC, a minute no sync starts in.
   schedule({
     id: 'sync-worldbank-pipeline',

@@ -102,3 +102,8 @@ export const reclaimTokenReservationsPayload = jobPayload({});
 export const recomputeScoresPayload = jobPayload({
   organizationId: entityIdSchema.optional(),
 });
+
+/** Screen one organization's names against the debarment lists, or every organization's. */
+export const screenOrganizationsPayload = jobPayload({
+  organizationId: entityIdSchema.optional(),
+});

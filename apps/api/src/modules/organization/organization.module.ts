@@ -10,9 +10,15 @@ import { OrganizationUsageService } from './organization-usage.service.js';
 import { PartnersController } from './partners.controller.js';
 import { PartnersRepository } from './partners.repository.js';
 import { PartnersService } from './partners.service.js';
+import { ScreeningController, ScreeningRepository } from './screening.controller.js';
 
 @Module({
-  controllers: [OrganizationController, EvidenceController, PartnersController],
+  controllers: [
+    OrganizationController,
+    EvidenceController,
+    PartnersController,
+    ScreeningController,
+  ],
   providers: [
     OrganizationProfileRepository,
     OrganizationProfileService,
@@ -21,6 +27,7 @@ import { PartnersService } from './partners.service.js';
     EvidenceService,
     PartnersRepository,
     PartnersService,
+    ScreeningRepository,
   ],
 })
 export class OrganizationModule {}

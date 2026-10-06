@@ -29,6 +29,7 @@ describe('planSchedules', () => {
     expect(ids(plan.upsert)).toEqual([
       'backfill-slice',
       'refresh-fx',
+      'refresh-sanctions',
       'refresh-source-logos',
       'sync-aiib',
       'sync-ebrd',

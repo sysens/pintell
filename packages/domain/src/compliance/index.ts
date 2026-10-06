@@ -219,10 +219,25 @@ export { type ProfileIssue, type ProfileIssueCode, profileIssues } from './profi
 export { BANK_ELIGIBILITY, BANK_REGISTRATION, MEMBERS_REVIEWED_ON } from './gates/bank-members.js';
 export { countryCode } from './gates/countries.js';
 export { type CardCriterion, decisionCard, type DecisionInput } from './gates/decision.js';
-export { type GateInput, systemGates } from './gates/gates.js';
+export {
+  type GateInput,
+  type GateScreening,
+  SCREENING_FRESH_DAYS,
+  systemGates,
+} from './gates/gates.js';
 export {
   REGISTRATION_CHECK_DAYS,
   registrationCheckStale,
   type StaleFact,
   staleFacts,
 } from './freshness.js';
+
+// Sanctions screening (M3 §5): a close name is for review, never a finding.
+export { nameKey, nameSimilarity } from './sanctions/names.js';
+export {
+  POSSIBLE_MATCH_SCORE,
+  profileNames,
+  type SanctionsEntry,
+  type ScreeningMatch,
+  screenNames,
+} from './sanctions/screen.js';

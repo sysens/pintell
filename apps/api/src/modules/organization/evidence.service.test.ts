@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Principal } from '../../common/auth/principal.js';
 import { AppError } from '../../common/errors/app-error.js';
+import { silentLog } from '../../common/logging/log-sink.js';
 import type { AuditEntry, ClientInfo } from '../../infrastructure/audit/audit.service.js';
 import { FakeJobs } from '../console/testing/console-fakes.js';
 import { type EvidenceInsert, type EvidenceRow, withoutEvidence } from './evidence.repository.js';
@@ -95,7 +96,7 @@ function setup() {
     audit.push(entry);
     return Promise.resolve();
   };
-  const service = new EvidenceService(store, objects, { record }, jobs);
+  const service = new EvidenceService(store, objects, { record }, jobs, silentLog);
   return { store, objects, audit, jobs, service };
 }
 

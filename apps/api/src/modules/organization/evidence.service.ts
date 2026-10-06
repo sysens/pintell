@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type CreateEvidenceBody,
+  ensureError,
   type EvidenceDocument,
   type EvidenceFile,
   type EvidenceList,
@@ -10,9 +11,11 @@ import {
   evidenceTypeSchema,
 } from '@pintell/contracts';
 import { evidenceKey, type ObjectStore } from '@pintell/documents/storage';
+import { InjectPinoLogger } from 'nestjs-pino';
 
 import type { Principal } from '../../common/auth/principal.js';
 import { AppError, notFound } from '../../common/errors/app-error.js';
+import type { LogSink } from '../../common/logging/log-sink.js';
 import { AuditService, type ClientInfo } from '../../infrastructure/audit/audit.service.js';
 import { JobsService } from '../../infrastructure/queue/jobs.service.js';
 import { InjectObjectStore } from '../../infrastructure/storage/storage.module.js';
@@ -56,6 +59,7 @@ export class EvidenceService {
     @InjectObjectStore() private readonly objects: EvidenceObjects,
     @Inject(AuditService) private readonly audit: Pick<AuditService, 'record'>,
     @Inject(JobsService) private readonly jobs: Pick<JobsService, 'enqueue'>,
+    @InjectPinoLogger(EvidenceService.name) private readonly logger: LogSink,
   ) {}
 
   async list(organizationId: string): Promise<EvidenceList> {
@@ -166,10 +170,19 @@ export class EvidenceService {
     return row;
   }
 
-  /** Cached scores read verification too; a lost job is retried by the next profile save. */
+  /**
+   * Cached scores read verification too. The upload or deletion has committed,
+   * so a queue outage is logged rather than failing it; the assessment is
+   * recomputed on read anyway, and the next profile save requeues the scores.
+   */
   async #recompute(organizationId: string): Promise<void> {
-    await this.jobs
-      .enqueue('maintenance', 'recompute-scores', { organizationId })
-      .catch(() => undefined);
+    try {
+      await this.jobs.enqueue('maintenance', 'recompute-scores', { organizationId });
+    } catch (error) {
+      this.logger.warn(
+        { err: ensureError(error), organizationId },
+        'score recomputation not queued after an evidence change',
+      );
+    }
   }
 }

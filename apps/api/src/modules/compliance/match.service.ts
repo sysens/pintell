@@ -1,3 +1,4 @@
+import { m3Rules } from '@pintell/domain/compliance';
 import { Injectable } from '@nestjs/common';
 import { ensureError, type MatchScore } from '@pintell/contracts';
 import { singleBid } from '@pintell/domain/compliance';
@@ -36,6 +37,7 @@ export class MatchService {
       declarationMap(context.declarations, context.visible.rows),
       context.fx,
       bidderContext(context.notice, context.vendor),
+      m3Rules(context.notice.publishedOn, new Date()),
     );
     const computedAt = new Date();
     const result = scoreFor(context.notice, context.vendor, run.final, context.fx, computedAt);

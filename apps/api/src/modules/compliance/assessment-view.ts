@@ -86,6 +86,14 @@ function toMissing(input: MissingInput): MissingView {
         field: input.field,
         label: input.label ?? input.field,
       };
+    case 'evidence':
+      return {
+        kind: 'evidence',
+        scope: input.scope,
+        subject: input.subject,
+        records: input.records,
+        label: input.label ?? input.subject,
+      };
   }
 }
 

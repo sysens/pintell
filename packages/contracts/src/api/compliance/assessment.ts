@@ -61,6 +61,14 @@ export const missingInputSchema = z.discriminatedUnion('kind', [
     field: z.string().min(1).max(64),
     label: z.string(),
   }),
+  /** Facts the bidder holds but has not proven: attach an evidence document (M3 §5). */
+  z.object({
+    kind: z.literal('evidence'),
+    scope: z.enum(['scalar', 'records']),
+    subject: z.string().min(1).max(64),
+    records: z.number().int().positive(),
+    label: z.string(),
+  }),
 ]);
 export type MissingInput = z.infer<typeof missingInputSchema>;
 

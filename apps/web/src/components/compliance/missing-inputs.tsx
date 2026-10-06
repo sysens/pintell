@@ -8,7 +8,16 @@ import { Link } from '@/i18n/navigation';
 import { profileAnchor } from '@/lib/profile/anchors';
 import { routes } from '@/lib/routes';
 
-const ENTITIES = ['contracts', 'experts', 'certificates', 'equipment'] as const;
+const ENTITIES = [
+  'contracts',
+  'turnover',
+  'registrations',
+  'staff',
+  'experts',
+  'certificates',
+  'equipment',
+  'conflict_sources',
+] as const;
 type KnownEntity = (typeof ENTITIES)[number];
 
 function isKnownEntity(entity: string): entity is KnownEntity {
@@ -50,13 +59,30 @@ export function MissingInputs({
           field: input.label,
           name: entityName(input.entity, input.entity),
         });
+      case 'evidence':
+        return input.scope === 'scalar'
+          ? t('evidenceScalar', {
+              name: isCanonicalKey(input.subject) ? keys(input.subject) : input.label,
+            })
+          : t('evidenceRecords', {
+              count: input.records,
+              name: entityName(input.subject, input.subject),
+            });
     }
   }
 
   function anchorOf(input: MissingInput): string {
-    return input.kind === 'scalar'
-      ? profileAnchor.scalar(input.key)
-      : profileAnchor.collection(input.entity);
+    switch (input.kind) {
+      case 'scalar':
+        return profileAnchor.scalar(input.key);
+      case 'evidence':
+        return input.scope === 'scalar'
+          ? profileAnchor.scalar(input.subject)
+          : profileAnchor.collection(input.subject);
+      case 'collection':
+      case 'record_field':
+        return profileAnchor.collection(input.entity);
+    }
   }
 
   return (

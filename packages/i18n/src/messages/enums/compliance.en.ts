@@ -129,6 +129,11 @@ export const complianceEnumsEn = {
     currency_mismatch: 'Amounts are in different currencies and no exchange rate is available',
     unit_mismatch: 'Values are in different units',
     stale_rate: 'The only exchange rate available is more than a week old',
+    unverified_evidence: 'You meet it on paper, but no evidence document backs the facts yet',
+    value_basis_unclear:
+      'The tender does not say whether this is the consulting contract or the whole project value',
+    ambiguous_criterion: 'The tender itself leaves this criterion open; ask the client',
+    stale_fact: 'The fact behind this is out of date; check it again',
   },
   requirementStanding: {
     counted: 'Counted',
@@ -153,6 +158,11 @@ export const complianceEnumsEn = {
     year: 'Year',
     text: 'Text',
     boolean: 'Yes or no',
+    date: 'Date',
+    code: 'Choice',
+    codes: 'Several choices',
+    texts: 'List',
+    evidence: 'Evidence documents',
   },
   requirementKey: {
     annual_turnover_avg: 'Average annual turnover',

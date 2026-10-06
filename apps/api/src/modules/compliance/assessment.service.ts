@@ -1,3 +1,4 @@
+import { m3Rules } from '@pintell/domain/compliance';
 import { Injectable } from '@nestjs/common';
 import {
   type AssessBody,
@@ -128,6 +129,7 @@ export class AssessmentService {
       declarationMap(context.declarations, context.visible.rows),
       context.fx,
       bidderContext(context.notice, context.vendor),
+      m3Rules(context.notice.publishedOn, new Date()),
     );
     const assessedAt = new Date();
     if (choice.isStoredProfile) {

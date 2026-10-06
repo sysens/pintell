@@ -210,3 +210,5 @@ export {
   type SourcePayload,
   type SourceProblem,
 } from './viewer/payload.js';
+export { type AssessmentRules, m3Rules } from './m3-rules.js';
+export { type FactOptions, isVerifiedRecord, scalarFact, type ScalarFact } from './facts.js';

@@ -86,6 +86,11 @@ export const complianceEnumsRu = {
     currency_mismatch: 'Суммы в разных валютах, а курса обмена нет',
     unit_mismatch: 'Значения в разных единицах измерения',
     stale_rate: 'Доступный обменный курс старше недели',
+    unverified_evidence: 'Формально вы подходите, но факты пока не подтверждены документами',
+    value_basis_unclear:
+      'Тендер не уточняет, речь о стоимости консалтингового договора или всего проекта',
+    ambiguous_criterion: 'Сам тендер оставляет этот критерий неясным; уточните у заказчика',
+    stale_fact: 'Данные, на которых это основано, устарели; проверьте их снова',
   },
   requirementStanding: {
     counted: 'Учитывается',
@@ -110,6 +115,11 @@ export const complianceEnumsRu = {
     year: 'Год',
     text: 'Текст',
     boolean: 'Да или нет',
+    date: 'Дата',
+    code: 'Выбор',
+    codes: 'Несколько вариантов',
+    texts: 'Список',
+    evidence: 'Подтверждающие документы',
   },
   requirementKey: {
     annual_turnover_avg: 'Средний годовой оборот',

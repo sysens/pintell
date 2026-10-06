@@ -41,6 +41,7 @@ export const NOTICE: NoticeFacts = {
   currency: 'USD',
   hasBody: true,
   torInForm: false,
+  publishedOn: '2026-09-01',
 };
 
 export function requirement(overrides: Partial<StoredRequirement> = {}): StoredRequirement {

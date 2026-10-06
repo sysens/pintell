@@ -9,6 +9,7 @@ import {
   type FxRates,
   isAwaitingReview,
   singleBid,
+  type AssessmentRules,
 } from '@pintell/domain/compliance';
 
 import { labelIn } from './requirement-view.js';
@@ -90,8 +91,9 @@ export function runAssessment(
   declarations: ReadonlyMap<string, Declaration>,
   fx: FxRates,
   bidder: BidderContext,
+  rules: AssessmentRules,
 ): EngineRun {
-  return { final: assess(requirements, bid, { declarations, fx, bidder }) };
+  return { final: assess(requirements, bid, { declarations, fx, bidder, rules }) };
 }
 
 /**

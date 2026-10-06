@@ -28,6 +28,9 @@ function answered(value: ProfileValue | undefined): boolean {
   if (typeof value === 'string') {
     return value.trim() !== '';
   }
+  if (Array.isArray(value)) {
+    return value.length > 0;
+  }
   if (typeof value === 'object') {
     return value.currency !== '';
   }

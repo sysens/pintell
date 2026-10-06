@@ -55,6 +55,7 @@ const notice: NoticeFacts = {
   countries: ['Uzbekistan'],
   estimatedValue: '500000.00',
   currency: 'USD',
+  publishedOn: '2026-09-01',
 };
 
 function organization(overrides: Partial<OrganizationFacts> = {}): OrganizationFacts {
@@ -63,6 +64,7 @@ function organization(overrides: Partial<OrganizationFacts> = {}): OrganizationF
     capability: {
       scalars: { annual_turnover_avg: { amount: 1_500_000, currency: 'EUR' } },
       collections: {},
+      evidence: { annual_turnover_avg: ['doc-statements'] },
     },
     sectors: ['consulting'],
     countries: ['Uzbekistan'],

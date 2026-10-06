@@ -116,11 +116,18 @@ export const complianceCheckUz = {
     scalarUnit: '{name} ({unit})',
     collection: 'Sizning {name}',
     recordField: '{name}: “{field}” maydoni',
+    evidenceScalar: '«{name}»ni tasdiqlovchi hujjat',
+    evidenceRecords:
+      '{count, plural, other {Mos # ta yozuv uchun shartnoma yoki bajarilganlik dalolatnomasi}} — «{name}» boʻlimida',
     entity: {
-      contracts: 'bajarilgan shartnomalaringiz',
-      experts: 'asosiy mutaxassislaringiz',
-      certificates: 'sertifikatlaringiz',
-      equipment: 'uskunalaringiz',
+      contracts: 'loyihalar',
+      turnover: 'yillik aylanma',
+      registrations: 'roʻyxatdan oʻtishlar',
+      staff: 'xodimlar soni',
+      experts: 'kalit ekspertlar',
+      certificates: 'sertifikatlar',
+      equipment: 'uskunalar',
+      conflict_sources: 'ehtimoliy manfaatlar toʻqnashuvi',
     },
   },
   requirement: {

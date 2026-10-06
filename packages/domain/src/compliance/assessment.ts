@@ -8,6 +8,7 @@ import type {
 
 import { notApplicableReason, type BidderContext } from './applicability.js';
 import type { Bid } from './bid.js';
+import type { AssessmentRules } from './m3-rules.js';
 import type { FxRates } from './money.js';
 import { declaredResult, evaluateRequirement, type EvaluableRequirement } from './requirement.js';
 import { scoreRows, type ReadinessScore } from './scoring.js';
@@ -67,6 +68,8 @@ export interface AssessOptions {
   readonly fx?: FxRates | null | undefined;
   /** Whom the notice invites and who bids; without it every criterion applies. */
   readonly bidder?: BidderContext | null | undefined;
+  /** Evidence, value-basis and reference-year policies (`m3Rules`); off when omitted. */
+  readonly rules?: AssessmentRules | undefined;
 }
 
 function isCounted(entry: AssessedRequirement): boolean {
@@ -119,7 +122,10 @@ function assessOne<R extends AssessableRequirement>(
   bid: Bid,
   options: AssessOptions,
 ): AssessedRequirement<R> {
-  const engine = evaluateRequirement(requirement, bid, { fx: options.fx ?? null });
+  const engine = evaluateRequirement(requirement, bid, {
+    fx: options.fx ?? null,
+    ...options.rules,
+  });
   const declared = options.declarations?.get(requirement.id) ?? null;
   const reason = notApplicableReason(requirement, options.bidder);
   const base = { requirement, declared, notApplicableReason: reason };

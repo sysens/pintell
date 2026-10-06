@@ -86,6 +86,11 @@ export const complianceEnumsUz = {
     currency_mismatch: 'Summalar turli valyutalarda va almashuv kursi mavjud emas',
     unit_mismatch: 'Qiymatlar turli oʻlchov birliklarida',
     stale_rate: 'Mavjud almashuv kursi bir haftadan eski',
+    unverified_evidence: 'Qogʻozda mos kelasiz, lekin faktlar hali hujjat bilan tasdiqlanmagan',
+    value_basis_unclear:
+      'Tender bu konsalting shartnomasi qiymatimi yoki butun loyiha qiymatimi — aytmagan',
+    ambiguous_criterion: 'Tenderning oʻzi bu mezonni noaniq qoldirgan; buyurtmachidan soʻrang',
+    stale_fact: 'Bunga asos boʻlgan maʼlumot eskirgan; uni qayta tekshiring',
   },
   requirementStanding: {
     counted: 'Hisobga olinadi',
@@ -110,6 +115,11 @@ export const complianceEnumsUz = {
     year: 'Yil',
     text: 'Matn',
     boolean: 'Ha yoki yoʻq',
+    date: 'Sana',
+    code: 'Tanlov',
+    codes: 'Bir nechta tanlov',
+    texts: 'Roʻyxat',
+    evidence: 'Dalil hujjatlari',
   },
   requirementKey: {
     annual_turnover_avg: 'Oʻrtacha yillik aylanma',

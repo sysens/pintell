@@ -59,6 +59,9 @@ export function showValue(
   if (typeof value === 'string') {
     return value.trim() === '' ? null : { type: 'text', text: value };
   }
+  if (Array.isArray(value)) {
+    return value.length === 0 ? null : { type: 'text', text: value.join(', ') };
+  }
   return { type: 'money', amount: value.amount, currency: value.currency };
 }
 

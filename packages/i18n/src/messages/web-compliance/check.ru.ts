@@ -117,11 +117,18 @@ export const complianceCheckRu = {
     scalarUnit: '{name} ({unit})',
     collection: 'Ваши {name}',
     recordField: 'Поле «{field}» в разделе «{name}»',
+    evidenceScalar: 'Документ, подтверждающий «{name}»',
+    evidenceRecords:
+      '{count, plural, one {Договор или акт о завершении для подходящей записи} few {Договоры или акты о завершении для # подходящих записей} many {Договоры или акты о завершении для # подходящих записей} other {Договоры или акты о завершении для # подходящих записей}} в разделе «{name}»',
     entity: {
-      contracts: 'выполненные контракты',
+      contracts: 'проекты',
+      turnover: 'годовой оборот',
+      registrations: 'регистрации',
+      staff: 'численность персонала',
       experts: 'ключевые эксперты',
       certificates: 'сертификаты',
       equipment: 'оборудование',
+      conflict_sources: 'возможный конфликт интересов',
     },
   },
   requirement: {

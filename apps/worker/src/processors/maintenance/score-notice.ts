@@ -24,6 +24,7 @@ import {
   isAwaitingReview,
   selectRequirements,
   singleBid,
+  m3Rules,
 } from '@pintell/domain/compliance';
 import { scoreMatch } from '@pintell/domain/matching';
 import { z } from 'zod';
@@ -71,6 +72,8 @@ export interface NoticeFacts {
   readonly countries: readonly string[];
   readonly estimatedValue: string | null;
   readonly currency: string | null;
+  /** `YYYY-MM-DD`: "the last N years" of a criterion end before this year. */
+  readonly publishedOn: string | null;
 }
 
 export interface OrganizationFacts {
@@ -153,6 +156,7 @@ export function scoreNotice(
           declarations: answersByRow(assessable, organization.declarations),
           fx,
           bidder: { audience: notice.audience, bidderKind: organization.kind },
+          rules: m3Rules(notice.publishedOn, now),
         });
   const amount = notice.estimatedValue === null ? Number.NaN : Number(notice.estimatedValue);
   const result = scoreMatch({

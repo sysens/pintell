@@ -1,19 +1,22 @@
-import type {
-  ProfileFieldKind,
-  ProfileFieldSpec,
-  ProfileRecord,
-  ProfileValue,
+import {
+  isVocabularyCode,
+  type ProfileFieldKind,
+  type ProfileFieldSpec,
+  type ProfileRecord,
+  type ProfileValue,
+  type ProfileVocabularyName,
 } from '@pintell/contracts';
 import { z } from 'zod';
 
 /**
  * One editable value, the same shape for every kind so the form stays flat:
- * `value` holds text, a number, a year, an amount, or `yes`/`no` for a flag;
- * `currency` is used by money only. An empty `value` means "not declared" —
- * never zero and never "no".
+ * `value` holds text, a number, a year, a date, a code, an amount, `yes`/`no`
+ * for a flag, or — for the list kinds (codes, names, evidence ids) — one entry
+ * per line; `currency` is used by money only. An empty `value` means "not
+ * declared" — never zero and never "no".
  */
 export const fieldValueSchema = z.object({
-  value: z.string().max(2000),
+  value: z.string().max(4000),
   currency: z.string().max(3),
 });
 export type FieldValue = z.infer<typeof fieldValueSchema>;
@@ -22,14 +25,30 @@ export const EMPTY_FIELD: FieldValue = { value: '', currency: '' };
 
 const CURRENCY = /^[A-Z]{3}$/;
 const DECIMAL = /^\d+(\.\d{1,2})?$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export type FieldIssue = 'amount' | 'currency' | 'number' | 'year' | 'flag';
+const LIST_KINDS: ReadonlySet<ProfileFieldKind> = new Set(['codes', 'texts', 'evidence']);
+
+export type FieldIssue = 'amount' | 'currency' | 'number' | 'year' | 'flag' | 'date' | 'code';
+
+/** The entries of a list field, one per line. */
+export function listEntries(value: string): string[] {
+  return value
+    .split('\n')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+}
+
+function validDate(value: string): boolean {
+  return ISO_DATE.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+}
 
 /** Why a filled value is invalid for its kind; null when it is valid or empty. */
 export function fieldIssue(
   kind: ProfileFieldKind,
   field: FieldValue,
   currentYear: number,
+  vocabulary?: ProfileVocabularyName,
 ): FieldIssue | null {
   const value = field.value.trim();
   if (value === '') {
@@ -49,7 +68,18 @@ export function fieldIssue(
     }
     case 'boolean':
       return value === 'yes' || value === 'no' ? null : 'flag';
+    case 'date':
+      return validDate(value) ? null : 'date';
+    case 'code':
+      return vocabulary === undefined || isVocabularyCode(vocabulary, value) ? null : 'code';
+    case 'codes':
+      return vocabulary === undefined ||
+        listEntries(value).every((entry) => isVocabularyCode(vocabulary, entry))
+        ? null
+        : 'code';
     case 'text':
+    case 'texts':
+    case 'evidence':
       return null;
   }
 }
@@ -63,7 +93,8 @@ export function checkFields(
   currentYear: number,
 ): void {
   for (const spec of specs) {
-    const issue = fieldIssue(spec.kind, values[spec.key] ?? EMPTY_FIELD, currentYear);
+    const field = values[spec.key] ?? EMPTY_FIELD;
+    const issue = fieldIssue(spec.kind, field, currentYear, spec.vocabulary);
     if (issue !== null) {
       ctx.addIssue({
         code: 'custom',
@@ -78,6 +109,9 @@ export function checkFields(
 export function toField(kind: ProfileFieldKind, stored: ProfileValue | undefined): FieldValue {
   if (stored === undefined || stored === null) {
     return EMPTY_FIELD;
+  }
+  if (Array.isArray(stored)) {
+    return { value: stored.join('\n'), currency: '' };
   }
   if (typeof stored === 'object') {
     return { value: String(stored.amount), currency: stored.currency };
@@ -94,6 +128,9 @@ export function fromField(kind: ProfileFieldKind, field: FieldValue): ProfileVal
   if (value === '') {
     return undefined;
   }
+  if (LIST_KINDS.has(kind)) {
+    return listEntries(value);
+  }
   switch (kind) {
     case 'money':
       return { amount: Number(value), currency: field.currency };
@@ -102,7 +139,7 @@ export function fromField(kind: ProfileFieldKind, field: FieldValue): ProfileVal
       return Number(value);
     case 'boolean':
       return value === 'yes';
-    case 'text':
+    default:
       return value;
   }
 }

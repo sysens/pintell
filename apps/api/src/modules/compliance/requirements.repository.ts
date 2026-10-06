@@ -41,6 +41,8 @@ export interface NoticeFacts {
   readonly hasBody: boolean;
   /** The bank's own form carries the ToR (a ToR tab of its notice page). */
   readonly torInForm: boolean;
+  /** `YYYY-MM-DD`: "the last N years" of a criterion end before this year. */
+  readonly publishedOn: string | null;
 }
 
 /** One stored requirement the organization may see, before display selection. */
@@ -107,6 +109,7 @@ export class RequirementsRepository {
         estimatedValue: notices.estimatedValue,
         currency: notices.currency,
         hasBody: sql<boolean>`coalesce(length(${notices.bodyHtml}), 0) > 0`,
+        publishedOn: notices.noticeDate,
         opportunity: notices.opportunity,
       })
       .from(notices)

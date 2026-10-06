@@ -113,11 +113,18 @@ export const complianceCheckEn = {
     scalarUnit: '{name} ({unit})',
     collection: 'Your {name}',
     recordField: '“{field}” on your {name}',
+    evidenceScalar: 'A document proving “{name}”',
+    evidenceRecords:
+      '{count, plural, one {A contract or completion certificate for the matching record} other {Contracts or completion certificates for the # matching records}} in your {name}',
     entity: {
-      contracts: 'completed contracts',
+      contracts: 'projects',
+      turnover: 'yearly turnover',
+      registrations: 'registrations',
+      staff: 'staff numbers',
       experts: 'key experts',
       certificates: 'certificates',
       equipment: 'equipment',
+      conflict_sources: 'possible conflicts of interest',
     },
   },
   requirement: {

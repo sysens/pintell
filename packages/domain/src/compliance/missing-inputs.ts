@@ -39,6 +39,21 @@ export type MissingInput =
       readonly label?: string | undefined;
       /** Set when the records belong to one member (`jv_each`, `jv_at_least_one`). */
       readonly member?: number | undefined;
+    }
+  /**
+   * The bidder has what the criterion asks but has not proven it (M3 §5):
+   * attach a contract, a certificate or a statement to the scalar or to the
+   * records that match, and the criterion is decided.
+   */
+  | {
+      readonly kind: 'evidence';
+      readonly scope: 'scalar' | 'records';
+      /** The scalar key, or the entity whose matching records are claimed only. */
+      readonly subject: string;
+      /** Claimed records that would count once proven (1 for a scalar). */
+      readonly records: number;
+      readonly label?: string | undefined;
+      readonly member?: number | undefined;
     };
 
 function perMember<T extends MissingInput>(
@@ -54,6 +69,17 @@ function collect(node: TraceNode, out: MissingInput[], owner: number | undefined
   }
   switch (node.kind) {
     case 'scalar':
+      if (node.unknownReason === 'unverified_evidence') {
+        out.push({
+          kind: 'evidence',
+          scope: 'scalar',
+          subject: node.key,
+          records: 1,
+          label: node.label,
+          member: owner,
+        });
+        return;
+      }
       if (node.declared === null && node.combinable) {
         out.push(
           ...perMember(node.missingMembers, (member) => ({
@@ -87,6 +113,16 @@ function collect(node: TraceNode, out: MissingInput[], owner: number | undefined
       for (const member of node.missingMembers) {
         out.push({ kind: 'collection', entity: node.entity, label: node.label, member });
       }
+      if (node.unverified > 0) {
+        out.push({
+          kind: 'evidence',
+          scope: 'records',
+          subject: node.entity,
+          records: node.unverified,
+          label: node.label,
+          member: owner,
+        });
+      }
       for (const field of node.missingFields) {
         out.push({
           kind: 'record_field',
@@ -117,6 +153,8 @@ function signature(input: MissingInput): string {
       return `collection|${input.entity}|${String(input.member ?? '')}`;
     case 'record_field':
       return `record_field|${input.entity}|${input.field}|${String(input.member ?? '')}`;
+    case 'evidence':
+      return `evidence|${input.scope}|${input.subject}|${String(input.member ?? '')}`;
   }
 }
 

@@ -112,6 +112,8 @@ describe('compliance services', () => {
     vendors.stored = vendor({
       scalars: { annual_turnover_avg: { amount: 2_000_000, currency: 'USD' } },
       collections: {},
+      // Proven by the audited statements: a claimed figure alone would leave it open.
+      evidence: { annual_turnover_avg: ['doc-statements'] },
     });
     requirements.rows = [
       requirement(),

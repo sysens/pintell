@@ -134,6 +134,13 @@
       "when": 1791285421924,
       "tag": "0018_tender_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1791288582246,
+      "tag": "0019_jv_partners",
+      "breakpoints": true
     }
   ]
 }

@@ -1,13 +1,15 @@
 import { Module } from '@nestjs/common';
 
 import { ConsoleSettingsModule } from '../console/shared/console-settings.js';
-
+import { PartnersRepository } from '../organization/partners.repository.js';
 import { AnalysisRepository } from './analysis.repository.js';
 import { AnalysisService } from './analysis.service.js';
 import { AssessmentService } from './assessment.service.js';
 import { ComplianceController } from './compliance.controller.js';
 import { ComplianceContextService } from './compliance-context.service.js';
 import { FxRatesService } from './fx-rates.service.js';
+import { JvSimulationController } from './jv-simulation.controller.js';
+import { JvSimulationService } from './jv-simulation.service.js';
 import { MatchService } from './match.service.js';
 import { RequirementsRepository } from './requirements.repository.js';
 import { RequirementsService } from './requirements.service.js';
@@ -18,7 +20,7 @@ import { VendorRepository } from './vendor.repository.js';
 /** Requirements, summary, analysis, assessment, declarations and match of one tender (L-24..L-32). */
 @Module({
   imports: [ConsoleSettingsModule],
-  controllers: [ComplianceController],
+  controllers: [ComplianceController, JvSimulationController],
   providers: [
     RequirementsRepository,
     SummaryRepository,
@@ -31,6 +33,8 @@ import { VendorRepository } from './vendor.repository.js';
     MatchService,
     AnalysisRepository,
     AnalysisService,
+    PartnersRepository,
+    JvSimulationService,
   ],
   exports: [
     ComplianceContextService,

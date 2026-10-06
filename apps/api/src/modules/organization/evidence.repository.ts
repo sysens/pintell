@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EVIDENCE_FIELD, type VendorCapability } from '@pintell/contracts';
 import type { DatabaseHandle } from '@pintell/db';
-import { evidenceDocuments, vendorProfiles } from '@pintell/db/schema';
+import { evidenceDocuments, jvPartners, vendorProfiles } from '@pintell/db/schema';
 import { and, desc, eq } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
@@ -89,8 +89,9 @@ export class EvidenceRepository {
   }
 
   /**
-   * Deletes the row and unlinks it from the profile in one transaction, so no
-   * fact keeps pointing at a document that no longer proves it.
+   * Deletes the row and unlinks it from the profile and the partners' profiles
+   * in one transaction, so no fact keeps pointing at a document that no longer
+   * proves it.
    */
   async remove(organizationId: string, id: string): Promise<boolean> {
     return this.database.db.transaction(async (tx) => {
@@ -113,6 +114,17 @@ export class EvidenceRepository {
           .update(vendorProfiles)
           .set({ capability: withoutEvidence(profile.capability, id), updatedAt: new Date() })
           .where(eq(vendorProfiles.organizationId, organizationId));
+      }
+      const partners = await tx
+        .select({ id: jvPartners.id, capability: jvPartners.capability })
+        .from(jvPartners)
+        .where(eq(jvPartners.organizationId, organizationId))
+        .for('update');
+      for (const partner of partners) {
+        await tx
+          .update(jvPartners)
+          .set({ capability: withoutEvidence(partner.capability, id), updatedAt: new Date() })
+          .where(eq(jvPartners.id, partner.id));
       }
       return true;
     });

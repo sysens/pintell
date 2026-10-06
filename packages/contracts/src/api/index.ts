@@ -7,6 +7,7 @@ export * from './experts/index.js';
 export * from './organization/evidence.js';
 export * from './organization/onboarding.js';
 export * from './organization/organization.js';
+export * from './organization/partners.js';
 export * from './platform.js';
 export * from './routes/index.js';
 export * from './search/index.js';

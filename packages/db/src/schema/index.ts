@@ -15,6 +15,7 @@ export * from './evidence-documents.js';
 export * from './expert-profiles.js';
 export * from './experts.js';
 export * from './ingest.js';
+export * from './jv-partners.js';
 export * from './people.js';
 export * from './projects.js';
 export * from './retrieval.js';

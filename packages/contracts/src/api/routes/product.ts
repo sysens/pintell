@@ -31,6 +31,7 @@ export const PRODUCT_ROUTES = {
     experts: (id: string): string => `${tender(id)}/experts`,
     summary: (id: string): string => `${tender(id)}/summary`,
     analysis: (id: string): string => `${tender(id)}/analysis`,
+    jvSimulation: (id: string): string => `${tender(id)}/jv-simulation`,
     assessment: (id: string): string => `${tender(id)}/assessment`,
     declarations: (id: string): string => `${tender(id)}/declarations`,
     match: (id: string): string => `${tender(id)}/match`,
@@ -76,6 +77,8 @@ export const PRODUCT_ROUTES = {
       `${API_PREFIX}/organization/evidence/${pathSegment(id)}/complete`,
     evidenceFile: (id: string): string =>
       `${API_PREFIX}/organization/evidence/${pathSegment(id)}/file`,
+    partners: `${API_PREFIX}/organization/partners`,
+    partnerDetail: (id: string): string => `${API_PREFIX}/organization/partners/${pathSegment(id)}`,
   },
   experts: {
     list: `${API_PREFIX}/experts`,

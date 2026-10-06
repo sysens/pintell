@@ -28,6 +28,7 @@ import {
 import type { CallOptions, Transport } from '../transport.js';
 import type { BodyOf, QueryOf } from '../types.js';
 import { evidenceApi } from './evidence.js';
+import { partnersApi } from './partners.js';
 
 export type UpdateVendorProfileInput = BodyOf<typeof vendorProfileInputSchema>;
 export type CreateSavedSearchInput = BodyOf<typeof createSavedSearchBodySchema>;
@@ -71,6 +72,8 @@ export function organizationApi(t: Transport) {
       ),
     /** The documents profile facts point at; a fact with one is verified. */
     evidence: evidenceApi(t),
+    /** Firms the organization would bid with, and the JV reading of a tender with one. */
+    partners: partnersApi(t),
     usage: (options?: CallOptions): Promise<OrganizationUsage> =>
       t.json(
         { method: 'GET', path: API_ROUTES.organization.usage, signal: options?.signal },

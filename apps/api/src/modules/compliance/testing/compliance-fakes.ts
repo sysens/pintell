@@ -42,6 +42,9 @@ export const NOTICE: NoticeFacts = {
   hasBody: true,
   torInForm: false,
   publishedOn: '2026-09-01',
+  source: 'worldbank',
+  deadlineAt: new Date('2099-01-01T00:00:00Z'),
+  tenderRules: null,
 };
 
 export function requirement(overrides: Partial<StoredRequirement> = {}): StoredRequirement {

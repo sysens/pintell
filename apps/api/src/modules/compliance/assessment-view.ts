@@ -3,6 +3,7 @@ import {
   type Assessment as AssessmentView,
   type AssessmentScore,
   type AssessmentTrace,
+  type DecisionCard,
   type ExcludedCounts,
   IMPORTANCE_LEVELS,
   type Locale,
@@ -32,6 +33,8 @@ export interface AssessmentViewInput {
   readonly excluded: ExcludedCounts;
   readonly declarations: readonly StoredDeclaration[];
   readonly profileName: string;
+  /** Gates, coverage and advice; null while nothing was extracted. */
+  readonly decision: DecisionCard | null;
   /** Null for a what-if assessment. */
   readonly profileUpdatedAt: Date | null;
   readonly assessedAt: Date;
@@ -175,6 +178,7 @@ export function toAssessmentView(input: AssessmentViewInput): AssessmentView {
     selfDeclared: payload.selfDeclared,
     isJointVenture: payload.isJointVenture,
     groups: groupByKey(assessed),
+    decision: input.decision,
     declarations: answeredRows(input),
     excluded: input.excluded,
     profileName: input.profileName,

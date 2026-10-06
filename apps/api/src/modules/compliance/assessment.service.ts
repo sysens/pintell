@@ -21,6 +21,7 @@ import {
   runAssessment,
 } from './assessment-engine.js';
 import { toAssessmentView } from './assessment-view.js';
+import { decisionFor } from './decision-view.js';
 import {
   type ComplianceContext,
   ComplianceContextService,
@@ -123,15 +124,15 @@ export class AssessmentService {
     body: AssessBody,
   ): Promise<Assessment> {
     const choice = chooseBid(context.vendor, body);
+    const assessedAt = new Date();
     const run = runAssessment(
       evaluables(context.visible.rows, locale),
       choice.bid,
       declarationMap(context.declarations, context.visible.rows),
       context.fx,
       bidderContext(context.notice, context.vendor),
-      m3Rules(context.notice.publishedOn, new Date()),
+      m3Rules(context.notice.publishedOn, assessedAt),
     );
-    const assessedAt = new Date();
     if (choice.isStoredProfile) {
       await this.cacheScore(context, complianceScoreRow(run.final, assessedAt));
     }
@@ -144,6 +145,7 @@ export class AssessmentService {
       excluded: context.visible.excluded,
       declarations: context.declarations,
       profileName: context.vendor.name,
+      decision: decisionFor(run, choice.bid, context.notice, context.vendor.kind, assessedAt),
       profileUpdatedAt: choice.isStoredProfile ? context.vendor.profileUpdatedAt : null,
       assessedAt,
     });

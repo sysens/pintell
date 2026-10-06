@@ -10,9 +10,11 @@ import type {
   ExtractionProgress,
   Grounding,
   Importance,
+  NoticeSource,
   RequirementTier,
   ReviewStatus,
   TenderCategory,
+  TenderRulesDraft,
 } from '@pintell/contracts';
 import { type DatabaseHandle, linkedDocumentKind, requirementSourceKind } from '@pintell/db';
 import { formHoldsTor } from '@pintell/domain/tenders';
@@ -21,6 +23,7 @@ import {
   extractionRuns,
   noticeDocuments,
   notices,
+  noticeTenderRules,
   requirements,
 } from '@pintell/db/schema';
 import { and, type Column, desc, eq, gt, type SQL, sql } from 'drizzle-orm';
@@ -45,6 +48,30 @@ export interface NoticeFacts {
   readonly torInForm: boolean;
   /** `YYYY-MM-DD`: "the last N years" of a criterion end before this year. */
   readonly publishedOn: string | null;
+  /** The bank whose rules govern eligibility and registration (the system gates). */
+  readonly source: NoticeSource;
+  readonly deadlineAt: Date | null;
+  /** The selection's own rules (JV, one EOI, languages); null when none was read. */
+  readonly tenderRules: TenderRulesDraft | null;
+}
+
+type TenderRulesRow = typeof noticeTenderRules.$inferSelect;
+
+function rulesOf(row: TenderRulesRow | null): TenderRulesDraft | null {
+  if (row === null) {
+    return null;
+  }
+  return {
+    selectionMethod: row.selectionMethod,
+    submissionLanguages: row.submissionLanguages,
+    jvAllowed: row.jvAllowed,
+    jvEvaluation: row.jvEvaluation,
+    subconsultantExperienceCounted: row.subconsultantExperienceCounted,
+    oneEoiPerFirm: row.oneEoiPerFirm,
+    keyExpertsEvaluatedAtShortlist: row.keyExpertsEvaluatedAtShortlist,
+    ambiguityFlags: row.ambiguityFlags,
+    evidenceQuotes: row.evidenceQuotes,
+  };
 }
 
 /** One stored requirement the organization may see, before display selection. */
@@ -116,16 +143,24 @@ export class RequirementsRepository {
         currency: notices.currency,
         hasBody: sql<boolean>`coalesce(length(${notices.bodyHtml}), 0) > 0`,
         publishedOn: notices.noticeDate,
+        source: notices.source,
+        deadlineAt: notices.deadlineAt,
         opportunity: notices.opportunity,
+        rules: noticeTenderRules,
       })
       .from(notices)
+      .leftJoin(noticeTenderRules, eq(noticeTenderRules.noticeId, notices.id))
       .where(eq(notices.id, noticeId))
       .limit(1);
     if (row === undefined) {
       return null;
     }
-    const { opportunity, ...facts } = row;
-    return { ...facts, torInForm: formHoldsTor(storedOpportunity(opportunity)?.terms ?? null) };
+    const { opportunity, rules, ...facts } = row;
+    return {
+      ...facts,
+      tenderRules: rulesOf(rules),
+      torInForm: formHoldsTor(storedOpportunity(opportunity)?.terms ?? null),
+    };
   }
 
   requirements(noticeId: string, organizationId: string): Promise<StoredRequirement[]> {

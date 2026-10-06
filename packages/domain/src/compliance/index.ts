@@ -214,3 +214,9 @@ export {
 export { type AssessmentRules, m3Rules } from './m3-rules.js';
 export { type FactOptions, isVerifiedRecord, scalarFact, type ScalarFact } from './facts.js';
 export { type ProfileIssue, type ProfileIssueCode, profileIssues } from './profile-validation.js';
+
+// Gates and the decision card (M3 §4).
+export { BANK_ELIGIBILITY, BANK_REGISTRATION, MEMBERS_REVIEWED_ON } from './gates/bank-members.js';
+export { countryCode } from './gates/countries.js';
+export { type CardCriterion, decisionCard, type DecisionInput } from './gates/decision.js';
+export { type GateInput, systemGates } from './gates/gates.js';

@@ -139,6 +139,64 @@ export const JV_EVALUATIONS = ['combined', 'each_member', 'lead_only'] as const;
 export const jvEvaluationSchema = z.enum(JV_EVALUATIONS);
 export type JvEvaluation = z.infer<typeof jvEvaluationSchema>;
 
+/**
+ * The checks the system runs itself before any criterion (M3 §4 "Hard gates
+ * (kod)"): code reads them off the notice and the profile, never a model.
+ */
+export const GATE_KINDS = [
+  'deadline',
+  'eligibility',
+  'registration',
+  'language',
+  'debarment',
+  'jv_rules',
+] as const;
+export const gateKindSchema = z.enum(GATE_KINDS);
+export type GateKind = z.infer<typeof gateKindSchema>;
+
+/** Why a gate came out as it did, for the page to phrase and to say what to do. */
+export const GATE_REASONS = [
+  'open',
+  'closed',
+  'no_deadline',
+  'member_country',
+  'open_to_all',
+  'country_not_listed',
+  'country_missing',
+  'country_unverified',
+  'bank_unknown',
+  'registered',
+  'registration_unverified',
+  'registration_lapsed',
+  'not_registered',
+  'language_held',
+  'language_not_held',
+  'languages_missing',
+  'declared_clear',
+  'declared_debarred',
+  'not_declared',
+  'jv_rule_clear',
+  'jv_rule_unclear',
+  'jv_not_allowed',
+] as const;
+export const gateReasonSchema = z.enum(GATE_REASONS);
+export type GateReason = z.infer<typeof gateReasonSchema>;
+
+/**
+ * What the decision card advises (M3 §4 "Tavsiya"). Never a chance of winning:
+ * the shortlist compares firms whose profiles nobody here can see.
+ */
+export const RECOMMENDATIONS = [
+  'submit',
+  'complete_profile',
+  'clarify',
+  'consider_jv',
+  'do_not_submit',
+  'closed',
+] as const;
+export const recommendationSchema = z.enum(RECOMMENDATIONS);
+export type Recommendation = z.infer<typeof recommendationSchema>;
+
 /** Why a criterion does not apply: it binds firms only, or an individual only. */
 export const NOT_APPLICABLE_REASONS = ['firm_only', 'individual_only'] as const;
 export const notApplicableReasonSchema = z.enum(NOT_APPLICABLE_REASONS);

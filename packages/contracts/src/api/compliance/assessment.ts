@@ -13,6 +13,7 @@ import {
   type Verdict,
 } from '../../enums/compliance.js';
 import { idSchema, isoDateTimeSchema, noticeIdSchema } from '../common.js';
+import { decisionCardSchema } from './decision.js';
 import {
   excludedCountsSchema,
   requirementGroupListSchema,
@@ -179,6 +180,8 @@ export const assessmentSchema = z.object({
   selfDeclared: z.boolean().default(false),
   isJointVenture: z.boolean(),
   groups: requirementGroupListSchema(assessedRequirementSchema),
+  /** Gates, coverage and advice (M3 §4); null while nothing was extracted. */
+  decision: decisionCardSchema.nullable(),
   declarations: z.array(declarationEntrySchema),
   excluded: excludedCountsSchema,
   /** The organization whose profile was assessed, so the page can say "assessed as". */

@@ -70,7 +70,12 @@ describe('job routing', () => {
       extract: ['extract-notice', 'extract-upload', 'summarise-notice'],
       index: ['index-notice', 'index-document', 'compute-neighbours'],
       enrich: ['classify', 'parse-awards', 'enrich-websites', 'enrich-team-leads'],
-      notify: ['operator-new-organization', 'saved-search-digest', 'deadline-reminder'],
+      notify: [
+        'operator-new-organization',
+        'saved-search-digest',
+        'deadline-reminder',
+        'profile-freshness',
+      ],
       maintenance: ['prune-out-of-scope', 'expire-answer-cache', 'recompute-scores'],
     } as const;
     for (const queue of QUEUE_NAMES) {

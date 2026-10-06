@@ -119,6 +119,12 @@ function valueComparison(
 }
 
 /** Whether one record meets every filter, in three values. */
+/** A record whose validity ended before the tender's year (`valid_until_year`). */
+function lapsed(record: ProfileRecord, referenceYear: number | null): boolean {
+  const until = own(record, 'valid_until_year');
+  return referenceYear !== null && typeof until === 'number' && until < referenceYear;
+}
+
 export function matchRecord(
   record: ProfileRecord,
   filters: readonly RecordFilter[],
@@ -152,6 +158,10 @@ export function matchRecord(
   // A record with no filters is simply counted; an empty conjunction here is
   // "no condition", not the malformed empty group `kleeneAnd` refuses.
   const verdict = verdicts.length === 0 ? 'satisfied' : kleeneAnd(verdicts);
+  if (verdict === 'satisfied' && lapsed(record, context.referenceYear ?? null)) {
+    // A certificate past its validity proves nothing now; renewed, it would (M3 §2).
+    return { verdict: 'unknown', reasons: ['stale_fact'], missingFields: [], conversions };
+  }
   return verdict === 'unknown'
     ? { verdict, reasons, missingFields, conversions }
     : { verdict, reasons: [], missingFields: [], conversions };

@@ -143,6 +143,7 @@ export const NOTIFICATION_KINDS = [
   'organization_confirmed',
   'organization_rejected',
   'quota_warning',
+  'profile_freshness',
 ] as const;
 export const notificationKindSchema = z.enum(NOTIFICATION_KINDS);
 export type NotificationKind = z.infer<typeof notificationKindSchema>;

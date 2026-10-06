@@ -21,6 +21,7 @@ function notifyProcessor(seen: JobContext[], failure: Error | null = null): Queu
   return queueProcessor('notify', {
     'operator-new-organization': () => Promise.resolve({}),
     'deadline-reminder': () => Promise.resolve({}),
+    'profile-freshness': () => Promise.resolve({}),
     'saved-search-digest': (payload, context) => {
       seen.push(context);
       if (failure !== null) {

@@ -27,5 +27,7 @@ export function notificationHref(notification: Notification): string | null {
       return null;
     case 'quota_warning':
       return routes.organization;
+    case 'profile_freshness':
+      return routes.profile;
   }
 }

@@ -1,7 +1,7 @@
 import type { BackoffOptions } from 'bullmq';
-import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 
+import { digestIds } from './digest-ids.js';
 import {
   computeNeighboursPayload,
   discoverLinksPayload,
@@ -37,6 +37,7 @@ import {
   expireAnswerCachePayload,
   operatorNewOrganizationPayload,
   parseAwardsPayload,
+  profileFreshnessPayload,
   pruneOutOfScopePayload,
   reclaimTokenReservationsPayload,
   recomputeScoresPayload,
@@ -78,14 +79,6 @@ const cursor = (afterId: string | undefined): string => afterId ?? 'start';
 const listingBackoff: JobOverrides = {
   backoff: { type: 'exponential', delay: 180_000, jitter: 0.2 },
 };
-
-/** Stable digest of an id list, independent of order. */
-function digestIds(ids: readonly string[]): string {
-  return createHash('sha256')
-    .update([...ids].sort().join('\n'))
-    .digest('hex')
-    .slice(0, 16);
-}
 
 /**
  * Every job the worker knows, keyed by BullMQ job name. A producer can only
@@ -273,6 +266,11 @@ export const JOBS = {
   'deadline-reminder': defineJob({
     queue: 'notify',
     payload: deadlineReminderPayload,
+    dedupe: sweep,
+  }),
+  'profile-freshness': defineJob({
+    queue: 'notify',
+    payload: profileFreshnessPayload,
     dedupe: sweep,
   }),
   // maintenance

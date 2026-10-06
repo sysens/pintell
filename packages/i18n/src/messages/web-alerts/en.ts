@@ -67,5 +67,7 @@ export const webAlertsEn = {
     rejected: 'Your organization was not approved.',
     rejectedNote: 'Your organization was not approved: {note}',
     quota: 'Your organization has used {percent}% of this period’s allowance.',
+    freshness:
+      '{count, plural, one {One fact in your profile is out of date} other {# facts in your profile are out of date}}: a registration check, a certificate, last year’s turnover or a contract’s status. Until updated, tenders that rely on them stay open.',
   },
 } as const;

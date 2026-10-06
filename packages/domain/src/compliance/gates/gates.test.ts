@@ -14,7 +14,14 @@ const navoiy: VendorCapability = {
     not_debarred: true,
   },
   collections: {
-    registrations: [{ system: 'ADB_CMS', status: 'active', registration_id: 'CMS-55120' }],
+    registrations: [
+      {
+        system: 'ADB_CMS',
+        status: 'active',
+        registration_id: 'CMS-55120',
+        checked_at: '2026-09-20',
+      },
+    ],
   },
   evidence: { country_of_incorporation: ['doc-registration'] },
 };

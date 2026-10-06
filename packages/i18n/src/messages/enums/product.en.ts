@@ -142,6 +142,7 @@ export const productEnumsEn = {
     organization_confirmed: 'Organization confirmed',
     organization_rejected: 'Organization not approved',
     quota_warning: 'Monthly allowance running low',
+    profile_freshness: 'Profile needs updating',
   },
   enrichStep: {
     classify: 'Classify tenders',

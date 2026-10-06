@@ -68,5 +68,7 @@ export const webAlertsUz = {
     rejected: 'Tashkilotingiz maʼqullanmadi.',
     rejectedNote: 'Tashkilotingiz maʼqullanmadi: {note}',
     quota: 'Tashkilotingiz bu davr limitining {percent}% qismini ishlatdi.',
+    freshness:
+      '{count, plural, other {Profilingizdagi # ta maʼlumot eskirgan}}: roʻyxatdan oʻtish tekshiruvi, sertifikat, oʻtgan yilgi aylanma yoki shartnoma holati. Yangilanmaguncha ularga bogʻliq tenderlar ochiq qoladi.',
   },
 } as const satisfies Messages<'webAlerts'>;

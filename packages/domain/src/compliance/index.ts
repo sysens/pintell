@@ -220,3 +220,9 @@ export { BANK_ELIGIBILITY, BANK_REGISTRATION, MEMBERS_REVIEWED_ON } from './gate
 export { countryCode } from './gates/countries.js';
 export { type CardCriterion, decisionCard, type DecisionInput } from './gates/decision.js';
 export { type GateInput, systemGates } from './gates/gates.js';
+export {
+  REGISTRATION_CHECK_DAYS,
+  registrationCheckStale,
+  type StaleFact,
+  staleFacts,
+} from './freshness.js';

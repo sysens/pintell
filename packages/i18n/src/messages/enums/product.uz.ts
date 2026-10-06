@@ -108,6 +108,7 @@ export const productEnumsUz = {
     organization_confirmed: 'Tashkilot tasdiqlandi',
     organization_rejected: 'Tashkilot tasdiqlanmadi',
     quota_warning: 'Oylik limit tugab bormoqda',
+    profile_freshness: 'Profilni yangilash kerak',
   },
   enrichStep: {
     classify: 'Tenderlarni turkumlash',

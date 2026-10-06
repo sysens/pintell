@@ -11,6 +11,7 @@ import type {
 } from '@pintell/contracts';
 
 import { isVerifiedRecord, NO_FACT_OPTIONS, scalarFact } from '../facts.js';
+import { registrationCheckStale } from '../freshness.js';
 import { BANK_ELIGIBILITY, BANK_REGISTRATION } from './bank-members.js';
 import { countryCode } from './countries.js';
 
@@ -80,7 +81,11 @@ function eligibilityGate(bank: NoticeSource, capability: VendorCapability): Gate
  * the card asks for; a lapsed or missing account is open, not failed — a firm
  * can still register before the deadline.
  */
-function registrationGate(bank: NoticeSource, capability: VendorCapability): Gate | null {
+function registrationGate(
+  bank: NoticeSource,
+  capability: VendorCapability,
+  now: Date,
+): Gate | null {
   const system = BANK_REGISTRATION[bank];
   if (system === undefined) {
     return null;
@@ -90,9 +95,13 @@ function registrationGate(bank: NoticeSource, capability: VendorCapability): Gat
   );
   const active = records.find((record) => text(record.status) === 'active');
   if (active !== undefined) {
-    return text(active.registration_id) !== '' || isVerifiedRecord(active)
-      ? gate('registration', 'satisfied', 'registered', system)
-      : gate('registration', 'unknown', 'registration_unverified', system);
+    if (text(active.registration_id) === '' && !isVerifiedRecord(active)) {
+      return gate('registration', 'unknown', 'registration_unverified', system);
+    }
+    // A bank can suspend an account: a check older than a month is a claim again.
+    return registrationCheckStale(active, now)
+      ? gate('registration', 'unknown', 'registration_stale', system)
+      : gate('registration', 'satisfied', 'registered', system);
   }
   return records.some((record) => text(record.status) === 'expired')
     ? gate('registration', 'unknown', 'registration_lapsed', system)
@@ -153,7 +162,7 @@ export function systemGates(input: GateInput): Gate[] {
   const gates: (Gate | null)[] = [
     deadlineGate(input.deadlineAt, input.now),
     firm ? eligibilityGate(input.bank, input.capability) : null,
-    firm ? registrationGate(input.bank, input.capability) : null,
+    firm ? registrationGate(input.bank, input.capability, input.now) : null,
     languageGate(input.capability, input.tenderRules),
     debarmentGate(input.capability),
     jvGate(input.tenderRules),

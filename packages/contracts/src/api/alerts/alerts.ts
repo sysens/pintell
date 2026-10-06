@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { staleFactKindSchema } from '../../enums/compliance.js';
 import { alertFrequencySchema } from '../../enums/platform.js';
 import { errorCodeSchema } from '../../primitives/errors.js';
 import { cursorPageSchema, cursorQuerySchema } from '../../primitives/pagination.js';
@@ -117,6 +118,17 @@ export const notificationSchema = z.discriminatedUnion('kind', [
     ...notificationBase,
     kind: z.literal('quota_warning'),
     data: z.object({ period: periodSchema, usedPercent: z.number().int().min(0).max(100) }),
+  }),
+  z.object({
+    ...notificationBase,
+    kind: z.literal('profile_freshness'),
+    /** What time has overtaken in the profile (M3 §2), for the firm to update. */
+    data: z.object({
+      items: z
+        .array(z.object({ kind: staleFactKindSchema, subject: z.string().max(200) }))
+        .min(1)
+        .max(20),
+    }),
   }),
 ]);
 export type Notification = z.infer<typeof notificationSchema>;

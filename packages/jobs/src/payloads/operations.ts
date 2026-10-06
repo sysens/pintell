@@ -78,6 +78,9 @@ export const savedSearchDigestPayload = jobPayload({
 /** Remind organizations of deadlines on tenders they follow; the worker computes the window. */
 export const deadlineReminderPayload = jobPayload({});
 
+/** Remind organizations of profile facts time has overtaken (M3 §2); the worker reads them. */
+export const profileFreshnessPayload = jobPayload({});
+
 // -- maintenance --------------------------------------------------------------
 
 /**

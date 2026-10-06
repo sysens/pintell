@@ -9,6 +9,7 @@ import {
   FileCheck2Icon,
   FileWarningIcon,
   GaugeIcon,
+  HistoryIcon,
   SearchIcon,
   ShieldXIcon,
   type LucideIcon,
@@ -33,6 +34,7 @@ const KIND: Readonly<Record<NotificationKind, { icon: LucideIcon; tone: string }
   organization_confirmed: { icon: BadgeCheckIcon, tone: 'text-success-foreground' },
   organization_rejected: { icon: ShieldXIcon, tone: 'text-destructive-foreground' },
   quota_warning: { icon: GaugeIcon, tone: 'text-warning-foreground' },
+  profile_freshness: { icon: HistoryIcon, tone: 'text-warning-foreground' },
 };
 
 /** The notification as one sentence, built here from its kind and data. */
@@ -72,6 +74,8 @@ function useNotificationText(): (notification: Notification) => string {
           : t('rejectedNote', { note: notification.data.note });
       case 'quota_warning':
         return t('quota', { percent: notification.data.usedPercent });
+      case 'profile_freshness':
+        return t('freshness', { count: notification.data.items.length });
     }
   };
 }

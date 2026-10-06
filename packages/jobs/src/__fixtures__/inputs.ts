@@ -33,6 +33,7 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'operator-new-organization': { organizationId: 'org-1' },
   'saved-search-digest': { frequency: 'daily' },
   'deadline-reminder': {},
+  'profile-freshness': {},
   'prune-out-of-scope': {},
   'expire-answer-cache': {},
   'recompute-scores': {},

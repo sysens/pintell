@@ -108,6 +108,7 @@ export const productEnumsRu = {
     organization_confirmed: 'Организация подтверждена',
     organization_rejected: 'Организация не одобрена',
     quota_warning: 'Месячный лимит заканчивается',
+    profile_freshness: 'Профиль нужно обновить',
   },
   enrichStep: {
     classify: 'Классифицировать тендеры',

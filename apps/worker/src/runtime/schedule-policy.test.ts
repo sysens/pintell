@@ -12,6 +12,7 @@ describe('planSchedules', () => {
     const plan = planSchedules(['notify'], TEST_FEATURES);
     expect(ids([...plan.upsert, ...plan.remove])).toEqual([
       'deadline-reminder',
+      'profile-freshness',
       'saved-search-digest-daily',
       'saved-search-digest-weekly',
     ]);

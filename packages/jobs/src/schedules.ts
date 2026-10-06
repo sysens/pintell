@@ -233,6 +233,15 @@ export const RECURRING_SCHEDULES: readonly AnyRecurringSchedule[] = [
     feature: 'alerts',
     paid: false,
   }),
+  // Weekly, Monday morning in Tashkent: registrations, certificates, turnover.
+  schedule({
+    id: 'profile-freshness',
+    job: 'profile-freshness',
+    payload: {},
+    pattern: '40 3 * * 1',
+    feature: 'alerts',
+    paid: false,
+  }),
   schedule({
     id: 'expire-answer-cache',
     job: 'expire-answer-cache',

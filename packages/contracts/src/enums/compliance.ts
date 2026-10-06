@@ -167,6 +167,7 @@ export const GATE_REASONS = [
   'bank_unknown',
   'registered',
   'registration_unverified',
+  'registration_stale',
   'registration_lapsed',
   'not_registered',
   'language_held',
@@ -196,6 +197,16 @@ export const RECOMMENDATIONS = [
 ] as const;
 export const recommendationSchema = z.enum(RECOMMENDATIONS);
 export type Recommendation = z.infer<typeof recommendationSchema>;
+
+/** Profile facts time has overtaken (M3 §2 "Yangilanish"), for the weekly reminder. */
+export const STALE_FACT_KINDS = [
+  'registration_check',
+  'certificate_expired',
+  'turnover_missing',
+  'contract_status',
+] as const;
+export const staleFactKindSchema = z.enum(STALE_FACT_KINDS);
+export type StaleFactKind = z.infer<typeof staleFactKindSchema>;
 
 /** Why a criterion does not apply: it binds firms only, or an individual only. */
 export const NOT_APPLICABLE_REASONS = ['firm_only', 'individual_only'] as const;

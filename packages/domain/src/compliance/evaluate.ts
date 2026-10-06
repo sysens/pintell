@@ -48,6 +48,7 @@ const REASON_PRIORITY: readonly UnknownReason[] = [
   'missing_records',
   'missing_record_fields',
   'unverified_evidence',
+  'stale_fact',
   'value_basis_unclear',
   'currency_mismatch',
   'stale_rate',

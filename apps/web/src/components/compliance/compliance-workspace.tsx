@@ -14,6 +14,7 @@ import { useDeclarations } from '@/lib/compliance/use-declarations';
 
 import { AnalysisCard } from './analysis-card';
 import { ComplianceFooter } from './compliance-footer';
+import { DecisionCard } from './decision-card';
 import { DocumentSlots } from './document-slots';
 import { ExpertPositionsPanel } from './expert-positions-panel';
 import { MatchScoreCard } from './match-score-card';
@@ -118,6 +119,9 @@ export function ComplianceWorkspace({ tenderId }: { tenderId: string }) {
           ) : (
             <>
               <StatusBanner assessment={data} />
+              {data.decision === null ? null : (
+                <DecisionCard decision={data.decision} groups={data.groups} />
+              )}
               <ReadinessMeter score={data.score} status={data.status} saving={declarations.busy} />
               {data.groups.length === 0 ? (
                 analysed ? (

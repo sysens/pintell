@@ -8,7 +8,8 @@ import { PanelFrame } from '@/components/tender-detail/panel-frame';
 import type { Declarations } from '@/lib/compliance/use-declarations';
 
 import { RequirementCard } from './requirement-card';
-import { TALLY_ORDER, tallyVerdicts, VERDICT_STYLES } from './verdict';
+import { tallyVerdicts } from './verdict';
+import { VerdictTally } from './verdict-tally';
 
 export interface RequirementGroupsProps {
   assessment: Assessment;
@@ -28,7 +29,6 @@ export function RequirementGroups({
   refreshing,
 }: RequirementGroupsProps) {
   const t = useTranslations('webCompliance.requirements');
-  const layout = useTranslations('webCompliance.layout');
   const groups = useTranslations('enums.requirementGroup');
   const { excluded } = assessment;
   // Every row shown, counted or not (awaiting review, not applicable).
@@ -62,28 +62,7 @@ export function RequirementGroups({
                     ({group.requirements.length})
                   </span>
                 </h3>
-                <p className="flex items-center gap-2.5 text-xs font-semibold tabular-nums">
-                  <span className="sr-only">
-                    {layout('groupCounts', {
-                      satisfied: counts.satisfied,
-                      failed: counts.failed,
-                      unknown: counts.unknown,
-                    })}
-                  </span>
-                  {TALLY_ORDER.filter((verdict) => counts[verdict] > 0).map((verdict) => {
-                    const style = VERDICT_STYLES[verdict];
-                    return (
-                      <span
-                        key={verdict}
-                        aria-hidden="true"
-                        className={`inline-flex items-center gap-1 ${style.text}`}
-                      >
-                        <style.icon className="size-3.5" />
-                        {counts[verdict]}
-                      </span>
-                    );
-                  })}
-                </p>
+                <VerdictTally counts={counts} />
               </div>
               {group.requirements.map((requirement) => (
                 <RequirementCard

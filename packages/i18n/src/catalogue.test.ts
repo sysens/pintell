@@ -5,6 +5,7 @@ import { flatten } from './__fixtures__/flatten.js';
 import { CANONICAL_MESSAGES, NAMESPACES } from './canonical.js';
 import { getMessages, pickMessages } from './catalogues.js';
 import { complianceEnumsEn } from './messages/enums/compliance.en.js';
+import { decisionEnumsEn } from './messages/enums/decision.en.js';
 import { opportunityEnumsEn } from './messages/enums/opportunity.en.js';
 import { platformEnumsEn } from './messages/enums/platform.en.js';
 import { productEnumsEn } from './messages/enums/product.en.js';
@@ -39,6 +40,7 @@ describe('catalogue structure', () => {
     const groups = [
       tenderEnumsEn,
       complianceEnumsEn,
+      decisionEnumsEn,
       opportunityEnumsEn,
       platformEnumsEn,
       productEnumsEn,
@@ -117,6 +119,11 @@ const ENUM_SOURCES: Readonly<Record<keyof typeof CANONICAL_MESSAGES.enums, reado
   comparisonOp: contracts.COMPARISON_OPS,
   profileFieldKind: contracts.PROFILE_FIELD_KINDS,
   requirementKey: contracts.CANONICAL_REQUIREMENT_KEYS,
+  gateKind: contracts.GATE_KINDS,
+  recommendation: contracts.RECOMMENDATIONS,
+  requirementTier: contracts.REQUIREMENT_TIERS,
+  ambiguityFlag: contracts.AMBIGUITY_FLAGS,
+  jvEvaluation: contracts.JV_EVALUATIONS,
   opportunityKind: contracts.OPPORTUNITY_KINDS,
   opportunityKindShort: contracts.OPPORTUNITY_KINDS,
   sector: contracts.SECTORS,
@@ -180,5 +187,15 @@ describe('enums namespace', () => {
     expect(Object.keys(CANONICAL_MESSAGES.enums.requirementKey)).toHaveLength(
       contracts.CANONICAL_REQUIREMENT_KEYS.length,
     );
+  });
+});
+
+describe('decision card messages', () => {
+  // Phrased in webCompliance rather than enums (they take a {detail}), so the
+  // enum check above does not reach them; vitest does not type-check either.
+  it('phrases every gate reason and every recommendation', () => {
+    const { decision } = CANONICAL_MESSAGES.webCompliance;
+    expect(Object.keys(decision.gateReason).sort()).toEqual([...contracts.GATE_REASONS].sort());
+    expect(Object.keys(decision.advice).sort()).toEqual([...contracts.RECOMMENDATIONS].sort());
   });
 });

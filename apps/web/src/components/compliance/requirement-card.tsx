@@ -71,7 +71,7 @@ function RequirementCardView({
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h4
             id={`requirement-${requirement.id}`}
-            className="text-heading text-sm leading-snug font-semibold"
+            className="text-heading scroll-mt-20 text-sm leading-snug font-semibold"
           >
             {inLocale(requirement.labels, locale)}
           </h4>

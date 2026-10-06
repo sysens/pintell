@@ -37,6 +37,18 @@ export function uploadKey(organizationId: string, documentId: string): string {
 }
 
 /**
+ * Key an organization's evidence document lives at: `evidence/<organizationId>/<documentId>`.
+ * Apart from tender uploads: evidence is never processed as tender text, and
+ * the organization in the key keeps one firm's presigned URL off another's.
+ */
+export function evidenceKey(organizationId: string, documentId: string): string {
+  if (!OPAQUE_ID.test(organizationId) || !OPAQUE_ID.test(documentId)) {
+    throw new RangeError('organization and document ids must be opaque tokens');
+  }
+  return `evidence/${organizationId}/${documentId}`;
+}
+
+/**
  * Key an operator uploads a public file for a notice they entered to:
  * `uploads/console/<documentId>`. Clerk organization ids all start with
  * `org_`, so the folder never meets an organization's; like `uploadKey` it is

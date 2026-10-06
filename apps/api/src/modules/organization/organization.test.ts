@@ -24,6 +24,7 @@ import {
   type ProfileRow,
   type ProfileWrite,
 } from './organization-profile.repository.js';
+import { EvidenceRepository } from './evidence.repository.js';
 import { OrganizationProfileService, toVendorProfile } from './organization-profile.service.js';
 import { OrganizationUsageService } from './organization-usage.service.js';
 
@@ -133,6 +134,11 @@ describe('OrganizationProfileService', () => {
         OrganizationProfileService,
         { provide: OrganizationProfileRepository, useValue: profiles },
         { provide: ClerkDirectory, useValue: directory },
+        // No evidence stored: a profile naming none passes the save check.
+        {
+          provide: EvidenceRepository,
+          useValue: { storedIds: () => Promise.resolve(new Set<string>()) },
+        },
         { provide: AuditService, useValue: audit },
         {
           provide: JobsService,

@@ -212,3 +212,4 @@ export {
 } from './viewer/payload.js';
 export { type AssessmentRules, m3Rules } from './m3-rules.js';
 export { type FactOptions, isVerifiedRecord, scalarFact, type ScalarFact } from './facts.js';
+export { type ProfileIssue, type ProfileIssueCode, profileIssues } from './profile-validation.js';

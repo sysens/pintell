@@ -4,6 +4,7 @@ export * from './compliance/index.js';
 export * from './console/index.js';
 export * from './documents/index.js';
 export * from './experts/index.js';
+export * from './organization/evidence.js';
 export * from './organization/onboarding.js';
 export * from './organization/organization.js';
 export * from './platform.js';

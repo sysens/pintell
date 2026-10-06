@@ -21,6 +21,7 @@ export {
   SOURCE_LOGO_PREFIX,
   sourceLogoKey,
   STAGED_EXPERT_PHOTO_PREFIX,
+  evidenceKey,
   uploadKey,
 } from './keys.js';
 export {

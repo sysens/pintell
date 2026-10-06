@@ -21,6 +21,7 @@ import {
   type ProfileRow,
   type ProfileWrite,
 } from './organization-profile.repository.js';
+import { EvidenceRepository } from './evidence.repository.js';
 import {
   assertKindFitsAccountType,
   OrganizationProfileService,
@@ -75,6 +76,11 @@ async function service(
       OrganizationProfileService,
       { provide: OrganizationProfileRepository, useValue: profiles },
       { provide: ClerkDirectory, useValue: directory },
+      // No evidence stored: a profile naming none passes the save check.
+      {
+        provide: EvidenceRepository,
+        useValue: { storedIds: () => Promise.resolve(new Set<string>()) },
+      },
       { provide: AuditService, useValue: new RecordingAudit() },
       {
         provide: JobsService,

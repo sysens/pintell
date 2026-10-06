@@ -1,0 +1,175 @@
+import { randomUUID } from 'node:crypto';
+
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  type CreateEvidenceBody,
+  type EvidenceDocument,
+  type EvidenceFile,
+  type EvidenceList,
+  type EvidenceUploadTicket,
+  evidenceTypeSchema,
+} from '@pintell/contracts';
+import { evidenceKey, type ObjectStore } from '@pintell/documents/storage';
+
+import type { Principal } from '../../common/auth/principal.js';
+import { AppError, notFound } from '../../common/errors/app-error.js';
+import { AuditService, type ClientInfo } from '../../infrastructure/audit/audit.service.js';
+import { JobsService } from '../../infrastructure/queue/jobs.service.js';
+import { InjectObjectStore } from '../../infrastructure/storage/storage.module.js';
+import { EvidenceRepository, type EvidenceRow } from './evidence.repository.js';
+
+const UPLOAD_TTL_SECONDS = 600;
+const DOWNLOAD_TTL_SECONDS = 300;
+
+export type EvidenceStore = Pick<
+  EvidenceRepository,
+  'list' | 'find' | 'create' | 'markStored' | 'remove'
+>;
+export type EvidenceObjects = Pick<
+  ObjectStore,
+  'presignObjectUpload' | 'verifyUpload' | 'presignDownload' | 'deleteObject'
+>;
+
+function toView(row: EvidenceRow): EvidenceDocument {
+  return {
+    id: row.id,
+    evidenceType: evidenceTypeSchema.catch('other').parse(row.evidenceType),
+    label: row.label,
+    filename: row.filename,
+    contentType: row.contentType,
+    sizeBytes: row.sizeBytes,
+    status: row.status === 'stored' ? 'stored' : 'awaiting_upload',
+    issuedOn: row.issuedOn,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/**
+ * The evidence store of M3 Notes §2: the documents a firm's facts point at.
+ * Bytes go straight from the browser to object storage under a key that names
+ * the organization; a document backs a fact only once the upload is verified.
+ */
+@Injectable()
+export class EvidenceService {
+  constructor(
+    @Inject(EvidenceRepository) private readonly store: EvidenceStore,
+    @InjectObjectStore() private readonly objects: EvidenceObjects,
+    @Inject(AuditService) private readonly audit: Pick<AuditService, 'record'>,
+    @Inject(JobsService) private readonly jobs: Pick<JobsService, 'enqueue'>,
+  ) {}
+
+  async list(organizationId: string): Promise<EvidenceList> {
+    return { items: (await this.store.list(organizationId)).map(toView) };
+  }
+
+  async create(
+    principal: Principal,
+    organizationId: string,
+    body: CreateEvidenceBody,
+    client: ClientInfo,
+  ): Promise<EvidenceUploadTicket> {
+    const id = randomUUID();
+    const upload = await this.objects.presignObjectUpload({
+      key: evidenceKey(organizationId, id),
+      contentType: body.contentType,
+      contentLength: body.sizeBytes,
+      expiresInSeconds: UPLOAD_TTL_SECONDS,
+    });
+    await this.store.create({
+      id,
+      organizationId,
+      evidenceType: body.evidenceType,
+      label: body.label === undefined || body.label === '' ? null : body.label,
+      filename: body.filename,
+      contentType: body.contentType,
+      sizeBytes: body.sizeBytes,
+      issuedOn: body.issuedOn ?? null,
+      uploadedByUserId: principal.userId,
+    });
+    await this.audit.record({
+      action: 'evidence.upload',
+      targetType: 'evidence_document',
+      targetId: id,
+      actorUserId: principal.userId,
+      organizationId,
+      metadata: { evidenceType: body.evidenceType, sizeBytes: body.sizeBytes },
+      client,
+    });
+    return {
+      documentId: id,
+      uploadUrl: upload.url,
+      method: 'PUT',
+      headers: { ...upload.headers },
+      expiresAt: upload.expiresAt.toISOString(),
+    };
+  }
+
+  /** The browser's PUT landed with the declared size and type: the document now counts. */
+  async complete(organizationId: string, id: string, now = new Date()): Promise<EvidenceDocument> {
+    const row = await this.#owned(organizationId, id);
+    const verification = await this.objects.verifyUpload(evidenceKey(organizationId, id), {
+      size: row.sizeBytes,
+      contentType: row.contentType,
+    });
+    if (!verification.ok) {
+      throw new AppError('upload_incomplete', 409, `The upload is ${verification.reason}.`);
+    }
+    const stored = await this.store.markStored(organizationId, id, now);
+    if (stored === null) {
+      throw notFound();
+    }
+    await this.#recompute(organizationId);
+    return toView(stored);
+  }
+
+  async file(organizationId: string, id: string, now = new Date()): Promise<EvidenceFile> {
+    const row = await this.#owned(organizationId, id);
+    if (row.status !== 'stored') {
+      throw new AppError('upload_incomplete', 409, 'The document has not been uploaded yet.');
+    }
+    const url = await this.objects.presignDownload(evidenceKey(organizationId, id), {
+      filename: row.filename,
+      contentType: row.contentType,
+      expiresInSeconds: DOWNLOAD_TTL_SECONDS,
+    });
+    return { url, expiresAt: new Date(now.getTime() + DOWNLOAD_TTL_SECONDS * 1000).toISOString() };
+  }
+
+  /** Removes the file, the row and every link to it; facts it proved become claims again. */
+  async remove(
+    principal: Principal,
+    organizationId: string,
+    id: string,
+    client: ClientInfo,
+  ): Promise<void> {
+    await this.#owned(organizationId, id);
+    if (!(await this.store.remove(organizationId, id))) {
+      throw notFound();
+    }
+    await this.objects.deleteObject(evidenceKey(organizationId, id));
+    await this.audit.record({
+      action: 'evidence.delete',
+      targetType: 'evidence_document',
+      targetId: id,
+      actorUserId: principal.userId,
+      organizationId,
+      client,
+    });
+    await this.#recompute(organizationId);
+  }
+
+  async #owned(organizationId: string, id: string): Promise<EvidenceRow> {
+    const row = await this.store.find(organizationId, id);
+    if (row === null) {
+      throw notFound();
+    }
+    return row;
+  }
+
+  /** Cached scores read verification too; a lost job is retried by the next profile save. */
+  async #recompute(organizationId: string): Promise<void> {
+    await this.jobs
+      .enqueue('maintenance', 'recompute-scores', { organizationId })
+      .catch(() => undefined);
+  }
+}

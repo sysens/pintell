@@ -1,3 +1,4 @@
+import { profileIssues } from '@pintell/domain/compliance';
 import { Injectable } from '@nestjs/common';
 import type { Authz } from '@pintell/authz';
 import {
@@ -21,6 +22,7 @@ import { AuditService, type ClientInfo } from '../../infrastructure/audit/audit.
 import { InjectAuthz } from '../../infrastructure/authz/authz.tokens.js';
 import { ClerkDirectory } from '../../infrastructure/clerk/clerk-directory.js';
 import { JobsService } from '../../infrastructure/queue/jobs.service.js';
+import { EvidenceRepository } from './evidence.repository.js';
 import {
   OrganizationProfileRepository,
   type ProfileRow,
@@ -85,6 +87,7 @@ export class OrganizationProfileService {
     private readonly directory: ClerkDirectory,
     private readonly audit: AuditService,
     private readonly jobs: JobsService,
+    private readonly evidence: EvidenceRepository,
     @InjectAuthz() private readonly authz: Authz,
     @InjectPinoLogger(OrganizationProfileService.name) private readonly logger: LogSink,
   ) {}
@@ -113,6 +116,12 @@ export class OrganizationProfileService {
       throw new AppError('organization_required', 403);
     }
     assertKindFitsAccountType(await this.accountType(organizationId, row.kind), input.kind);
+    const issues = profileIssues(input.capability, await this.evidence.storedIds(organizationId));
+    if (issues.length > 0) {
+      throw new AppError('invalid', 422, 'Some profile fields need correcting.', {
+        fields: issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code })),
+      });
+    }
     const before = toVendorProfile(row);
     if (before.name !== input.name) {
       await this.directory.renameOrganization(organizationId, input.name);

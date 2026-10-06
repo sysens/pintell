@@ -11,6 +11,7 @@ export * from './compliance-runs.js';
 export * from './compliance-vendors.js';
 export * from './documents.js';
 export * from './enums.js';
+export * from './evidence-documents.js';
 export * from './expert-profiles.js';
 export * from './experts.js';
 export * from './ingest.js';

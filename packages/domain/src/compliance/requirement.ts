@@ -13,6 +13,11 @@ export interface EvaluableRequirement {
   readonly expression: ExpressionNode;
   readonly appliesTo: AppliesTo;
   readonly isMandatory: boolean;
+  /**
+   * What the tender's own wording leaves open (extraction's ambiguity flags):
+   * such a criterion is never decided either way (M3 §3) — the reader asks.
+   */
+  readonly ambiguityFlags?: readonly string[] | undefined;
 }
 
 export const NO_FX: EvaluationContext = { fx: null };
@@ -46,20 +51,23 @@ export function evaluateRequirement(
     appliesTo: requirement.appliesTo,
   } as const;
   const jointVenture = isJointVenture(bid);
+  const facts = { referenceYear: context.referenceYear ?? null };
+  const open = (requirement.ambiguityFlags?.length ?? 0) > 0;
 
   if (!jointVenture || requirement.appliesTo === 'single') {
-    const subject = memberSubject(bid, singleEntityIndex(bid), jointVenture);
+    const subject = memberSubject(bid, singleEntityIndex(bid), jointVenture, facts);
     const child = evaluateNode(requirement.expression, subject, context);
-    return wrap({ ...head, mode: 'single' }, child.verdict, [child]);
+    return wrap({ ...head, mode: 'single' }, child.verdict, [child], open);
   }
 
   if (requirement.appliesTo === 'jv_combined') {
-    const child = evaluateNode(requirement.expression, combinedSubject(bid), context);
-    return wrap({ ...head, mode: 'jv_combined' }, child.verdict, [child]);
+    const child = evaluateNode(requirement.expression, combinedSubject(bid, facts), context);
+    return wrap({ ...head, mode: 'jv_combined' }, child.verdict, [child], open);
   }
 
   const members: MemberTrace[] = bid.members.map((member, index) => {
-    const child = evaluateNode(requirement.expression, memberSubject(bid, index, true), context);
+    const subject = memberSubject(bid, index, true, facts);
+    const child = evaluateNode(requirement.expression, subject, context);
     return {
       kind: 'member',
       member: index,
@@ -71,14 +79,24 @@ export function evaluateRequirement(
   });
   const verdicts = members.map((member) => member.verdict);
   const verdict = requirement.appliesTo === 'jv_each' ? kleeneAnd(verdicts) : kleeneOr(verdicts);
-  return wrap({ ...head, mode: requirement.appliesTo }, verdict, members);
+  return wrap({ ...head, mode: requirement.appliesTo }, verdict, members, open);
 }
 
 function wrap(
   head: Omit<Extract<TraceNode, { kind: 'requirement' }>, 'verdict' | 'children' | 'unknownReason'>,
   verdict: EvaluationResult['verdict'],
   children: readonly TraceNode[],
+  ambiguous: boolean,
 ): EvaluationResult {
+  if (ambiguous) {
+    // The trace still shows what the profile would give; the verdict waits for the answer.
+    return resultOf({
+      ...head,
+      verdict: 'unknown',
+      unknownReason: 'ambiguous_criterion',
+      children,
+    });
+  }
   return resultOf({ ...head, verdict, unknownReason: reasonUnder(verdict, children), children });
 }
 

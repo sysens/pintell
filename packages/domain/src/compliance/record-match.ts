@@ -1,0 +1,158 @@
+import {
+  LEAD_ROLES,
+  sectorOfSubsector,
+  type ProfileRecord,
+  type RecordFilter,
+  type UnknownReason,
+  type Verdict,
+} from '@pintell/contracts';
+
+import { compareOperands, textEquality, type Comparison } from './compare.js';
+import type { EvaluationContext } from './evaluate.js';
+import { kleeneAnd } from './kleene.js';
+import type { FxConversion } from './money.js';
+import { thresholdOperand, toOperand, type Operand } from './operand.js';
+import { isSemanticField, matchRecordText } from './record-text.js';
+
+export interface RecordOutcome {
+  readonly verdict: Verdict;
+  readonly reasons: readonly UnknownReason[];
+  readonly missingFields: readonly string[];
+  readonly conversions: readonly FxConversion[];
+}
+
+/** The two value bases a project carries (M3 §3: never merged). */
+const VALUE_BASES = ['consulting_value', 'project_value'] as const;
+
+function own(record: ProfileRecord, key: string): ProfileRecord[string] | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+/** A record's value for a filter field, with `lead` derived from the firm's role. */
+function fieldOperand(record: ProfileRecord, field: string): Operand | null {
+  if (field === 'lead' && !Object.hasOwn(record, 'lead')) {
+    const role = own(record, 'firm_role');
+    return typeof role === 'string' && role.trim() !== ''
+      ? { type: 'boolean', value: (LEAD_ROLES as readonly string[]).includes(role.trim()) }
+      : null;
+  }
+  return toOperand(own(record, field));
+}
+
+function compareField(
+  field: string,
+  declared: Operand,
+  filter: RecordFilter,
+  context: EvaluationContext,
+): Comparison {
+  const required = thresholdOperand(filter.value, undefined);
+  // Text in a record is read as its field calls for: regions, codes, prose (record-text.ts).
+  if (declared.type === 'text' && required.type === 'text') {
+    return textEquality(filter.op, matchRecordText(field, declared.value, required.value));
+  }
+  if (declared.type === 'set' && required.type === 'text') {
+    // A list of subsectors holds a sector when one of them belongs to it.
+    const held = declared.values.some(
+      (value) =>
+        matchRecordText(field, value, required.value) === 'match' ||
+        sectorOfSubsector(value) === required.value,
+    );
+    return textEquality(
+      filter.op,
+      held ? 'match' : isSemanticField(field) ? 'undecided' : 'mismatch',
+    );
+  }
+  return compareOperands(filter.op, declared, required, { fx: context.fx });
+}
+
+const UNCLEAR: Comparison = { verdict: 'unknown', reason: 'value_basis_unclear', conversions: [] };
+
+function settles(comparison: Comparison, op: RecordFilter['op'], upper: boolean): boolean {
+  const rising = op === '>=' || op === '>';
+  const falling = op === '<=' || op === '<';
+  // The consulting contract is the lower bound of the project; the project the upper.
+  const pass = upper ? falling : rising;
+  return (
+    (pass && comparison.verdict === 'satisfied') ||
+    (!pass && (rising || falling) && comparison.verdict === 'failed')
+  );
+}
+
+/**
+ * `value` names an amount without saying of what. Both bases are tried: one
+ * verdict for both is definite, two different ones leave the criterion open.
+ * With one basis known, a project costs at least its consulting contract, so
+ * "at least X" met by the contract, or missed by the whole project, is still
+ * decided. A record holding only the old basis-less `value` cannot tell.
+ */
+function valueComparison(
+  record: ProfileRecord,
+  filter: RecordFilter,
+  context: EvaluationContext,
+): Comparison | null {
+  const [low, high] = VALUE_BASES.map((basis) => {
+    const operand = toOperand(own(record, basis));
+    return operand === null ? null : compareField('value', operand, filter, context);
+  });
+  if (low === undefined || high === undefined || (low === null && high === null)) {
+    const legacy = toOperand(own(record, 'value'));
+    if (legacy === null) {
+      return null;
+    }
+    const result = compareField('value', legacy, filter, context);
+    return result.verdict === 'unknown' || context.strictValueBasis !== true
+      ? result
+      : { ...UNCLEAR, conversions: result.conversions };
+  }
+  const conversions = [...(low?.conversions ?? []), ...(high?.conversions ?? [])];
+  const known = low ?? high;
+  if (known?.verdict === 'unknown') {
+    return { ...known, conversions };
+  }
+  if (low !== null && high !== null) {
+    return low.verdict === high.verdict ? { ...low, conversions } : { ...UNCLEAR, conversions };
+  }
+  if (known !== null && settles(known, filter.op, high !== null)) {
+    return { ...known, conversions };
+  }
+  return { ...UNCLEAR, conversions };
+}
+
+/** Whether one record meets every filter, in three values. */
+export function matchRecord(
+  record: ProfileRecord,
+  filters: readonly RecordFilter[],
+  context: EvaluationContext,
+): RecordOutcome {
+  const verdicts: Verdict[] = [];
+  const reasons: UnknownReason[] = [];
+  const missingFields: string[] = [];
+  const conversions: FxConversion[] = [];
+  for (const filter of filters) {
+    let comparison: Comparison | null;
+    if (filter.field === 'value') {
+      comparison = valueComparison(record, filter, context);
+    } else {
+      const declared = fieldOperand(record, filter.field);
+      comparison = declared === null ? null : compareField(filter.field, declared, filter, context);
+    }
+    if (comparison === null) {
+      verdicts.push('unknown');
+      reasons.push('missing_record_fields');
+      const basisFields = context.strictValueBasis === true ? VALUE_BASES : ['value'];
+      missingFields.push(...(filter.field === 'value' ? basisFields : [filter.field]));
+      continue;
+    }
+    verdicts.push(comparison.verdict);
+    conversions.push(...comparison.conversions);
+    if (comparison.verdict === 'unknown' && comparison.reason !== null) {
+      reasons.push(comparison.reason);
+    }
+  }
+  // A record with no filters is simply counted; an empty conjunction here is
+  // "no condition", not the malformed empty group `kleeneAnd` refuses.
+  const verdict = verdicts.length === 0 ? 'satisfied' : kleeneAnd(verdicts);
+  return verdict === 'unknown'
+    ? { verdict, reasons, missingFields, conversions }
+    : { verdict, reasons: [], missingFields: [], conversions };
+}

@@ -23,7 +23,9 @@ export type Operand =
   | { readonly type: 'boolean'; readonly value: boolean }
   /** An ISO `YYYY-MM-DD` date, ordered as text. */
   | { readonly type: 'date'; readonly value: string }
-  | { readonly type: 'text'; readonly value: string };
+  | { readonly type: 'text'; readonly value: string }
+  /** A list of codes or names (a project's services); `==` asks whether it holds the value. */
+  | { readonly type: 'set'; readonly values: readonly string[] };
 
 /**
  * A quantity: a plain number, money in one or more currencies, or — for a
@@ -37,7 +39,7 @@ export interface Amount {
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isMoney(value: ProfileValue | ComparableValue | undefined): value is Money {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function unitlessAmount(value: Decimal): Operand {
@@ -73,6 +75,10 @@ export function toOperand(value: ProfileValue | ComparableValue | undefined): Op
   }
   if (typeof value === 'string') {
     return value.trim() === '' ? null : textOperand(value);
+  }
+  if (Array.isArray(value)) {
+    // An empty list is a declaration too: "none of these".
+    return { type: 'set', values: value.filter((item) => item.trim() !== '') };
   }
   const minor = toMinorUnits(value);
   if (minor === null) {

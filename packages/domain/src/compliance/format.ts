@@ -61,6 +61,9 @@ export function formatValue(value: ComparableValue | ProfileValue): string {
   if (typeof value === 'boolean') {
     return value ? 'yes' : 'no';
   }
+  if (Array.isArray(value)) {
+    return value.length === 0 ? 'none' : value.join(', ');
+  }
   if (isMoney(value)) {
     const amount = decimalFromNumber(value.amount);
     return `${amount === null ? String(value.amount) : formatDecimal(amount)} ${value.currency}`;

@@ -1,5 +1,6 @@
 import type { ProfileRecord, ProfileValue, VendorCapability } from '@pintell/contracts';
 
+import { NO_FACT_OPTIONS, scalarFact, type FactOptions } from './facts.js';
 import { combinedDisplay, sumAmounts, toOperand, type Amount, type Operand } from './operand.js';
 import type { DeclaredValue } from './trace.js';
 
@@ -60,6 +61,8 @@ export type ScalarLookup =
       readonly state: 'declared';
       readonly operand: Operand;
       readonly shown: DeclaredValue;
+      /** Every contributing fact is backed by evidence (see `facts.ts`). */
+      readonly verified: boolean;
       /** Non-empty only for a pooled value some members have not contributed to. */
       readonly missingMembers: readonly number[];
     };
@@ -86,7 +89,12 @@ function shownValue(value: ProfileValue): DeclaredValue | null {
  * One member on its own. `report` names the member in what is missing, which
  * matters only when the bid has several.
  */
-export function memberSubject(bid: Bid, index: number, report: boolean): Subject {
+export function memberSubject(
+  bid: Bid,
+  index: number,
+  report: boolean,
+  facts: FactOptions = NO_FACT_OPTIONS,
+): Subject {
   const member = bid.members[index];
   if (member === undefined) {
     throw new RangeError(`Bid has no member ${String(index)}`);
@@ -94,13 +102,13 @@ export function memberSubject(bid: Bid, index: number, report: boolean): Subject
   const missing = report ? [index] : [];
   return {
     scalar(key) {
-      const value = ownValue(member.capability.scalars, key);
-      const operand = toOperand(value);
-      const shown = value === undefined ? null : shownValue(value);
-      if (operand === null || shown === null) {
+      const fact = scalarFact(member.capability, key, facts);
+      const operand = toOperand(fact?.value);
+      const shown = fact === null ? null : shownValue(fact.value);
+      if (fact === null || operand === null || shown === null) {
         return { state: 'undeclared', missingMembers: missing };
       }
-      return { state: 'declared', operand, shown, missingMembers: [] };
+      return { state: 'declared', operand, shown, verified: fact.verified, missingMembers: [] };
     },
     collection(entity) {
       const records = ownValue(member.capability.collections, entity);
@@ -126,18 +134,23 @@ export function memberSubject(bid: Bid, index: number, report: boolean): Subject
  * that have not declared are listed instead, and the comparison treats the
  * sum as a lower bound.
  */
-export function combinedSubject(bid: Bid): Subject {
+export function combinedSubject(bid: Bid, facts: FactOptions = NO_FACT_OPTIONS): Subject {
   const members = bid.members;
   return {
     scalar(key) {
       const amounts: Amount[] = [];
       const missing: number[] = [];
       let others = 0;
+      let verified = true;
       for (const [index, member] of members.entries()) {
-        const operand = toOperand(ownValue(member.capability.scalars, key));
-        if (operand === null) {
+        const fact = scalarFact(member.capability, key, facts);
+        const operand = toOperand(fact?.value);
+        if (fact === null || operand === null) {
           missing.push(index);
-        } else if (operand.type === 'amount') {
+          continue;
+        }
+        verified &&= fact.verified;
+        if (operand.type === 'amount') {
           amounts.push(operand.amount);
         } else {
           others += 1;
@@ -154,6 +167,7 @@ export function combinedSubject(bid: Bid): Subject {
         state: 'declared',
         operand: { type: 'amount', amount: total },
         shown: combinedDisplay(total),
+        verified,
         missingMembers: missing,
       };
     },

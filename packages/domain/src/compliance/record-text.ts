@@ -1,3 +1,5 @@
+import { isVocabularyCode, type ProfileVocabularyName } from '@pintell/contracts';
+
 import { matchText, type TextMatch } from './text-match.js';
 
 /**
@@ -122,6 +124,57 @@ function countryMatch(declared: string, required: string): TextMatch {
 }
 
 /**
+ * Code fields that describe what a project was about. Whether one project is
+ * "similar" to what a tender asks is a judgement (M3 §4): a code that differs
+ * may still be close, so a mismatch here is left open — never a fail — and the
+ * similarity review decides it. The firm's role or a funder is a fact instead.
+ */
+const SEMANTIC_FIELDS: ReadonlySet<string> = new Set(['sector', 'subsectors', 'services']);
+
+/** Whether a mismatch on this field says nothing definite (see `SEMANTIC_FIELDS`). */
+export function isSemanticField(field: string): boolean {
+  return SEMANTIC_FIELDS.has(field);
+}
+
+/** Record fields whose values come from a profile vocabulary, by field name. */
+const FIELD_VOCABULARIES: Readonly<Record<string, readonly ProfileVocabularyName[]>> = {
+  sector: ['sectors'],
+  client_type: ['client_types'],
+  firm_role: ['firm_roles'],
+  status: ['assignment_statuses', 'registration_statuses'],
+  funder_type: ['funder_types'],
+  contract_form: ['contract_forms'],
+  system: ['registration_systems'],
+  discipline: ['staff_disciplines'],
+  code: ['certifications'],
+  relationship: ['conflict_relationships'],
+};
+
+/**
+ * A code field against a code: an ordinary, definite equality — both sides
+ * were picked from one list, so a mismatch means a different thing, not a
+ * different wording. A criterion naming a subsector against a project filed
+ * under its sector is left open (the project's subsectors decide), and so is
+ * free text stored before the field had a list. Null when not a code question.
+ */
+function codeMatch(field: string, declared: string, required: string): TextMatch | null {
+  const vocabularies = Object.hasOwn(FIELD_VOCABULARIES, field) ? FIELD_VOCABULARIES[field] : [];
+  const coded = (value: string): boolean =>
+    (vocabularies ?? []).some((vocabulary) => isVocabularyCode(vocabulary, value));
+  if (!coded(required)) {
+    return null;
+  }
+  if (!coded(declared)) {
+    // Text stored before the field had a list: read as the prose it is.
+    return null;
+  }
+  if (declared === required) {
+    return 'match';
+  }
+  return isSemanticField(field) ? 'undecided' : 'mismatch';
+}
+
+/**
  * A record's text field against a filter's text, as its field calls for:
  * countries understand the regions notices name, prose never fails on wording,
  * and every other field (a certificate's name, a language) is `matchText`.
@@ -129,6 +182,10 @@ function countryMatch(declared: string, required: string): TextMatch {
 export function matchRecordText(field: string, declared: string, required: string): TextMatch {
   if (field === 'country') {
     return countryMatch(declared, required);
+  }
+  const coded = codeMatch(field, declared.trim(), required.trim());
+  if (coded !== null) {
+    return coded;
   }
   const match = matchText(declared, required);
   return NARRATIVE_FIELDS.has(field) && match === 'mismatch' ? 'undecided' : match;

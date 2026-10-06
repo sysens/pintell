@@ -51,7 +51,10 @@ export function fxFromQuotes(base: string, perBase: Readonly<Record<string, numb
 
 /** A declared profile value when it is money; a bare number has no currency to compare in. */
 export function asMoney(value: ProfileValue | undefined): Money | null {
-  return typeof value === 'object' && value !== null && Number.isFinite(value.amount)
+  return typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Number.isFinite(value.amount)
     ? value
     : null;
 }

@@ -24,7 +24,10 @@ import type { FxConversion } from './money.js';
 
 /** What a bidder declared for a scalar, as it entered the comparison. */
 export type DeclaredValue =
-  | { readonly kind: 'single'; readonly value: number | string | boolean | Money }
+  | {
+      readonly kind: 'single';
+      readonly value: number | string | boolean | Money | string[];
+    }
   | {
       /** A joint venture's members pooled: plain numbers summed, money summed per currency. */
       readonly kind: 'combined';
@@ -49,6 +52,8 @@ export interface ScalarTrace extends TraceBase {
   readonly declared: DeclaredValue | null;
   /** False when joint-venture members declared values that cannot be pooled (yes/no, text). */
   readonly combinable: boolean;
+  /** Backed by an evidence document (or a declaration the tender asks for), not only claimed. */
+  readonly verified: boolean;
   /** Joint-venture members (by index) that have not declared this value. */
   readonly missingMembers: readonly number[];
   readonly conversions: readonly FxConversion[];
@@ -65,6 +70,8 @@ export interface CountTrace extends TraceBase {
   readonly records: number | null;
   /** Records that met every filter. */
   readonly matched: number;
+  /** Of those, records with no evidence document: claimed, so they cannot carry the count. */
+  readonly unverified: number;
   /** Records the filters could not decide (a blank field, an unconvertible currency). */
   readonly incomplete: number;
   /** Filter fields blank on at least one undecided record — what the bidder must fill in. */

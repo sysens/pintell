@@ -1,13 +1,35 @@
 import { z } from 'zod';
 
-import type { AccountType } from '../enums/account.js';
 import { moneySchema } from '../primitives/money.js';
+import {
+  ASSIGNMENT_STATUSES,
+  CERTIFICATION_CODES,
+  CLIENT_TYPES,
+  CONFLICT_RELATIONSHIPS,
+  CONTRACT_FORMS,
+  CORE_BUSINESS_TYPES,
+  EVIDENCE_TYPES,
+  FIRM_ROLES,
+  FUNDER_TYPES,
+  FUNDERS,
+  OWNERSHIP_TYPES,
+  REGISTRATION_STATUSES,
+  REGISTRATION_SYSTEMS,
+  PROFILE_SECTOR_CODES,
+  SERVICES,
+  STAFF_DISCIPLINES,
+  PROFILE_SUBSECTOR_CODES,
+  WORKING_LANGUAGES,
+} from './profile-vocabularies.js';
 
 /**
- * A vendor organization's self-declared capability.
+ * A vendor organization's capability: what it declares and what it can prove.
  *
- * - `scalars`: single values (`annual_turnover_avg`, `iso_9001`).
- * - `collections`: records a count or an `exists` runs over (`contracts`, `experts`).
+ * - `scalars`: single values (`annual_turnover_avg`, `country_of_incorporation`).
+ * - `collections`: records a count or an `exists` runs over (`contracts`, `turnover`).
+ * - `evidence`: the evidence documents behind a scalar; a record carries its own
+ *   in its `evidence_ids` field. A fact with evidence is verified, one without
+ *   is only claimed — and a claimed fact never satisfies a criterion (M3 §5).
  *
  * Absent key = not declared → verdicts are `unknown`, never `failed`.
  * A collection present as `[]` = declared empty → a count can genuinely fail.
@@ -17,6 +39,8 @@ export const profileValueSchema = z.union([
   z.string().max(2000),
   z.boolean(),
   moneySchema,
+  // Codes from a vocabulary (services, subsectors), names (aliases) or evidence ids.
+  z.array(z.string().min(1).max(200)).max(50),
   z.null(),
 ]);
 export type ProfileValue = z.infer<typeof profileValueSchema>;
@@ -24,14 +48,35 @@ export type ProfileValue = z.infer<typeof profileValueSchema>;
 export const profileRecordSchema = z.record(z.string().min(1).max(64), profileValueSchema);
 export type ProfileRecord = z.infer<typeof profileRecordSchema>;
 
+const evidenceIdsSchema = z.array(z.string().min(1).max(64)).max(20);
+
 export const vendorCapabilitySchema = z.object({
   scalars: z.record(z.string().min(1).max(64), profileValueSchema),
   collections: z.record(z.string().min(1).max(64), z.array(profileRecordSchema).max(500)),
+  evidence: z.record(z.string().min(1).max(64), evidenceIdsSchema).optional(),
 });
 export type VendorCapability = z.infer<typeof vendorCapabilitySchema>;
 
-/** Input kinds the profile editor renders. */
-export const PROFILE_FIELD_KINDS = ['money', 'number', 'year', 'text', 'boolean'] as const;
+/** The record field holding a record's evidence document ids. */
+export const EVIDENCE_FIELD = 'evidence_ids';
+
+/**
+ * Input kinds the profile editor renders. `code` and `codes` take values from
+ * a vocabulary, `texts` a short list of free strings (aliases), `evidence` the
+ * ids of the organization's evidence documents.
+ */
+export const PROFILE_FIELD_KINDS = [
+  'money',
+  'number',
+  'year',
+  'text',
+  'boolean',
+  'date',
+  'code',
+  'codes',
+  'texts',
+  'evidence',
+] as const;
 export type ProfileFieldKind = (typeof PROFILE_FIELD_KINDS)[number];
 
 /**
@@ -41,6 +86,52 @@ export type ProfileFieldKind = (typeof PROFILE_FIELD_KINDS)[number];
  */
 export const PROFILE_AUDIENCES = ['company', 'expert', 'both'] as const;
 export type ProfileAudience = (typeof PROFILE_AUDIENCES)[number];
+
+/** M3 onboarding priority: P1 needed at onboarding, P2 strongly recommended, P3 later. */
+export const PROFILE_PRIORITIES = ['P1', 'P2', 'P3'] as const;
+export type ProfilePriority = (typeof PROFILE_PRIORITIES)[number];
+
+/** The closed lists a `code`/`codes` field takes its values from. */
+export const PROFILE_VOCABULARIES = {
+  sectors: PROFILE_SECTOR_CODES,
+  subsectors: PROFILE_SUBSECTOR_CODES,
+  services: SERVICES,
+  firm_roles: FIRM_ROLES,
+  assignment_statuses: ASSIGNMENT_STATUSES,
+  client_types: CLIENT_TYPES,
+  funder_types: FUNDER_TYPES,
+  funders: FUNDERS,
+  contract_forms: CONTRACT_FORMS,
+  ownership_types: OWNERSHIP_TYPES,
+  core_business_types: CORE_BUSINESS_TYPES,
+  staff_disciplines: STAFF_DISCIPLINES,
+  certifications: CERTIFICATION_CODES,
+  registration_systems: REGISTRATION_SYSTEMS,
+  registration_statuses: REGISTRATION_STATUSES,
+  languages: WORKING_LANGUAGES,
+  conflict_relationships: CONFLICT_RELATIONSHIPS,
+  evidence_types: EVIDENCE_TYPES,
+} as const satisfies Record<string, readonly string[]>;
+export type ProfileVocabularyName = keyof typeof PROFILE_VOCABULARIES;
+
+/** Whether `code` belongs to the vocabulary. */
+export function isVocabularyCode(vocabulary: ProfileVocabularyName, code: string): boolean {
+  return (PROFILE_VOCABULARIES[vocabulary] as readonly string[]).includes(code);
+}
+
+/** M3 profile sections: legal, registrations, financials, projects, staff, certificates, integrity. */
+export const PROFILE_SECTIONS = [
+  'legal',
+  'registrations',
+  'financials',
+  'projects',
+  'staff',
+  'certificates',
+  'integrity',
+  'languages',
+  'other',
+] as const;
+export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
 
 export interface ProfileFieldSpec {
   /** Key written into `scalars` or into a record; UI label key is `profile.field.<key>`. */
@@ -52,163 +143,34 @@ export interface ProfileFieldSpec {
    * editor offers them as a choice.
    */
   options?: readonly number[] | readonly string[];
+  /** The vocabulary of a `code`/`codes` field. */
+  vocabulary?: ProfileVocabularyName;
+  priority?: ProfilePriority;
+  /**
+   * Read by the engine, no longer offered by the editor: an older field a newer
+   * one replaced (`value` before the two value bases), kept so stored profiles
+   * keep their meaning.
+   */
+  legacy?: boolean;
 }
 
 /** A single declared value and the accounts whose editor asks for it. */
 export interface ProfileScalarSpec extends ProfileFieldSpec {
   appliesTo: ProfileAudience;
+  /** The profile section (M3 A–J) the editor files it under. */
+  section?: ProfileSection;
 }
 
 export interface ProfileCollectionSpec {
   entity: string;
   fields: readonly ProfileFieldSpec[];
   appliesTo: ProfileAudience;
+  section?: ProfileSection;
+  priority?: ProfilePriority;
+  legacy?: boolean;
 }
 
-/**
- * `academic_degree_level`: an expert's highest completed degree as a number,
- * so a requirement can compare it (`>= 2` reads "at least a master's"):
- * 0 no degree, 1 bachelor's, 2 master's, 3 doctorate.
- */
-export const ACADEMIC_DEGREE_LEVELS = { none: 0, bachelor: 1, master: 2, doctorate: 3 } as const;
-export type AcademicDegreeLevel = keyof typeof ACADEMIC_DEGREE_LEVELS;
-
-/** `languages[].proficiency`, lowest first. */
-export const PROFILE_LANGUAGE_PROFICIENCIES = ['basic', 'working', 'fluent', 'native'] as const;
-export type ProfileLanguageProficiency = (typeof PROFILE_LANGUAGE_PROFICIENCIES)[number];
-
-/** Single declared values the editor offers. Keys match canonical requirement keys. */
-export const PROFILE_SCALAR_FIELDS: readonly ProfileScalarSpec[] = [
-  { key: 'annual_turnover_avg', kind: 'money', appliesTo: 'company' },
-  { key: 'liquid_assets', kind: 'money', appliesTo: 'company' },
-  /** The largest bid security the vendor can post; the L1 `bid_security` rule compares it. */
-  { key: 'bid_security', kind: 'money', appliesTo: 'company' },
-  /** A company's years in business; an expert's years of professional experience. */
-  { key: 'general_experience_years', kind: 'number', appliesTo: 'both' },
-  { key: 'audited_financial_statements_years', kind: 'number', appliesTo: 'company' },
-  { key: 'legal_registration', kind: 'boolean', appliesTo: 'company' },
-  /** Not debarred or sanctioned by a development bank: firms and individuals alike. */
-  { key: 'not_debarred', kind: 'boolean', appliesTo: 'both' },
-  { key: 'pending_litigation', kind: 'boolean', appliesTo: 'company' },
-  { key: 'local_presence', kind: 'boolean', appliesTo: 'company' },
-  /** Highest completed degree on the `ACADEMIC_DEGREE_LEVELS` scale (0–3). */
-  {
-    key: 'academic_degree_level',
-    kind: 'number',
-    appliesTo: 'expert',
-    options: Object.values(ACADEMIC_DEGREE_LEVELS),
-  },
-  /** Holds a professional certification (PMP, chartered engineer, CPA…). */
-  { key: 'professional_certification', kind: 'boolean', appliesTo: 'expert' },
-  /** Holds a licence the profession requires to practise. */
-  { key: 'professional_license', kind: 'boolean', appliesTo: 'expert' },
-  /** Declares no conflict of interest with the client or other bidders. */
-  { key: 'no_conflict_of_interest', kind: 'boolean', appliesTo: 'expert' },
-];
-
-/** Record collections the editor offers. Entity names are what `count`/`exists` nodes use. */
-export const PROFILE_COLLECTIONS: readonly ProfileCollectionSpec[] = [
-  {
-    entity: 'contracts',
-    appliesTo: 'company',
-    fields: [
-      { key: 'description', kind: 'text' },
-      { key: 'client', kind: 'text' },
-      { key: 'country', kind: 'text' },
-      { key: 'sector', kind: 'text' },
-      { key: 'value', kind: 'money' },
-      { key: 'completed_year', kind: 'year' },
-      { key: 'successfully_completed', kind: 'boolean' },
-      { key: 'funded_by_ifi', kind: 'boolean' },
-    ],
-  },
-  {
-    entity: 'experts',
-    appliesTo: 'company',
-    fields: [
-      { key: 'name', kind: 'text' },
-      { key: 'role', kind: 'text' },
-      { key: 'years_experience', kind: 'number' },
-      { key: 'degree', kind: 'text' },
-    ],
-  },
-  {
-    entity: 'certificates',
-    appliesTo: 'both',
-    fields: [
-      { key: 'name', kind: 'text' },
-      { key: 'issuer', kind: 'text' },
-      { key: 'issued_year', kind: 'year' },
-      { key: 'valid_until_year', kind: 'year' },
-    ],
-  },
-  {
-    entity: 'equipment',
-    appliesTo: 'company',
-    fields: [
-      { key: 'name', kind: 'text' },
-      { key: 'quantity', kind: 'number' },
-      { key: 'owned', kind: 'boolean' },
-    ],
-  },
-  /** An expert's working languages. */
-  {
-    entity: 'languages',
-    appliesTo: 'expert',
-    fields: [
-      { key: 'language', kind: 'text' },
-      { key: 'proficiency', kind: 'text', options: PROFILE_LANGUAGE_PROFICIENCIES },
-    ],
-  },
-  /** An expert's own past assignments: the individual's counterpart of `contracts`. */
-  {
-    entity: 'assignments',
-    appliesTo: 'expert',
-    fields: [
-      { key: 'title', kind: 'text' },
-      { key: 'client', kind: 'text' },
-      { key: 'country', kind: 'text' },
-      { key: 'sector', kind: 'text' },
-      { key: 'role', kind: 'text' },
-      { key: 'start_year', kind: 'year' },
-      { key: 'end_year', kind: 'year' },
-      { key: 'funded_by_ifi', kind: 'boolean' },
-    ],
-  },
-  /** An expert's degrees. */
-  {
-    entity: 'education',
-    appliesTo: 'expert',
-    fields: [
-      { key: 'degree', kind: 'text' },
-      { key: 'field', kind: 'text' },
-      { key: 'institution', kind: 'text' },
-      { key: 'year', kind: 'year' },
-    ],
-  },
-];
-
-/** Whether an editor for `type` offers something meant for `audience`. */
-export function appliesToAccount(audience: ProfileAudience, type: AccountType): boolean {
-  return audience === 'both' || audience === type;
-}
-
-const SCALARS_BY_TYPE: Readonly<Record<AccountType, readonly ProfileScalarSpec[]>> = {
-  company: PROFILE_SCALAR_FIELDS.filter((spec) => appliesToAccount(spec.appliesTo, 'company')),
-  expert: PROFILE_SCALAR_FIELDS.filter((spec) => appliesToAccount(spec.appliesTo, 'expert')),
-};
-
-const COLLECTIONS_BY_TYPE: Readonly<Record<AccountType, readonly ProfileCollectionSpec[]>> = {
-  company: PROFILE_COLLECTIONS.filter((spec) => appliesToAccount(spec.appliesTo, 'company')),
-  expert: PROFILE_COLLECTIONS.filter((spec) => appliesToAccount(spec.appliesTo, 'expert')),
-};
-
-/** The single values an account of `type` declares, in editor order (a stable array). */
-export function profileScalarFieldsFor(type: AccountType): readonly ProfileScalarSpec[] {
-  return SCALARS_BY_TYPE[type];
-}
-
-/** The record collections an account of `type` declares, in editor order (a stable array). */
-export function profileCollectionsFor(type: AccountType): readonly ProfileCollectionSpec[] {
-  return COLLECTIONS_BY_TYPE[type];
-}
+export * from './profile-collections.js';
+export * from './profile-fields.js';
+export * from './profile-scales.js';
+export * from './profile-specs.js';

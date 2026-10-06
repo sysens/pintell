@@ -188,5 +188,10 @@ export function compareOperands(
     // ISO dates order correctly as plain code-unit strings.
     return decided(op, compareText(declared.value, required.value), { fx: null });
   }
+  if (declared.type === 'set' && required.type === 'text') {
+    // A list holds the value or it does not: membership, never an ordering.
+    const held = declared.values.some((value) => matchText(value, required.value) === 'match');
+    return equality(op, held);
+  }
   return UNDECIDED;
 }

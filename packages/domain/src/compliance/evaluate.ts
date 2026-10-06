@@ -3,20 +3,19 @@ import type {
   CountNode,
   ExistsNode,
   ExpressionNode,
-  ProfileRecord,
-  RecordFilter,
   ScalarNode,
   UnknownReason,
   Verdict,
 } from '@pintell/contracts';
 
-import { ownValue, type Subject } from './bid.js';
-import { compareOperands, rangeVerdict, textEquality } from './compare.js';
+import type { Subject } from './bid.js';
+import { compareOperands, rangeVerdict } from './compare.js';
 import { compareBigInt } from './decimal.js';
+import { isVerifiedRecord } from './facts.js';
 import { kleeneAnd, kleeneNot, kleeneOr } from './kleene.js';
 import type { FxConversion, FxRates } from './money.js';
-import { thresholdOperand, toOperand } from './operand.js';
-import { matchRecordText } from './record-text.js';
+import { thresholdOperand } from './operand.js';
+import { matchRecord } from './record-match.js';
 import { firstUnknownReason, type CountTrace, type ScalarTrace, type TraceNode } from './trace.js';
 
 /**
@@ -28,12 +27,28 @@ import { firstUnknownReason, type CountTrace, type ScalarTrace, type TraceNode }
 export interface EvaluationContext {
   /** Exchange rates for thresholds and declarations in different currencies. */
   readonly fx: FxRates | null;
+  /**
+   * M3 §5: a criterion is met only by facts an evidence document backs; one
+   * met by claims alone stays open (`unverified_evidence`). Facts below a
+   * threshold still fail — the bidder's own figure is reason enough.
+   */
+  readonly requireEvidence?: boolean | undefined;
+  /**
+   * M3 §3: an amount whose basis the criterion does not state (`value`) is
+   * decided only by the project's two bases; a record holding nothing but the
+   * old basis-less figure cannot settle it. Off, that figure is compared as is.
+   */
+  readonly strictValueBasis?: boolean | undefined;
+  /** The tender's publication year: derived facts ("the last three years") end before it. */
+  readonly referenceYear?: number | null | undefined;
 }
 
 /** Which cause to name when several made a count undecidable: the most actionable first. */
 const REASON_PRIORITY: readonly UnknownReason[] = [
   'missing_records',
   'missing_record_fields',
+  'unverified_evidence',
+  'value_basis_unclear',
   'currency_mismatch',
   'stale_rate',
   'unit_mismatch',
@@ -66,11 +81,19 @@ function evaluateScalar(
       unknownReason: 'missing_value',
       declared: null,
       combinable: true,
+      verified: false,
       conversions: [],
     };
   }
   if (lookup.state === 'not_combinable') {
-    return { ...base, verdict: 'unknown', declared: null, combinable: false, conversions: [] };
+    return {
+      ...base,
+      verdict: 'unknown',
+      declared: null,
+      combinable: false,
+      verified: false,
+      conversions: [],
+    };
   }
   const comparison = compareOperands(
     node.op,
@@ -82,59 +105,17 @@ function evaluateScalar(
       openAbove: lookup.missingMembers.length > 0,
     },
   );
+  const claimedOnly =
+    context.requireEvidence === true && comparison.verdict === 'satisfied' && !lookup.verified;
   return {
     ...base,
-    verdict: comparison.verdict,
-    unknownReason: comparison.reason ?? undefined,
+    verdict: claimedOnly ? 'unknown' : comparison.verdict,
+    unknownReason: claimedOnly ? 'unverified_evidence' : (comparison.reason ?? undefined),
     declared: lookup.shown,
     combinable: true,
+    verified: lookup.verified,
     conversions: comparison.conversions,
   };
-}
-
-interface RecordOutcome {
-  readonly verdict: Verdict;
-  readonly reasons: readonly UnknownReason[];
-  readonly missingFields: readonly string[];
-  readonly conversions: readonly FxConversion[];
-}
-
-/** Whether one record meets every filter, in three values. */
-function matchRecord(
-  record: ProfileRecord,
-  filters: readonly RecordFilter[],
-  context: EvaluationContext,
-): RecordOutcome {
-  const verdicts: Verdict[] = [];
-  const reasons: UnknownReason[] = [];
-  const missingFields: string[] = [];
-  const conversions: FxConversion[] = [];
-  for (const filter of filters) {
-    const declared = toOperand(ownValue(record, filter.field));
-    if (declared === null) {
-      verdicts.push('unknown');
-      reasons.push('missing_record_fields');
-      missingFields.push(filter.field);
-      continue;
-    }
-    const required = thresholdOperand(filter.value, undefined);
-    // Text in a record is read as its field calls for: regions, prose (record-text.ts).
-    const comparison =
-      declared.type === 'text' && required.type === 'text'
-        ? textEquality(filter.op, matchRecordText(filter.field, declared.value, required.value))
-        : compareOperands(filter.op, declared, required, { fx: context.fx });
-    verdicts.push(comparison.verdict);
-    conversions.push(...comparison.conversions);
-    if (comparison.verdict === 'unknown' && comparison.reason !== null) {
-      reasons.push(comparison.reason);
-    }
-  }
-  // A record with no filters is simply counted; an empty conjunction here is
-  // "no condition", not the malformed empty group `kleeneAnd` refuses.
-  const verdict = verdicts.length === 0 ? 'satisfied' : kleeneAnd(verdicts);
-  return verdict === 'unknown'
-    ? { verdict, reasons, missingFields, conversions }
-    : { verdict, reasons: [], missingFields: [], conversions };
 }
 
 function uniqueConversions(conversions: readonly FxConversion[]): FxConversion[] {
@@ -179,12 +160,14 @@ function evaluateCount(
       unknownReason: 'missing_records',
       records: null,
       matched: 0,
+      unverified: 0,
       incomplete: 0,
       missingFields: [],
       conversions: [],
     };
   }
   let matched = 0;
+  let verifiedMatched = 0;
   let incomplete = 0;
   const reasons = new Set<UnknownReason>();
   const missingFields = new Set<string>();
@@ -194,6 +177,7 @@ function evaluateCount(
     conversions.push(...outcome.conversions);
     if (outcome.verdict === 'satisfied') {
       matched += 1;
+      verifiedMatched += isVerifiedRecord(record) ? 1 : 0;
     } else if (outcome.verdict === 'unknown') {
       incomplete += 1;
       outcome.reasons.forEach((reason) => reasons.add(reason));
@@ -205,18 +189,25 @@ function evaluateCount(
   if (openAbove) {
     reasons.add('missing_records');
   }
+  // Claimed records may be all the bid has: they can carry it only once proven.
+  const proven = context.requireEvidence === true ? verifiedMatched : matched;
+  const unverified = matched - verifiedMatched;
   const target = BigInt(required);
   const verdict = rangeVerdict(
     op,
-    compareBigInt(BigInt(matched), target),
+    compareBigInt(BigInt(proven), target),
     openAbove ? null : compareBigInt(BigInt(matched + incomplete), target),
   );
+  if (verdict === 'unknown' && proven < matched) {
+    reasons.add('unverified_evidence');
+  }
   return {
     ...base,
     verdict,
     unknownReason: verdict === 'unknown' ? strongestReason(reasons) : undefined,
     records: lookup.records.length,
     matched,
+    unverified,
     incomplete,
     missingFields: [...missingFields].sort(),
     conversions: uniqueConversions(conversions),

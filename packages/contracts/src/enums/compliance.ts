@@ -75,6 +75,14 @@ export const UNKNOWN_REASONS = [
   'currency_mismatch',
   'unit_mismatch',
   'stale_rate',
+  /** The criterion is met only by facts the bidder declared without an evidence document. */
+  'unverified_evidence',
+  /** The criterion names an amount without saying whether of the consulting contract or the project. */
+  'value_basis_unclear',
+  /** The tender's own wording leaves the criterion open (flagged at extraction). */
+  'ambiguous_criterion',
+  /** The fact behind the criterion is past its freshness window (a registration, a screening). */
+  'stale_fact',
 ] as const;
 export const unknownReasonSchema = z.enum(UNKNOWN_REASONS);
 export type UnknownReason = z.infer<typeof unknownReasonSchema>;

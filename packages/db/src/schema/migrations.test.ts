@@ -81,6 +81,7 @@ describe('migrations', () => {
       '0018_tender_rules',
       '0019_jv_partners',
       '0020_sanctions',
+      '0021_similarity',
     ]);
     const files = readdirSync(MIGRATIONS).filter((file) => file.endsWith('.sql'));
     expect(files.sort()).toEqual(tags.map((tag) => `${tag}.sql`));

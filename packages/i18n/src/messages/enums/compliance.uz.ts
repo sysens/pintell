@@ -91,6 +91,8 @@ export const complianceEnumsUz = {
       'Tender bu konsalting shartnomasi qiymatimi yoki butun loyiha qiymatimi — aytmagan',
     ambiguous_criterion: 'Tenderning oʻzi bu mezonni noaniq qoldirgan; buyurtmachidan soʻrang',
     stale_fact: 'Bunga asos boʻlgan maʼlumot eskirgan; uni qayta tekshiring',
+    similarity_undecided:
+      'Bu loyiha oʻxshash ishmi — buni oʻquvchi (yoki AI tekshiruvi) hal qiladi',
   },
   requirementStanding: {
     counted: 'Hisobga olinadi',

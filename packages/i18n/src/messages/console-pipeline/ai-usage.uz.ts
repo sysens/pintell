@@ -50,6 +50,7 @@ export const pipelineAiUsageUz = {
       extraction: 'Talablarni ajratish',
       chat: 'Yordamchi chat',
       tor_letter: 'ToR soʻrov xati',
+      similarity: 'Oʻxshash ish tekshiruvi',
       classification: 'Tasniflash',
       search: 'Veb qidiruv',
       other: 'Boshqa',

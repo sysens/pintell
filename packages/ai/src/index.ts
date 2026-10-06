@@ -88,3 +88,13 @@ export {
   TOR_LETTER_PROMPT_VERSION,
   TOR_LETTER_SYSTEM_PROMPT,
 } from './letters/tor-letter-prompt.js';
+export {
+  SIMILARITY_DEFAULTS,
+  SIMILARITY_PROMPT_VERSION,
+  SIMILARITY_SYSTEM_PROMPT,
+  type SimilarityJudgement,
+  SimilarityJudge,
+  type SimilarityRecord,
+  type SimilarityRequest,
+  type SimilarityResult,
+} from './similarity/judge.js';

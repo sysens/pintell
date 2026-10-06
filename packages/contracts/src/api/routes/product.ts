@@ -32,6 +32,7 @@ export const PRODUCT_ROUTES = {
     summary: (id: string): string => `${tender(id)}/summary`,
     analysis: (id: string): string => `${tender(id)}/analysis`,
     jvSimulation: (id: string): string => `${tender(id)}/jv-simulation`,
+    similarity: (id: string): string => `${tender(id)}/similarity`,
     assessment: (id: string): string => `${tender(id)}/assessment`,
     declarations: (id: string): string => `${tender(id)}/declarations`,
     match: (id: string): string => `${tender(id)}/match`,

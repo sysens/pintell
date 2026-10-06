@@ -83,6 +83,12 @@ export const UNKNOWN_REASONS = [
   'ambiguous_criterion',
   /** The fact behind the criterion is past its freshness window (a registration, a screening). */
   'stale_fact',
+  /**
+   * A project's sector, services or description may or may not be the "similar
+   * work" asked for: codes and words alone cannot tell, a reader (or the AI
+   * similarity check) can. Never a refusal.
+   */
+  'similarity_undecided',
 ] as const;
 export const unknownReasonSchema = z.enum(UNKNOWN_REASONS);
 export type UnknownReason = z.infer<typeof unknownReasonSchema>;

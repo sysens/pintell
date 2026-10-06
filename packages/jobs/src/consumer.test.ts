@@ -68,7 +68,7 @@ describe('job routing', () => {
         'refresh-sanctions',
       ],
       harvest: ['discover-links', 'fetch-document', 'process-upload'],
-      extract: ['extract-notice', 'extract-upload', 'summarise-notice'],
+      extract: ['extract-notice', 'extract-upload', 'summarise-notice', 'judge-similarity'],
       index: ['index-notice', 'index-document', 'compute-neighbours'],
       enrich: ['classify', 'parse-awards', 'enrich-websites', 'enrich-team-leads'],
       notify: [

@@ -14,6 +14,7 @@ import {
   recomputeNeighboursPayload,
   reindexScopePayload,
   summariseNoticePayload,
+  judgeSimilarityPayload,
   warmVectorIndexesPayload,
 } from './payloads/documents.js';
 import {
@@ -158,6 +159,11 @@ export const JOBS = {
     queue: 'extract',
     payload: summariseNoticePayload,
     dedupe: (p) => [p.noticeId],
+  }),
+  'judge-similarity': defineJob({
+    queue: 'extract',
+    payload: judgeSimilarityPayload,
+    dedupe: (p) => [p.organizationId, p.noticeId],
   }),
   // index
   'index-notice': defineJob({

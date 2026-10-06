@@ -64,7 +64,7 @@ export function simulateJv(
   locale: Locale,
   now: Date,
 ): JvScenarioResult[] {
-  const base = evaluables(context.visible.rows, locale);
+  const base = evaluables(context.visible.rows, locale, context.similar);
   const declarations = declarationMap(context.declarations, context.visible.rows);
   const bidder = bidderContext(context.notice, context.vendor);
   const rules = m3Rules(context.notice.publishedOn, now);

@@ -49,6 +49,7 @@ export const pipelineAiUsageRu = {
       extraction: 'Извлечение требований',
       chat: 'Чат ассистента',
       tor_letter: 'Письмо-запрос ТЗ',
+      similarity: 'Проверка аналогичного опыта',
       classification: 'Классификация',
       search: 'Веб-поиск',
       other: 'Другое',

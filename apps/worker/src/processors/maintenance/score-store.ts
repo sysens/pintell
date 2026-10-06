@@ -13,6 +13,7 @@ import {
   notices,
   organizations,
   requirements,
+  similarityJudgements,
   vendorProfiles,
 } from '@pintell/db/schema';
 import { datedFxRates, type FxRates } from '@pintell/domain/compliance';
@@ -160,7 +161,7 @@ export class DrizzleScoreStore extends ScoreStore {
     if (noticeIds.length === 0) {
       return [];
     }
-    return this.db
+    const rows = await this.db
       .select({
         id: requirements.id,
         noticeId: requirements.noticeId,
@@ -195,6 +196,27 @@ export class DrizzleScoreStore extends ScoreStore {
           ),
         ),
       );
+    // The AI similarity check's "yes" answers, as the live assessment reads them.
+    const judged = await this.db
+      .select({
+        criterionId: similarityJudgements.criterionId,
+        fingerprint: similarityJudgements.recordFingerprint,
+      })
+      .from(similarityJudgements)
+      .where(
+        and(
+          eq(similarityJudgements.organizationId, organizationId),
+          eq(similarityJudgements.similar, true),
+        ),
+      );
+    const similar = new Map<string, Set<string>>();
+    for (const row of judged) {
+      similar.set(
+        row.criterionId,
+        (similar.get(row.criterionId) ?? new Set()).add(row.fingerprint),
+      );
+    }
+    return rows.map((row) => ({ ...row, similarRecords: similar.get(row.criterionId) }));
   }
 
   async save(organizationId: string, scores: readonly ScoredNotice[]): Promise<void> {

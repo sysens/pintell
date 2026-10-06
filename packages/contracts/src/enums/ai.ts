@@ -15,6 +15,7 @@ export const AI_FEATURES = [
   'tor_letter',
   'classification',
   'search',
+  'similarity',
   'other',
 ] as const;
 export const aiFeatureSchema = z.enum(AI_FEATURES);

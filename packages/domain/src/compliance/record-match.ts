@@ -13,6 +13,8 @@ import { kleeneAnd } from './kleene.js';
 import type { FxConversion } from './money.js';
 import { thresholdOperand, toOperand, type Operand } from './operand.js';
 import { isSemanticField, matchRecordText } from './record-text.js';
+import { recordFingerprint } from './similarity-key.js';
+import type { TextMatch } from './text-match.js';
 
 export interface RecordOutcome {
   readonly verdict: Verdict;
@@ -48,7 +50,7 @@ function compareField(
   const required = thresholdOperand(filter.value, undefined);
   // Text in a record is read as its field calls for: regions, codes, prose (record-text.ts).
   if (declared.type === 'text' && required.type === 'text') {
-    return textEquality(filter.op, matchRecordText(field, declared.value, required.value));
+    return textComparison(filter.op, matchRecordText(field, declared.value, required.value));
   }
   if (declared.type === 'set' && required.type === 'text') {
     // A list of subsectors holds a sector when one of them belongs to it.
@@ -57,7 +59,7 @@ function compareField(
         matchRecordText(field, value, required.value) === 'match' ||
         sectorOfSubsector(value) === required.value,
     );
-    return textEquality(
+    return textComparison(
       filter.op,
       held ? 'match' : isSemanticField(field) ? 'undecided' : 'mismatch',
     );
@@ -66,6 +68,17 @@ function compareField(
 }
 
 const UNCLEAR: Comparison = { verdict: 'unknown', reason: 'value_basis_unclear', conversions: [] };
+const SIMILARITY: Comparison = {
+  verdict: 'unknown',
+  reason: 'similarity_undecided',
+  conversions: [],
+};
+
+/** An open text question (sector, services, prose) is one a reader can answer. */
+function textComparison(op: RecordFilter['op'], match: TextMatch): Comparison {
+  const comparison = textEquality(op, match);
+  return comparison.verdict === 'unknown' && comparison.reason === null ? SIMILARITY : comparison;
+}
 
 function settles(comparison: Comparison, op: RecordFilter['op'], upper: boolean): boolean {
   const rising = op === '>=' || op === '>';
@@ -118,13 +131,13 @@ function valueComparison(
   return { ...UNCLEAR, conversions };
 }
 
-/** Whether one record meets every filter, in three values. */
 /** A record whose validity ended before the tender's year (`valid_until_year`). */
 function lapsed(record: ProfileRecord, referenceYear: number | null): boolean {
   const until = own(record, 'valid_until_year');
   return referenceYear !== null && typeof until === 'number' && until < referenceYear;
 }
 
+/** Whether one record meets every filter, in three values. */
 export function matchRecord(
   record: ProfileRecord,
   filters: readonly RecordFilter[],
@@ -148,6 +161,14 @@ export function matchRecord(
       const basisFields = context.strictValueBasis === true ? VALUE_BASES : ['value'];
       missingFields.push(...(filter.field === 'value' ? basisFields : [filter.field]));
       continue;
+    }
+    if (
+      comparison.reason === 'similarity_undecided' &&
+      filter.op === '==' &&
+      context.similarRecords?.has(recordFingerprint(record)) === true
+    ) {
+      // A reader judged this record the similar work asked for (never the reverse).
+      comparison = { verdict: 'satisfied', reason: null, conversions: [] };
     }
     verdicts.push(comparison.verdict);
     conversions.push(...comparison.conversions);

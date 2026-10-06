@@ -1,6 +1,8 @@
 import {
   type AnalysisRequestResponse,
   analysisRequestResponseSchema,
+  type SimilarityRequestResponse,
+  similarityRequestResponseSchema,
   API_ROUTES,
   assessmentSchema,
   matchScoreSchema,
@@ -49,6 +51,15 @@ export function complianceApi(t: Transport) {
       t.json(
         { method: 'POST', path: API_ROUTES.tenders.analysis(tenderId), signal: options?.signal },
         analysisRequestResponseSchema,
+      ),
+    /** Asks the AI whether the firm's projects are the similar work the open criteria name. */
+    requestSimilarity: (
+      tenderId: string,
+      options?: CallOptions,
+    ): Promise<SimilarityRequestResponse> =>
+      t.json(
+        { method: 'POST', path: API_ROUTES.tenders.similarity(tenderId), signal: options?.signal },
+        similarityRequestResponseSchema,
       ),
     summary: (tenderId: string, options?: CallOptions): Promise<TenderScopeSummary> =>
       t.json(

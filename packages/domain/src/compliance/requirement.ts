@@ -18,6 +18,8 @@ export interface EvaluableRequirement {
    * such a criterion is never decided either way (M3 §3) — the reader asks.
    */
   readonly ambiguityFlags?: readonly string[] | undefined;
+  /** Records judged the similar work this criterion asks for (`recordFingerprint`). */
+  readonly similarRecords?: ReadonlySet<string> | undefined;
 }
 
 export const NO_FX: EvaluationContext = { fx: null };
@@ -53,8 +55,13 @@ function singleEntityIndex(bid: Bid): number {
 export function evaluateRequirement(
   requirement: EvaluableRequirement,
   bid: Bid,
-  context: EvaluationContext = NO_FX,
+  outer: EvaluationContext = NO_FX,
 ): EvaluationResult {
+  // A similarity judgement belongs to one criterion; it never carries to another.
+  const context: EvaluationContext =
+    requirement.similarRecords === undefined
+      ? outer
+      : { ...outer, similarRecords: requirement.similarRecords };
   const head = {
     kind: 'requirement',
     key: requirement.key,

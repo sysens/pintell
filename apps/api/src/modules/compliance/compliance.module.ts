@@ -14,13 +14,16 @@ import { MatchService } from './match.service.js';
 import { RequirementsRepository } from './requirements.repository.js';
 import { RequirementsService } from './requirements.service.js';
 import { ScoresRepository } from './scores.repository.js';
+import { SimilarityController } from './similarity.controller.js';
+import { SimilarityRepository } from './similarity.repository.js';
+import { SimilarityService } from './similarity.service.js';
 import { SummaryRepository } from './summary.repository.js';
 import { VendorRepository } from './vendor.repository.js';
 
 /** Requirements, summary, analysis, assessment, declarations and match of one tender (L-24..L-32). */
 @Module({
   imports: [ConsoleSettingsModule],
-  controllers: [ComplianceController, JvSimulationController],
+  controllers: [ComplianceController, JvSimulationController, SimilarityController],
   providers: [
     RequirementsRepository,
     SummaryRepository,
@@ -35,6 +38,8 @@ import { VendorRepository } from './vendor.repository.js';
     AnalysisService,
     PartnersRepository,
     JvSimulationService,
+    SimilarityRepository,
+    SimilarityService,
   ],
   exports: [
     ComplianceContextService,

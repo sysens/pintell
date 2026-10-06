@@ -14,6 +14,7 @@ import {
 
 import { labelIn } from './requirement-view.js';
 import type { NoticeFacts } from './requirements.repository.js';
+import { NO_SIMILAR_RECORDS, type SimilarRecords } from './similarity.repository.js';
 import type { ComplianceScoreRow } from './scores.repository.js';
 import type { VendorFacts } from './vendor.repository.js';
 import type { VisibleRequirement } from './visible-requirements.js';
@@ -70,7 +71,11 @@ export function bidderContext(notice: NoticeFacts, vendor: VendorFacts): BidderC
   return { audience: notice.audience, bidderKind: vendor.kind };
 }
 
-export function evaluables(rows: readonly VisibleRequirement[], locale: Locale): Evaluable[] {
+export function evaluables(
+  rows: readonly VisibleRequirement[],
+  locale: Locale,
+  similar: SimilarRecords = NO_SIMILAR_RECORDS,
+): Evaluable[] {
   return rows.map((row) => ({
     id: row.id,
     key: row.key,
@@ -80,6 +85,7 @@ export function evaluables(rows: readonly VisibleRequirement[], locale: Locale):
     isMandatory: row.isMandatory,
     importance: row.importance,
     ambiguityFlags: row.ambiguityFlags,
+    similarRecords: similar.get(row.criterionId),
     awaitingReview: isAwaitingReview(row),
     row,
   }));

@@ -20,6 +20,7 @@ export * from './people.js';
 export * from './projects.js';
 export * from './retrieval.js';
 export * from './sanctions.js';
+export * from './similarity.js';
 export * from './tender-rules.js';
 export * from './tenders.js';
 export * from './relations/accounts.js';

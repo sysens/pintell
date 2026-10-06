@@ -96,6 +96,15 @@ export const summariseNoticePayload = jobPayload({
   noticeId: entityIdSchema,
 });
 
+/**
+ * Judge which of one organization's projects are the similar work a notice's
+ * open criteria ask for (M3 §4.3). Asked for by the organization: it spends AI.
+ */
+export const judgeSimilarityPayload = jobPayload({
+  organizationId: entityIdSchema,
+  noticeId: entityIdSchema,
+});
+
 // -- index --------------------------------------------------------------------
 
 export const indexNoticePayload = jobPayload({

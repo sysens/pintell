@@ -47,6 +47,7 @@ export const pipelineAiUsageEn = {
       extraction: 'Requirement extraction',
       chat: 'Assistant chat',
       tor_letter: 'ToR request letter',
+      similarity: 'Similar-work check',
       classification: 'Classification',
       search: 'Web search',
       other: 'Other',

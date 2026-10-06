@@ -19,6 +19,7 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'extract-pending': {},
   'extract-upload': { documentId: 'doc-1', organizationId: 'org-1', noticeId: 'OP00312345' },
   'summarise-notice': { noticeId: 'OP00312345' },
+  'judge-similarity': { organizationId: 'org_1', noticeId: 'OP00312345' },
   'index-notice': { noticeId: 'OP00312345' },
   'index-document': { documentId: 'doc-1' },
   'compute-neighbours': { noticeId: 'OP00312345' },

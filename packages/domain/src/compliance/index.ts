@@ -232,6 +232,10 @@ export {
   staleFacts,
 } from './freshness.js';
 
+// Similarity judgements (M3 §4.3): a reader settles open "similar work" in the firm's favour only.
+export { recordFingerprint } from './similarity-key.js';
+export { type SimilarityCandidate, similarityCandidates } from './similarity.js';
+
 // Sanctions screening (M3 §5): a close name is for review, never a finding.
 export { nameKey, nameSimilarity } from './sanctions/names.js';
 export {

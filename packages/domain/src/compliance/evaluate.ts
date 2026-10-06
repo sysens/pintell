@@ -41,6 +41,13 @@ export interface EvaluationContext {
   readonly strictValueBasis?: boolean | undefined;
   /** The tender's publication year: derived facts ("the last three years") end before it. */
   readonly referenceYear?: number | null | undefined;
+  /**
+   * Records (`recordFingerprint`) a reader judged to be the similar work this
+   * criterion asks for (M3 §4.3, the AI similarity check). Such a judgement
+   * only ever settles an open text question in the record's favour: a "not
+   * similar" is never recorded here, so it never fails anyone.
+   */
+  readonly similarRecords?: ReadonlySet<string> | undefined;
 }
 
 /** Which cause to name when several made a count undecidable: the most actionable first. */
@@ -53,6 +60,7 @@ const REASON_PRIORITY: readonly UnknownReason[] = [
   'currency_mismatch',
   'stale_rate',
   'unit_mismatch',
+  'similarity_undecided',
   'missing_value',
 ];
 

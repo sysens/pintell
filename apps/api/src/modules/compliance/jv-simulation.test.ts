@@ -23,6 +23,7 @@ function context(rows = [requirement()]): ComplianceContext {
     vendor: vendor(turnover(500_000)),
     fx: datedFxRates({}, NOW),
     declarations: [],
+    similar: new Map(),
   };
 }
 

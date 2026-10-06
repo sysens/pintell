@@ -134,6 +134,8 @@ export const complianceEnumsEn = {
       'The tender does not say whether this is the consulting contract or the whole project value',
     ambiguous_criterion: 'The tender itself leaves this criterion open; ask the client',
     stale_fact: 'The fact behind this is out of date; check it again',
+    similarity_undecided:
+      'Whether this project is similar work is for a reader (or the AI check) to judge',
   },
   requirementStanding: {
     counted: 'Counted',

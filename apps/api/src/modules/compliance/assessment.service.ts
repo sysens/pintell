@@ -126,7 +126,7 @@ export class AssessmentService {
     const choice = chooseBid(context.vendor, body);
     const assessedAt = new Date();
     const run = runAssessment(
-      evaluables(context.visible.rows, locale),
+      evaluables(context.visible.rows, locale, context.similar),
       choice.bid,
       declarationMap(context.declarations, context.visible.rows),
       context.fx,

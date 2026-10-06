@@ -28,6 +28,11 @@ import {
   type VendorFacts,
   VendorRepository,
 } from '../vendor.repository.js';
+import {
+  NO_SIMILAR_RECORDS,
+  type SimilarRecords,
+  SimilarityRepository,
+} from '../similarity.repository.js';
 
 export const NOTICE: NoticeFacts = {
   id: 'OP00001',
@@ -244,6 +249,17 @@ export class FixedFx extends FxRatesService {
   }
 }
 
+/** No similarity judgements unless a test sets some. */
+export class FakeSimilarity extends SimilarityRepository {
+  similarRecords: SimilarRecords = NO_SIMILAR_RECORDS;
+  constructor() {
+    super(STUB_DATABASE);
+  }
+  override similar(): Promise<SimilarRecords> {
+    return Promise.resolve(this.similarRecords);
+  }
+}
+
 export function contextService(
   requirements: FakeRequirements,
   vendors: FakeVendors,
@@ -253,6 +269,7 @@ export function contextService(
     requirements,
     vendors,
     new FixedFx(),
+    new FakeSimilarity(),
     { rfpInTorCompliance },
     silentLog,
   );

@@ -58,6 +58,8 @@ export interface StoredRequirement {
   readonly importance: string | null;
   /** What the tender's wording leaves open: such a criterion is asked, not decided. */
   readonly ambiguityFlags: readonly AmbiguityFlag[];
+  /** Records the AI similarity check judged the similar work this criterion asks for. */
+  readonly similarRecords?: ReadonlySet<string> | undefined;
   readonly layer: ExtractionLayer;
   readonly grounding: Grounding;
   readonly reviewStatus: ReviewStatus;

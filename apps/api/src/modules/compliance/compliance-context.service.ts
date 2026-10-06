@@ -8,6 +8,7 @@ import type { LogSink } from '../../common/logging/log-sink.js';
 import { type ConsoleSettings, InjectConsoleSettings } from '../console/shared/console-settings.js';
 import { FxRatesService } from './fx-rates.service.js';
 import { type NoticeFacts, RequirementsRepository } from './requirements.repository.js';
+import { type SimilarRecords, SimilarityRepository } from './similarity.repository.js';
 import { type StoredDeclaration, type VendorFacts, VendorRepository } from './vendor.repository.js';
 import { type VisibleSelection, visibleRequirements } from './visible-requirements.js';
 
@@ -18,6 +19,8 @@ export interface ComplianceContext {
   readonly vendor: VendorFacts;
   readonly fx: FxRates;
   readonly declarations: readonly StoredDeclaration[];
+  /** The organization's AI similarity "yes" answers, by criterion. */
+  readonly similar: SimilarRecords;
 }
 
 /**
@@ -53,6 +56,7 @@ export class ComplianceContextService {
     private readonly requirements: RequirementsRepository,
     private readonly vendors: VendorRepository,
     private readonly fx: FxRatesService,
+    private readonly similarity: SimilarityRepository,
     @InjectConsoleSettings()
     private readonly settings: Pick<ConsoleSettings, 'rfpInTorCompliance'>,
     @InjectPinoLogger(ComplianceContextService.name) private readonly logger: LogSink,
@@ -93,11 +97,12 @@ export class ComplianceContextService {
       this.fx.current(),
     ]);
     const visible = visibleRequirements(stored, this.rules());
-    const declarations = await this.vendors.declarations(
-      organizationId,
-      visible.rows.map((row) => row.criterionId),
-    );
-    return { notice, visible, vendor, fx, declarations };
+    const criterionIds = visible.rows.map((row) => row.criterionId);
+    const [declarations, similar] = await Promise.all([
+      this.vendors.declarations(organizationId, criterionIds),
+      this.similarity.similar(organizationId, criterionIds),
+    ]);
+    return { notice, visible, vendor, fx, declarations, similar };
   }
 
   /** The answers again, after a write, without reloading everything else. */

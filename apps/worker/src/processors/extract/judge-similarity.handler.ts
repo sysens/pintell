@@ -112,6 +112,7 @@ export class JudgeSimilarityHandler {
         allowance -= 1;
         if (!result.ok) {
           failures += 1;
+          this.spend.noteFailure(`${result.reason}: ${result.message}`, this.clock.now());
           continue;
         }
         const rows = result.value.map((judgement) => ({

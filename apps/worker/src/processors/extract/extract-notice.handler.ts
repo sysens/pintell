@@ -129,6 +129,7 @@ export class ExtractNoticeHandler {
       context,
       cap,
     );
+    this.spend.noteFailure(write.write.run.error, this.clock.now());
     const queued = await this.followUps.dispatch(
       await this.#steps(notice, write.write, paid, context),
       context,

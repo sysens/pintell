@@ -186,6 +186,9 @@ export function classifySdkError(error: Error): AiFailureReason | null {
     return error.status === 529 ? 'overloaded' : 'server_error';
   }
   if (error instanceof APIError) {
+    if (error.status === 402) {
+      return 'payment_required';
+    }
     return error.status === 529 ? 'overloaded' : 'api_error';
   }
   if (error instanceof AnthropicError) {

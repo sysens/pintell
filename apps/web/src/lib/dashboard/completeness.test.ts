@@ -18,7 +18,7 @@ describe('profileCompleteness', () => {
   it('counts only the fields the account’s own editor offers', () => {
     const expert = profileCompleteness(BLANK, 'expert');
     // 4 basics + 6 expert values + 4 expert collections.
-    expect(expert).toMatchObject({ declared: 1, total: 14, percent: 7 });
+    expect(expert).toMatchObject({ declared: 1, total: 15, percent: 7 });
     expect(expert.sections).toEqual({ done: 0, total: 6 });
     // 4 basics + 26 company values + 7 company collections (M3 sections A–I).
     const company = profileCompleteness({ ...BLANK, kind: 'firm' }, 'company');
@@ -45,7 +45,7 @@ describe('profileCompleteness', () => {
       },
       'expert',
     );
-    expect(completeness).toMatchObject({ declared: 8, total: 14, percent: 57 });
+    expect(completeness).toMatchObject({ declared: 8, total: 15, percent: 53 });
     // Basics and two collections answered; the values are not all declared yet.
     expect(completeness.sections).toEqual({ done: 3, total: 6 });
   });
@@ -65,6 +65,7 @@ describe('profileCompleteness', () => {
             professional_certification: true,
             professional_license: false,
             no_conflict_of_interest: true,
+            nationality: 'Uzbekistan',
           },
           collections: { certificates: [], languages: [], assignments: [], education: [] },
         },

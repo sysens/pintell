@@ -10,6 +10,7 @@ export function failureCode(reason: AiFailureReason): ErrorCode {
     case 'connection':
     case 'server_error':
     case 'api_error':
+    case 'payment_required': // no balance on the provider account: an outage until topped up
       return 'service_unavailable';
     case 'not_configured':
     case 'authentication':

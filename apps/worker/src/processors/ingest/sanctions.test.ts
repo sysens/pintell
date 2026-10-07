@@ -51,11 +51,15 @@ class MemoryScreening extends ScreeningStore {
   constructor(
     private readonly list: SanctionsEntry[],
     private readonly orgs: ScreenedOrganization[],
+    private readonly fetchedAt: Date | null = new Date('2026-10-04T02:28:00Z'),
   ) {
     super();
   }
   entries(): Promise<SanctionsEntry[]> {
     return Promise.resolve(this.list);
+  }
+  listFetchedAt(): Promise<Date | null> {
+    return Promise.resolve(this.list.length === 0 ? null : this.fetchedAt);
   }
   organizations(): Promise<ScreenedOrganization[]> {
     return Promise.resolve(this.orgs);
@@ -99,5 +103,12 @@ describe('ScreenOrganizationsHandler', () => {
     const handler = new ScreenOrganizationsHandler(store, new FixedClock(now));
     await expect(handler.handle({})).resolves.toMatchObject({ screened: 0 });
     expect(store.saved).toEqual([]);
+  });
+
+  it('writes nothing against a list the weekly refresh failed to renew', async () => {
+    const stale = new MemoryScreening([listed], orgs, new Date('2026-09-01T00:00:00Z'));
+    const handler = new ScreenOrganizationsHandler(stale, new FixedClock(now));
+    await expect(handler.handle({})).resolves.toMatchObject({ screened: 0 });
+    expect(stale.saved).toEqual([]);
   });
 });

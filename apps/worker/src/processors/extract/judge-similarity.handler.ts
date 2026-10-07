@@ -1,6 +1,11 @@
 import type { SimilarityJudge } from '@pintell/ai';
 import { type ProfileRecord, SIMILARITY_DAILY_LIMIT } from '@pintell/contracts';
-import { m3Rules, similarityCandidates } from '@pintell/domain/compliance';
+import {
+  m3Rules,
+  MAX_SIMILARITY_CANDIDATES,
+  SIMILARITY_FIELDS,
+  similarityCandidates,
+} from '@pintell/domain/compliance';
 import type { JobPayload } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -13,20 +18,14 @@ import { SpendGuard } from './spend-cap.js';
 /** `SimilarityJudge | null`: null without a model key. */
 export const SIMILARITY_JUDGE = Symbol('SimilarityJudge');
 
-/** What the model reads of a project: its subject, never its amounts (code decided those). */
-const DESCRIBED_FIELDS = [
-  'title',
-  'description',
-  'sector',
-  'subsectors',
-  'services',
-  'client',
-  'country',
-];
-
+/**
+ * What the model reads of a project: its subject, never its amounts (code
+ * decided those). The same fields key the judgement, so a change to any of
+ * them asks again.
+ */
 export function describeRecord(record: ProfileRecord): Record<string, string> {
   const fields: Record<string, string> = {};
-  for (const key of DESCRIBED_FIELDS) {
+  for (const key of SIMILARITY_FIELDS) {
     const value = record[key];
     if (typeof value === 'string' && value.trim() !== '') {
       fields[key] = value;
@@ -88,45 +87,50 @@ export class JudgeSimilarityHandler {
       (await this.store.criteriaJudgedSince(organizationId, startOfUtcDay(now)));
     const written: JudgementWrite[] = [];
     let failures = 0;
-    for (const criterion of criteria) {
-      const candidates = similarityCandidates(criterion.expression, capability, rules).filter(
-        (candidate) => !judged.has(`${criterion.criterionId}|${candidate.fingerprint}`),
-      );
-      if (candidates.length === 0) {
-        continue;
+    try {
+      for (const criterion of criteria) {
+        // Judged records drop out first, so a long list moves forward call by call.
+        const candidates = similarityCandidates(criterion.expression, capability, rules)
+          .filter((candidate) => !judged.has(`${criterion.criterionId}|${candidate.fingerprint}`))
+          .slice(0, MAX_SIMILARITY_CANDIDATES);
+        if (candidates.length === 0) {
+          continue;
+        }
+        if (allowance <= 0 || (await this.spend.reached(['L2'], this.clock.now())) !== null) {
+          break;
+        }
+        const result = await this.judge.judge(
+          {
+            criterion: `${criterion.label}\n"${criterion.evidenceQuote}"`,
+            records: candidates.map((candidate) => ({
+              id: candidate.fingerprint,
+              fields: describeRecord(candidate.record),
+            })),
+          },
+          { signal: context.signal },
+        );
+        allowance -= 1;
+        if (!result.ok) {
+          failures += 1;
+          continue;
+        }
+        const rows = result.value.map((judgement) => ({
+          organizationId,
+          criterionId: criterion.criterionId,
+          recordFingerprint: judgement.id,
+          similar: judgement.similar,
+          reason: judgement.reason,
+          model: result.meta.model,
+          promptVersion: result.meta.promptVersion,
+        }));
+        await this.store.save(rows);
+        written.push(...rows);
       }
-      if (allowance <= 0) {
-        break;
+    } finally {
+      // Also when a later call throws (a cancelled job): what was saved shows up in the scores.
+      if (written.length > 0) {
+        await this.jobs.enqueue('maintenance', 'recompute-scores', { organizationId });
       }
-      const result = await this.judge.judge(
-        {
-          criterion: `${criterion.label}\n"${criterion.evidenceQuote}"`,
-          records: candidates.map((candidate) => ({
-            id: candidate.fingerprint,
-            fields: describeRecord(candidate.record),
-          })),
-        },
-        { signal: context.signal },
-      );
-      allowance -= 1;
-      if (!result.ok) {
-        failures += 1;
-        continue;
-      }
-      const rows = result.value.map((judgement) => ({
-        organizationId,
-        criterionId: criterion.criterionId,
-        recordFingerprint: judgement.id,
-        similar: judgement.similar,
-        reason: judgement.reason,
-        model: result.meta.model,
-        promptVersion: result.meta.promptVersion,
-      }));
-      await this.store.save(rows);
-      written.push(...rows);
-    }
-    if (written.length > 0) {
-      await this.jobs.enqueue('maintenance', 'recompute-scores', { organizationId });
     }
     return {
       judged: written.length,

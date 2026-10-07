@@ -8,7 +8,12 @@ import { silentLog } from '../../common/logging/log-sink.js';
 import type { AuditEntry, ClientInfo } from '../../infrastructure/audit/audit.service.js';
 import { FakeJobs } from '../console/testing/console-fakes.js';
 import { type EvidenceInsert, type EvidenceRow, withoutEvidence } from './evidence.repository.js';
-import { type EvidenceObjects, EvidenceService, type EvidenceStore } from './evidence.service.js';
+import {
+  type EvidenceObjects,
+  EvidenceService,
+  type EvidenceStore,
+  MAX_EVIDENCE_BYTES_TOTAL,
+} from './evidence.service.js';
 
 const NOW = new Date('2026-10-06T10:00:00Z');
 const principal: Principal = {
@@ -53,6 +58,25 @@ class MemoryEvidence implements EvidenceStore {
     }
     Object.assign(row, { status: 'stored', storedAt: now });
     return Promise.resolve(row);
+  }
+  usage(organizationId: string): Promise<{ documents: number; bytes: number }> {
+    const own = this.rows.filter((row) => row.organizationId === organizationId);
+    return Promise.resolve({
+      documents: own.length,
+      bytes: own.reduce((sum, row) => sum + row.sizeBytes, 0),
+    });
+  }
+  dropAbandoned(organizationId: string, before: Date): Promise<string[]> {
+    const abandoned = this.rows.filter(
+      (row) =>
+        row.organizationId === organizationId &&
+        row.status === 'awaiting_upload' &&
+        row.createdAt < before,
+    );
+    for (const row of abandoned) {
+      this.rows.splice(this.rows.indexOf(row), 1);
+    }
+    return Promise.resolve(abandoned.map((row) => row.id));
   }
   remove(organizationId: string, id: string): Promise<boolean> {
     const index = this.rows.findIndex((r) => r.organizationId === organizationId && r.id === id);
@@ -143,6 +167,22 @@ describe('EvidenceService', () => {
     expect(store.rows).toEqual([]);
     expect(objects.deleted).toEqual([`evidence/org_1/${ticket.documentId}`]);
     expect(audit.map((entry) => entry.action)).toEqual(['evidence.upload', 'evidence.delete']);
+  });
+});
+
+describe('EvidenceService limits', () => {
+  it('drops uploads abandoned for an hour and refuses past the organization’s ceiling', async () => {
+    const { service, store, objects } = setup();
+    const ticket = await service.create(principal, 'org_1', body, client, NOW);
+    const later = new Date(NOW.getTime() + 2 * 60 * 60 * 1000);
+    await service.create(principal, 'org_1', body, client, later);
+    expect(store.rows.map((row) => row.id)).not.toContain(ticket.documentId);
+    expect(objects.deleted).toContain(`evidence/org_1/${ticket.documentId}`);
+    // The second upload is still pending (and counted): the last byte tips it over.
+    const huge = { ...body, sizeBytes: MAX_EVIDENCE_BYTES_TOTAL };
+    await expect(service.create(principal, 'org_1', huge, client, NOW)).rejects.toMatchObject({
+      status: 429,
+    });
   });
 });
 

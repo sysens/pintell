@@ -13,7 +13,7 @@ import { routeMetadata } from '../route-metadata.js';
  *
  * - `default`  anonymous callers, per client IP (public tender pages and lists);
  * - `member`   signed-in callers, per user (every authenticated route by default);
- * - `chat`     streamed model answers (chat, TOR letters), per user;
+ * - `chat`     model answers (chat, TOR letters, the AI similarity check), per user;
  * - `uploads`  upload intents and completions, per user;
  * - `console-actions` operator mutations (triggers, reviews, role changes), per user.
  *

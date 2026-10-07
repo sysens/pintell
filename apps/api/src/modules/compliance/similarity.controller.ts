@@ -8,6 +8,7 @@ import {
 import { CurrentPrincipal } from '../../common/auth/auth.decorators.js';
 import type { Principal } from '../../common/auth/principal.js';
 import { RequireOrganization } from '../../common/authz/access.decorators.js';
+import { RateLimit } from '../../common/rate-limit/rate-limit.policies.js';
 import { organizationOf } from '../member/active-organization.js';
 import { SimilarityService } from './similarity.service.js';
 
@@ -19,6 +20,8 @@ export class SimilarityController {
 
   @Post(':id/similarity')
   @HttpCode(HttpStatus.ACCEPTED)
+  // Each request may spend model calls: the model-answer budget, not the general one.
+  @RateLimit('chat')
   @SerializeOptions({ schema: similarityRequestResponseSchema })
   request(
     @Param('id', { schema: noticeIdSchema }) noticeId: string,

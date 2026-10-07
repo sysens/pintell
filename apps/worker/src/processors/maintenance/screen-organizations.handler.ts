@@ -7,14 +7,16 @@ import {
   vendorProfiles,
 } from '@pintell/db/schema';
 import {
+  prepareSanctions,
   profileNames,
   type SanctionsEntry,
+  screenable,
   type ScreeningMatch,
   screenNames,
 } from '@pintell/domain/compliance';
 import type { JobPayload } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, max } from 'drizzle-orm';
 
 import { Clock } from '../../infra/clock.js';
 import { DATABASE } from '../../infra/tokens.js';
@@ -42,8 +44,14 @@ export interface ScreeningWrite {
   readonly checkedAt: Date;
 }
 
+/** A list older than this vouches for nobody: the weekly refresh has been failing. */
+const LIST_FRESH_DAYS = 14;
+const DAY_MS = 86_400_000;
+
 export abstract class ScreeningStore {
   abstract entries(): Promise<SanctionsEntry[]>;
+  /** When the newest stored list was fetched; null before the first. */
+  abstract listFetchedAt(): Promise<Date | null>;
   abstract organizations(organizationId: string | undefined): Promise<ScreenedOrganization[]>;
   abstract save(rows: readonly ScreeningWrite[]): Promise<void>;
 }
@@ -66,6 +74,13 @@ export class DrizzleScreeningStore extends ScreeningStore {
         until: sanctionsEntries.untilDate,
       })
       .from(sanctionsEntries);
+  }
+
+  async listFetchedAt(): Promise<Date | null> {
+    const [row] = await this.db
+      .select({ fetchedAt: max(sanctionsEntries.fetchedAt) })
+      .from(sanctionsEntries);
+    return row?.fetchedAt ?? null;
   }
 
   async organizations(organizationId: string | undefined): Promise<ScreenedOrganization[]> {
@@ -124,27 +139,35 @@ export class ScreenOrganizationsHandler {
   ) {}
 
   async handle(payload: JobPayload<'screen-organizations'>): Promise<JobResult> {
-    const entries = await this.store.entries();
-    if (entries.length === 0) {
-      return { screened: 0, skipped: 'no sanctions list stored yet' };
-    }
     const now = this.clock.now();
+    const fetchedAt = await this.store.listFetchedAt();
+    if (fetchedAt === null || now.getTime() - fetchedAt.getTime() > LIST_FRESH_DAYS * DAY_MS) {
+      // A clean result against a stale list would read as a fresh "no match".
+      return { screened: 0, skipped: 'no current sanctions list' };
+    }
+    const entries = prepareSanctions(await this.store.entries());
     const today = now.toISOString().slice(0, 10);
     const sources = [
-      ...new Set(entries.map((entry) => SOURCE_NAMES[entry.source] ?? entry.source)),
+      ...new Set(entries.map(({ entry }) => SOURCE_NAMES[entry.source] ?? entry.source)),
     ];
-    const rows = (await this.store.organizations(payload.organizationId)).map(
-      (organization): ScreeningWrite => {
+    const rows = (await this.store.organizations(payload.organizationId)).flatMap(
+      (organization): ScreeningWrite[] => {
         const names = profileNames(organization.name, organization.capability);
+        if (!screenable(names)) {
+          // No name we can read: not screened, rather than screened clean.
+          return [];
+        }
         const matches = screenNames(names, entries, today);
-        return {
-          organizationId: organization.organizationId,
-          result: matches.length === 0 ? 'no_match' : 'possible_match',
-          matches,
-          sources,
-          names,
-          checkedAt: now,
-        };
+        return [
+          {
+            organizationId: organization.organizationId,
+            result: matches.length === 0 ? 'no_match' : 'possible_match',
+            matches,
+            sources,
+            names,
+            checkedAt: now,
+          },
+        ];
       },
     );
     await this.store.save(rows);

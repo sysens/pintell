@@ -7,6 +7,7 @@ import {
   vendorCapabilitySchema,
   type VendorCapability,
 } from '@pintell/contracts';
+import type { Executor } from '@pintell/db';
 import { profileIssues } from '@pintell/domain/compliance';
 
 import type { Principal } from '../../common/auth/principal.js';
@@ -17,7 +18,7 @@ import { type PartnerRow, PartnersRepository } from './partners.repository.js';
 
 export type PartnerStore = Pick<
   PartnersRepository,
-  'list' | 'find' | 'count' | 'create' | 'update' | 'remove'
+  'transaction' | 'lockOrganization' | 'list' | 'find' | 'count' | 'create' | 'update' | 'remove'
 >;
 export type StoredEvidence = Pick<EvidenceRepository, 'storedIds'>;
 
@@ -58,15 +59,19 @@ export class PartnersService {
     input: PartnerInput,
     client: ClientInfo,
   ): Promise<Partner> {
-    if ((await this.store.count(organizationId)) >= MAX_PARTNERS) {
-      throw new AppError(
-        'conflict',
-        409,
-        `An organization keeps at most ${MAX_PARTNERS} partners.`,
-      );
-    }
-    await this.#validate(organizationId, input.capability);
-    const row = await this.store.create(organizationId, input);
+    const row = await this.store.transaction(async (tx) => {
+      // One save at a time per organization: two concurrent creates cannot both pass the cap.
+      await this.store.lockOrganization(organizationId, tx);
+      if ((await this.store.count(organizationId, tx)) >= MAX_PARTNERS) {
+        throw new AppError(
+          'conflict',
+          409,
+          `An organization keeps at most ${MAX_PARTNERS} partners.`,
+        );
+      }
+      await this.#validate(organizationId, input.capability, tx);
+      return this.store.create(organizationId, input, tx);
+    });
     await this.#audit('partner.create', principal, organizationId, row.id, client);
     return toPartner(row);
   }
@@ -79,8 +84,10 @@ export class PartnersService {
     client: ClientInfo,
     now = new Date(),
   ): Promise<Partner> {
-    await this.#validate(organizationId, input.capability);
-    const row = await this.store.update(organizationId, id, input, now);
+    const row = await this.store.transaction(async (tx) => {
+      await this.#validate(organizationId, input.capability, tx);
+      return this.store.update(organizationId, id, input, now, tx);
+    });
     if (row === null) {
       throw notFound();
     }
@@ -100,8 +107,13 @@ export class PartnersService {
     await this.#audit('partner.delete', principal, organizationId, id, client);
   }
 
-  async #validate(organizationId: string, capability: VendorCapability): Promise<void> {
-    const issues = profileIssues(capability, await this.evidence.storedIds(organizationId));
+  /** Inside the save's transaction: the evidence it cites stays locked until it commits. */
+  async #validate(
+    organizationId: string,
+    capability: VendorCapability,
+    tx: Executor,
+  ): Promise<void> {
+    const issues = profileIssues(capability, await this.evidence.storedIds(organizationId, tx));
     if (issues.length > 0) {
       throw new AppError('invalid', 422, 'Some partner fields need correcting.', {
         fields: issues.map((issue) => ({

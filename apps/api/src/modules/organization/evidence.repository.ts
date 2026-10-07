@@ -1,13 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import { EVIDENCE_FIELD, type VendorCapability } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { EVIDENCE_FIELD, type VendorCapability, vendorCapabilitySchema } from '@pintell/contracts';
+import type { DatabaseHandle, Executor } from '@pintell/db';
 import { evidenceDocuments, jvPartners, vendorProfiles } from '@pintell/db/schema';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, lt, sql } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
 
 export type EvidenceRow = typeof evidenceDocuments.$inferSelect;
 export type EvidenceInsert = typeof evidenceDocuments.$inferInsert;
+
+/**
+ * The stored capability without one evidence id, or null when it no longer
+ * parses (an older release's shape): such a profile is left exactly as it is
+ * rather than rewritten, and deletion is never blocked by it.
+ */
+function unlinked(capability: VendorCapability, id: string): VendorCapability | null {
+  const parsed = vendorCapabilitySchema.safeParse(capability);
+  return parsed.success ? withoutEvidence(parsed.data, id) : null;
+}
 
 /** The capability with one evidence id removed from every scalar and record that names it. */
 export function withoutEvidence(capability: VendorCapability, id: string): VendorCapability {
@@ -74,9 +84,13 @@ export class EvidenceRepository {
     return row ?? null;
   }
 
-  /** Ids of the documents that can back a fact: uploaded and verified. */
-  async storedIds(organizationId: string): Promise<Set<string>> {
-    const rows = await this.database.db
+  /**
+   * Ids of the documents that can back a fact: uploaded and verified. Inside a
+   * save, `tx` locks them (`FOR SHARE`) so a deletion cannot commit between the
+   * check and the write and leave a fact pointing at nothing.
+   */
+  async storedIds(organizationId: string, tx?: Executor): Promise<Set<string>> {
+    const query = (tx ?? this.database.db)
       .select({ id: evidenceDocuments.id })
       .from(evidenceDocuments)
       .where(
@@ -85,7 +99,35 @@ export class EvidenceRepository {
           eq(evidenceDocuments.status, 'stored'),
         ),
       );
+    const rows = tx === undefined ? await query : await query.for('share');
     return new Set(rows.map((row) => row.id));
+  }
+
+  /** The organization's documents and their bytes, uploads still pending included. */
+  async usage(organizationId: string): Promise<{ documents: number; bytes: number }> {
+    const [row] = await this.database.db
+      .select({
+        documents: count(),
+        bytes: sql<string>`coalesce(sum(${evidenceDocuments.sizeBytes}), 0)::text`,
+      })
+      .from(evidenceDocuments)
+      .where(eq(evidenceDocuments.organizationId, organizationId));
+    return { documents: row?.documents ?? 0, bytes: Number(row?.bytes ?? '0') };
+  }
+
+  /** Drops uploads never completed before `before`; their tickets have long expired. */
+  async dropAbandoned(organizationId: string, before: Date): Promise<string[]> {
+    const dropped = await this.database.db
+      .delete(evidenceDocuments)
+      .where(
+        and(
+          eq(evidenceDocuments.organizationId, organizationId),
+          eq(evidenceDocuments.status, 'awaiting_upload'),
+          lt(evidenceDocuments.createdAt, before),
+        ),
+      )
+      .returning({ id: evidenceDocuments.id });
+    return dropped.map((row) => row.id);
   }
 
   /**
@@ -109,10 +151,11 @@ export class EvidenceRepository {
         .from(vendorProfiles)
         .where(eq(vendorProfiles.organizationId, organizationId))
         .for('update');
-      if (profile !== undefined) {
+      const profileCapability = profile === undefined ? null : unlinked(profile.capability, id);
+      if (profileCapability !== null) {
         await tx
           .update(vendorProfiles)
-          .set({ capability: withoutEvidence(profile.capability, id), updatedAt: new Date() })
+          .set({ capability: profileCapability, updatedAt: new Date() })
           .where(eq(vendorProfiles.organizationId, organizationId));
       }
       const partners = await tx
@@ -121,10 +164,13 @@ export class EvidenceRepository {
         .where(eq(jvPartners.organizationId, organizationId))
         .for('update');
       for (const partner of partners) {
-        await tx
-          .update(jvPartners)
-          .set({ capability: withoutEvidence(partner.capability, id), updatedAt: new Date() })
-          .where(eq(jvPartners.id, partner.id));
+        const capability = unlinked(partner.capability, id);
+        if (capability !== null) {
+          await tx
+            .update(jvPartners)
+            .set({ capability, updatedAt: new Date() })
+            .where(eq(jvPartners.id, partner.id));
+        }
       }
       return true;
     });

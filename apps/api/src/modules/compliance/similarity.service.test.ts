@@ -1,5 +1,5 @@
-import { SIMILARITY_DAILY_LIMIT } from '@pintell/contracts';
-import { recordFingerprint } from '@pintell/domain/compliance';
+import { type RecordFilter, SIMILARITY_DAILY_LIMIT } from '@pintell/contracts';
+import { similarityKey } from '@pintell/domain/compliance';
 import { describe, expect, it } from 'vitest';
 
 import { FakeJobs } from '../console/testing/console-fakes.js';
@@ -22,16 +22,18 @@ const piu = {
   evidence_ids: ['d1'],
 };
 
+const where: RecordFilter[] = [
+  { field: 'services', op: '==', value: 'project_management' },
+  { field: 'consulting_value', op: '>=', value: usd(5_000_000) },
+];
+
 const pm = requirement({
   key: 'similar_contracts_count',
   criterionId: 'crit-pm',
   expression: {
     kind: 'exists',
     entity: 'contracts',
-    where: [
-      { field: 'services', op: '==', value: 'project_management' },
-      { field: 'consulting_value', op: '>=', value: usd(5_000_000) },
-    ],
+    where,
   },
 });
 
@@ -63,7 +65,7 @@ describe('SimilarityService', () => {
   });
 
   it('spends nothing on a project already judged, or past the allowance', async () => {
-    const judged = setup(new Set([`crit-pm|${recordFingerprint(piu)}`]));
+    const judged = setup(new Set([`crit-pm|${similarityKey(where, piu)}`]));
     await expect(judged.service.request('org_1', 'OP00001', NOW)).resolves.toMatchObject({
       status: 'nothing_to_judge',
     });

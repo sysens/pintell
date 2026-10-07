@@ -22,11 +22,19 @@ import { InjectObjectStore } from '../../infrastructure/storage/storage.module.j
 import { EvidenceRepository, type EvidenceRow } from './evidence.repository.js';
 
 const UPLOAD_TTL_SECONDS = 600;
+/** An upload never completed within this is abandoned: its ticket expired long ago. */
+const ABANDONED_AFTER_MS = 60 * 60 * 1000;
+/**
+ * What one organization may keep: generous for a firm's contracts, statements
+ * and certificates, and a ceiling on what an account could make us store.
+ */
+export const MAX_EVIDENCE_DOCUMENTS = 300;
+export const MAX_EVIDENCE_BYTES_TOTAL = 2 * 1024 * 1024 * 1024;
 const DOWNLOAD_TTL_SECONDS = 300;
 
 export type EvidenceStore = Pick<
   EvidenceRepository,
-  'list' | 'find' | 'create' | 'markStored' | 'remove'
+  'list' | 'find' | 'create' | 'markStored' | 'remove' | 'usage' | 'dropAbandoned'
 >;
 export type EvidenceObjects = Pick<
   ObjectStore,
@@ -71,7 +79,20 @@ export class EvidenceService {
     organizationId: string,
     body: CreateEvidenceBody,
     client: ClientInfo,
+    now = new Date(),
   ): Promise<EvidenceUploadTicket> {
+    await this.#dropAbandoned(organizationId, now);
+    const usage = await this.store.usage(organizationId);
+    if (
+      usage.documents >= MAX_EVIDENCE_DOCUMENTS ||
+      usage.bytes + body.sizeBytes > MAX_EVIDENCE_BYTES_TOTAL
+    ) {
+      throw new AppError(
+        'quota_exhausted',
+        429,
+        'The organization keeps as many documents as allowed.',
+      );
+    }
     const id = randomUUID();
     const upload = await this.objects.presignObjectUpload({
       key: evidenceKey(organizationId, id),
@@ -150,7 +171,8 @@ export class EvidenceService {
     if (!(await this.store.remove(organizationId, id))) {
       throw notFound();
     }
-    await this.objects.deleteObject(evidenceKey(organizationId, id));
+    // The row is gone and every fact unlinked: record that before touching storage,
+    // so a storage outage cannot leave the deletion unaudited.
     await this.audit.record({
       action: 'evidence.delete',
       targetType: 'evidence_document',
@@ -159,7 +181,30 @@ export class EvidenceService {
       organizationId,
       client,
     });
+    await this.#deleteObject(organizationId, id);
     await this.#recompute(organizationId);
+  }
+
+  /** Bytes nobody can reach any more; a failed delete is logged, never surfaced. */
+  async #deleteObject(organizationId: string, id: string): Promise<void> {
+    try {
+      await this.objects.deleteObject(evidenceKey(organizationId, id));
+    } catch (error) {
+      this.logger.warn(
+        { err: ensureError(error), organizationId, documentId: id },
+        'evidence object not deleted; the row is gone',
+      );
+    }
+  }
+
+  async #dropAbandoned(organizationId: string, now: Date): Promise<void> {
+    const dropped = await this.store.dropAbandoned(
+      organizationId,
+      new Date(now.getTime() - ABANDONED_AFTER_MS),
+    );
+    for (const id of dropped) {
+      await this.#deleteObject(organizationId, id);
+    }
   }
 
   async #owned(organizationId: string, id: string): Promise<EvidenceRow> {

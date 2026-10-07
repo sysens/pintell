@@ -1,8 +1,10 @@
 import { MAX_PARTNERS, type PartnerInput } from '@pintell/contracts';
+import type { Executor } from '@pintell/db';
 import { describe, expect, it } from 'vitest';
 
 import type { Principal } from '../../common/auth/principal.js';
 import type { AuditEntry, ClientInfo } from '../../infrastructure/audit/audit.service.js';
+import { stubTransaction } from '../member/testing/stubs.js';
 import type { PartnerRow, PartnerValues } from './partners.repository.js';
 import { PartnersService, type PartnerStore } from './partners.service.js';
 
@@ -17,6 +19,12 @@ const client: ClientInfo = { ip: null, userAgent: null };
 
 class MemoryPartners implements PartnerStore {
   readonly rows: PartnerRow[] = [];
+  transaction<Result>(work: (tx: Executor) => Promise<Result>): Promise<Result> {
+    return stubTransaction(work);
+  }
+  lockOrganization(): Promise<void> {
+    return Promise.resolve();
+  }
   list(organizationId: string): Promise<PartnerRow[]> {
     return Promise.resolve(this.rows.filter((row) => row.organizationId === organizationId));
   }

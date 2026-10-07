@@ -1,6 +1,10 @@
 import { SimilarityJudge } from '@pintell/ai';
-import { SIMILARITY_DAILY_LIMIT, type VendorCapability } from '@pintell/contracts';
-import { recordFingerprint } from '@pintell/domain/compliance';
+import {
+  type RecordFilter,
+  SIMILARITY_DAILY_LIMIT,
+  type VendorCapability,
+} from '@pintell/contracts';
+import { similarityKey } from '@pintell/domain/compliance';
 import { describe, expect, it } from 'vitest';
 
 import { FixedClock, RecordingJobProducer, testContext } from '../../testing/fakes.js';
@@ -25,6 +29,11 @@ const piu = {
   evidence_ids: ['d1'],
 };
 const profile: VendorCapability = { scalars: {}, collections: { contracts: [piu] } };
+const where: RecordFilter[] = [
+  { field: 'services', op: '==', value: 'project_management' },
+  { field: 'consulting_value', op: '>=', value: usd(5_000_000) },
+];
+const piuKey = similarityKey(where, piu);
 const criterion: JudgeableCriterion = {
   criterionId: 'crit-pm',
   label: 'Project management experience in water supply',
@@ -32,10 +41,7 @@ const criterion: JudgeableCriterion = {
   expression: {
     kind: 'exists',
     entity: 'contracts',
-    where: [
-      { field: 'services', op: '==', value: 'project_management' },
-      { field: 'consulting_value', op: '>=', value: usd(5_000_000) },
-    ],
+    where,
   },
 };
 
@@ -66,7 +72,7 @@ class MemorySimilarity extends SimilarityStore {
 
 function reply(similar: boolean) {
   const payload = {
-    judgements: [{ id: recordFingerprint(piu), similar, reason: 'A PIU manages the project.' }],
+    judgements: [{ id: piuKey, similar, reason: 'A PIU manages the project.' }],
   };
   return {
     ...answer(),
@@ -105,7 +111,7 @@ describe('JudgeSimilarityHandler', () => {
 
   it('never asks again about a record it judged, nor past the daily allowance', async () => {
     const { store, handler } = setup(new ScriptedClaude());
-    store.done.add(`crit-pm|${recordFingerprint(piu)}`);
+    store.done.add(`crit-pm|${piuKey}`);
     await expect(handler.handle(payload, context)).resolves.toMatchObject({ judged: 0 });
     const tired = setup(new ScriptedClaude());
     tired.store.judgedToday = SIMILARITY_DAILY_LIMIT;

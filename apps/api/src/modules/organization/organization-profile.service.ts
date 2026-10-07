@@ -67,6 +67,16 @@ export function assertKindFitsAccountType(type: AccountType, next: OrganizationK
   }
 }
 
+/** What a saved profile may not contain (codes outside their lists, evidence not held). */
+function assertNoIssues(input: VendorProfileInput, storedEvidence: ReadonlySet<string>): void {
+  const issues = profileIssues(input.capability, storedEvidence);
+  if (issues.length > 0) {
+    throw new AppError('invalid', 422, 'Some profile fields need correcting.', {
+      fields: issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code })),
+    });
+  }
+}
+
 function changedFields(before: VendorProfile, after: VendorProfileInput): string[] {
   const fields: (keyof VendorProfileInput)[] = [
     'name',
@@ -116,12 +126,7 @@ export class OrganizationProfileService {
       throw new AppError('organization_required', 403);
     }
     assertKindFitsAccountType(await this.accountType(organizationId, row.kind), input.kind);
-    const issues = profileIssues(input.capability, await this.evidence.storedIds(organizationId));
-    if (issues.length > 0) {
-      throw new AppError('invalid', 422, 'Some profile fields need correcting.', {
-        fields: issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code })),
-      });
-    }
+    assertNoIssues(input, await this.evidence.storedIds(organizationId));
     const before = toVendorProfile(row);
     if (before.name !== input.name) {
       await this.directory.renameOrganization(organizationId, input.name);
@@ -129,6 +134,8 @@ export class OrganizationProfileService {
     const changed = changedFields(before, input);
 
     await this.profiles.transaction(async (tx) => {
+      // Again under lock: a document deleted since the check above is refused, not saved.
+      assertNoIssues(input, await this.evidence.storedIds(organizationId, tx));
       const { created } = await this.profiles.save(
         {
           organizationId,

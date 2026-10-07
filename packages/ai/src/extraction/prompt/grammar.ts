@@ -27,10 +27,12 @@ export const KEY_GLOSSARY: Readonly<Record<CanonicalRequirementKey, string>> = {
   key_experts: 'a firm-level condition on the number or make-up of key staff',
   equipment: 'equipment the bidder must own or have access to',
   legal_registration: 'legal registration or incorporation of the bidder (boolean)',
-  nationality_eligibility: 'nationality or country-of-origin eligibility rules',
+  nationality_eligibility:
+    "eligibility by the bidder's nationality or country (member countries only): nationality_eligibility == true, which the engine reads from the bidder's country and the bank's member list",
   not_debarred: 'not debarred, suspended or sanctioned (boolean)',
   no_conflict_of_interest: 'no conflict of interest (boolean)',
-  pending_litigation: 'limits on pending litigation (boolean or money)',
+  pending_litigation:
+    'litigation pending against the bidder, a boolean that is true when some is pending: "no pending litigation" is pending_litigation == false; a cap on it ("not exceeding 30% of net worth") keeps its number and unit',
   historical_non_performance: 'history of non-performing or terminated contracts',
   manufacturer_authorization: "manufacturer's authorisation to supply the goods",
   local_presence: 'a local office, branch or representative (boolean)',

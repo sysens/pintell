@@ -48,8 +48,13 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * v13: the EOI's language only from a sentence about the EOI or proposal,
  * never from the deliverables' (ten-notice check of v12: one notice took
  * Azerbaijani from "the Inception Report shall also be provided in it").
+ *
+ * v14 (test profiles against 45 open tenders): pending_litigation is "some is
+ * pending" — the inverted == true failed every firm without litigation;
+ * nationality is decided by the engine from the bidder's country; a bank
+ * registration is a registrations record with its system code.
  */
-export const PROMPT_VERSION = 'v13';
+export const PROMPT_VERSION = 'v14';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

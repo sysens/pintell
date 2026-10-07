@@ -3,31 +3,25 @@ import {
   kindFitsAccountType,
   organizationKindSchema,
   PROFILE_COLLECTIONS,
-  profileCollectionsFor,
-  profileScalarFieldsFor,
-  type ProfileRecord,
-  type ProfileValue,
   vendorSectorSchema,
-  type VendorCapability,
   type VendorProfile,
   type VendorProfileInput,
 } from '@pintell/contracts';
 import { z } from 'zod';
 
-import { evidenceScalarsFor } from './evidence';
 import {
-  checkFields,
-  EMPTY_FIELD,
-  type FieldValue,
-  fieldValueSchema,
-  fromField,
-  fromRecord,
-  listEntries,
-  toField,
-  toRecord,
-} from './fields';
-import { keptRecordFields, ROW_ORIGIN, rowOrigin } from './rows';
+  capabilityFormShape,
+  checkCapability,
+  toCapabilityInput,
+  toCapabilityValues,
+} from './capability-form';
+import { EMPTY_FIELD, type FieldValue } from './fields';
 
+export {
+  type CapabilityFormValues,
+  COLLECTION_STATES,
+  type CollectionState,
+} from './capability-form';
 export {
   EMPTY_FIELD,
   fieldIssue,
@@ -37,15 +31,6 @@ export {
   type FieldValue,
 } from './fields';
 export { ROW_ORIGIN } from './rows';
-
-/** A record collection's three explicit states: not declared, declared as none, or rows. */
-export const COLLECTION_STATES = ['undeclared', 'none', 'rows'] as const;
-export type CollectionState = (typeof COLLECTION_STATES)[number];
-
-const collectionSchema = z.object({
-  state: z.enum(COLLECTION_STATES),
-  rows: z.array(z.record(z.string(), fieldValueSchema)).max(500),
-});
 
 /**
  * The editor's schema for an account of `accountType`: `currentYear` bounds
@@ -62,9 +47,7 @@ export function profileFormSchema(currentYear: number, accountType: AccountType)
       country: z.string().max(100),
       sectors: z.array(vendorSectorSchema).max(6),
       countries: z.array(z.string().min(1).max(100)).max(100),
-      scalars: z.record(z.string(), fieldValueSchema),
-      evidence: z.record(z.string(), fieldValueSchema),
-      collections: z.record(z.string(), collectionSchema),
+      ...capabilityFormShape,
     })
     .superRefine((form, ctx) => {
       if (form.kind === '') {
@@ -72,30 +55,7 @@ export function profileFormSchema(currentYear: number, accountType: AccountType)
       } else if (!kindFitsAccountType(form.kind, accountType)) {
         ctx.addIssue({ code: 'custom', path: ['kind'], message: 'account_type' });
       }
-      const scalars = profileScalarFieldsFor(accountType);
-      checkFields(scalars, form.scalars, ['scalars'], ctx, currentYear);
-      for (const spec of profileCollectionsFor(accountType)) {
-        const collection = form.collections[spec.entity];
-        if (collection?.state !== 'rows') {
-          continue;
-        }
-        if (collection.rows.length === 0) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['collections', spec.entity, 'state'],
-            message: 'rows',
-          });
-        }
-        collection.rows.forEach((row, index) => {
-          checkFields(
-            spec.fields,
-            row,
-            ['collections', spec.entity, 'rows', index],
-            ctx,
-            currentYear,
-          );
-        });
-      }
+      checkCapability(form, ctx, currentYear, accountType);
     });
 }
 
@@ -114,65 +74,14 @@ export function emptyRow(entity: string): Record<string, FieldValue> {
  * keeps those fields.
  */
 export function toFormValues(profile: VendorProfile, accountType: AccountType): ProfileFormValues {
-  const { scalars, collections, evidence } = profile.capability;
   return {
     name: profile.name,
     kind: profile.kind,
     country: profile.country ?? '',
     sectors: profile.sectors,
     countries: profile.countries,
-    scalars: Object.fromEntries(
-      profileScalarFieldsFor(accountType).map((spec) => [
-        spec.key,
-        toField(spec.kind, scalars[spec.key]),
-      ]),
-    ),
-    evidence: Object.fromEntries(
-      evidenceScalarsFor(accountType).map((spec) => [
-        spec.key,
-        toField('evidence', evidence?.[spec.key]),
-      ]),
-    ),
-    collections: Object.fromEntries(
-      profileCollectionsFor(accountType).map((spec) => {
-        const rows = collections[spec.entity];
-        const state: CollectionState =
-          rows === undefined ? 'undeclared' : rows.length === 0 ? 'none' : 'rows';
-        return [
-          spec.entity,
-          {
-            state,
-            rows: (rows ?? []).map((row, index) => {
-              const record = toRecord(spec.fields, row);
-              return Object.keys(keptRecordFields(spec, row)).length === 0
-                ? record
-                : { ...record, [ROW_ORIGIN]: { value: String(index), currency: '' } };
-            }),
-          },
-        ];
-      }),
-    ),
+    ...toCapabilityValues(profile.capability, accountType),
   };
-}
-
-/** Scalar evidence as the API takes it: the form's own keys replaced, any other key kept. */
-function evidenceInput(
-  values: ProfileFormValues,
-  stored: VendorProfile,
-  accountType: AccountType,
-): VendorCapability['evidence'] {
-  const specs = evidenceScalarsFor(accountType);
-  const keys = new Set(specs.map((spec) => spec.key));
-  const evidence: Record<string, string[]> = Object.fromEntries(
-    Object.entries(stored.capability.evidence ?? {}).filter(([key]) => !keys.has(key)),
-  );
-  for (const spec of specs) {
-    const ids = listEntries(values.evidence[spec.key]?.value ?? '');
-    if (ids.length > 0) {
-      evidence[spec.key] = ids;
-    }
-  }
-  return Object.keys(evidence).length === 0 ? undefined : evidence;
 }
 
 /**
@@ -186,44 +95,12 @@ export function toProfileInput(
   stored: VendorProfile,
   accountType: AccountType,
 ): VendorProfileInput {
-  const scalarSpecs = profileScalarFieldsFor(accountType);
-  const scalarKeys = new Set(scalarSpecs.map((spec) => spec.key));
-  const scalars: Record<string, ProfileValue> = Object.fromEntries(
-    Object.entries(stored.capability.scalars).filter(([key]) => !scalarKeys.has(key)),
-  );
-  for (const spec of scalarSpecs) {
-    const value = fromField(spec.kind, values.scalars[spec.key] ?? EMPTY_FIELD);
-    if (value !== undefined) {
-      scalars[spec.key] = value;
-    }
-  }
-  const collectionSpecs = profileCollectionsFor(accountType);
-  const entities = new Set(collectionSpecs.map((spec) => spec.entity));
-  const collections: Record<string, ProfileRecord[]> = Object.fromEntries(
-    Object.entries(stored.capability.collections).filter(([entity]) => !entities.has(entity)),
-  );
-  for (const spec of collectionSpecs) {
-    const collection = values.collections[spec.entity];
-    if (collection === undefined || collection.state === 'undeclared') {
-      continue;
-    }
-    const storedRows = stored.capability.collections[spec.entity] ?? [];
-    collections[spec.entity] =
-      collection.state === 'none'
-        ? []
-        : collection.rows.map((row) => ({
-            ...keptRecordFields(spec, rowOrigin(row, storedRows)),
-            ...fromRecord(spec.fields, row),
-          }));
-  }
-  const evidence = evidenceInput(values, stored, accountType);
   return {
     name: values.name.trim(),
     kind: values.kind === '' ? stored.kind : values.kind,
     country: values.country === '' ? null : values.country,
     sectors: values.sectors,
     countries: values.countries,
-    capability:
-      evidence === undefined ? { scalars, collections } : { scalars, collections, evidence },
+    capability: toCapabilityInput(values, stored.capability, accountType),
   };
 }

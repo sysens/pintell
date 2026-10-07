@@ -12,13 +12,18 @@ import { useProfileLabels } from './use-profile-labels';
 /**
  * Every field a refused save named, with what to correct and a link to it:
  * the inputs carry the same message, but a long profile hides most of them.
+ * `anchorPrefix` and `title` point the list at a JV partner's editor instead.
  */
 export function SaveIssuesList({
   issues,
   accountType,
+  anchorPrefix = '',
+  title,
 }: {
   issues: readonly SaveIssue[];
   accountType: AccountType;
+  anchorPrefix?: string;
+  title?: string;
 }) {
   const t = useTranslations('webProfile');
   const errors = useTranslations('errors.field');
@@ -46,12 +51,12 @@ export function SaveIssuesList({
 
   return (
     <div role="alert" className="flex w-full flex-col gap-1 text-sm sm:order-first">
-      <p className="text-destructive-foreground font-medium">{t('saveIssues.title')}</p>
+      <p className="text-destructive-foreground font-medium">{title ?? t('saveIssues.title')}</p>
       <ul className="flex list-disc flex-col gap-0.5 pl-5 text-xs">
         {issues.map((issue) => (
           <li key={issue.path}>
             <a
-              href={`#${
+              href={`#${anchorPrefix}${
                 issue.target.kind === 'record'
                   ? profileAnchor.collection(issue.target.entity)
                   : profileAnchor.scalar(issue.target.key)

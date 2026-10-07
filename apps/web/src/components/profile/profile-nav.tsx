@@ -1,14 +1,20 @@
 'use client';
 
-import type { AccountType } from '@pintell/contracts';
+import { type AccountType, MAX_PARTNERS } from '@pintell/contracts';
 import { cn } from '@pintell/ui';
-import { CircleCheckIcon, CircleDashedIcon, FileTextIcon } from 'lucide-react';
+import { CircleCheckIcon, CircleDashedIcon, FileTextIcon, HandshakeIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { isProfileEntity } from '@/lib/profile/entities';
 import type { ProfileFormValues } from '@/lib/profile/form';
-import { editorSections, type EditorSection, PROFILE_SECTION_IDS } from '@/lib/profile/sections';
+import { usePartnerList } from '@/lib/profile/queries';
+import {
+  editorSections,
+  type EditorSection,
+  PARTNERS_LETTER,
+  PROFILE_SECTION_IDS,
+} from '@/lib/profile/sections';
 
 import { useEvidenceDocuments } from './evidence-context';
 import { useSectionTitle } from './profile-sections';
@@ -25,7 +31,8 @@ interface NavEntry {
 /**
  * The profile's sections with what each already declares, updated as the
  * form is filled in: a company's M3 sections, an expert's card of values and
- * collections, then the evidence documents. Completion is shown with an icon
+ * collections, then a company's JV partners (kept beside the profile, so not
+ * counted as a section) and the evidence documents. Completion is shown with an icon
  * and in words, never by colour alone; an unanswered section is a gap in the
  * checks, not an error.
  */
@@ -40,6 +47,7 @@ export function ProfileNav({ accountType }: { accountType: AccountType }) {
   });
   const basics = basicsDeclared({ name, kind, country, sectors, countries });
   const expert = accountType === 'expert';
+  const partners = usePartnerList(!expert).data?.items.length;
 
   const entryOf = (section: EditorSection): NavEntry => {
     const [only] = section.collections;
@@ -84,6 +92,20 @@ export function ProfileNav({ accountType }: { accountType: AccountType }) {
     status: t('nav.documents', { count: stored }),
     complete: stored > 0,
   };
+  const extras: NavEntry[] = expert
+    ? [evidence]
+    : [
+        {
+          id: PROFILE_SECTION_IDS.partners,
+          label: `${PARTNERS_LETTER}. ${t('partners.title')}`,
+          status:
+            partners === undefined
+              ? ''
+              : t('partners.count', { count: partners, max: MAX_PARTNERS }),
+          complete: (partners ?? 0) > 0,
+        },
+        evidence,
+      ];
   return (
     <nav aria-label={t('nav.label')} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5 px-2">
@@ -101,13 +123,15 @@ export function ProfileNav({ accountType }: { accountType: AccountType }) {
         </span>
       </div>
       <ul className="flex flex-col gap-0.5">
-        {[...entries, evidence].map((entry) => {
+        {[...entries, ...extras].map((entry) => {
           const Icon =
             entry.id === PROFILE_SECTION_IDS.evidence
               ? FileTextIcon
-              : entry.complete
-                ? CircleCheckIcon
-                : CircleDashedIcon;
+              : entry.id === PROFILE_SECTION_IDS.partners
+                ? HandshakeIcon
+                : entry.complete
+                  ? CircleCheckIcon
+                  : CircleDashedIcon;
           return (
             <li key={entry.id}>
               <a

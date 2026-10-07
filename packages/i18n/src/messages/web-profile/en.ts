@@ -1,6 +1,7 @@
 import { profileRecordLabelsEn, profileScalarLabelsEn } from '../profile-fields/en.js';
 import { evidenceProfileEn } from './evidence.en.js';
 import { expertCollectionsEn, expertProfileEn, expertRecordFieldsEn } from './expert.en.js';
+import { partnersProfileEn } from './partners.en.js';
 import { companyCollectionsEn, profileSectionsEn } from './sections.en.js';
 
 /** The vendor profile editor of apps/web. */
@@ -83,6 +84,7 @@ export const webProfileEn = {
   allSaved: 'All changes are saved.',
   discard: 'Discard changes',
   ...evidenceProfileEn,
+  ...partnersProfileEn,
   ...expertProfileEn,
   nav: {
     label: 'Profile sections',

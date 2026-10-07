@@ -15,9 +15,13 @@ export const PROFILE_SECTION_IDS = {
   basics: 'profile-basics',
   scalars: 'profile-scalars',
   evidence: 'profile-evidence',
+  partners: 'profile-partners',
 } as const;
 
-/** The M3 Notes letter of each section; H (JV partners) is not part of the profile yet. */
+/** M3 section H: the JV partners, kept beside the profile rather than in it. */
+export const PARTNERS_LETTER = 'H';
+
+/** The M3 Notes letter of each section; H (JV partners) has its own editor. */
 export const SECTION_LETTERS: Readonly<Record<ProfileSection, string | null>> = {
   legal: 'A',
   registrations: 'B',

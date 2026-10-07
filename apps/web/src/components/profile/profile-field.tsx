@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 
 import { NativeSelect } from '@/components/market/native-select';
-import type { ProfileFormValues } from '@/lib/profile/form';
+import type { CapabilityFormValues } from '@/lib/profile/form';
 
 import { CURRENCIES } from './currencies';
 import { CodesControl, EvidenceControl } from './field-controls';
@@ -75,7 +75,7 @@ export function ProfileField({
   const t = useTranslations('webProfile.field');
   const errors = useTranslations('errors.field');
   const common = useTranslations('common.boolean');
-  const { control } = useFormContext<ProfileFormValues>();
+  const { control } = useFormContext<CapabilityFormValues>();
   const value = useController({ control, name: `${base}.value` });
   const currency = useController({ control, name: `${base}.currency` });
   const valueError = value.fieldState.error?.message;

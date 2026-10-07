@@ -17,11 +17,13 @@ import { ComplianceFooter } from './compliance-footer';
 import { DecisionCard } from './decision-card';
 import { DocumentSlots } from './document-slots';
 import { ExpertPositionsPanel } from './expert-positions-panel';
+import { JvSimulationPanel } from './jv-simulation-panel';
 import { MatchScoreCard } from './match-score-card';
 import { PartnersPanel } from './partners-panel';
 import { ReadinessMeter } from './readiness-meter';
 import { RequirementGroups } from './requirement-groups';
 import { SimilarAwardsPanel } from './similar-awards-panel';
+import { SimilarityCheck, similarityUndecided } from './similarity-check';
 import { SourcePane } from './source-pane';
 import { SourceStrip } from './source-strip';
 import { StatusBanner } from './status-banner';
@@ -34,9 +36,17 @@ import { TorLetterDialog } from './tor-letter-dialog';
  * and the vendor's answers, the tender's own text docked beside them, and the
  * panels that help act on it. The docked pane shows the tender's source or a
  * similar award's matched passage; it is local state, so leaving the page
- * closes it.
+ * closes it. The tender's title and reference head a JV clarification request.
  */
-export function ComplianceWorkspace({ tenderId }: { tenderId: string }) {
+export function ComplianceWorkspace({
+  tenderId,
+  title,
+  reference,
+}: {
+  tenderId: string;
+  title: string;
+  reference: string | null;
+}) {
   const t = useTranslations('webCompliance');
   const common = useTranslations('common.action');
   const describe = useApiErrorMessage();
@@ -67,6 +77,7 @@ export function ComplianceWorkspace({ tenderId }: { tenderId: string }) {
   const sourceShown = paneOpen && passage === null;
 
   const data = assessment.data;
+  const undecided = data === undefined ? 0 : similarityUndecided(data.groups);
   const main = (
     <div className="max-w-page mx-auto flex w-full flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6">
       <div className="bg-card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border px-3 py-2 shadow-xs">
@@ -120,7 +131,23 @@ export function ComplianceWorkspace({ tenderId }: { tenderId: string }) {
             <>
               <StatusBanner assessment={data} />
               {data.decision === null ? null : (
-                <DecisionCard decision={data.decision} groups={data.groups} />
+                <>
+                  <DecisionCard decision={data.decision} groups={data.groups}>
+                    {undecided === 0 ? null : (
+                      <SimilarityCheck
+                        tenderId={tenderId}
+                        count={undecided}
+                        onRefresh={() => void assessment.refetch()}
+                      />
+                    )}
+                  </DecisionCard>
+                  <JvSimulationPanel
+                    tenderId={tenderId}
+                    groups={data.groups}
+                    title={title}
+                    reference={reference}
+                  />
+                </>
               )}
               <ReadinessMeter score={data.score} status={data.status} saving={declarations.busy} />
               {data.groups.length === 0 ? (

@@ -21,7 +21,11 @@ export default async function CompliancePage({ params }: Props) {
     >
       <ToolHeader tender={tender} tool="compliance" />
       <div className="bg-canvas flex flex-1 flex-col">
-        <ComplianceWorkspace tenderId={tender.id} />
+        <ComplianceWorkspace
+          tenderId={tender.id}
+          title={tender.title}
+          reference={tender.referenceNo}
+        />
       </div>
     </ClientMessages>
   );

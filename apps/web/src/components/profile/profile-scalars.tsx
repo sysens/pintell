@@ -16,15 +16,18 @@ import { useProfileLabels } from './use-profile-labels';
 /**
  * Single declared values in a grid, each with its priority, its hint and,
  * unless the firm's own word settles it, the documents that verify it.
+ * `anchorPrefix` keeps the ids unique beside a second capability editor.
  */
 export function ScalarGrid({
   specs,
   accountType,
   disabled,
+  anchorPrefix = '',
 }: {
   specs: readonly ProfileScalarSpec[];
   accountType: AccountType;
   disabled: boolean;
+  anchorPrefix?: string;
 }) {
   const messages = useMessages();
   const hints: Readonly<Record<string, string>> = messages.webProfile.scalarHint;
@@ -33,7 +36,7 @@ export function ScalarGrid({
   return (
     <div className="grid gap-x-5 gap-y-5 @2xl:grid-cols-2">
       {specs.map((spec) => {
-        const anchor = profileAnchor.scalar(spec.key);
+        const anchor = `${anchorPrefix}${profileAnchor.scalar(spec.key)}`;
         return (
           <div key={spec.key} id={anchor} className="scroll-mt-24">
             <ProfileField

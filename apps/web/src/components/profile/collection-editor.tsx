@@ -10,7 +10,7 @@ import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { DetailSection } from '@/components/market/detail-section';
 import { profileAnchor } from '@/lib/profile/anchors';
 import { isProfileEntity } from '@/lib/profile/entities';
-import { COLLECTION_STATES, emptyRow, type ProfileFormValues } from '@/lib/profile/form';
+import { type CapabilityFormValues, COLLECTION_STATES, emptyRow } from '@/lib/profile/form';
 
 import { PriorityBadge } from './priority-badge';
 import { RecordRow } from './record-row';
@@ -19,28 +19,32 @@ import { RecordRow } from './record-row';
  * One record collection, with its three states offered explicitly: "not
  * declared" leaves the question open (verdicts stay unknown), "we have none"
  * is a real answer (a count can fail), and rows are the records themselves.
- * `embedded` draws it inside an M3 section rather than as a card of its own.
+ * `embedded` draws it inside an M3 section rather than as a card of its own;
+ * `anchorPrefix` keeps its element ids unique when a second capability
+ * editor (a JV partner's) is on the same page.
  */
 export function CollectionEditor({
   spec,
   accountType,
   disabled,
   embedded = false,
+  anchorPrefix = '',
 }: {
   spec: ProfileCollectionSpec;
   accountType: AccountType;
   disabled: boolean;
   embedded?: boolean;
+  anchorPrefix?: string;
 }) {
   const t = useTranslations('webProfile.collections');
   const expert = useTranslations('webProfile.expert');
-  const { control, register, formState } = useFormContext<ProfileFormValues>();
+  const { control, register, formState } = useFormContext<CapabilityFormValues>();
   const rows = useFieldArray({ control, name: `collections.${spec.entity}.rows` });
   const state = useWatch({ control, name: `collections.${spec.entity}.state` });
   const stateError = formState.errors.collections?.[spec.entity]?.state?.message;
   const entity = isProfileEntity(spec.entity) ? spec.entity : null;
   const title = entity === null ? spec.entity : t(`${entity}.title`);
-  const anchor = profileAnchor.collection(spec.entity);
+  const anchor = `${anchorPrefix}${profileAnchor.collection(spec.entity)}`;
   const hint =
     entity === null
       ? undefined

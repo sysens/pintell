@@ -2,6 +2,7 @@ import type { Messages } from '../../canonical.js';
 import { profileRecordLabelsUz, profileScalarLabelsUz } from '../profile-fields/uz.js';
 import { evidenceProfileUz } from './evidence.uz.js';
 import { expertCollectionsUz, expertProfileUz, expertRecordFieldsUz } from './expert.uz.js';
+import { partnersProfileUz } from './partners.uz.js';
 import { companyCollectionsUz, profileSectionsUz } from './sections.uz.js';
 
 export const webProfileUz = {
@@ -84,6 +85,7 @@ export const webProfileUz = {
   allSaved: 'Barcha oʻzgarishlar saqlangan.',
   discard: 'Oʻzgarishlarni bekor qilish',
   ...evidenceProfileUz,
+  ...partnersProfileUz,
   ...expertProfileUz,
   nav: {
     label: 'Profil boʻlimlari',

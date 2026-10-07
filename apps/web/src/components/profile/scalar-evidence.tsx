@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 
 import { listEntries } from '@/lib/profile/fields';
-import type { ProfileFormValues } from '@/lib/profile/form';
+import type { CapabilityFormValues } from '@/lib/profile/form';
 
 import { EvidenceControl } from './field-controls';
 
@@ -47,7 +47,7 @@ export function ScalarEvidence({
 }) {
   const t = useTranslations('webProfile.evidence.picker');
   const issues = useTranslations('webProfile.field.issue');
-  const { control } = useFormContext<ProfileFormValues>();
+  const { control } = useFormContext<CapabilityFormValues>();
   const evidence = useController({ control, name: `evidence.${fieldKey}.value` });
   const declared = useWatch({ control, name: `scalars.${fieldKey}.value` });
   const count = listEntries(evidence.field.value).length;

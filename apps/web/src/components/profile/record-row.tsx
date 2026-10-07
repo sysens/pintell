@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { listEntries } from '@/lib/profile/fields';
-import type { ProfileFormValues } from '@/lib/profile/form';
+import type { CapabilityFormValues } from '@/lib/profile/form';
 
 import { ProfileField } from './profile-field';
 import { EvidenceStatus } from './scalar-evidence';
@@ -15,7 +15,7 @@ import { useProfileLabels } from './use-profile-labels';
 
 /** Whether a row's record is verified: it names at least one evidence document. */
 function RowEvidence({ entity, index }: { entity: string; index: number }) {
-  const { control } = useFormContext<ProfileFormValues>();
+  const { control } = useFormContext<CapabilityFormValues>();
   const ids = useWatch({
     control,
     name: `collections.${entity}.rows.${index}.${EVIDENCE_FIELD}.value`,

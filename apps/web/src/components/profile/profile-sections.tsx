@@ -14,6 +14,7 @@ import {
   WalletIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { DetailSection } from '@/components/market/detail-section';
 import { editorSections, SECTION_LETTERS } from '@/lib/profile/sections';
@@ -45,9 +46,17 @@ export function useSectionTitle(): (section: ProfileSection) => string {
 /**
  * The company profile in its M3 sections (A legal … I languages): each holds
  * its single values and its record collections, with every field's priority
- * (required at onboarding, recommended, later) in words.
+ * (required at onboarding, recommended, later) in words. `extras` puts
+ * something read-only at the top of a section (the sanctions screening above
+ * the integrity declarations it informs).
  */
-export function ProfileSections({ disabled }: { disabled: boolean }) {
+export function ProfileSections({
+  disabled,
+  extras = {},
+}: {
+  disabled: boolean;
+  extras?: Partial<Readonly<Record<ProfileSection, ReactNode>>>;
+}) {
   const t = useTranslations('webProfile.sections');
   const title = useSectionTitle();
   return (
@@ -67,6 +76,7 @@ export function ProfileSections({ disabled }: { disabled: boolean }) {
             icon={<Icon aria-hidden="true" />}
           >
             <div className="flex flex-col gap-5">
+              {extras[entry.section]}
               {entry.scalars.length === 0 ? null : (
                 <ScalarGrid specs={entry.scalars} accountType="company" disabled={disabled} />
               )}

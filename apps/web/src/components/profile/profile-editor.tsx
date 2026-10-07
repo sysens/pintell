@@ -25,12 +25,14 @@ import { useUnsavedGuard } from '@/lib/profile/use-unsaved-guard';
 import { CollectionEditor } from './collection-editor';
 import { EvidenceDocumentsProvider } from './evidence-context';
 import { EvidencePanel } from './evidence-panel';
+import { PartnersSection } from './partners-section';
 import { ProfileBasics } from './profile-basics';
 import { ConsentDialog, LeaveDialog } from './profile-dialogs';
 import { ProfileNav } from './profile-nav';
 import { ExpertScalars } from './profile-scalars';
 import { ProfileSections } from './profile-sections';
 import { SaveBar } from './save-bar';
+import { ScreeningStatus } from './screening-status';
 
 export interface ProfileEditorProps {
   profile: VendorProfile;
@@ -46,8 +48,9 @@ export interface ProfileEditorProps {
 
 /**
  * Legacy L-61 and M3: what the account declares about itself, with the
- * fields its type asks for — a company's in the M3 sections A–J, an expert's
- * as one person's record — and the documents that verify them. An empty field
+ * fields its type asks for — a company's in the M3 sections A–J with the
+ * sanctions screening and its JV partners (H), an expert's as one person's
+ * record — and the documents that verify them. An empty field
  * is a question, not a "no": nothing is required beyond name and kind, and a
  * partly filled profile yields "not established yet" verdicts, never failures.
  */
@@ -162,7 +165,7 @@ export function ProfileEditor({
                   )}
                 </>
               ) : (
-                <ProfileSections disabled={disabled} />
+                <ProfileSections disabled={disabled} extras={{ integrity: <ScreeningStatus /> }} />
               )}
               {canEdit ? (
                 <SaveBar
@@ -178,6 +181,9 @@ export function ProfileEditor({
                 />
               ) : null}
             </form>
+            {expert ? null : (
+              <PartnersSection canEdit={canEdit} countries={countries} currentYear={currentYear} />
+            )}
             <EvidencePanel
               documents={documents}
               canEdit={canEdit}

@@ -125,7 +125,7 @@ describe('VendorProfileCard', { timeout: 30_000 }, () => {
       updatedAt: '2026-09-28T10:00:00.000Z',
     });
     renderCard('expert');
-    await screen.findByText('1 of 6 values and 1 of 4 record types declared', undefined, {
+    await screen.findByText('1 of 7 values and 1 of 4 record types declared', undefined, {
       timeout: 15_000,
     });
     expect(screen.getByText('Declared expert profile')).toBeTruthy();

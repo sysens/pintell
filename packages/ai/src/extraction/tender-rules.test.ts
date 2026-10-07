@@ -61,23 +61,95 @@ describe('readTenderRules', () => {
     });
   });
 
-  it('merges readings: the first statement of a rule wins, quotes and flags add up', () => {
-    const body = readTenderRules({ ...BUKHARA, jvEvaluation: null, ambiguityFlags: [] });
-    const document = readTenderRules({
+  it('reads the yes / no / not_stated enum the wire asks for, not_stated as silence', () => {
+    const reading = readTenderRules({
       ...BUKHARA,
-      evidenceQuotes: ['All members are jointly and severally liable.'],
-      selectionMethod: 'QBS',
+      jvAllowed: 'yes',
+      jvEvaluation: 'not_stated',
+      subconsultantExperienceCounted: 'no',
+      oneEoiPerFirm: 'not_stated',
+      keyExpertsEvaluatedAtShortlist: 'no',
     });
-    const merged = mergeTenderRules([
-      body.ok ? body.rules : null,
-      null,
-      document.ok ? document.rules : null,
-    ]);
-    expect(merged?.selectionMethod).toBe('QCBS');
-    expect(merged?.jvEvaluation).toBe('each_member');
-    expect(merged?.ambiguityFlags).toEqual(['jv_application_unclear']);
+    expect(reading).toMatchObject({
+      ok: true,
+      rules: {
+        jvAllowed: true,
+        jvEvaluation: null,
+        subconsultantExperienceCounted: false,
+        oneEoiPerFirm: null,
+        keyExpertsEvaluatedAtShortlist: false,
+      },
+    });
+    const silent = {
+      evidenceQuotes: [],
+      selectionMethod: null,
+      submissionLanguages: [],
+      jvAllowed: 'not_stated',
+      jvEvaluation: 'not_stated',
+      subconsultantExperienceCounted: 'not_stated',
+      oneEoiPerFirm: 'not_stated',
+      keyExpertsEvaluatedAtShortlist: 'not_stated',
+      ambiguityFlags: [],
+    };
+    expect(readTenderRules(silent)).toEqual({ ok: true, rules: null });
+    expect(readTenderRules({ ...BUKHARA, jvAllowed: 'maybe' }).ok).toBe(false);
+  });
+});
+
+/** One reading's rules, read through the lenient parser as the pipeline reads them. */
+function rulesOf(overrides: Readonly<Record<string, string | boolean | null | string[]>>) {
+  const reading = readTenderRules({ ...BUKHARA, ambiguityFlags: [], ...overrides });
+  if (!reading.ok || reading.rules === null) {
+    throw new Error('the fixture states rules');
+  }
+  return reading.rules;
+}
+
+describe('mergeTenderRules', () => {
+  it('keeps a rule the readings agree on, in its first spelling, and adds up the rest', () => {
+    const body = rulesOf({ jvEvaluation: null });
+    const document = rulesOf({
+      evidenceQuotes: ['All members are jointly and severally liable.'],
+      selectionMethod: 'qcbs',
+      submissionLanguages: ['ru'],
+      ambiguityFlags: ['jv_application_unclear'],
+    });
+    const merged = mergeTenderRules([body, null, document]);
+    expect(merged).toMatchObject({
+      selectionMethod: 'QCBS',
+      submissionLanguages: ['en', 'ru'],
+      jvAllowed: true,
+      // Stated by one reading only: the other's silence is no disagreement.
+      jvEvaluation: 'each_member',
+      ambiguityFlags: ['jv_application_unclear'],
+    });
     expect(merged?.evidenceQuotes).toHaveLength(3);
     expect(mergeTenderRules([null, null])).toBeNull();
+  });
+
+  it('leaves a rule the readings state differently unknown, flagged versions_conflict', () => {
+    const merged = mergeTenderRules([
+      rulesOf({ jvAllowed: true, selectionMethod: 'QCBS' }),
+      rulesOf({ jvAllowed: false, selectionMethod: 'QBS' }),
+      // A third reading siding with the first does not settle it: someone has to ask.
+      rulesOf({ jvAllowed: true, selectionMethod: 'QCBS' }),
+    ]);
+    expect(merged).toMatchObject({
+      jvAllowed: null,
+      selectionMethod: null,
+      oneEoiPerFirm: true,
+      jvEvaluation: 'each_member',
+      ambiguityFlags: ['versions_conflict'],
+    });
+  });
+
+  it('keeps every quote up to the contract cap of sixteen', () => {
+    const quotes = Array.from({ length: 20 }, (_, index) => `Rule sentence ${index}.`);
+    const merged = mergeTenderRules([
+      rulesOf({ evidenceQuotes: quotes.slice(0, 10) }),
+      rulesOf({ evidenceQuotes: quotes.slice(10) }),
+    ]);
+    expect(merged?.evidenceQuotes).toEqual(quotes.slice(0, 16));
   });
 });
 

@@ -55,22 +55,29 @@ export type SimilarityResult =
   | { ok: true; value: SimilarityJudgement[]; meta: CallMeta }
   | ({ ok: false; meta: CallMeta | null } & AiFailure);
 
+// No length bound on `reason`: one long sentence would fail the whole answer,
+// and `clean` cuts every reason to 400 characters anyway.
 const answerSchema = z.object({
   judgements: z.array(
     z.object({
       id: z.string(),
       similar: z.boolean(),
-      reason: z.string().max(400),
+      reason: z.string(),
     }),
   ),
 });
 
 const FORMAT = toStructuredSchema(answerSchema);
 
-/** Untrusted text: no control characters, bounded. */
+/**
+ * Untrusted text: no control characters, bounded, and no angle brackets — a
+ * project title holding "</projects>" must not close the fence it sits in.
+ */
 function clean(value: string, limit: number): string {
   return value
     .replace(/\p{Cc}+/gu, ' ')
+    .replace(/</gu, '‹')
+    .replace(/>/gu, '›')
     .replace(/\s+/gu, ' ')
     .trim()
     .slice(0, limit);

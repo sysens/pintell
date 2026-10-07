@@ -69,7 +69,23 @@ export function groundedRules(
   return rules.evidenceQuotes.every((quote) => verify(quote) === 'verified') ? rules : null;
 }
 
-/** The pass's rules: the notice body's first, then each document's, field by field. */
+/**
+ * A reading's grounded rules, with the run-stat note saying whether grounding
+ * dropped rules the model did state: a silent drop would look like a tender
+ * that states no rules at all.
+ */
+export function groundedReading(
+  rules: TenderRulesDraft | null,
+  source: string,
+): { readonly rules: TenderRulesDraft | null; readonly notes: { tender_rules_dropped: number } } {
+  const kept = groundedRules(rules, source);
+  return { rules: kept, notes: { tender_rules_dropped: rules !== null && kept === null ? 1 : 0 } };
+}
+
+/**
+ * The pass's rules, the notice body's first, then each document's, field by
+ * field: a rule two sources state differently is left unknown and flagged.
+ */
 export function chooseTenderRules(readings: readonly ModelReading[]): TenderRulesDraft | null {
   const body = readings.filter((reading) => reading.layer === 'L2');
   const documents = readings.filter((reading) => reading.layer !== 'L2');

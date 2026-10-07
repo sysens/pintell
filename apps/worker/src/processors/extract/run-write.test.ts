@@ -1,4 +1,5 @@
 import { DEFAULT_KEY_CATALOGUE, RequirementExtractor } from '@pintell/ai/extraction';
+import { type JsonObject, jsonObjectSchema } from '@pintell/contracts';
 import { canonical } from '@pintell/domain/text';
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +13,13 @@ import {
 } from './__fixtures__/claude.js';
 import { type PipelineResult, runPipeline } from './pipeline.js';
 import { reviewStatusFor } from './readings.js';
-import { buildRunWrite, cleanLayers, microToUsd, type RunContext } from './run-write.js';
+import {
+  buildRunWrite,
+  cleanLayers,
+  microToUsd,
+  type RunContext,
+  type RunWrite,
+} from './run-write.js';
 
 const now = new Date('2026-09-24T08:00:00.000Z');
 
@@ -28,6 +35,14 @@ async function pass(...replies: Parameters<typeof answer>[0][]): Promise<Pipelin
     keys: DEFAULT_KEY_CATALOGUE,
     extractor: new RequirementExtractor(claude),
   });
+}
+
+/** One layer's notes from the run's stats, as the console reads them. */
+function layerNotes(write: RunWrite, layer: string): JsonObject {
+  const layers = jsonObjectSchema.array().safeParse(write.run.stats.layers);
+  const report = layers.success ? layers.data.find((item) => item.layer === layer) : undefined;
+  const notes = jsonObjectSchema.safeParse(report?.notes);
+  return notes.success ? notes.data : {};
 }
 
 const context: RunContext = {
@@ -195,10 +210,15 @@ describe('money and review helpers', () => {
       jvEvaluation: 'each_member',
       oneEoiPerFirm: true,
     });
+    const dropped = (write: RunWrite) => layerNotes(write, 'L2').tender_rules_dropped;
+    expect(dropped(grounded)).toBe(0);
     const invented = await pass({
       tenderRules: { ...rules, evidenceQuotes: [EXPERIENCE_QUOTE, 'JVs are not permitted.'] },
     });
-    expect(buildRunWrite(invented, context).tenderRules).toBeNull();
+    const inventedWrite = buildRunWrite(invented, context);
+    expect(inventedWrite.tenderRules).toBeNull();
+    // The drop shows in the run's stats, not as a tender that states no rules.
+    expect(dropped(inventedWrite)).toBe(1);
     const upload: RunContext = {
       ...context,
       target: { kind: 'private', ownerOrganizationId: 'org_1', documentId: 'doc_1' },

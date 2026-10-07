@@ -16,7 +16,7 @@ import {
   type ModelLayer,
 } from '@pintell/domain/compliance';
 
-import { cacheTokensOf, groundedRules, type ModelReading, usageOfCalls } from './readings.js';
+import { cacheTokensOf, groundedReading, type ModelReading, usageOfCalls } from './readings.js';
 
 /** A model call that failed for a reason a retry will not fix. */
 export interface LayerFailure {
@@ -135,15 +135,19 @@ async function readNoticeBody(
       notes,
     });
   }
+  const grounded = groundedReading(result.value.tenderRules, prepared.source.text);
   readings.push({
     layer: 'L2',
     documentId: null,
     summary: result.value.scopeSummary,
-    tenderRules: groundedRules(result.value.tenderRules, prepared.source.text),
+    tenderRules: grounded.rules,
     confidence: result.value.extractionConfidence,
     ...cacheTokensOf(calls),
   });
-  return outputResult(result.value, null, usageOfCalls(calls), null, notes);
+  return outputResult(result.value, null, usageOfCalls(calls), null, {
+    ...notes,
+    ...grounded.notes,
+  });
 }
 
 /**
@@ -181,11 +185,12 @@ async function readLinkedDocument(
     },
     signalOption(options.signal),
   );
+  const grounded = groundedReading(reading.output.tenderRules, document.text);
   readings.push({
     layer: 'L3',
     documentId: document.id,
     summary: reading.output.scopeSummary,
-    tenderRules: groundedRules(reading.output.tenderRules, document.text),
+    tenderRules: grounded.rules,
     confidence: reading.chunksRead > 0 ? reading.output.extractionConfidence : null,
     ...cacheTokensOf(reading.calls),
   });
@@ -196,6 +201,7 @@ async function readLinkedDocument(
     reading.failure === null ? null : `${reading.failure.reason}: ${reading.failure.message}`;
   return outputResult(reading.output, document.id, usageOfCalls(reading.calls), error, {
     ...notes,
+    ...grounded.notes,
     chunks_read: reading.chunksRead,
     chunks_aborted: reading.chunksAborted,
   });

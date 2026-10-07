@@ -57,7 +57,7 @@ export const tenderRulesDraftSchema = z.object({
   keyExpertsEvaluatedAtShortlist: z.boolean().nullable(),
   ambiguityFlags: z.array(ambiguityFlagSchema).max(AMBIGUITY_FLAGS.length),
   /** The sentences that state the rules, verbatim, for grounding and display. */
-  evidenceQuotes: z.array(z.string().min(1).max(4000)).max(8),
+  evidenceQuotes: z.array(z.string().min(1).max(4000)).max(16),
 });
 export type TenderRulesDraft = z.infer<typeof tenderRulesDraftSchema>;
 

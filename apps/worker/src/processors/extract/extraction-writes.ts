@@ -132,10 +132,20 @@ async function insertRows(
 }
 
 /**
- * The rules a pass read, over what earlier passes read: a field this pass left
- * silent keeps its earlier answer (a document pass rarely restates the notice's
- * JV rule), a field it states replaces it (an amended tender says it again).
+ * The rules a pass read, over what earlier passes read (the stored row): a
+ * field this pass left silent keeps its earlier answer (a document pass rarely
+ * restates the notice's JV rule), one it states the same way stays, and one it
+ * states differently — an amendment, or a misreading on either side — becomes
+ * unknown and flagged versions_conflict, for the bidder to ask about rather
+ * than for the later pass to win silently.
  */
+export function rulesOverEarlier(
+  rules: TenderRulesDraft,
+  earlier: TenderRulesDraft | null,
+): TenderRulesDraft {
+  return mergeTenderRules([rules, earlier]) ?? rules;
+}
+
 async function upsertTenderRules(
   tx: Executor,
   noticeId: string,
@@ -147,7 +157,7 @@ async function upsertTenderRules(
     .from(noticeTenderRules)
     .where(eq(noticeTenderRules.noticeId, noticeId))
     .for('update');
-  const merged = mergeTenderRules([rules, earlier ?? null]) ?? rules;
+  const merged = rulesOverEarlier(rules, earlier ?? null);
   const values = {
     selectionMethod: merged.selectionMethod,
     submissionLanguages: [...merged.submissionLanguages],

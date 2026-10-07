@@ -92,13 +92,16 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
   {
     sentence:
       'At least 1 project in the field of water supply or sewerage systems as a leading consulting company, with a consulting budget of at least USD 5 million, since 1 January 2016.',
+    // Two named kinds of work, not the sector: water_sanitation would also
+    // pass a stormwater drainage project the tender never asked for. One count
+    // over both, so "at least 2" is met by one project of each.
     expression: {
       kind: 'count',
       entity: 'contracts',
       op: '>=',
       value: 1,
       where: [
-        { field: 'sector', op: '==', value: 'water_sanitation' },
+        { field: 'subsectors', op: '==', value: ['water_supply', 'sewerage'] },
         { field: 'lead', op: '==', value: true },
         { field: 'consulting_value', op: '>=', value: usd(5_000_000) },
         { field: 'completed_year', op: '>=', value: 2016 },
@@ -165,7 +168,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
  */
 const CHECKABLE_RULES = `WHAT A TREE CAN CHECK
 A tree is only worth what it compares. Write one the profile can answer; when none can, the criterion still goes in, as a yes or no the bidder declares (the last rule). Never leave a criterion out because it is hard to check, and keep every stated preference as one with isMandatory false:
-- Never filter prose with == or !=. description, title, client, partners and framework — and an expert's role, degree and field — hold the bidder's own wording, where no phrase of the document will be found. Filter on the structured fields instead (country, consulting_value, project_value, completed_year, start_year, lead, firm_role, status, funded_by_ifi, funder_type, client_type, successfully_completed, and the coded sector, subsectors and services below) and leave the rest of the subject matter to the label and the quote.
+- Never filter prose with == or !=. description, title, client and partners — and an expert's role, degree and field — hold the bidder's own wording, where no phrase of the document will be found. Filter on the structured fields instead (country, consulting_value, project_value, completed_year, start_year, lead, firm_role, status, funded_by_ifi, funder_type, client_type, successfully_completed, framework (a boolean: a framework or multi-year contract), and the coded sector, subsectors and services below) and leave the rest of the subject matter to the label and the quote. The one exception: a kind of work no code fits is a description filter carrying the document's own words for it (see the codes below).
 - A degree is the scalar academic_degree_level: 1 for a bachelor's, 2 for a master's, 3 for a doctorate, compared with >=.
 - A country filter takes a country, or a region exactly as the document names it ("Central Asia", "CIS", "South Caucasus"): the engine knows which countries a region covers. Never put a region in any other field.
 - A language is an exists over languages with language == the language; add proficiency only when the document grades it.

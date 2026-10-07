@@ -3,7 +3,6 @@ import {
   type AmbiguityFlag,
   ambiguityFlagSchema,
   JV_EVALUATIONS,
-  jvEvaluationSchema,
   type TenderRulesDraft,
   tenderRulesDraftSchema,
 } from '@pintell/contracts';
@@ -11,11 +10,22 @@ import { z } from 'zod';
 
 import { summariseIssues } from '../core/structured-output.js';
 
+/** A yes-or-no rule as the model writes it: silence has its own word, not a null. */
+const STATED = ['yes', 'no', 'not_stated'] as const;
+type Stated = (typeof STATED)[number];
+
+const JV_EVALUATION_ANSWERS = [...JV_EVALUATIONS, 'not_stated'] as const;
+
+const statedRule = (description: string) =>
+  z.enum(STATED).describe(`${description}; not_stated when the text does not say`);
+
 /**
  * The selection's own rules as the model is asked to write them (M3 §3,
  * "jv_rules" and "submission"). Read once per source beside the criteria:
  * they decide how a firm may bid — alone or in a JV, in which language, with
- * how many EOIs — rather than whether it qualifies.
+ * how many EOIs — rather than whether it qualifies. The yes-or-no rules are
+ * enums rather than nullable booleans: every nullable field is one more union
+ * the structured-output grammar has to compile.
  */
 export const tenderRulesWire = z.object({
   evidenceQuotes: z
@@ -28,25 +38,15 @@ export const tenderRulesWire = z.object({
   submissionLanguages: z
     .array(z.string())
     .describe('ISO 639-1 codes of the languages the EOI may be written in; empty when not stated'),
-  jvAllowed: z
-    .boolean()
-    .nullable()
-    .describe('Whether firms may associate as a joint venture; null when not stated'),
-  jvEvaluation: jvEvaluationSchema
-    .nullable()
-    .describe("How a joint venture's experience is measured; null when not stated"),
-  subconsultantExperienceCounted: z
-    .boolean()
-    .nullable()
-    .describe("Whether a subconsultant's experience counts; null when not stated"),
-  oneEoiPerFirm: z
-    .boolean()
-    .nullable()
-    .describe('Whether a firm may be part of only one EOI, alone or in a JV; null when not stated'),
-  keyExpertsEvaluatedAtShortlist: z
-    .boolean()
-    .nullable()
-    .describe("Whether key experts' CVs are scored at shortlisting; null when not stated"),
+  jvAllowed: statedRule('Whether firms may associate as a joint venture'),
+  jvEvaluation: z
+    .enum(JV_EVALUATION_ANSWERS)
+    .describe(
+      "How a joint venture's experience is measured; not_stated when the text does not say",
+    ),
+  subconsultantExperienceCounted: statedRule("Whether a subconsultant's experience counts"),
+  oneEoiPerFirm: statedRule('Whether a firm may be part of only one EOI, alone or in a JV'),
+  keyExpertsEvaluatedAtShortlist: statedRule("Whether key experts' CVs are scored at shortlisting"),
   ambiguityFlags: z
     .array(ambiguityFlagSchema)
     .describe('What these rules leave open; empty when clear'),
@@ -64,10 +64,16 @@ export const flagsRow = z
   .nullish()
   .transform((values) => [...new Set((values ?? []).filter(isFlag))]);
 
+const TRUTH: Readonly<Record<Stated, boolean | null>> = { yes: true, no: false, not_stated: null };
+
+/** The wire's yes/no/not_stated, or a boolean or null as answers before the enum wrote them. */
 const truth = z
-  .boolean()
+  .union([z.enum(STATED), z.boolean()])
   .nullish()
-  .transform((value) => value ?? null);
+  .transform((value) => (typeof value === 'string' ? TRUTH[value] : (value ?? null)));
+
+/** At most this many quotes per reading and per merged answer, as the contract allows. */
+const MAX_QUOTES = 16;
 
 const rulesRow = z.object({
   evidenceQuotes: z
@@ -76,7 +82,7 @@ const rulesRow = z.object({
     .transform((quotes) =>
       [...new Set((quotes ?? []).map((quote) => quote.trim()))]
         .filter((quote) => quote !== '')
-        .slice(0, 8),
+        .slice(0, MAX_QUOTES),
     ),
   selectionMethod: z
     .string()
@@ -95,9 +101,11 @@ const rulesRow = z.object({
     ),
   jvAllowed: truth,
   jvEvaluation: z
-    .enum(JV_EVALUATIONS)
+    .enum(JV_EVALUATION_ANSWERS)
     .nullish()
-    .transform((value) => value ?? null),
+    .transform((value) =>
+      value === undefined || value === null || value === 'not_stated' ? null : value,
+    ),
   subconsultantExperienceCounted: truth,
   oneEoiPerFirm: truth,
   keyExpertsEvaluatedAtShortlist: truth,
@@ -150,35 +158,82 @@ export function readTenderRules(
   return { ok: true, rules: draft.data };
 }
 
+/** What the readings that state one field say: their one value, or a disagreement. */
+interface Settled<T> {
+  readonly value: T | null;
+  readonly conflict: boolean;
+}
+
+function settle<T extends string | boolean>(
+  values: readonly (T | null)[],
+  sameAs: (value: T) => string = (value) => String(value),
+): Settled<T> {
+  const stated = values.filter((value): value is T => value !== null);
+  const [first] = stated;
+  if (first === undefined) {
+    return { value: null, conflict: false };
+  }
+  return stated.every((value) => sameAs(value) === sameAs(first))
+    ? { value: first, conflict: false }
+    : { value: null, conflict: true };
+}
+
 /**
- * Rules from several readings of one tender as one answer: the first reading
- * that states a field wins it (the notice body is read first), languages and
- * flags add up, and every quote is kept for grounding and display.
+ * Rules from several readings of one tender as one answer — the chunks of a
+ * document, the sources of a pass, a pass over the one before it. A field the
+ * readings that state it agree on keeps that value (the first spelling, the
+ * notice body being read first); one they state differently is left unknown
+ * and flagged versions_conflict, because picking either side could tell a
+ * firm it may bid as a JV the tender forbids. Languages, flags and quotes add
+ * up, every quote kept for grounding and display.
  */
 export function mergeTenderRules(
   readings: readonly (TenderRulesDraft | null)[],
 ): TenderRulesDraft | null {
   const stated = readings.filter((rules): rules is TenderRulesDraft => rules !== null);
-  const [first, ...rest] = stated;
-  if (first === undefined) {
+  if (stated.length === 0) {
     return null;
   }
-  return rest.reduce<TenderRulesDraft>(
-    (merged, next) => ({
-      selectionMethod: merged.selectionMethod ?? next.selectionMethod,
-      submissionLanguages: [
-        ...new Set([...merged.submissionLanguages, ...next.submissionLanguages]),
-      ].slice(0, 5),
-      jvAllowed: merged.jvAllowed ?? next.jvAllowed,
-      jvEvaluation: merged.jvEvaluation ?? next.jvEvaluation,
-      subconsultantExperienceCounted:
-        merged.subconsultantExperienceCounted ?? next.subconsultantExperienceCounted,
-      oneEoiPerFirm: merged.oneEoiPerFirm ?? next.oneEoiPerFirm,
-      keyExpertsEvaluatedAtShortlist:
-        merged.keyExpertsEvaluatedAtShortlist ?? next.keyExpertsEvaluatedAtShortlist,
-      ambiguityFlags: [...new Set([...merged.ambiguityFlags, ...next.ambiguityFlags])],
-      evidenceQuotes: [...new Set([...merged.evidenceQuotes, ...next.evidenceQuotes])].slice(0, 8),
-    }),
-    first,
+  const selectionMethod = settle(
+    stated.map((rules) => rules.selectionMethod),
+    (method) => method.toLowerCase(),
   );
+  const jvAllowed = settle(stated.map((rules) => rules.jvAllowed));
+  const jvEvaluation = settle(stated.map((rules) => rules.jvEvaluation));
+  const subconsultantExperienceCounted = settle(
+    stated.map((rules) => rules.subconsultantExperienceCounted),
+  );
+  const oneEoiPerFirm = settle(stated.map((rules) => rules.oneEoiPerFirm));
+  const keyExpertsEvaluatedAtShortlist = settle(
+    stated.map((rules) => rules.keyExpertsEvaluatedAtShortlist),
+  );
+  const conflict = [
+    selectionMethod,
+    jvAllowed,
+    jvEvaluation,
+    subconsultantExperienceCounted,
+    oneEoiPerFirm,
+    keyExpertsEvaluatedAtShortlist,
+  ].some((field) => field.conflict);
+  const flags: AmbiguityFlag[] = stated.flatMap((rules) => rules.ambiguityFlags);
+  if (conflict) {
+    flags.push('versions_conflict');
+  }
+  return {
+    selectionMethod: selectionMethod.value,
+    submissionLanguages: [...new Set(stated.flatMap((rules) => rules.submissionLanguages))].slice(
+      0,
+      5,
+    ),
+    jvAllowed: jvAllowed.value,
+    jvEvaluation: jvEvaluation.value,
+    subconsultantExperienceCounted: subconsultantExperienceCounted.value,
+    oneEoiPerFirm: oneEoiPerFirm.value,
+    keyExpertsEvaluatedAtShortlist: keyExpertsEvaluatedAtShortlist.value,
+    ambiguityFlags: [...new Set(flags)],
+    evidenceQuotes: [...new Set(stated.flatMap((rules) => rules.evidenceQuotes))].slice(
+      0,
+      MAX_QUOTES,
+    ),
+  };
 }

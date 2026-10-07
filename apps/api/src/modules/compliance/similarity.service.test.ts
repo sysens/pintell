@@ -3,6 +3,9 @@ import { similarityKey } from '@pintell/domain/compliance';
 import { describe, expect, it } from 'vitest';
 
 import { FakeJobs } from '../console/testing/console-fakes.js';
+import { loadModelConfig } from '../models/model-config.js';
+import { ModelRuntime } from '../models/model-runtime.js';
+import { ScriptedClaude } from '../models/testing/claude-fakes.js';
 import { SimilarityService } from './similarity.service.js';
 import {
   contextService,
@@ -37,7 +40,11 @@ const pm = requirement({
   },
 });
 
-function setup(judged = new Set<string>(), judgedToday = 0) {
+function setup(
+  judged = new Set<string>(),
+  judgedToday = 0,
+  claude: ScriptedClaude | null = new ScriptedClaude([]),
+) {
   const requirements = new FakeRequirements();
   requirements.rows = [pm];
   const vendors = new FakeVendors();
@@ -47,7 +54,12 @@ function setup(judged = new Set<string>(), judgedToday = 0) {
     judged: () => Promise.resolve(judged),
     criteriaJudgedSince: () => Promise.resolve(judgedToday),
   };
-  const service = new SimilarityService(contextService(requirements, vendors), judgements, jobs);
+  const service = new SimilarityService(
+    contextService(requirements, vendors),
+    judgements,
+    jobs,
+    new ModelRuntime(loadModelConfig({}), claude, null),
+  );
   return { jobs, service };
 }
 
@@ -75,5 +87,14 @@ describe('SimilarityService', () => {
       remainingToday: 0,
     });
     expect([...judged.jobs.queued, ...tired.jobs.queued]).toEqual([]);
+  });
+
+  it('refuses on a deployment without a model rather than queue a check nobody runs', async () => {
+    const { jobs, service } = setup(new Set(), 0, null);
+    await expect(service.request('org_1', 'OP00001', NOW)).rejects.toMatchObject({
+      status: 503,
+      code: 'feature_disabled',
+    });
+    expect(jobs.queued).toEqual([]);
   });
 });

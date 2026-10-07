@@ -3,6 +3,7 @@ import { SIMILARITY_DAILY_LIMIT, type SimilarityRequestResponse } from '@pintell
 import { m3Rules, similarityCandidates } from '@pintell/domain/compliance';
 
 import { JobsService } from '../../infrastructure/queue/jobs.service.js';
+import { ModelRuntime } from '../models/model-runtime.js';
 import { ComplianceContextService } from './compliance-context.service.js';
 import { SimilarityRepository } from './similarity.repository.js';
 
@@ -14,7 +15,8 @@ function startOfUtcDay(now: Date): Date {
  * `POST /v1/tenders/:id/similarity` (M3 §4.3). Counts the criteria open only
  * on similarity that still have an unjudged project, and queues the check
  * when there is one and the organization's daily allowance has room. The
- * worker judges; the next assessment reads the answers.
+ * worker judges; the next assessment reads the answers. A deployment without
+ * a model answers 503 `feature_disabled` rather than queue a check nobody runs.
  */
 @Injectable()
 export class SimilarityService {
@@ -23,6 +25,7 @@ export class SimilarityService {
     @Inject(SimilarityRepository)
     private readonly judgements: Pick<SimilarityRepository, 'judged' | 'criteriaJudgedSince'>,
     @Inject(JobsService) private readonly jobs: Pick<JobsService, 'enqueue'>,
+    @Inject(ModelRuntime) private readonly models: Pick<ModelRuntime, 'requireClaude'>,
   ) {}
 
   async request(
@@ -30,6 +33,7 @@ export class SimilarityService {
     noticeId: string,
     now = new Date(),
   ): Promise<SimilarityRequestResponse> {
+    this.models.requireClaude();
     const context = await this.contexts.load(noticeId, organizationId);
     const rows = context.visible.rows;
     const judged = await this.judgements.judged(

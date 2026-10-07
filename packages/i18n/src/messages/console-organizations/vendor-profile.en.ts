@@ -67,6 +67,7 @@ export const vendorProfileEn = {
       ...profileScalarLabelsEn,
       academic_degree_level: 'Highest completed degree (0 none, 1 bachelor, 2 master, 3 doctorate)',
       professional_certification: 'Professional certification',
+      nationality: 'Citizenship',
     },
   },
 } as const;

@@ -68,6 +68,7 @@ export const vendorProfileUz = {
       ...profileScalarLabelsUz,
       academic_degree_level: 'Eng yuqori ilmiy daraja (0 yoʻq, 1 bakalavr, 2 magistr, 3 doktor)',
       professional_certification: 'Kasbiy sertifikat',
+      nationality: 'Fuqarolik',
     },
   },
 } satisfies LocaleMessages<typeof vendorProfileEn>;

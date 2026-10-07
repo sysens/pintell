@@ -79,6 +79,7 @@ describe('profile fields per account type', () => {
       'no_conflict_of_interest',
       'academic_degree_level',
       'professional_certification',
+      'nationality',
       'professional_license',
     ]);
     expect(entities(profileCollectionsFor('expert'))).toEqual([

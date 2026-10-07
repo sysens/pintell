@@ -179,6 +179,7 @@ describe('declared expert profile layout', () => {
       'no_conflict_of_interest',
       'academic_degree_level',
       'professional_certification',
+      'nationality',
       'professional_license',
     ]);
     expect(others).toEqual([]);
@@ -199,7 +200,7 @@ describe('declared expert profile layout', () => {
   it('counts an expert’s declarations against the expert editor', () => {
     expect(declaredCounts(EXPERT, 'expert')).toEqual({
       values: 2,
-      valueTotal: 6,
+      valueTotal: 7,
       collections: 2,
       collectionTotal: 4,
     });

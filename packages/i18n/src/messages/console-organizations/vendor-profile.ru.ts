@@ -69,6 +69,7 @@ export const vendorProfileRu = {
       ...profileScalarLabelsRu,
       academic_degree_level: 'Высшая степень (0 нет, 1 бакалавр, 2 магистр, 3 доктор)',
       professional_certification: 'Профессиональный сертификат',
+      nationality: 'Гражданство',
     },
   },
 } satisfies LocaleMessages<typeof vendorProfileEn>;

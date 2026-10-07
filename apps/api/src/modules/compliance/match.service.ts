@@ -37,7 +37,7 @@ export class MatchService {
       declarationMap(context.declarations, context.visible.rows),
       context.fx,
       bidderContext(context.notice, context.vendor),
-      m3Rules(context.notice.publishedOn, new Date()),
+      m3Rules(context.notice.publishedOn, new Date(), context.notice.source),
     );
     const computedAt = new Date();
     const result = scoreFor(context.notice, context.vendor, run.final, context.fx, computedAt);

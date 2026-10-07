@@ -8,7 +8,8 @@ import {
   type VendorCapability,
 } from '@pintell/contracts';
 
-export type ProfileIssueCode = 'unknown_evidence' | 'unknown_code' | 'duplicate_contract';
+export type ProfileIssueCode =
+  'unknown_evidence' | 'unknown_code' | 'duplicate_contract' | 'wrong_type';
 
 export interface ProfileIssue {
   readonly path: readonly (string | number)[];
@@ -29,6 +30,57 @@ function codeIssue(spec: ProfileFieldSpec | undefined, value: ProfileValue): boo
   return false;
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isMoneyValue(value: ProfileValue): boolean {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function inOptions(spec: ProfileFieldSpec, value: string | number): boolean {
+  const options: readonly (string | number)[] | undefined = spec.options;
+  return options === undefined || options.includes(value);
+}
+
+/**
+ * Whether a value has the shape its field reads: a degree typed as "masters"
+ * where the scale holds 2, or a year as text, would leave every criterion on
+ * it open for good. The editor never sends such values; the API refuses them.
+ */
+function kindMatches(spec: ProfileFieldSpec, value: ProfileValue): boolean {
+  switch (spec.kind) {
+    case 'money':
+      return isMoneyValue(value);
+    case 'number':
+      return typeof value === 'number' && Number.isFinite(value) && inOptions(spec, value);
+    case 'year':
+      return typeof value === 'number' && Number.isInteger(value) && value >= 1900 && value <= 2100;
+    case 'boolean':
+      return typeof value === 'boolean';
+    case 'date':
+      return typeof value === 'string' && ISO_DATE.test(value);
+    case 'text':
+    case 'code':
+      return typeof value === 'string' && inOptions(spec, value);
+    case 'codes':
+    case 'texts':
+    case 'evidence':
+      return Array.isArray(value);
+  }
+}
+
+function valueIssue(
+  spec: ProfileFieldSpec | undefined,
+  value: ProfileValue,
+): ProfileIssueCode | null {
+  if (spec === undefined) {
+    return null;
+  }
+  if (!kindMatches(spec, value)) {
+    return 'wrong_type';
+  }
+  return codeIssue(spec, value) ? 'unknown_code' : null;
+}
+
 function unknownIds(value: ProfileValue | readonly string[], stored: ReadonlySet<string>): boolean {
   return Array.isArray(value) && value.some((id) => !stored.has(id));
 }
@@ -47,8 +99,9 @@ export function profileIssues(
   const issues: ProfileIssue[] = [];
   for (const [key, value] of Object.entries(capability.scalars)) {
     const spec = PROFILE_SCALAR_FIELDS.find((field) => field.key === key);
-    if (value !== null && codeIssue(spec, value)) {
-      issues.push({ path: ['scalars', key], code: 'unknown_code' });
+    const issue = value === null ? null : valueIssue(spec, value);
+    if (issue !== null) {
+      issues.push({ path: ['scalars', key], code: issue });
     }
   }
   for (const [key, ids] of Object.entries(capability.evidence ?? {})) {
@@ -62,8 +115,9 @@ export function profileIssues(
     records.forEach((record, index) => {
       for (const [key, value] of Object.entries(record)) {
         const spec = fields.find((field) => field.key === key);
-        if (value !== null && codeIssue(spec, value)) {
-          issues.push({ path: ['collections', entity, index, key], code: 'unknown_code' });
+        const issue = value === null ? null : valueIssue(spec, value);
+        if (issue !== null) {
+          issues.push({ path: ['collections', entity, index, key], code: issue });
         }
       }
       const evidence = record[EVIDENCE_FIELD];

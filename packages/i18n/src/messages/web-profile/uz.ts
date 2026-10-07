@@ -47,6 +47,7 @@ export const webProfileUz = {
       unknown_code: 'Roʻyxatdan qiymat tanlang: erkin matnni mezon bilan solishtirib boʻlmaydi.',
       unknown_evidence: 'Tanlangan hujjat endi saqlanmayapti. Boshqasini tanlang.',
       duplicate_contract: 'Bu shartnoma raqami boshqa loyihada allaqachon kiritilgan.',
+      wrong_type: 'Qiymat maydon kutgan turda emas; uni qaytadan kiriting.',
     },
     notDeclared: 'Koʻrsatilmagan',
     listHint: 'Har bir qatorga bittadan.',

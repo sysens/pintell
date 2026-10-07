@@ -40,7 +40,10 @@ export class SimilarityService {
       organizationId,
       rows.map((row) => row.criterionId),
     );
-    const rules = { fx: context.fx, ...m3Rules(context.notice.publishedOn, now) };
+    const rules = {
+      fx: context.fx,
+      ...m3Rules(context.notice.publishedOn, now, context.notice.source),
+    };
     const open = new Set(
       rows
         .filter((row) =>

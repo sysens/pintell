@@ -198,7 +198,7 @@ export class RecommendationsService {
               fx,
               bidder,
               // The same rules the tender page and the worker's ranking apply.
-              rules: m3Rules(candidate.noticeDate, now),
+              rules: m3Rules(candidate.noticeDate, now, candidate.source),
             });
       const result = scoreFor(candidate, vendor, assessment, fx, now);
       return {

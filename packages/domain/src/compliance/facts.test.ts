@@ -52,3 +52,37 @@ describe('audited years', () => {
     expect(fact).toMatchObject({ value: 2, verified: false });
   });
 });
+
+describe('nationality eligibility', () => {
+  const eligible = (country: string, bank: FactOptions['bank'], evidence = false) =>
+    scalarFact(
+      {
+        scalars: { country_of_incorporation: country },
+        collections: {},
+        ...(evidence ? { evidence: { country_of_incorporation: ['doc-reg'] } } : {}),
+      },
+      'nationality_eligibility',
+      { ...yearOnly, bank },
+    );
+
+  it('reads the bank membership rule the eligibility gate reads', () => {
+    expect(eligible('Uzbekistan', 'adb')).toMatchObject({ value: true, verified: false });
+    expect(eligible("O'zbekiston", 'adb', true)).toMatchObject({ value: true, verified: true });
+    expect(eligible('Germany', 'worldbank')?.value).toBe(true);
+  });
+
+  it('reads an individual consultant’s citizenship the same way', () => {
+    const expert = scalarFact(
+      { scalars: { nationality: 'Tajikistan' }, collections: {} },
+      'nationality_eligibility',
+      { ...yearOnly, bank: 'adb' },
+    );
+    expect(expert).toMatchObject({ value: true, derivedFrom: 'nationality' });
+  });
+
+  it('leaves open a country no list places, and a tender of no known bank', () => {
+    expect(eligible('Atlantis', 'adb')).toBeNull();
+    expect(eligible('Uzbekistan', 'other')).toBeNull();
+    expect(eligible('Uzbekistan', null)).toBeNull();
+  });
+});

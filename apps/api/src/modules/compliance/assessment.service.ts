@@ -131,7 +131,7 @@ export class AssessmentService {
       declarationMap(context.declarations, context.visible.rows),
       context.fx,
       bidderContext(context.notice, context.vendor),
-      m3Rules(context.notice.publishedOn, assessedAt),
+      m3Rules(context.notice.publishedOn, assessedAt, context.notice.source),
     );
     if (choice.isStoredProfile) {
       await this.cacheScore(context, complianceScoreRow(run.final, assessedAt));

@@ -58,6 +58,11 @@ const gateReasonEn = {
   jv_rule_unclear:
     'Joint ventures are allowed, but the tender does not say clearly how their experience is counted; ask the client.',
   jv_not_allowed: 'The tender does not allow joint ventures: your firm must qualify alone.',
+  bidder_kind_matches: 'The selection is open to your kind of bidder.',
+  individuals_only:
+    'This is a selection of individual consultants: a firm cannot submit an EOI. An expert of your firm may apply in their own name.',
+  firms_only:
+    'This selection is for consulting firms: an individual consultant cannot bid alone, only as an expert in a firm’s team.',
 } as const satisfies Readonly<Record<GateReason, string>>;
 
 /**

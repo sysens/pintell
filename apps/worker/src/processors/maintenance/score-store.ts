@@ -134,6 +134,7 @@ export class DrizzleScoreStore extends ScoreStore {
         estimatedValue: notices.estimatedValue,
         currency: notices.currency,
         publishedOn: notices.noticeDate,
+        source: notices.source,
       })
       .from(notices)
       .where(

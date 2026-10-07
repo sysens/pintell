@@ -157,6 +157,7 @@ export const GATE_KINDS = [
   'language',
   'debarment',
   'jv_rules',
+  'bidder_kind',
 ] as const;
 export const gateKindSchema = z.enum(GATE_KINDS);
 export type GateKind = z.infer<typeof gateKindSchema>;
@@ -188,6 +189,9 @@ export const GATE_REASONS = [
   'jv_rule_clear',
   'jv_rule_unclear',
   'jv_not_allowed',
+  'bidder_kind_matches',
+  'individuals_only',
+  'firms_only',
 ] as const;
 export const gateReasonSchema = z.enum(GATE_REASONS);
 export type GateReason = z.infer<typeof gateReasonSchema>;

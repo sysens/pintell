@@ -27,6 +27,7 @@ export const decisionEnumsEn = {
     language: 'Submission language',
     debarment: 'Debarment',
     jv_rules: 'Joint-venture rules',
+    bidder_kind: 'Who may bid',
   },
   recommendation: {
     submit: 'Submit an EOI',

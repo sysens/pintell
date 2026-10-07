@@ -29,6 +29,7 @@ const ISSUES = [
   'unknown_code',
   'unknown_evidence',
   'duplicate_contract',
+  'wrong_type',
 ] as const;
 type Issue = (typeof ISSUES)[number];
 

@@ -129,6 +129,24 @@ describe('systemGates', () => {
     expect(verdicts({ capability: russianOnly }).language).toBe('failed');
   });
 
+  it('keeps a firm out of a selection of individual consultants, and the reverse', () => {
+    const kind = (overrides: Partial<GateInput>) =>
+      systemGates(input(overrides)).find((gate) => gate.kind === 'bidder_kind');
+    expect(kind({ audience: 'individual' })).toMatchObject({
+      verdict: 'failed',
+      reason: 'individuals_only',
+    });
+    expect(kind({ audience: 'firm', bidderKind: 'individual' })?.reason).toBe('firms_only');
+    expect(kind({ audience: 'firm' })?.verdict).toBe('satisfied');
+    expect(kind({ audience: null })).toBeUndefined();
+    const card = decisionCard({
+      gates: systemGates(input({ audience: 'individual' })),
+      criteria: [],
+      tenderRules: null,
+    });
+    expect(card.recommendation).toBe('do_not_submit');
+  });
+
   it('asks an individual consultant nothing about incorporation', () => {
     const kinds = Object.keys(verdicts({ bank: 'adb', bidderKind: 'individual' }));
     expect(kinds).not.toContain('eligibility');

@@ -67,7 +67,7 @@ export function simulateJv(
   const base = evaluables(context.visible.rows, locale, context.similar);
   const declarations = declarationMap(context.declarations, context.visible.rows);
   const bidder = bidderContext(context.notice, context.vendor);
-  const rules = m3Rules(context.notice.publishedOn, now);
+  const rules = m3Rules(context.notice.publishedOn, now, context.notice.source);
   const { vendor } = context;
   const jointVenture = bidOf([
     { name: vendor.name, capability: vendor.capability, isLead: true },

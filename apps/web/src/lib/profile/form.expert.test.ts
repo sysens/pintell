@@ -34,6 +34,7 @@ describe('profile form for an expert account', () => {
       'no_conflict_of_interest',
       'academic_degree_level',
       'professional_certification',
+      'nationality',
       'professional_license',
     ]);
     // A diploma or a licence can verify a value; a declaration needs no document.
@@ -41,6 +42,7 @@ describe('profile form for an expert account', () => {
       'general_experience_years',
       'academic_degree_level',
       'professional_certification',
+      'nationality',
       'professional_license',
     ]);
     expect(Object.keys(values.collections)).toEqual([

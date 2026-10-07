@@ -79,6 +79,7 @@ export function evaluateRequirement(
   const facts = {
     referenceYear: context.referenceYear ?? null,
     referenceDate: context.referenceDate ?? null,
+    bank: context.bank ?? null,
   };
   const open = isOpenCriterion(requirement.ambiguityFlags ?? [], jointVenture);
 

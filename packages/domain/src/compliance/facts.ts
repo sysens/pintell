@@ -2,10 +2,14 @@ import {
   DECLARATION_SCALARS,
   EVIDENCE_FIELD,
   type Money,
+  type NoticeSource,
   type ProfileRecord,
   type ProfileValue,
   type VendorCapability,
 } from '@pintell/contracts';
+
+import { BANK_ELIGIBILITY } from './gates/bank-members.js';
+import { countryCode } from './gates/countries.js';
 
 /**
  * What the engine reads as a member's fact: a declared value or one derived
@@ -28,6 +32,8 @@ export interface FactOptions {
   readonly referenceYear: number | null;
   /** The publication date (`YYYY-MM-DD`), when known: whole years count to it. */
   readonly referenceDate?: string | null | undefined;
+  /** The tender's bank: its membership rule answers a nationality criterion. */
+  readonly bank?: NoticeSource | null | undefined;
 }
 
 export const NO_FACT_OPTIONS: FactOptions = { referenceYear: null };
@@ -176,12 +182,40 @@ function auditedYears(capability: VendorCapability, options: FactOptions): Scala
   };
 }
 
+/**
+ * "Open only to firms of ADB member countries": the same membership rule the
+ * eligibility gate reads, from the country the firm is incorporated in. Only
+ * a "yes" is derived — a country no list places stays open, as at the gate.
+ */
+function nationalityEligibility(
+  capability: VendorCapability,
+  options: FactOptions,
+): ScalarFact | null {
+  const rule =
+    options.bank === null || options.bank === undefined ? null : BANK_ELIGIBILITY[options.bank];
+  // A firm's country of incorporation, an individual consultant's citizenship.
+  const key = ['country_of_incorporation', 'nationality'].find((candidate) => {
+    const value = own(capability.scalars, candidate);
+    return typeof value === 'string' && value.trim() !== '';
+  });
+  const country = key === undefined ? undefined : own(capability.scalars, key);
+  const code = typeof country === 'string' ? countryCode(country) : null;
+  if (rule === null || key === undefined || code === null || rule.kind === 'unknown') {
+    return null;
+  }
+  const eligible = rule.kind === 'open' ? !rule.held.has(code) : rule.members.has(code);
+  return eligible
+    ? { value: true, verified: scalarVerified(capability, key), derivedFrom: key }
+    : null;
+}
+
 type Derivation = (capability: VendorCapability, options: FactOptions) => ScalarFact | null;
 
 const DERIVATIONS: Readonly<Record<string, Derivation>> = {
   general_experience_years: yearsInOperation,
   annual_turnover_avg: (capability, options) => averageTurnover(capability, options.referenceYear),
   audited_financial_statements_years: auditedYears,
+  nationality_eligibility: nationalityEligibility,
 };
 
 /**

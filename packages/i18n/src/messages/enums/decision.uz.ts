@@ -9,6 +9,7 @@ export const decisionEnumsUz = {
     language: 'Ariza tili',
     debarment: 'Ishtirokdan chetlatish',
     jv_rules: 'Qoʻshma korxona qoidalari',
+    bidder_kind: 'Kim ishtirok eta oladi',
   },
   recommendation: {
     submit: 'EOI topshiring',

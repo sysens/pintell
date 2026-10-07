@@ -46,6 +46,7 @@ export const webProfileEn = {
       unknown_code: 'Choose a value from the list: free text cannot be matched with a criterion.',
       unknown_evidence: 'A chosen document is no longer stored. Choose another one.',
       duplicate_contract: 'This contract number is already entered for another project.',
+      wrong_type: 'This value is not of the kind the field holds; enter it again.',
     },
     notDeclared: 'Not declared',
     listHint: 'One entry per line.',

@@ -3,6 +3,7 @@ import type { decisionEnumsEn } from './decision.en.js';
 
 export const decisionEnumsRu = {
   gateKind: {
+    bidder_kind: 'Кто может участвовать',
     deadline: 'Срок подачи',
     eligibility: 'Допустимая страна',
     registration: 'Регистрация в системе банка',

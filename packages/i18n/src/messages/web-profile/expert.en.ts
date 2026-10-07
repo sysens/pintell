@@ -24,6 +24,7 @@ export const expertProfileEn = {
       general_experience_years: 'Years of professional experience',
       not_debarred: 'Not debarred by any development bank',
       academic_degree_level: 'Highest completed degree',
+      nationality: 'Citizenship',
       professional_certification: 'Holds a professional certification',
       professional_license: 'Holds a licence to practise',
       no_conflict_of_interest: 'No conflict of interest with the client',

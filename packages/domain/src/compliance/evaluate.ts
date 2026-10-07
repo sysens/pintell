@@ -3,6 +3,7 @@ import type {
   CountNode,
   ExistsNode,
   ExpressionNode,
+  NoticeSource,
   ScalarNode,
   UnknownReason,
 } from '@pintell/contracts';
@@ -48,6 +49,8 @@ export interface EvaluationContext {
   readonly referenceYear?: number | null | undefined;
   /** The tender's publication date (`YYYY-MM-DD`): whole years in operation count to it. */
   readonly referenceDate?: string | null | undefined;
+  /** The bank whose membership rule decides a nationality criterion. */
+  readonly bank?: NoticeSource | null | undefined;
   /**
    * Records (`similarityKey`) a reader judged to be the similar work this
    * criterion asks for (M3 §4.3, the AI similarity check). Such a judgement

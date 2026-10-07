@@ -57,6 +57,7 @@ const notice: NoticeFacts = {
   estimatedValue: '500000.00',
   currency: 'USD',
   publishedOn: '2026-09-01',
+  source: 'adb',
 };
 
 function organization(overrides: Partial<OrganizationFacts> = {}): OrganizationFacts {

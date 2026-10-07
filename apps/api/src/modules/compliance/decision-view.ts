@@ -38,6 +38,7 @@ export function decisionFor(
         now,
         capability: member.capability,
         bidderKind,
+        audience: notice.audience,
         tenderRules: notice.tenderRules,
         screening: member === lead ? screening : null,
       }),

@@ -1,7 +1,12 @@
 import { isApiRequestError } from '@pintell/api-client';
 
 /** Why the API refused a saved field (M3 quality rules); anything else is `other`. */
-export const SAVE_ISSUE_CODES = ['unknown_code', 'unknown_evidence', 'duplicate_contract'] as const;
+export const SAVE_ISSUE_CODES = [
+  'unknown_code',
+  'unknown_evidence',
+  'duplicate_contract',
+  'wrong_type',
+] as const;
 export type SaveIssueCode = (typeof SAVE_ISSUE_CODES)[number] | 'other';
 
 export type SaveIssueTarget =

@@ -26,6 +26,7 @@ export const expertProfileUz = {
       general_experience_years: 'Kasbiy tajriba yillari',
       not_debarred: 'Hech bir taraqqiyot banki tomonidan chetlatilmagan',
       academic_degree_level: 'Eng yuqori ilmiy daraja',
+      nationality: 'Fuqarolik',
       professional_certification: 'Kasbiy sertifikatga ega',
       professional_license: 'Faoliyat yuritish litsenziyasiga ega',
       no_conflict_of_interest: 'Buyurtmachi bilan manfaatlar toʻqnashuvi yoʻq',

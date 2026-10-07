@@ -66,6 +66,11 @@ export const complianceDecisionUz = {
         'Qoʻshma korxonaga ruxsat bor, lekin tender uning tajribasi qanday hisoblanishini aniq aytmagan; buyurtmachidan soʻrang.',
       jv_not_allowed:
         'Tender qoʻshma korxonaga ruxsat bermaydi: firmangiz saralashdan yolgʻiz oʻtishi kerak.',
+      bidder_kind_matches: 'Tanlov sizning turdagi ishtirokchilar uchun ochiq.',
+      individuals_only:
+        'Bu individual konsultantlar tanlovi: firma EOI topshira olmaydi. Firmangiz eksperti oʻz nomidan ariza berishi mumkin.',
+      firms_only:
+        'Bu tanlov konsalting firmalari uchun: individual konsultant faqat firma jamoasidagi ekspert sifatida qatnasha oladi.',
     },
     coverage: {
       title: 'Mezonlar qamrovi',

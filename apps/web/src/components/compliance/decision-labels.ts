@@ -65,6 +65,7 @@ export function useGateDetail(): (gate: Gate) => string {
         case 'jv_rules':
           return isJvEvaluation(detail) ? evaluations(detail) : detail;
         case 'debarment':
+        case 'bidder_kind':
           return detail;
       }
     },

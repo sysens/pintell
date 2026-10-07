@@ -196,6 +196,8 @@ export const PROFILE_SCALAR_FIELDS: readonly ProfileScalarSpec[] = [
   },
   /** Holds a professional certification (PMP, chartered engineer, CPA…). */
   { key: 'professional_certification', kind: 'boolean', appliesTo: 'expert' },
+  /** Citizenship: a national consultant's eligibility for the bank rests on it. */
+  { key: 'nationality', kind: 'text', appliesTo: 'expert' },
   /** Holds a licence the profession requires to practise. */
   { key: 'professional_license', kind: 'boolean', appliesTo: 'expert' },
 ];

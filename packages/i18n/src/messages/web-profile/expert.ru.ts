@@ -26,6 +26,7 @@ export const expertProfileRu = {
       general_experience_years: 'Годы профессионального опыта',
       not_debarred: 'Не отстранён ни одним банком развития',
       academic_degree_level: 'Высшая полученная степень',
+      nationality: 'Гражданство',
       professional_certification: 'Есть профессиональный сертификат',
       professional_license: 'Есть лицензия на практику',
       no_conflict_of_interest: 'Нет конфликта интересов с заказчиком',

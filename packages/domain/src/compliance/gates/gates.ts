@@ -1,4 +1,5 @@
 import type {
+  ConsultingAudience,
   Gate,
   GateKind,
   GateReason,
@@ -24,6 +25,8 @@ export interface GateInput {
   readonly capability: VendorCapability;
   /** An individual consultant has no country of incorporation or e-procurement account. */
   readonly bidderKind: OrganizationKind | null;
+  /** Whom the notice invites; null when it does not say. */
+  readonly audience?: ConsultingAudience | null | undefined;
   readonly tenderRules: TenderRulesDraft | null;
   /** The latest sanctions screening of the firm's names; null before the first one. */
   readonly screening?: GateScreening | null | undefined;
@@ -188,10 +191,31 @@ function jvGate(rules: TenderRulesDraft | null): Gate | null {
  * notice and the profile state decide them; a gate the data cannot decide is
  * `unknown` with the reason the page turns into the next step.
  */
+/**
+ * Who may bid at all: a selection of individual consultants takes no firm,
+ * and a firm selection no lone expert. Asked only when both sides are known.
+ */
+function bidderKindGate(
+  audience: ConsultingAudience | null,
+  bidderKind: OrganizationKind | null,
+): Gate | null {
+  if (audience === null || bidderKind === null) {
+    return null;
+  }
+  if (audience === 'individual' && bidderKind !== 'individual') {
+    return gate('bidder_kind', 'failed', 'individuals_only');
+  }
+  if (audience === 'firm' && bidderKind === 'individual') {
+    return gate('bidder_kind', 'failed', 'firms_only');
+  }
+  return gate('bidder_kind', 'satisfied', 'bidder_kind_matches');
+}
+
 export function systemGates(input: GateInput): Gate[] {
   const firm = input.bidderKind !== 'individual';
   const gates: (Gate | null)[] = [
     deadlineGate(input.deadlineAt, input.now),
+    bidderKindGate(input.audience ?? null, input.bidderKind),
     firm ? eligibilityGate(input.bank, input.capability) : null,
     firm ? registrationGate(input.bank, input.capability, input.now) : null,
     languageGate(input.capability, input.tenderRules),

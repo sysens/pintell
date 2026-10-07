@@ -47,6 +47,25 @@ describe('profileIssues', () => {
     ]);
   });
 
+  it('refuses a value of the wrong kind, which no criterion could ever read', () => {
+    const issues = profileIssues(
+      {
+        scalars: {
+          academic_degree_level: 'masters',
+          date_established: '15.03.2004',
+          staff_total: 85,
+        },
+        collections: { turnover: [{ year: '2024', total: { amount: 1, currency: 'USD' } }] },
+      },
+      stored,
+    );
+    expect(issues).toEqual([
+      { path: ['scalars', 'academic_degree_level'], code: 'wrong_type' },
+      { path: ['scalars', 'date_established'], code: 'wrong_type' },
+      { path: ['collections', 'turnover', 0, 'year'], code: 'wrong_type' },
+    ]);
+  });
+
   it('leaves fields it does not know alone: the profile is open', () => {
     expect(
       profileIssues({ scalars: { iso_9001: true }, collections: { other: [{ x: 'y' }] } }, stored),

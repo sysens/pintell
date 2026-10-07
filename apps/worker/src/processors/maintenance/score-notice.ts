@@ -10,6 +10,7 @@ import {
   type Grounding,
   matchReasonSchema,
   matchScoreSchema,
+  type NoticeSource,
   type OrganizationKind,
   type ReviewStatus,
   type TenderCategory,
@@ -79,6 +80,8 @@ export interface NoticeFacts {
   readonly currency: string | null;
   /** `YYYY-MM-DD`: "the last N years" of a criterion end before this year. */
   readonly publishedOn: string | null;
+  /** The bank: its membership rule answers a nationality criterion. */
+  readonly source: NoticeSource;
 }
 
 export interface OrganizationFacts {
@@ -161,7 +164,7 @@ export function scoreNotice(
           declarations: answersByRow(assessable, organization.declarations),
           fx,
           bidder: { audience: notice.audience, bidderKind: organization.kind },
-          rules: m3Rules(notice.publishedOn, now),
+          rules: m3Rules(notice.publishedOn, now, notice.source),
         });
   const amount = notice.estimatedValue === null ? Number.NaN : Number(notice.estimatedValue);
   const result = scoreMatch({

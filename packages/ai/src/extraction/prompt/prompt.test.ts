@@ -26,8 +26,8 @@ function leaves(node: ExpressionNode): ExpressionNode[] {
 }
 
 describe('the extraction system prompt', () => {
-  it('is version v12 and long enough to be cached (512-token minimum)', () => {
-    expect(PROMPT_VERSION).toBe('v12');
+  it('is version v13 and long enough to be cached (512-token minimum)', () => {
+    expect(PROMPT_VERSION).toBe('v13');
     expect(EXTRACTION_SYSTEM_PROMPT.length).toBeGreaterThan(4 * 512);
   });
 

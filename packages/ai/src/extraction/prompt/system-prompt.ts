@@ -44,8 +44,12 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * them), uncoded work as a description filter the similarity check reads, the
  * yes/no rules as yes, no or not_stated, and worked examples that name no
  * real tender.
+ *
+ * v13: the EOI's language only from a sentence about the EOI or proposal,
+ * never from the deliverables' (ten-notice check of v12: one notice took
+ * Azerbaijani from "the Inception Report shall also be provided in it").
  */
-export const PROMPT_VERSION = 'v12';
+export const PROMPT_VERSION = 'v13';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

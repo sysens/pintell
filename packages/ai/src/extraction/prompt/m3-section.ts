@@ -59,7 +59,7 @@ A kind of work is a subsectors filter, which holds when the record lists that su
 export const TENDER_RULES_SECTION = `THE SELECTION'S OWN RULES
 \`tenderRules\` records how the selection is run, once for the whole text, from the sentences that state it — copied into \`evidenceQuotes\` under the quote rule:
   selectionMethod                - QCBS, QBS, FBS, LCS, CQS or the like, as the document names it
-  submissionLanguages            - ISO 639-1 codes of the languages the EOI may be written in: ["en"] for "in English"
+  submissionLanguages            - ISO 639-1 codes of the languages the EOI may be written in: ["en"] for "in English". Only from a sentence about the EOI or the proposal itself: the language of reports and other deliverables ("the Inception Report shall also be provided in Azerbaijani") is not it
   jvAllowed                      - yes where firms may associate as a joint venture (or with sub-consultants to enhance their qualifications), no where the document forbids it
   jvEvaluation                   - combined when the members' experience is added together, each_member when every member is evaluated separately, lead_only when only the lead's counts
   subconsultantExperienceCounted - no where a sub-consultant's experience "will not be taken into account"

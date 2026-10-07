@@ -91,17 +91,17 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
   },
   {
     sentence:
-      'At least 1 project in the field of water supply or sewerage systems as a leading consulting company, with a consulting budget of at least USD 5 million, since 1 January 2016.',
-    // Two named kinds of work, not the sector: water_sanitation would also
-    // pass a stormwater drainage project the tender never asked for. One count
-    // over both, so "at least 2" is met by one project of each.
+      'At least 1 project in the field of roads or bridges as a leading consulting company, with a consulting budget of at least USD 5 million, since 1 January 2016.',
+    // Two named kinds of work, not the sector: transport would also pass a
+    // railway project the tender never asked for. One count over both, so
+    // "at least 2" is met by one project of each.
     expression: {
       kind: 'count',
       entity: 'contracts',
       op: '>=',
       value: 1,
       where: [
-        { field: 'subsectors', op: '==', value: ['water_supply', 'sewerage'] },
+        { field: 'subsectors', op: '==', value: ['roads_highways', 'bridges'] },
         { field: 'lead', op: '==', value: true },
         { field: 'consulting_value', op: '>=', value: usd(5_000_000) },
         { field: 'completed_year', op: '>=', value: 2016 },

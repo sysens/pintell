@@ -13,7 +13,7 @@ export const evidenceProfileUz = {
       type: 'Hujjat turi',
       typePlaceholder: 'Turini tanlang',
       label: 'Nomi (ixtiyoriy)',
-      labelPlaceholder: 'Masalan: Buxoro suv taʼminoti, bajarilganlik dalolatnomasi',
+      labelPlaceholder: 'Masalan: 15/2023-sonli shartnoma, bajarilganlik dalolatnomasi',
       issuedOn: 'Berilgan sana (ixtiyoriy)',
       file: 'Fayl',
       fileHint: 'PDF, JPEG, PNG yoki DOCX, {max} MB gacha.',

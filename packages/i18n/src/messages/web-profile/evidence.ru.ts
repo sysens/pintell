@@ -13,7 +13,7 @@ export const evidenceProfileRu = {
       type: 'Тип документа',
       typePlaceholder: 'Выберите тип',
       label: 'Название (необязательно)',
-      labelPlaceholder: 'Например: водоснабжение Бухары, акт о выполнении работ',
+      labelPlaceholder: 'Например: договор № 15/2023, акт о выполнении работ',
       issuedOn: 'Дата выдачи (необязательно)',
       file: 'Файл',
       fileHint: 'PDF, JPEG, PNG или DOCX, до {max} МБ.',

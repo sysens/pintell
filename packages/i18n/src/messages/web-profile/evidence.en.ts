@@ -11,7 +11,7 @@ export const evidenceProfileEn = {
       type: 'Document type',
       typePlaceholder: 'Choose a type',
       label: 'Label (optional)',
-      labelPlaceholder: 'For example: Bukhara water supply, completion certificate',
+      labelPlaceholder: 'For example: contract No. 15/2023, completion certificate',
       issuedOn: 'Date issued (optional)',
       file: 'File',
       fileHint: 'PDF, JPEG, PNG or DOCX, up to {max} MB.',

@@ -39,8 +39,13 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * subsectors and services as codes, `lead` derived from the firm's role; the
  * selection's own rules (JV, one EOI, submission language, experts at
  * shortlisting) as `tenderRules`.
+ *
+ * v12: alternative kinds of work as one listed filter (one count over all of
+ * them), uncoded work as a description filter the similarity check reads, the
+ * yes/no rules as yes, no or not_stated, and worked examples that name no
+ * real tender.
  */
-export const PROMPT_VERSION = 'v11';
+export const PROMPT_VERSION = 'v12';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

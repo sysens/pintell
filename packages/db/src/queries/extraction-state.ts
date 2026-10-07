@@ -1,5 +1,9 @@
-import type { ExtractionLayer, ExtractionRunStatus } from '@pintell/contracts';
-import { and, eq, gte, inArray, isNull, max } from 'drizzle-orm';
+import {
+  EXTRACTION_LAYERS,
+  type ExtractionLayer,
+  type ExtractionRunStatus,
+} from '@pintell/contracts';
+import { and, eq, gte, inArray, isNull, max, sql } from 'drizzle-orm';
 
 import type { Executor } from '../client.js';
 import { extractionRuns } from '../schema/compliance-runs.js';
@@ -16,22 +20,39 @@ export interface StoredExtractionRun {
   readonly layers: readonly ExtractionLayer[];
   readonly status: ExtractionRunStatus;
   readonly createdAt: Date;
+  /** Layers of the run that reported an error (`stats.layers[].error`): read again later. */
+  readonly failedLayers: readonly ExtractionLayer[];
+}
+
+function isLayer(value: string): value is ExtractionLayer {
+  return (EXTRACTION_LAYERS as readonly string[]).includes(value);
+}
+
+/** The run's layers that reported an error, as the worker writes them into `stats`. */
+export const failedLayersColumn = sql<
+  string[] | null
+>`jsonb_path_query_array(${extractionRuns.stats}, '$.layers[*] ? (@.error != null).layer')`;
+
+/** `failedLayersColumn` read back: anything not a layer name is ignored. */
+export function failedLayers(raw: readonly string[] | null): ExtractionLayer[] {
+  return (raw ?? []).filter(isLayer);
 }
 
 /** Public extraction runs of the notices, any status; uploads and summary calls are not reads. */
-export function publicExtractionRuns(
+export async function publicExtractionRuns(
   db: Executor,
   noticeIds: readonly string[],
 ): Promise<StoredExtractionRun[]> {
   if (noticeIds.length === 0) {
-    return Promise.resolve([]);
+    return [];
   }
-  return db
+  const rows = await db
     .select({
       noticeId: extractionRuns.noticeId,
       layers: extractionRuns.layers,
       status: extractionRuns.status,
       createdAt: extractionRuns.createdAt,
+      failed: failedLayersColumn,
     })
     .from(extractionRuns)
     .where(
@@ -41,6 +62,7 @@ export function publicExtractionRuns(
         eq(extractionRuns.purpose, 'extraction'),
       ),
     );
+  return rows.map(({ failed, ...run }) => ({ ...run, failedLayers: failedLayers(failed) }));
 }
 
 /**

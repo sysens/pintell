@@ -68,5 +68,15 @@ describe('analysisState', () => {
   it('knows a model read from a rule-only or failed one', () => {
     expect(hasModelRead([run('L1', 'ok', 1), run('L1,L2', 'failed', 1)])).toBe(false);
     expect(hasModelRead([run('L1,L2', 'degraded', 1)])).toBe(true);
+    const lostL2 = { ...run('L1,L2', 'degraded', 1), failedLayers: ['L2' as const] };
+    expect(hasModelRead([lostL2])).toBe(false);
+  });
+
+  it('shows a read that kept losing L2 but read the documents as done, not failed', () => {
+    const runs = [1, 2, 3].map((minutes) => ({
+      ...run('L1,L2,L3', 'degraded', minutes),
+      failedLayers: ['L2' as const],
+    }));
+    expect(state(runs)).toBe('done');
   });
 });

@@ -30,6 +30,14 @@ export interface StoredRun {
   error: string | null;
 }
 
+/** As the database reads them from `stats`: the layers a degraded run did not store. */
+function failedOf(run: StoredRun): ExtractionLayer[] {
+  const scope = run.write?.scope;
+  return run.status === 'degraded' && scope?.kind === 'public'
+    ? run.layers.filter((layer) => !scope.replaceLayers.includes(layer))
+    : [];
+}
+
 export interface SentNotification {
   readonly userIds: readonly string[];
   readonly organizationId: string;
@@ -91,6 +99,7 @@ export class MemoryExtractionStore extends ExtractionStore {
           layers: layerLabel(run.layers),
           status: run.status,
           createdAt: run.start.createdAt,
+          failedLayers: failedOf(run),
         })),
     );
   }

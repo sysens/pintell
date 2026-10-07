@@ -6,6 +6,7 @@ import {
   establishedSeeds,
   isAlreadyRead,
   isCompletedRun,
+  layersToRead,
   MAX_ATTEMPTS,
   pendingDecision,
   type ReadState,
@@ -118,6 +119,25 @@ describe('already read', () => {
       true,
     ]);
     expect(isAlreadyRead({ ...state(['L3']), runs: [run('L1,L2', 'ok')] })).toBe(false);
+  });
+
+  it('reads again only the layer a degraded pass lost, up to the attempt cap', () => {
+    const lostL2 = (minute: number): RunRecord => ({
+      ...run('L1,L2,L3', 'degraded', minute),
+      failedLayers: ['L2'],
+    });
+    const once = state(DEEP, [lostL2(1)]);
+    expect(pendingDecision(once)).toBe('read');
+    expect(layersToRead(once)).toEqual(['L2']);
+    // Read again and stored: settled, with L3 never paid for twice.
+    expect(pendingDecision(state(DEEP, [lostL2(1), run('L2', 'ok', 20)]))).toBe('settled');
+    const thrice = Array.from({ length: MAX_ATTEMPTS }, (_, minute) => lostL2(minute));
+    expect(pendingDecision(state(DEEP, thrice))).toBe('exhausted');
+  });
+
+  it('reads only L3 again when a document arrives after the full read', () => {
+    expect(layersToRead(state(DEEP, [run('L1,L2,L3', 'ok', 1)], at(10)))).toEqual(['L3']);
+    expect(layersToRead(state(DEEP, [run('L1,L2,L3', 'ok', 1)], at(10)), true)).toEqual(DEEP);
   });
 
   it('counts a degraded pass as read: its rows were stored', () => {

@@ -21,7 +21,7 @@ const at = (hoursAgo: number): Date => new Date(NOW.getTime() - hoursAgo * HOUR)
 const FULL = ['L1', 'L2', 'L3'] as const;
 
 function run(noticeId: string, status: StoredRun['status'], hoursAgo: number): StoredRun {
-  return { noticeId, layers: [...FULL], status, createdAt: at(hoursAgo) };
+  return { noticeId, layers: [...FULL], status, createdAt: at(hoursAgo), failedLayers: [] };
 }
 
 const store: ComplianceStore = {
@@ -163,9 +163,9 @@ describe('PipelineStatusService.compliance', () => {
     const { service } = setup({ modelAvailable: false });
     const status = await service.compliance(NOW);
     expect(status.layers.map((layer) => layer.enabled)).toEqual([true, false, false]);
-    // A completed deeper pass covers the rule layer; the notice whose deep
-    // passes all failed is offered at L1 afresh.
-    expect(status.active).toMatchObject({ read: 2, pending: 2, stalled: 0 });
+    // A completed deeper pass covers the rule layer. Attempts count per layer:
+    // the notice whose three deep passes all failed failed its rule layer too.
+    expect(status.active).toMatchObject({ read: 2, pending: 1, stalled: 1 });
   });
 });
 
@@ -180,7 +180,7 @@ describe('PipelineStatusService.compliance health', () => {
       groundingRate: 0.75,
       evaluableShare: 0.5,
       valueMismatch: 4,
-      currentPromptVersion: 'v12',
+      currentPromptVersion: 'v13',
       outdatedRequirements: 9,
     });
     expect(status.spending).toEqual({

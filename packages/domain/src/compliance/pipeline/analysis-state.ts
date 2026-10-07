@@ -1,4 +1,4 @@
-import type { ExtractionState } from '@pintell/contracts';
+import type { ExtractionLayer, ExtractionState } from '@pintell/contracts';
 
 import { isCompletedRun, pendingDecision, type RunRecord } from './already-read.js';
 import { LAYER_ORDER } from './layers.js';
@@ -27,13 +27,19 @@ export interface AnalysisInputs {
   readonly now: Date;
 }
 
-function readsWithModel(run: RunRecord): boolean {
-  return run.layers.split(',').includes('L2');
+const MODEL_LAYERS: readonly ExtractionLayer[] = ['L2', 'L3'];
+
+/** A run that asked the model; `read` also needs one of those layers to have succeeded. */
+function readsWithModel(run: RunRecord, read = false): boolean {
+  const ran = run.layers.split(',');
+  return MODEL_LAYERS.some(
+    (layer) => ran.includes(layer) && (!read || !run.failedLayers?.includes(layer)),
+  );
 }
 
 /** A completed run read the tender with the model: the analysis exists, if perhaps not current. */
 export function hasModelRead(runs: readonly RunRecord[]): boolean {
-  return runs.some((run) => readsWithModel(run) && isCompletedRun(run.status));
+  return runs.some((run) => readsWithModel(run, true) && isCompletedRun(run.status));
 }
 
 function latestRun(runs: readonly RunRecord[]): RunRecord | null {
@@ -64,7 +70,8 @@ export function analysisState(inputs: AnalysisInputs): ExtractionState {
     return 'done';
   }
   if (decision === 'exhausted') {
-    return 'failed';
+    // A layer that kept failing beside one that read: the analysis stands as far as it goes.
+    return hasModelRead(runs) ? 'done' : 'failed';
   }
   const waiting =
     lastRequestAt !== null &&

@@ -1,6 +1,6 @@
 import { keyCatalogue, type RequirementExtractor } from '@pintell/ai/extraction';
 import { ensureError, type ExtractionLayer, type JsonObject } from '@pintell/contracts';
-import { pendingDecision } from '@pintell/domain/compliance';
+import { layersToRead, pendingDecision, type ReadState } from '@pintell/domain/compliance';
 import { canonical } from '@pintell/domain/text';
 import type { JobPayload } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
@@ -106,19 +106,25 @@ export class ExtractNoticeHandler {
     const readsDocuments = layers.includes('L3');
     const linked = await this.store.linkedDocuments(notice.id, readsDocuments);
     const runs = await this.store.publicRuns(notice.id);
-    const decision = pendingDecision(
-      { requested: layers, runs, latestDocumentAt: latestUsableFetch(linked) },
-      payload.force && cap === null,
-    );
+    const state: ReadState = {
+      requested: layers,
+      runs,
+      latestDocumentAt: latestUsableFetch(linked),
+    };
+    const force = payload.force && cap === null;
+    const decision = pendingDecision(state, force);
     if (decision !== 'read') {
       return cap === null
         ? { skipped: decision, layers: layers.join(',') }
         : { skipped: 'spend_cap', cap, layers: wanted.join(',') };
     }
+    // Only what is still unread — a degraded run's lost layer, or L3 for a new
+    // document: the layers already stored are never paid for twice.
+    const reading = layersToRead(state, force);
     const write = await this.#read(
       notice,
-      layers,
-      readsDocuments ? linked : [],
+      reading,
+      reading.includes('L3') ? linked : [],
       payload,
       context,
       cap,

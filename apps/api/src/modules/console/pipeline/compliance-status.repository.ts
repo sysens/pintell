@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ExtractionLayer, ExtractionRunStatus } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { type DatabaseHandle, failedLayers, failedLayersColumn } from '@pintell/db';
 import {
   documents,
   expertPositions,
@@ -24,6 +24,8 @@ export interface StoredRun {
   readonly layers: ExtractionLayer[];
   readonly status: ExtractionRunStatus;
   readonly createdAt: Date;
+  /** Layers the run reported an error for: the worker reads them again. */
+  readonly failedLayers: readonly ExtractionLayer[];
 }
 
 export interface RecentRunRow {
@@ -82,17 +84,19 @@ export class ComplianceStatusRepository {
 
   /** Public extraction runs (not private uploads, not summary calls) of the active notices. */
   async runs(condition: SQL): Promise<StoredRun[]> {
-    return this.database.db
+    const rows = await this.database.db
       .select({
         noticeId: extractionRuns.noticeId,
         layers: extractionRuns.layers,
         status: extractionRuns.status,
         createdAt: extractionRuns.createdAt,
+        failed: failedLayersColumn,
       })
       .from(extractionRuns)
       .where(
         sql`${extractionRuns.noticeId} in ${this.activeIds(condition)} and ${extractionRuns.ownerOrganizationId} is null and ${extractionRuns.purpose} = 'extraction'`,
       );
+    return rows.map(({ failed, ...run }) => ({ ...run, failedLayers: failedLayers(failed) }));
   }
 
   /** When each active notice's newest readable public document was fetched. */

@@ -1,7 +1,7 @@
 import type { ExtractionLayer, ExtractionRunStatus, Grounding } from '@pintell/contracts';
 
 import { isUsable } from '../grounding.js';
-import { layerLabel } from './layers.js';
+import { LAYER_ORDER } from './layers.js';
 
 /**
  * "Already read" is a question about depth and about sources (legacy D22,
@@ -16,6 +16,11 @@ export interface RunRecord {
   readonly layers: string;
   readonly status: ExtractionRunStatus;
   readonly createdAt: Date;
+  /**
+   * Layers a completed run reported an error for — a `degraded` run whose L2
+   * call broke off — read again on their own later. Absent: none.
+   */
+  readonly failedLayers?: readonly ExtractionLayer[] | undefined;
 }
 
 export interface ReadState {
@@ -30,7 +35,7 @@ export interface ReadState {
 }
 
 /**
- * Attempts at one layer set before a notice stops being offered. A notice
+ * Attempts at one layer before a notice stops being offered for it. A notice
  * that fails for a reason of its own would otherwise be retried by every
  * cycle, spending a metered request each time to fail identically; three is
  * enough to ride out a rate limit, a timeout or a key that arrived late.
@@ -40,27 +45,26 @@ export const MAX_ATTEMPTS = 3;
 
 /**
  * A run that stored what it read: `ok`, or `degraded` — a layer failed but the
- * rest was written. Retrying a degraded pass would pay again for every layer
- * that succeeded; the sweep reads it again only when a new source arrives.
+ * rest was written. A degraded run's failed layer is read again on its own
+ * (`failedLayers`); the layers that succeeded are never paid for twice.
  */
 export function isCompletedRun(status: ExtractionRunStatus): boolean {
   return status === 'ok' || status === 'degraded';
 }
 
-/** Whether a run read at least the requested layers: a deeper pass covers a shallower one. */
-function covers(runLayers: string, requested: readonly ExtractionLayer[]): boolean {
-  const read = new Set(runLayers.split(','));
-  return requested.length > 0 && requested.every((layer) => read.has(layer));
+function ranLayer(run: RunRecord, layer: ExtractionLayer): boolean {
+  return run.layers.split(',').includes(layer);
 }
 
-function latestOk(state: ReadState): Date | null {
+/** Whether the run stored what `layer` read: completed, and the layer itself did not fail. */
+function readLayer(run: RunRecord, layer: ExtractionLayer): boolean {
+  return isCompletedRun(run.status) && ranLayer(run, layer) && !run.failedLayers?.includes(layer);
+}
+
+function lastRead(state: ReadState, layer: ExtractionLayer): Date | null {
   let latest: Date | null = null;
   for (const run of state.runs) {
-    if (
-      covers(run.layers, state.requested) &&
-      isCompletedRun(run.status) &&
-      (latest === null || run.createdAt > latest)
-    ) {
+    if (readLayer(run, layer) && (latest === null || run.createdAt > latest)) {
       latest = run.createdAt;
     }
   }
@@ -68,46 +72,82 @@ function latestOk(state: ReadState): Date | null {
 }
 
 /**
- * A document fetched after the last successful run is a source that run was
- * never shown. Measured on the legacy server (2026-08-14): extraction ran on
- * the sync while the harvester reached the Terms of Reference minutes later,
- * so every notice with a mirrored document had it arrive after its run — five
- * of five — and the corpus held 13 L3 requirements against 126 from L2.
- * Documents only matter when L3 was asked for: a mirrored TOR says nothing
- * about whether L1 read the notice body.
+ * Whether `layer` still has to be read: never read, or — for L3 — a usable
+ * document fetched after it was. Measured on the legacy server (2026-08-14):
+ * extraction ran on the sync while the harvester reached the Terms of
+ * Reference minutes later, so every notice with a mirrored document had it
+ * arrive after its run — five of five — and the corpus held 13 L3
+ * requirements against 126 from L2. A document says nothing about whether L1
+ * or L2 read the notice body.
  */
-function hasUnreadSources(state: ReadState, latest: Date): boolean {
-  return (
-    state.requested.includes('L3') &&
-    state.latestDocumentAt !== null &&
-    state.latestDocumentAt > latest
-  );
+function isUnread(state: ReadState, layer: ExtractionLayer): boolean {
+  const read = lastRead(state, layer);
+  if (read === null) {
+    return true;
+  }
+  return layer === 'L3' && state.latestDocumentAt !== null && state.latestDocumentAt > read;
 }
 
-/** Whether a successful run at this depth has already seen every source the notice has now. */
+/** Tries at `layer` since it was last read that did not read it (a failed run, or its own error). */
+function attempts(state: ReadState, layer: ExtractionLayer): number {
+  const since = lastRead(state, layer);
+  return state.runs.filter(
+    (run) =>
+      ranLayer(run, layer) && !readLayer(run, layer) && (since === null || run.createdAt > since),
+  ).length;
+}
+
+/** The requested layers still to read, and those that ran out of attempts. */
+export interface LayerPlan {
+  readonly unread: readonly ExtractionLayer[];
+  readonly exhausted: readonly ExtractionLayer[];
+}
+
+/**
+ * Attempts are counted per layer: failing three times at L1 must not stop the
+ * notice from ever being read deeper, and an L2 call that broke off does not
+ * make L3 — read in the same run — count as tried.
+ */
+export function layerPlan(state: ReadState): LayerPlan {
+  const unread: ExtractionLayer[] = [];
+  const exhausted: ExtractionLayer[] = [];
+  for (const layer of LAYER_ORDER.filter((candidate) => state.requested.includes(candidate))) {
+    if (isUnread(state, layer)) {
+      (attempts(state, layer) >= MAX_ATTEMPTS ? exhausted : unread).push(layer);
+    }
+  }
+  return { unread, exhausted };
+}
+
+/** Whether every requested layer has read every source the notice has now. */
 export function isAlreadyRead(state: ReadState): boolean {
-  const latest = latestOk(state);
-  return latest !== null && !hasUnreadSources(state, latest);
+  const plan = layerPlan(state);
+  return plan.unread.length === 0 && plan.exhausted.length === 0;
 }
 
 export type PendingDecision = 'read' | 'settled' | 'exhausted';
 
 /**
- * Whether a batch should read this notice at this depth. Attempts are counted
- * per layer set: failing three times at L1 must not stop the notice from ever
- * being read deeper. `force` reads regardless — the case a layer set cannot
- * express: the same depth, read again because the model or prompt changed.
+ * Whether a batch should read this notice at this depth. `force` reads
+ * regardless — the case a layer set cannot express: the same depth, read
+ * again because the model or prompt changed.
  */
 export function pendingDecision(state: ReadState, force = false): PendingDecision {
   if (force) {
     return 'read';
   }
-  if (isAlreadyRead(state)) {
-    return 'settled';
+  const plan = layerPlan(state);
+  if (plan.unread.length > 0) {
+    return 'read';
   }
-  const label = layerLabel(state.requested);
-  const attempts = state.runs.filter((run) => run.layers === label).length;
-  return attempts >= MAX_ATTEMPTS ? 'exhausted' : 'read';
+  return plan.exhausted.length > 0 ? 'exhausted' : 'settled';
+}
+
+/** The layers a read of the notice runs: all requested when forced, else only those still unread. */
+export function layersToRead(state: ReadState, force = false): ExtractionLayer[] {
+  return force
+    ? LAYER_ORDER.filter((layer) => state.requested.includes(layer))
+    : [...layerPlan(state).unread];
 }
 
 /**

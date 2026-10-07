@@ -36,6 +36,8 @@ export {
 export { aiCallSink, type AiCallRow, recordAiCall } from './queries/ai-calls.js';
 export { type ExtractionSpend, publicExtractionSpend } from './queries/extraction-spend.js';
 export {
+  failedLayers,
+  failedLayersColumn,
   latestUsableDocumentFetches,
   publicExtractionRuns,
   type StoredExtractionRun,

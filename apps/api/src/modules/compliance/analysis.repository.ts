@@ -86,6 +86,7 @@ export class AnalysisRepository {
         layers: layerLabel(run.layers),
         status: run.status,
         createdAt: run.createdAt,
+        failedLayers: run.failedLayers,
       })),
       latestDocumentAt: fetched.get(noticeId) ?? null,
       lastRequestAt: requests[0]?.at ?? null,

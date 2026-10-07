@@ -3,8 +3,10 @@ import type { ExtractionLayer } from '@pintell/contracts';
 import {
   defaultLayers,
   layerLabel,
+  layersToRead,
   pendingDecision,
   type PendingDecision,
+  type ReadState,
 } from '@pintell/domain/compliance';
 import type { JobPayload } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
@@ -25,16 +27,22 @@ import { affordableLayers, SpendGuard } from './spend-cap.js';
  */
 export const CANDIDATE_CAP = 1000;
 
+/** A notice the sweep reads, and the layers still unread in it. */
+export interface DueNotice {
+  readonly noticeId: string;
+  readonly layers: readonly ExtractionLayer[];
+}
+
 export interface PendingSelection {
-  readonly due: readonly string[];
+  readonly due: readonly DueNotice[];
   readonly counts: Readonly<Record<PendingDecision, number>>;
 }
 
 /**
- * Pure: the notices a sweep reads, newest first, at most `limit`. The same
- * `pendingDecision` the per-notice job applies, so a notice the sweep offers
- * is never one the job then skips — a new usable document since the last
- * successful run makes a notice due again once L3 is asked for.
+ * Pure: the notices a sweep reads, newest first, at most `limit`, each with
+ * only the layers it still lacks — a degraded run's lost L2, or L3 for a
+ * usable document fetched since. The same `pendingDecision` the per-notice
+ * job applies, so a notice the sweep offers is never one the job then skips.
  */
 export function selectDue(
   candidates: readonly ReadCandidate[],
@@ -43,15 +51,17 @@ export function selectDue(
   limit: number,
 ): PendingSelection {
   const counts: Record<PendingDecision, number> = { read: 0, settled: 0, exhausted: 0 };
-  const due: string[] = [];
+  const due: DueNotice[] = [];
   for (const candidate of candidates) {
-    const decision = pendingDecision(
-      { requested: layers, runs: candidate.runs, latestDocumentAt: candidate.latestDocumentAt },
-      force,
-    );
+    const state: ReadState = {
+      requested: layers,
+      runs: candidate.runs,
+      latestDocumentAt: candidate.latestDocumentAt,
+    };
+    const decision = pendingDecision(state, force);
     counts[decision] += 1;
     if (decision === 'read' && due.length < limit) {
-      due.push(candidate.noticeId);
+      due.push({ noticeId: candidate.noticeId, layers: layersToRead(state, force) });
     }
   }
   return { due, counts };
@@ -103,9 +113,9 @@ export class ExtractPendingHandler {
       await this.jobs.enqueueMany(
         'extract',
         'extract-notice',
-        selection.due.map((noticeId) => ({
-          noticeId,
-          layers: [...layers],
+        selection.due.map((notice) => ({
+          noticeId: notice.noticeId,
+          layers: [...notice.layers],
           force: payload.force,
           reason: 'schedule' as const,
         })),

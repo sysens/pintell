@@ -109,7 +109,12 @@ export async function publicRunRows(
   // A summary call is recorded for its cost; it never read the notice's criteria.
   for (const row of await publicExtractionRuns(db, noticeIds)) {
     const runs = byNotice.get(row.noticeId) ?? [];
-    runs.push({ layers: layerLabel(row.layers), status: row.status, createdAt: row.createdAt });
+    runs.push({
+      layers: layerLabel(row.layers),
+      status: row.status,
+      createdAt: row.createdAt,
+      failedLayers: row.failedLayers,
+    });
     byNotice.set(row.noticeId, runs);
   }
   return byNotice;

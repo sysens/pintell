@@ -57,7 +57,11 @@ function setup(extraction: boolean, withModel: boolean, group = 'cis_plus') {
 describe('selectDue', () => {
   it('offers new notices and those whose documents arrived after the last run', () => {
     const selection = selectDue(candidates, ['L1', 'L2', 'L3'], false, 25);
-    expect(selection.due).toEqual(['NEW', 'NEW_DOCUMENT']);
+    // A new document is read by L3 alone: the notice body was read already.
+    expect(selection.due).toEqual([
+      { noticeId: 'NEW', layers: ['L1', 'L2', 'L3'] },
+      { noticeId: 'NEW_DOCUMENT', layers: ['L3'] },
+    ]);
     expect(selection.counts).toEqual({ read: 2, settled: 1, exhausted: 1 });
   });
 
@@ -66,15 +70,24 @@ describe('selectDue', () => {
       ...candidate,
       runs: candidate.runs.map((record) => ({ ...record, layers: 'L1' })),
     }));
-    expect(selectDue(l1, ['L1'], false, 25).due).toEqual(['NEW']);
+    expect(selectDue(l1, ['L1'], false, 25).due).toEqual([{ noticeId: 'NEW', layers: ['L1'] }]);
+  });
+
+  it('reads again only the layer a degraded run lost', () => {
+    const lost: ReadCandidate = {
+      noticeId: 'LOST_L2',
+      runs: [{ ...run('L1,L2,L3', 'degraded'), failedLayers: ['L2'] }],
+      latestDocumentAt: null,
+    };
+    expect(selectDue([lost], ['L1', 'L2', 'L3'], false, 25).due).toEqual([
+      { noticeId: 'LOST_L2', layers: ['L2'] },
+    ]);
   });
 
   it('reads everything on force, within the limit', () => {
-    expect(selectDue(candidates, ['L1', 'L2', 'L3'], true, 3).due).toEqual([
-      'NEW',
-      'READ',
-      'NEW_DOCUMENT',
-    ]);
+    const forced = selectDue(candidates, ['L1', 'L2', 'L3'], true, 3).due;
+    expect(forced.map((notice) => notice.noticeId)).toEqual(['NEW', 'READ', 'NEW_DOCUMENT']);
+    expect(forced.every((notice) => notice.layers.length === 3)).toBe(true);
   });
 });
 
@@ -94,7 +107,7 @@ describe('ExtractPendingHandler', () => {
     expect(store.candidateQueries[0]?.members).toContain('Uzbekistan');
     expect(jobs.named('extract-notice')[0]?.inputs).toEqual([
       { noticeId: 'NEW', layers: ['L1', 'L2', 'L3'], force: false, reason: 'schedule' },
-      { noticeId: 'NEW_DOCUMENT', layers: ['L1', 'L2', 'L3'], force: false, reason: 'schedule' },
+      { noticeId: 'NEW_DOCUMENT', layers: ['L3'], force: false, reason: 'schedule' },
     ]);
     expect(result).toMatchObject({
       layers: 'L1,L2,L3',
@@ -117,11 +130,10 @@ describe('ExtractPendingHandler', () => {
     const { handler, jobs, store } = setup(true, true);
     store.spend = { todayUsd: 1, monthUsd: 60 };
     const result = await handler.handle({ limit: 25, force: false }, context);
-    // A deeper pass already covers the rule layer; only the unread and the
-    // never-completed notices are offered, and at no cost.
+    // A deeper pass already covers the rule layer; only the unread notice is
+    // offered, at no cost. BROKEN failed its rule layer three times already.
     expect(jobs.named('extract-notice')[0]?.inputs).toEqual([
       { noticeId: 'NEW', layers: ['L1'], force: false, reason: 'schedule' },
-      { noticeId: 'BROKEN', layers: ['L1'], force: false, reason: 'schedule' },
     ]);
     expect(result).toMatchObject({ layers: 'L1', spendCap: 'monthly' });
   });

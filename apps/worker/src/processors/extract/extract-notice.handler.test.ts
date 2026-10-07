@@ -205,6 +205,13 @@ describe('ExtractNoticeHandler', () => {
     expect(store.runs[1]?.write?.scope).toEqual({ kind: 'public', replaceLayers: ['L1'] });
   });
 
+  it('reads only the lost layer on the next job, never the ones it stored', async () => {
+    const { handler, store } = setup({}, new ScriptedClaude(new Error('down'), experienceAnswer()));
+    await expect(handler.handle(job, context)).resolves.toMatchObject({ status: 'degraded' });
+    await expect(handler.handle(job, context)).resolves.toMatchObject({ status: 'ok' });
+    expect(store.runs.map((run) => run.layers)).toEqual([['L1', 'L2'], ['L2']]);
+  });
+
   it('asks a deeper pass only for keys the kept layers did not establish', async () => {
     const claude = new ScriptedClaude(experienceAnswer(), answer());
     const { handler, store } = setup({}, claude);

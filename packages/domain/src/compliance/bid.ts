@@ -1,7 +1,14 @@
 import type { ProfileRecord, ProfileValue, VendorCapability } from '@pintell/contracts';
 
 import { NO_FACT_OPTIONS, scalarFact, type FactOptions } from './facts.js';
-import { combinedDisplay, sumAmounts, toOperand, type Amount, type Operand } from './operand.js';
+import {
+  combinedDisplay,
+  maxAmounts,
+  sumAmounts,
+  toOperand,
+  type Amount,
+  type Operand,
+} from './operand.js';
 import type { DeclaredValue } from './trace.js';
 
 /**
@@ -134,6 +141,16 @@ export function memberSubject(
  * that have not declared are listed instead, and the comparison treats the
  * sum as a lower bound.
  */
+/**
+ * Figures a joint venture does not add up: two members of two years each are
+ * not a four-year-old firm. The best member's figure stands for the JV.
+ */
+const NON_ADDITIVE: ReadonlySet<string> = new Set([
+  'general_experience_years',
+  'audited_financial_statements_years',
+  'state_share_pct',
+]);
+
 export function combinedSubject(bid: Bid, facts: FactOptions = NO_FACT_OPTIONS): Subject {
   const members = bid.members;
   return {
@@ -162,7 +179,7 @@ export function combinedSubject(bid: Bid, facts: FactOptions = NO_FACT_OPTIONS):
       if (amounts.length === 0) {
         return { state: 'undeclared', missingMembers: missing };
       }
-      const total = sumAmounts(amounts);
+      const total = NON_ADDITIVE.has(key) ? maxAmounts(amounts) : sumAmounts(amounts);
       return {
         state: 'declared',
         operand: { type: 'amount', amount: total },

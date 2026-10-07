@@ -35,7 +35,12 @@ function records(capability: VendorCapability, entity: string): readonly Profile
 /** Whether a registration check (`checked_at`, `YYYY-MM-DD`) is older than its window. */
 export function registrationCheckStale(record: ProfileRecord, now: Date): boolean {
   const checked = Date.parse(`${text(record.checked_at)}T00:00:00Z`);
-  return Number.isNaN(checked) || now.getTime() - checked > REGISTRATION_CHECK_DAYS * DAY_MS;
+  // A check dated in the future is a typo, not a fresh check.
+  return (
+    Number.isNaN(checked) ||
+    checked > now.getTime() ||
+    now.getTime() - checked > REGISTRATION_CHECK_DAYS * DAY_MS
+  );
 }
 
 /**

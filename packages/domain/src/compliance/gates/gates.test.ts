@@ -1,6 +1,7 @@
 import type { TenderRulesDraft, VendorCapability } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { combineMemberGates } from './combine.js';
 import { countryCode } from './countries.js';
 import { type CardCriterion, decisionCard } from './decision.js';
 import { type GateInput, systemGates } from './gates.js';
@@ -19,6 +20,7 @@ const navoiy: VendorCapability = {
         system: 'ADB_CMS',
         status: 'active',
         registration_id: 'CMS-55120',
+        evidence_ids: ['doc-cms'],
         checked_at: '2026-09-20',
       },
     ],
@@ -113,6 +115,15 @@ describe('systemGates', () => {
     });
   });
 
+  it('takes a typed account id for a claim until its certificate is attached', () => {
+    const [cms] = navoiy.collections.registrations ?? [];
+    const typed = { ...navoiy, collections: { registrations: [{ ...cms, evidence_ids: [] }] } };
+    const registration = systemGates(input({ bank: 'adb', capability: typed })).find(
+      (gate) => gate.kind === 'registration',
+    );
+    expect(registration).toMatchObject({ verdict: 'unknown', reason: 'registration_unverified' });
+  });
+
   it('fails a language the firm declares it does not work in', () => {
     const russianOnly = withScalars({ working_languages: ['ru'] });
     expect(verdicts({ capability: russianOnly }).language).toBe('failed');
@@ -166,11 +177,33 @@ describe('decisionCard', () => {
     expect(advice(input(), [open, missing])).toBe('complete_profile');
   });
 
+  it('asks the client, not the profile, about a country no list places', () => {
+    const atlantis = input({ capability: withScalars({ country_of_incorporation: 'Atlantis' }) });
+    expect(advice(atlantis, [criterion('c6')])).toBe('clarify');
+  });
+
   it('keeps a firm out on a failed gate, or closed after the deadline', () => {
     expect(advice(input({ deadlineAt: new Date('2026-01-01T00:00:00Z') }), [])).toBe('closed');
     const debarred = withScalars({ not_debarred: false });
     expect(advice(input({ capability: debarred }), [])).toBe('do_not_submit');
     const noJv = input({ tenderRules: { ...bukharaRules, jvAllowed: false } });
     expect(advice(noJv, [criterion('c3', { verdict: 'failed' })])).toBe('do_not_submit');
+  });
+});
+
+describe('combineMemberGates', () => {
+  const gatesOf = (capability: VendorCapability) => systemGates(input({ capability }));
+
+  it('lets one debarred member disqualify the joint venture', () => {
+    const partner = withScalars({ not_debarred: false });
+    const combined = combineMemberGates([gatesOf(navoiy), gatesOf(partner)]);
+    expect(combined.find((gate) => gate.kind === 'debarment')?.verdict).toBe('failed');
+  });
+
+  it('needs only one member who writes the EOI’s language', () => {
+    const russianOnly = withScalars({ working_languages: ['ru'] });
+    const combined = combineMemberGates([gatesOf(russianOnly), gatesOf(navoiy)]);
+    expect(combined.find((gate) => gate.kind === 'language')?.verdict).toBe('satisfied');
+    expect(combined.map((gate) => gate.kind)).toEqual(gatesOf(navoiy).map((gate) => gate.kind));
   });
 });

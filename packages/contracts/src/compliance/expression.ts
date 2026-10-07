@@ -22,12 +22,20 @@ export const comparableValueSchema = z.union([
 ]);
 export type ComparableValue = z.infer<typeof comparableValueSchema>;
 
+/**
+ * Codes a coded record field may hold any one of: "water supply or sewerage"
+ * is `subsectors == ["water_supply", "sewerage"]`, one count, so a firm with
+ * one project of each has two. Read with `==` (one of) or `!=` (none of).
+ */
+export const codeAlternativesSchema = z.array(z.string().min(1).max(64)).min(1).max(8);
+
 /** One condition a record must meet to be counted (e.g. `completed_year >= 2020`). */
 export const recordFilterSchema = z.object({
   field: z.string().min(1).max(64),
   op: comparisonOpSchema,
-  value: comparableValueSchema,
+  value: z.union([comparableValueSchema, codeAlternativesSchema]),
 });
+export type FilterValue = RecordFilter['value'];
 export type RecordFilter = z.infer<typeof recordFilterSchema>;
 
 const labelSchema = z.string().max(300).optional();

@@ -12,8 +12,20 @@ const profile: VendorCapability = {
   scalars: {},
   collections: {
     registrations: [
-      { system: 'ADB_CMS', status: 'active', registration_id: 'CMS-1', checked_at: '2026-08-01' },
-      { system: 'EBRD_ECEPP', status: 'active', registration_id: 'E-2', checked_at: '2026-09-30' },
+      {
+        system: 'ADB_CMS',
+        status: 'active',
+        registration_id: 'CMS-1',
+        checked_at: '2026-08-01',
+        evidence_ids: ['d-cms'],
+      },
+      {
+        system: 'EBRD_ECEPP',
+        status: 'active',
+        registration_id: 'E-2',
+        checked_at: '2026-09-30',
+        evidence_ids: ['d-e'],
+      },
     ],
     certificates: [
       { code: 'iso_9001', valid_until_year: 2025, evidence_ids: ['d1'] },

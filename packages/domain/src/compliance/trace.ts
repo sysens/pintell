@@ -182,3 +182,40 @@ export function firstUnknownReason(node: TraceNode): UnknownReason | null {
 export function resultOf(trace: TraceNode): EvaluationResult {
   return { verdict: trace.verdict, trace, unknownReason: firstUnknownReason(trace) };
 }
+
+/** Whether a verdict rests on a declared value no document backs. */
+export function restsOnClaims(node: TraceNode): boolean {
+  switch (node.kind) {
+    case 'scalar':
+      return !node.verified;
+    case 'all':
+    case 'any':
+      return node.children.some(restsOnClaims);
+    case 'not':
+      return restsOnClaims(node.child);
+    // A record's absence needs no document; members and requirements never sit under a `not`.
+    case 'count':
+    case 'exists':
+    case 'declaration':
+    case 'member':
+    case 'requirement':
+      return false;
+  }
+}
+
+/** The first cause among `children` when the composite itself is unknown. */
+export function reasonUnder(
+  verdict: Verdict,
+  children: readonly TraceNode[],
+): UnknownReason | undefined {
+  if (verdict !== 'unknown') {
+    return undefined;
+  }
+  for (const child of children) {
+    const reason = firstUnknownReason(child);
+    if (reason !== null) {
+      return reason;
+    }
+  }
+  return undefined;
+}

@@ -5,7 +5,6 @@ import type {
   ExpressionNode,
   ScalarNode,
   UnknownReason,
-  Verdict,
 } from '@pintell/contracts';
 
 import type { Subject } from './bid.js';
@@ -16,7 +15,13 @@ import { kleeneAnd, kleeneNot, kleeneOr } from './kleene.js';
 import type { FxConversion, FxRates } from './money.js';
 import { thresholdOperand } from './operand.js';
 import { matchRecord } from './record-match.js';
-import { firstUnknownReason, type CountTrace, type ScalarTrace, type TraceNode } from './trace.js';
+import {
+  type CountTrace,
+  reasonUnder,
+  restsOnClaims,
+  type ScalarTrace,
+  type TraceNode,
+} from './trace.js';
 
 /**
  * The decision engine: a requirement tree evaluated against what a bidder
@@ -41,8 +46,10 @@ export interface EvaluationContext {
   readonly strictValueBasis?: boolean | undefined;
   /** The tender's publication year: derived facts ("the last three years") end before it. */
   readonly referenceYear?: number | null | undefined;
+  /** The tender's publication date (`YYYY-MM-DD`): whole years in operation count to it. */
+  readonly referenceDate?: string | null | undefined;
   /**
-   * Records (`recordFingerprint`) a reader judged to be the similar work this
+   * Records (`similarityKey`) a reader judged to be the similar work this
    * criterion asks for (M3 §4.3, the AI similarity check). Such a judgement
    * only ever settles an open text question in the record's favour: a "not
    * similar" is never recorded here, so it never fails anyone.
@@ -153,6 +160,10 @@ function evaluateCount(
   context: EvaluationContext,
 ): CountTrace {
   const lookup = subject.collection(node.entity);
+  // A "similar" judgement only ever helps reach "at least N"; under "at most"
+  // or "exactly" it would count against the firm, so it is not read there.
+  const judged: EvaluationContext =
+    op === '>=' || op === '>' ? context : { ...context, similarRecords: undefined };
   const base = {
     kind: node.kind,
     entity: node.entity,
@@ -182,7 +193,7 @@ function evaluateCount(
   const missingFields = new Set<string>();
   const conversions: FxConversion[] = [];
   for (const record of lookup.records) {
-    const outcome = matchRecord(record, base.where, context);
+    const outcome = matchRecord(record, base.where, judged);
     conversions.push(...outcome.conversions);
     if (outcome.verdict === 'satisfied') {
       matched += 1;
@@ -252,7 +263,19 @@ export function evaluateNode(
       };
     }
     case 'not': {
-      const child = evaluateNode(node.child, subject, context);
+      // Under "not", a "similar" judgement would argue against the firm: unread.
+      const child = evaluateNode(node.child, subject, { ...context, similarRecords: undefined });
+      // A claim that fails the inner test would pass the negation: a pass resting
+      // on an unproven figure is still a claim (M3 §5), so it stays open.
+      if (context.requireEvidence === true && child.verdict === 'failed' && restsOnClaims(child)) {
+        return {
+          kind: 'not',
+          verdict: 'unknown',
+          label: node.label,
+          child,
+          unknownReason: 'unverified_evidence',
+        };
+      }
       const verdict = kleeneNot(child.verdict);
       return {
         kind: 'not',
@@ -263,21 +286,4 @@ export function evaluateNode(
       };
     }
   }
-}
-
-/** The first cause among `children` when the composite itself is unknown. */
-export function reasonUnder(
-  verdict: Verdict,
-  children: readonly TraceNode[],
-): UnknownReason | undefined {
-  if (verdict !== 'unknown') {
-    return undefined;
-  }
-  for (const child of children) {
-    const reason = firstUnknownReason(child);
-    if (reason !== null) {
-      return reason;
-    }
-  }
-  return undefined;
 }

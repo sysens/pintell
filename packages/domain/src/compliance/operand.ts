@@ -2,10 +2,11 @@ import type { ComparableValue, Money, ProfileValue } from '@pintell/contracts';
 
 import {
   addDecimal,
+  compareDecimal,
+  type Decimal,
   decimalFromNumber,
   decimalToNumber,
   parseDecimal,
-  type Decimal,
 } from './decimal.js';
 import { decimalToMinor, isCurrencyCode, minorToMoney, toMinorUnits } from './money.js';
 import type { DeclaredValue } from './trace.js';
@@ -120,6 +121,28 @@ export function sumAmounts(amounts: readonly Amount[]): Amount {
     }
     for (const [currency, minor] of amount.money) {
       money.set(currency, (money.get(currency) ?? 0n) + minor);
+    }
+  }
+  return { unitless, money };
+}
+
+/**
+ * The largest of several amounts, per currency: for figures that do not add up
+ * across a joint venture (years in operation), the best member's is the JV's.
+ */
+export function maxAmounts(amounts: readonly Amount[]): Amount {
+  let unitless: Decimal | null = null;
+  const money = new Map<string, bigint>();
+  for (const amount of amounts) {
+    if (
+      amount.unitless !== null &&
+      (unitless === null || compareDecimal(amount.unitless, unitless) > 0)
+    ) {
+      unitless = amount.unitless;
+    }
+    for (const [currency, minor] of amount.money) {
+      const held = money.get(currency);
+      money.set(currency, held === undefined || minor > held ? minor : held);
     }
   }
   return { unitless, money };

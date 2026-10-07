@@ -1,6 +1,6 @@
 import type { VendorCapability } from '@pintell/contracts';
 
-import { nameKey, nameSimilarity } from './names.js';
+import { gramSimilarity, nameKey, trigrams } from './names.js';
 
 /** One sanctioned firm or person, as a debarment list publishes it. */
 export interface SanctionsEntry {
@@ -33,9 +33,37 @@ export interface ScreeningMatch {
  * qilinmaydi"): the firm, or an operator, looks at it.
  */
 export const POSSIBLE_MATCH_SCORE = 0.75;
-/** A key this short ("abc") matches too much to mean anything. */
-const MIN_KEY_LENGTH = 4;
+/** Below this a key is compared only for equality: "abc" is near too much. */
+const FUZZY_KEY_LENGTH = 4;
+/** "AO" or "UZ" alone identify nobody. */
+const MIN_KEY_LENGTH = 2;
 const MAX_MATCHES = 10;
+/** A firm has a few spellings; past this a profile is padding the screening. */
+export const MAX_SCREENED_NAMES = 10;
+
+interface PreparedName {
+  readonly name: string;
+  readonly key: string;
+  readonly grams: ReadonlySet<string>;
+}
+
+/** A list entry with its spellings reduced once, however many firms are screened. */
+export interface PreparedEntry {
+  readonly entry: SanctionsEntry;
+  readonly names: readonly PreparedName[];
+}
+
+function prepare(name: string): PreparedName | null {
+  const key = nameKey(name);
+  return key.length < MIN_KEY_LENGTH ? null : { name, key, grams: trigrams(key) };
+}
+
+export function prepareSanctions(entries: readonly SanctionsEntry[]): PreparedEntry[] {
+  return entries.map((entry) => ({
+    entry,
+    names: [entry.name, ...entry.aliases].flatMap((name) => prepare(name) ?? []),
+  }));
+}
 
 function texts(value: VendorCapability['scalars'][string] | undefined): string[] {
   if (typeof value === 'string') {
@@ -54,7 +82,30 @@ export function profileNames(organizationName: string, capability: VendorCapabil
     'name_aliases',
   ];
   const names = [organizationName, ...keys.flatMap((key) => texts(capability.scalars[key]))];
-  return [...new Set(names.map((name) => name.trim()).filter((name) => name !== ''))];
+  return [...new Set(names.map((name) => name.trim()).filter((name) => name !== ''))].slice(
+    0,
+    MAX_SCREENED_NAMES,
+  );
+}
+
+/**
+ * Whether any of the names can be screened at all. A firm whose every name
+ * reduces to nothing (a script the transliteration does not cover) is not
+ * screened rather than declared clean.
+ */
+export function screenable(names: readonly string[]): boolean {
+  return names.some((name) => prepare(name) !== null);
+}
+
+function score(own: PreparedName, listed: PreparedName): number {
+  if (own.key === listed.key) {
+    return 1;
+  }
+  // A short key is a match only when it is the same key.
+  if (own.key.length < FUZZY_KEY_LENGTH || listed.key.length < FUZZY_KEY_LENGTH) {
+    return 0;
+  }
+  return gramSimilarity(own.grams, listed.grams);
 }
 
 /**
@@ -63,27 +114,21 @@ export function profileNames(organizationName: string, capability: VendorCapabil
  */
 export function screenNames(
   names: readonly string[],
-  entries: readonly SanctionsEntry[],
+  entries: readonly PreparedEntry[],
   today: string,
 ): ScreeningMatch[] {
-  const own = names
-    .map((name) => ({ name, key: nameKey(name) }))
-    .filter((entry) => entry.key.length >= MIN_KEY_LENGTH);
+  const own = names.flatMap((name) => prepare(name) ?? []);
   const matches: ScreeningMatch[] = [];
-  for (const entry of entries) {
+  for (const { entry, names: listed } of entries) {
     if (entry.until !== null && entry.until < today) {
       continue;
     }
     let best: { score: number; matchedName: string } | null = null;
-    for (const listed of [entry.name, ...entry.aliases]) {
-      const key = nameKey(listed);
-      if (key.length < MIN_KEY_LENGTH) {
-        continue;
-      }
+    for (const spelling of listed) {
       for (const candidate of own) {
-        const score = nameSimilarity(candidate.key, key);
-        if (score >= POSSIBLE_MATCH_SCORE && (best === null || score > best.score)) {
-          best = { score, matchedName: candidate.name };
+        const similarity = score(candidate, spelling);
+        if (similarity >= POSSIBLE_MATCH_SCORE && (best === null || similarity > best.score)) {
+          best = { score: similarity, matchedName: candidate.name };
         }
       }
     }

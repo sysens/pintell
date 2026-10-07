@@ -1,5 +1,6 @@
 import { isVocabularyCode, type ProfileVocabularyName } from '@pintell/contracts';
 
+import { countryCode } from './gates/countries.js';
 import { matchText, type TextMatch } from './text-match.js';
 
 /**
@@ -113,14 +114,31 @@ function regionCountries(required: string): readonly string[] | null {
   return named.flatMap((part) => COUNTRY_REGIONS.get(regionKey(part)) ?? [part]);
 }
 
+/** Members some readers count in a region and others do not (the EBRD's Central Asia). */
+const CONTESTED: ReadonlyMap<string, readonly string[]> = new Map([['central asia', ['MN', 'AF']]]);
+
+/**
+ * A record's country against a filter's country or region. Countries compare
+ * by ISO code, never by words: "Sudan" is not "South Sudan", nor "Korea"
+ * "North Korea". A region we know decides by membership; a name we cannot
+ * place on either side ("Western Balkans", a country outside our table) is
+ * open, never a refusal — only the same name written the same way matches.
+ */
 function countryMatch(declared: string, required: string): TextMatch {
-  const direct = matchText(declared, required);
-  const countries = direct === 'match' ? null : regionCountries(required);
-  if (countries === null) {
-    return direct;
+  const declaredCode = countryCode(declared);
+  const requiredCode = countryCode(required);
+  if (declaredCode !== null && requiredCode !== null) {
+    return declaredCode === requiredCode ? 'match' : 'mismatch';
   }
-  // A region we know, and the country is in it or definitely outside it.
-  return countries.some((name) => matchText(declared, name) === 'match') ? 'match' : 'mismatch';
+  const countries = requiredCode === null ? regionCountries(required) : null;
+  if (countries !== null && declaredCode !== null) {
+    if (countries.some((name) => countryCode(name) === declaredCode)) {
+      return 'match';
+    }
+    const contested = CONTESTED.get(regionKey(required)) ?? [];
+    return contested.includes(declaredCode) ? 'undecided' : 'mismatch';
+  }
+  return regionKey(declared) === regionKey(required) ? 'match' : 'undecided';
 }
 
 /**

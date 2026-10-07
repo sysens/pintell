@@ -1,4 +1,9 @@
-import type { ComparableValue, ExpressionNode, RecordFilter } from '@pintell/contracts';
+import type {
+  ComparableValue,
+  ExpressionNode,
+  FilterValue,
+  RecordFilter,
+} from '@pintell/contracts';
 
 /**
  * A criterion's identity as text: its key and what its tree tests, nothing
@@ -31,9 +36,19 @@ function valueForm(value: ComparableValue): string {
   return `${typeof value}:${String(value)}`;
 }
 
+/** Alternatives in any order are the same alternatives. */
+function filterValueForm(value: FilterValue): string {
+  return Array.isArray(value)
+    ? `one_of:${value
+        .map((code) => valueForm(code))
+        .sort()
+        .join('|')}`
+    : valueForm(value);
+}
+
 function filtersForm(where: readonly RecordFilter[] | undefined): string {
   return (where ?? [])
-    .map((filter) => `${filter.field}${filter.op}${valueForm(filter.value)}`)
+    .map((filter) => `${filter.field}${filter.op}${filterValueForm(filter.value)}`)
     .sort()
     .join('&');
 }

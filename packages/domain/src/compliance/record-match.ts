@@ -7,13 +7,13 @@ import {
   type Verdict,
 } from '@pintell/contracts';
 
-import { compareOperands, textEquality, type Comparison } from './compare.js';
+import { compareOperands, textEquality, UNDECIDED, type Comparison } from './compare.js';
 import type { EvaluationContext } from './evaluate.js';
 import { kleeneAnd } from './kleene.js';
 import type { FxConversion } from './money.js';
 import { thresholdOperand, toOperand, type Operand } from './operand.js';
 import { isSemanticField, matchRecordText } from './record-text.js';
-import { recordFingerprint } from './similarity-key.js';
+import { similarityKey } from './similarity-key.js';
 import type { TextMatch } from './text-match.js';
 
 export interface RecordOutcome {
@@ -41,28 +41,42 @@ function fieldOperand(record: ProfileRecord, field: string): Operand | null {
   return toOperand(own(record, field));
 }
 
+const MATCH_ORDER: readonly TextMatch[] = ['match', 'undecided', 'mismatch'];
+
+/** A record's text, or each of its listed codes, against any of the codes asked for. */
+function textAgainst(field: string, declared: Operand, required: readonly string[]): TextMatch {
+  if (declared.type === 'text') {
+    const matches = required.map((code) => matchRecordText(field, declared.value, code));
+    return MATCH_ORDER.find((match) => matches.includes(match)) ?? 'mismatch';
+  }
+  // A list of subsectors holds a sector when one of them belongs to it.
+  const held =
+    declared.type === 'set' &&
+    declared.values.some((value) =>
+      required.some(
+        (code) =>
+          matchRecordText(field, value, code) === 'match' || sectorOfSubsector(value) === code,
+      ),
+    );
+  return held ? 'match' : isSemanticField(field) ? 'undecided' : 'mismatch';
+}
+
 function compareField(
   field: string,
   declared: Operand,
   filter: RecordFilter,
   context: EvaluationContext,
 ): Comparison {
+  if (Array.isArray(filter.value)) {
+    // Alternatives are codes: only "one of" or "none of" means anything.
+    return declared.type === 'text' || declared.type === 'set'
+      ? textComparison(filter.op, textAgainst(field, declared, filter.value))
+      : UNDECIDED;
+  }
   const required = thresholdOperand(filter.value, undefined);
   // Text in a record is read as its field calls for: regions, codes, prose (record-text.ts).
-  if (declared.type === 'text' && required.type === 'text') {
-    return textComparison(filter.op, matchRecordText(field, declared.value, required.value));
-  }
-  if (declared.type === 'set' && required.type === 'text') {
-    // A list of subsectors holds a sector when one of them belongs to it.
-    const held = declared.values.some(
-      (value) =>
-        matchRecordText(field, value, required.value) === 'match' ||
-        sectorOfSubsector(value) === required.value,
-    );
-    return textComparison(
-      filter.op,
-      held ? 'match' : isSemanticField(field) ? 'undecided' : 'mismatch',
-    );
+  if ((declared.type === 'text' || declared.type === 'set') && required.type === 'text') {
+    return textComparison(filter.op, textAgainst(field, declared, [required.value]));
   }
   return compareOperands(filter.op, declared, required, { fx: context.fx });
 }
@@ -165,7 +179,7 @@ export function matchRecord(
     if (
       comparison.reason === 'similarity_undecided' &&
       filter.op === '==' &&
-      context.similarRecords?.has(recordFingerprint(record)) === true
+      context.similarRecords?.has(similarityKey(filters, record)) === true
     ) {
       // A reader judged this record the similar work asked for (never the reverse).
       comparison = { verdict: 'satisfied', reason: null, conversions: [] };

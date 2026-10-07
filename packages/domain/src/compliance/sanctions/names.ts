@@ -127,7 +127,8 @@ export function nameKey(name: string): string {
     .trim();
 }
 
-function trigrams(key: string): Set<string> {
+/** A key's trigrams (as `pg_trgm` pads them): compute once, compare many times. */
+export function trigrams(key: string): Set<string> {
   const padded = `  ${key} `;
   const grams = new Set<string>();
   for (let index = 0; index + 3 <= padded.length; index += 1) {
@@ -136,19 +137,22 @@ function trigrams(key: string): Set<string> {
   return grams;
 }
 
-/** Trigram similarity of two keys, 0 to 1 (as `pg_trgm` measures it). */
-export function nameSimilarity(left: string, right: string): number {
-  if (left === '' || right === '') {
+/** Jaccard similarity of two trigram sets, 0 to 1. */
+export function gramSimilarity(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
+  if (a.size === 0 || b.size === 0) {
     return 0;
   }
-  if (left === right) {
-    return 1;
-  }
-  const a = trigrams(left);
-  const b = trigrams(right);
   let shared = 0;
   for (const gram of a) {
     shared += b.has(gram) ? 1 : 0;
   }
   return shared / (a.size + b.size - shared);
+}
+
+/** Trigram similarity of two keys, 0 to 1 (as `pg_trgm` measures it). */
+export function nameSimilarity(left: string, right: string): number {
+  if (left === '' || right === '') {
+    return 0;
+  }
+  return left === right ? 1 : gramSimilarity(trigrams(left), trigrams(right));
 }

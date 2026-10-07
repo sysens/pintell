@@ -61,7 +61,8 @@ function valueNumber(name: string, value: ComparableValue): StatedNumber | null 
 
 function filterNumbers(where: readonly RecordFilter[] | undefined): StatedNumber[] {
   return (where ?? []).flatMap((filter) => {
-    const stated = valueNumber(filter.field, filter.value);
+    // Code alternatives hold no number to ground.
+    const stated = Array.isArray(filter.value) ? null : valueNumber(filter.field, filter.value);
     return stated === null ? [] : [stated];
   });
 }

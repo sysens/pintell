@@ -94,13 +94,17 @@ function filters(where: readonly RecordFilter[] | undefined): DescriptionToken[]
     if (index > 0) {
       tokens.push(punctuation(', '));
     }
-    tokens.push(
-      { type: 'field', text: filter.field },
-      SPACE,
-      operator(filter.op),
-      SPACE,
-      value(filter.value),
-    );
+    tokens.push({ type: 'field', text: filter.field }, SPACE, operator(filter.op), SPACE);
+    // Alternatives read as "water_supply or sewerage".
+    const values: readonly ComparableValue[] = Array.isArray(filter.value)
+      ? filter.value
+      : [filter.value];
+    values.forEach((raw, position) => {
+      if (position > 0) {
+        tokens.push(SPACE, keyword('or'), SPACE);
+      }
+      tokens.push(value(raw));
+    });
   });
   return tokens;
 }

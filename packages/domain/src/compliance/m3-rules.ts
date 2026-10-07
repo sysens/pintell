@@ -3,7 +3,7 @@ import type { EvaluationContext } from './evaluate.js';
 /** The policies of an assessment besides exchange rates (see `EvaluationContext`). */
 export type AssessmentRules = Pick<
   EvaluationContext,
-  'requireEvidence' | 'strictValueBasis' | 'referenceYear'
+  'requireEvidence' | 'strictValueBasis' | 'referenceYear' | 'referenceDate'
 >;
 
 const YEAR_RE = /^(\d{4})-\d{2}-\d{2}$/;
@@ -21,5 +21,6 @@ export function m3Rules(publishedOn: string | null, now: Date): AssessmentRules 
     requireEvidence: true,
     strictValueBasis: true,
     referenceYear: match?.[1] === undefined ? now.getUTCFullYear() : Number(match[1]),
+    referenceDate: match === null ? now.toISOString().slice(0, 10) : (publishedOn ?? null),
   };
 }

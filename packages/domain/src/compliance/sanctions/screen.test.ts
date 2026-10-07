@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { nameKey, nameSimilarity } from './names.js';
-import { profileNames, type SanctionsEntry, screenNames } from './screen.js';
+import {
+  prepareSanctions,
+  profileNames,
+  type SanctionsEntry,
+  screenable,
+  screenNames,
+} from './screen.js';
 
 const entry = (
   id: string,
@@ -41,18 +47,36 @@ describe('screenNames', () => {
   ];
 
   it('flags a close name for review, never one whose sanction has ended', () => {
-    const matches = screenNames(['Navoiy Muhandislik MChJ'], entries, '2026-10-06');
+    const matches = screenNames(
+      ['Navoiy Muhandislik MChJ'],
+      prepareSanctions(entries),
+      '2026-10-06',
+    );
     expect(matches.map((match) => match.entryId)).toEqual(['e1']);
     expect(matches[0]).toMatchObject({ matchedName: 'Navoiy Muhandislik MChJ', source: 'idb' });
   });
 
   it('reads aliases on both sides', () => {
-    const matches = screenNames(['Toshkent Loyiha Instituti MChJ'], entries, '2026-10-06');
+    const matches = screenNames(
+      ['Toshkent Loyiha Instituti MChJ'],
+      prepareSanctions(entries),
+      '2026-10-06',
+    );
     expect(matches.map((match) => match.entryId)).toEqual(['e4']);
   });
 
+  it('matches a short listed name only exactly, and never screens a name it cannot read', () => {
+    const short = prepareSanctions([entry('e5', 'ABC Ltd')]);
+    expect(screenNames(['ABC LLC'], short, '2026-10-06').map((m) => m.entryId)).toEqual(['e5']);
+    expect(screenNames(['ABD LLC'], short, '2026-10-06')).toEqual([]);
+    expect(screenable(['北京建设'])).toBe(false);
+    expect(screenable(['Navoiy'])).toBe(true);
+  });
+
   it('finds nothing for an unrelated firm', () => {
-    expect(screenNames(['Fergana Roads Consulting'], entries, '2026-10-06')).toEqual([]);
+    expect(
+      screenNames(['Fergana Roads Consulting'], prepareSanctions(entries), '2026-10-06'),
+    ).toEqual([]);
   });
 });
 

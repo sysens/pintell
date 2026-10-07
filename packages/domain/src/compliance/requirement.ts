@@ -1,9 +1,15 @@
 import type { AppliesTo, Declaration, ExpressionNode } from '@pintell/contracts';
 
 import { combinedSubject, isJointVenture, memberSubject, type Bid } from './bid.js';
-import { evaluateNode, reasonUnder, type EvaluationContext } from './evaluate.js';
+import { evaluateNode, type EvaluationContext } from './evaluate.js';
 import { kleeneAnd, kleeneOr } from './kleene.js';
-import { resultOf, type EvaluationResult, type MemberTrace, type TraceNode } from './trace.js';
+import {
+  type EvaluationResult,
+  type MemberTrace,
+  reasonUnder,
+  resultOf,
+  type TraceNode,
+} from './trace.js';
 
 /** The fields of a stored requirement the engine reads. */
 export interface EvaluableRequirement {
@@ -18,7 +24,7 @@ export interface EvaluableRequirement {
    * such a criterion is never decided either way (M3 §3) — the reader asks.
    */
   readonly ambiguityFlags?: readonly string[] | undefined;
-  /** Records judged the similar work this criterion asks for (`recordFingerprint`). */
+  /** Records judged the similar work this criterion asks for (`similarityKey`). */
   readonly similarRecords?: ReadonlySet<string> | undefined;
 }
 
@@ -70,7 +76,10 @@ export function evaluateRequirement(
     appliesTo: requirement.appliesTo,
   } as const;
   const jointVenture = isJointVenture(bid);
-  const facts = { referenceYear: context.referenceYear ?? null };
+  const facts = {
+    referenceYear: context.referenceYear ?? null,
+    referenceDate: context.referenceDate ?? null,
+  };
   const open = isOpenCriterion(requirement.ambiguityFlags ?? [], jointVenture);
 
   if (!jointVenture || requirement.appliesTo === 'single') {

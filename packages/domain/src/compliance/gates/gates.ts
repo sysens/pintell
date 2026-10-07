@@ -107,7 +107,8 @@ function registrationGate(
   );
   const active = records.find((record) => text(record.status) === 'active');
   if (active !== undefined) {
-    if (text(active.registration_id) === '' && !isVerifiedRecord(active)) {
+    // A typed account id is the firm's claim; the registration certificate proves it.
+    if (!isVerifiedRecord(active)) {
       return gate('registration', 'unknown', 'registration_unverified', system);
     }
     // A bank can suspend an account: a check older than a month is a claim again.
@@ -173,7 +174,9 @@ function jvGate(rules: TenderRulesDraft | null): Gate | null {
     return null;
   }
   const clear =
-    rules.jvEvaluation !== null && !rules.ambiguityFlags.includes('jv_application_unclear');
+    rules.jvEvaluation !== null &&
+    !rules.ambiguityFlags.includes('jv_application_unclear') &&
+    !rules.ambiguityFlags.includes('versions_conflict');
   return clear
     ? gate('jv_rules', 'satisfied', 'jv_rule_clear', rules.jvEvaluation ?? undefined)
     : gate('jv_rules', 'unknown', 'jv_rule_unclear', rules.jvEvaluation ?? undefined);

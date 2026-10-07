@@ -36,7 +36,7 @@ export interface CompareOptions {
   readonly openAbove?: boolean | undefined;
 }
 
-const UNDECIDED: Comparison = { verdict: 'unknown', reason: null, conversions: [] };
+export const UNDECIDED: Comparison = { verdict: 'unknown', reason: null, conversions: [] };
 
 function undecided(reason: UnknownReason): Comparison {
   return { verdict: 'unknown', reason, conversions: [] };

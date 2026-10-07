@@ -26,6 +26,8 @@ export interface ScalarFact {
 export interface FactOptions {
   /** The tender's publication year: "the last three years" end the year before it. */
   readonly referenceYear: number | null;
+  /** The publication date (`YYYY-MM-DD`), when known: whole years count to it. */
+  readonly referenceDate?: string | null | undefined;
 }
 
 export const NO_FACT_OPTIONS: FactOptions = { referenceYear: null };
@@ -34,8 +36,9 @@ function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
+/** At least one non-blank document id: an empty string proves nothing. */
 function hasIds(value: ProfileValue | readonly string[] | undefined): boolean {
-  return Array.isArray(value) && value.length > 0;
+  return Array.isArray(value) && value.some((id) => id.trim() !== '');
 }
 
 /** A record backed by at least one evidence document. */
@@ -51,19 +54,27 @@ function isBlank(value: ProfileValue | undefined): value is null | undefined {
   return value === null || value === undefined || (typeof value === 'string' && !value.trim());
 }
 
-const ISO_DATE_RE = /^(\d{4})-\d{2}-\d{2}$/;
+const ISO_DATE_RE = /^(\d{4})-(\d{2}-\d{2})$/;
 
-/** Years in operation from the date of establishment, counted to the reference year. */
-function yearsInOperation(
-  capability: VendorCapability,
-  referenceYear: number | null,
-): ScalarFact | null {
+/**
+ * Whole years in operation from the date of establishment to the publication
+ * date: a firm founded on 31 December 2023 has two years in 2026, not three.
+ * Without the publication date the year before the reference year is the
+ * last one counted, so the figure never runs ahead of the firm.
+ */
+function yearsInOperation(capability: VendorCapability, options: FactOptions): ScalarFact | null {
   const established = own(capability.scalars, 'date_established');
   const match = typeof established === 'string' ? ISO_DATE_RE.exec(established.trim()) : null;
-  if (match?.[1] === undefined || referenceYear === null) {
+  const referenceYear = options.referenceYear;
+  if (match?.[1] === undefined || match[2] === undefined || referenceYear === null) {
     return null;
   }
-  const years = referenceYear - Number(match[1]);
+  const reference =
+    options.referenceDate === null || options.referenceDate === undefined
+      ? null
+      : ISO_DATE_RE.exec(options.referenceDate);
+  const anniversaryPassed = reference?.[2] === undefined ? false : reference[2] >= match[2];
+  const years = referenceYear - Number(match[1]) - (anniversaryPassed ? 0 : 1);
   return years < 0
     ? null
     : {
@@ -123,26 +134,54 @@ function averageTurnover(
   };
 }
 
-/** Years with audited statements among the turnover rows. */
-function auditedYears(capability: VendorCapability): ScalarFact | null {
+/**
+ * Consecutive years of audited statements, counted back from the last complete
+ * year: "three years of audited statements" means the three most recent, not
+ * any three. A year whose `audited` is unanswered leaves the count underived
+ * (open), never short.
+ */
+function auditedYears(capability: VendorCapability, options: FactOptions): ScalarFact | null {
   const rows = own(capability.collections, 'turnover');
   if (rows === undefined) {
     return null;
   }
-  const audited = rows.filter((row) => own(row, 'audited') === true);
+  const byYear = new Map<number, ProfileRecord>();
+  for (const row of rows) {
+    const year = own(row, 'year');
+    if (typeof year === 'number') {
+      byYear.set(year, row);
+    }
+  }
+  if (byYear.size === 0) {
+    return null;
+  }
+  const latest =
+    options.referenceYear === null ? Math.max(...byYear.keys()) : options.referenceYear - 1;
+  const counted: ProfileRecord[] = [];
+  for (let year = latest; ; year -= 1) {
+    const row = byYear.get(year);
+    const audited = row === undefined ? false : own(row, 'audited');
+    if (row === undefined || audited === false) {
+      break;
+    }
+    if (audited !== true) {
+      return null;
+    }
+    counted.push(row);
+  }
   return {
-    value: audited.length,
-    verified: audited.every(isVerifiedRecord),
+    value: counted.length,
+    verified: counted.every(isVerifiedRecord),
     derivedFrom: 'turnover',
   };
 }
 
-type Derivation = (capability: VendorCapability, referenceYear: number | null) => ScalarFact | null;
+type Derivation = (capability: VendorCapability, options: FactOptions) => ScalarFact | null;
 
 const DERIVATIONS: Readonly<Record<string, Derivation>> = {
   general_experience_years: yearsInOperation,
-  annual_turnover_avg: averageTurnover,
-  audited_financial_statements_years: (capability) => auditedYears(capability),
+  annual_turnover_avg: (capability, options) => averageTurnover(capability, options.referenceYear),
+  audited_financial_statements_years: auditedYears,
 };
 
 /**
@@ -160,5 +199,5 @@ export function scalarFact(
     return { value: declared, verified: scalarVerified(capability, key), derivedFrom: null };
   }
   const derive = own(DERIVATIONS, key);
-  return derive === undefined ? null : derive(capability, options.referenceYear);
+  return derive === undefined ? null : derive(capability, options);
 }

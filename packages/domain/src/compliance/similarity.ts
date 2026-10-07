@@ -2,7 +2,7 @@ import type { ExpressionNode, ProfileRecord, VendorCapability } from '@pintell/c
 
 import type { EvaluationContext } from './evaluate.js';
 import { matchRecord } from './record-match.js';
-import { recordFingerprint } from './similarity-key.js';
+import { similarityKey } from './similarity-key.js';
 
 /** One record a reader could settle a criterion with, and where it lives. */
 export interface SimilarityCandidate {
@@ -11,16 +11,19 @@ export interface SimilarityCandidate {
   readonly record: ProfileRecord;
 }
 
-/** A judgement is a model call; this many records is all one criterion ever needs. */
-const MAX_CANDIDATES = 20;
+/** A judgement is a model call: callers offer at most this many unjudged records at once. */
+export const MAX_SIMILARITY_CANDIDATES = 20;
 
 type RecordLeaf = Extract<ExpressionNode, { kind: 'count' | 'exists' }>;
 
 function recordLeaves(node: ExpressionNode): RecordLeaf[] {
   switch (node.kind) {
-    case 'count':
     case 'exists':
       return [node];
+    case 'count':
+      // Only a lower bound ("at least N") is helped by a similar record; under
+      // "at most" or "exactly" a "similar" answer would count against the firm.
+      return node.op === '>=' || node.op === '>' ? [node] : [];
     case 'all':
     case 'any':
       return node.children.flatMap(recordLeaves);
@@ -53,11 +56,13 @@ export function similarityCandidates(
         outcome.verdict === 'unknown' &&
         outcome.reasons.length > 0 &&
         outcome.reasons.every((reason) => reason === 'similarity_undecided');
-      const fingerprint = recordFingerprint(record);
+      const fingerprint = similarityKey(leaf.where ?? [], record);
       if (openOnSimilarity && !found.has(fingerprint)) {
         found.set(fingerprint, { fingerprint, entity: leaf.entity, record });
       }
     }
   }
-  return [...found.values()].slice(0, MAX_CANDIDATES);
+  // Every candidate: the caller drops those already judged before taking a batch,
+  // so a long list is never stuck behind its first twenty "no" answers.
+  return [...found.values()];
 }

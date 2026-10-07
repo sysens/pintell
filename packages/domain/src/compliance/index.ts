@@ -217,6 +217,7 @@ export { type ProfileIssue, type ProfileIssueCode, profileIssues } from './profi
 
 // Gates and the decision card (M3 §4).
 export { BANK_ELIGIBILITY, BANK_REGISTRATION, MEMBERS_REVIEWED_ON } from './gates/bank-members.js';
+export { combineMemberGates } from './gates/combine.js';
 export { countryCode } from './gates/countries.js';
 export { type CardCriterion, decisionCard, type DecisionInput } from './gates/decision.js';
 export {
@@ -233,8 +234,12 @@ export {
 } from './freshness.js';
 
 // Similarity judgements (M3 §4.3): a reader settles open "similar work" in the firm's favour only.
-export { recordFingerprint } from './similarity-key.js';
-export { type SimilarityCandidate, similarityCandidates } from './similarity.js';
+export { SIMILARITY_FIELDS, similarityKey } from './similarity-key.js';
+export {
+  MAX_SIMILARITY_CANDIDATES,
+  type SimilarityCandidate,
+  similarityCandidates,
+} from './similarity.js';
 
 // The M3 gold-set evaluation (M3 §6): the engine against a subject-matter reader.
 export {
@@ -252,9 +257,13 @@ export {
 // Sanctions screening (M3 §5): a close name is for review, never a finding.
 export { nameKey, nameSimilarity } from './sanctions/names.js';
 export {
+  MAX_SCREENED_NAMES,
   POSSIBLE_MATCH_SCORE,
+  type PreparedEntry,
+  prepareSanctions,
   profileNames,
   type SanctionsEntry,
+  screenable,
   type ScreeningMatch,
   screenNames,
 } from './sanctions/screen.js';

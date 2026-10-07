@@ -1,6 +1,7 @@
 import type {
   DecisionCard,
   Gate,
+  GateReason,
   Recommendation,
   RequirementTier,
   TenderRulesDraft,
@@ -32,6 +33,9 @@ const ASK_THE_CLIENT: ReadonlySet<UnknownReason> = new Set([
 ]);
 
 const MAX_LISTED = 100;
+
+/** Open gates only the client (or the bank's rules) can settle. */
+const GATE_QUESTIONS: ReadonlySet<GateReason> = new Set(['country_not_listed', 'bank_unknown']);
 
 type Bucket = Exclude<RequirementTier, 'strategic'>;
 
@@ -84,11 +88,14 @@ function recommend(
     (entry) =>
       entry.verdict === 'unknown' && entry.kind !== 'deadline' && entry.kind !== 'jv_rules',
   );
+  // A country no list places, or a bank we hold no rules for, is a question for
+  // the client: nothing the firm adds to its profile would answer it.
+  const profileGates = openGates.filter((entry) => !GATE_QUESTIONS.has(entry.reason));
   const open = deciding.filter((entry) => entry.verdict === 'unknown');
-  if (openGates.length > 0 || open.some((entry) => !asksTheClient(entry))) {
+  if (profileGates.length > 0 || open.some((entry) => !asksTheClient(entry))) {
     return 'complete_profile';
   }
-  return open.length > 0 ? 'clarify' : 'submit';
+  return open.length > 0 || openGates.length > 0 ? 'clarify' : 'submit';
 }
 
 /**

@@ -201,6 +201,16 @@ describe('Kleene logic', () => {
     expect(evaluate({ kind: 'not', child: missing }, known).verdict).toBe('unknown');
   });
 
+  it('never passes a negation on a figure no document backs when evidence is required', () => {
+    const notHigh: ExpressionNode = { kind: 'not', child: bFails };
+    const strict = evaluateNode(notHigh, memberSubject(known, 0, false), {
+      ...NO_FX,
+      requireEvidence: true,
+    });
+    expect(strict).toMatchObject({ verdict: 'unknown', unknownReason: 'unverified_evidence' });
+    expect(evaluate(notHigh, known).verdict).toBe('satisfied');
+  });
+
   it('nests the trace so the reason survives', () => {
     const trace = evaluate({ kind: 'all', children: [a, bFails] }, known);
     expect(trace.kind === 'all' && trace.children.map((child) => child.verdict)).toEqual([

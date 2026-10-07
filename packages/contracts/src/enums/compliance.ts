@@ -106,8 +106,9 @@ export type RequirementStanding = z.infer<typeof requirementStandingSchema>;
  * What a criterion decides, read off the tender (M3 §1): a `gate` excludes a
  * firm that misses it (eligibility, registration, debarment, language); a
  * `minimum` is a pass/fail shortlisting threshold; a `graded` criterion earns
- * points and excludes nobody; a `strategic` rule constrains how to bid (one
- * EOI per firm) rather than who may.
+ * points and excludes nobody; a `strategic` rule constrains how to bid (the
+ * lead holds the largest JV share) rather than who may. The selection's own
+ * rules (one EOI per firm, JVs allowed) are `TenderRules`, not criteria.
  */
 export const REQUIREMENT_TIERS = ['gate', 'minimum', 'graded', 'strategic'] as const;
 export const requirementTierSchema = z.enum(REQUIREMENT_TIERS);

@@ -42,6 +42,19 @@ describe('joint-venture modes', () => {
     );
   });
 
+  it('never adds years: two firms of 4 and 3 years do not make 7 years of experience', () => {
+    const older = member('Alpha', { general_experience_years: 4 }, {}, true);
+    const younger = member('Beta', { general_experience_years: 3 });
+    const yearsAtLeast = (value: number) =>
+      requirement(
+        { kind: 'scalar', key: 'general_experience_years', op: '>=', value },
+        { appliesTo: 'jv_combined' },
+      );
+    const pair = jointVenture(older, younger);
+    expect(evaluateRequirement(yearsAtLeast(5), pair).verdict).toBe('failed');
+    expect(evaluateRequirement(yearsAtLeast(4), pair).verdict).toBe('satisfied');
+  });
+
   it('pools collections too', () => {
     const node: ExpressionNode = { kind: 'count', entity: 'contracts', op: '>=', value: 2 };
     expect(evaluateRequirement(requirement(node, { appliesTo: 'jv_combined' }), jv).verdict).toBe(

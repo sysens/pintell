@@ -2,14 +2,13 @@
 export const tenderOpportunityEn = {
   apply: {
     portal: 'Create proposal',
+    portalOpen: 'Open the bank portal',
     portalHint:
-      'The bank’s portal opens on its start page. Find this tender there by its reference:',
+      'The bank’s portal opens on its list of opportunities. To find this one, type this into its search box:',
     portalHintTitle:
-      'The bank’s portal opens on its start page. Find this tender there by its title:',
+      'The bank’s portal opens on its list of opportunities. Find this tender in the list by its title:',
     email: 'Submit by e-mail',
     emailLabel: 'Proposals go to',
-    copyReference: 'Copy the reference',
-    copyTitle: 'Copy the title',
     copyEmail: 'Copy the address',
     copied: 'Copied',
     copyFailed: 'Could not copy. Select the text and copy it yourself.',

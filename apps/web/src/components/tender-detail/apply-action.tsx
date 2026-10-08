@@ -7,9 +7,11 @@ import { CopyValue } from './copy-value';
 
 /**
  * How a vendor answers this opportunity, as its primary action. `portal`: the
- * bank's own system in a new tab, with the reference to look it up by when
- * the link opens only the portal. `email`: the address, selectable and
- * copyable, and a pre-addressed message. `none`: nothing to press.
+ * bank's own system in a new tab. A link that opens the tender itself says
+ * "create proposal"; one that opens only the portal says so, and shows what to
+ * type into the portal's search box (selectable) to find the tender there.
+ * `email`: the address, selectable and copyable, and a pre-addressed message.
+ * `none`: nothing to press.
  */
 export function ApplyAction({ channel, title }: { channel: ApplyChannel; title: string }) {
   const t = useTranslations('webTenders.apply');
@@ -43,7 +45,7 @@ export function ApplyAction({ channel, title }: { channel: ApplyChannel; title: 
     <div className="flex w-full flex-col gap-2 sm:w-auto sm:max-w-sm sm:items-end">
       <Button asChild className="max-sm:h-11 max-sm:w-full">
         <a href={channel.url} target="_blank" rel="noopener noreferrer">
-          {t('portal')}
+          {channel.deepLink ? t('portal') : t('portalOpen')}
           <ExternalLinkIcon aria-hidden="true" />
           <span className="sr-only"> {a11y('newTab')}</span>
         </a>
@@ -53,15 +55,9 @@ export function ApplyAction({ channel, title }: { channel: ApplyChannel; title: 
           <p className="text-muted-foreground">
             {channel.reference === null ? t('portalHintTitle') : t('portalHint')}
           </p>
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="text-heading line-clamp-2 min-w-0 font-semibold select-all">
-              {lookup}
-            </span>
-            <CopyValue
-              value={lookup}
-              labels={copyLabels(channel.reference === null ? t('copyTitle') : t('copyReference'))}
-            />
-          </div>
+          <span className="text-heading min-w-0 font-semibold break-words select-all">
+            {lookup}
+          </span>
         </div>
       )}
     </div>

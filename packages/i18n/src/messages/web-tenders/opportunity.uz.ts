@@ -4,14 +4,13 @@ import type { tenderOpportunityEn } from './opportunity.en.js';
 export const tenderOpportunityUz = {
   apply: {
     portal: 'Taklif yuborish',
+    portalOpen: 'Bank portalini ochish',
     portalHint:
-      'Bank portali bosh sahifasida ochiladi. Bu tenderni u yerda raqami boʻyicha toping:',
+      'Bank portali umumiy tenderlar roʻyxatida ochiladi. Bu tenderni topish uchun u yerdagi qidiruv maydoniga quyidagini yozing:',
     portalHintTitle:
-      'Bank portali bosh sahifasida ochiladi. Bu tenderni u yerda nomi boʻyicha toping:',
+      'Bank portali umumiy tenderlar roʻyxatida ochiladi. Bu tenderni roʻyxatdan nomi boʻyicha toping:',
     email: 'Elektron pochta orqali yuborish',
     emailLabel: 'Takliflar manzili',
-    copyReference: 'Raqamni nusxalash',
-    copyTitle: 'Nomini nusxalash',
     copyEmail: 'Manzilni nusxalash',
     copied: 'Nusxalandi',
     copyFailed: 'Nusxalab boʻlmadi. Matnni belgilab, oʻzingiz nusxalang.',

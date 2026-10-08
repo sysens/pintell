@@ -165,9 +165,29 @@ describe('csrnOpportunity for a request for proposals', () => {
       engagementMonths: 10,
       contractType: 'Lump sum',
       eligibility: { openToNonMemberCountries: false },
-      applyChannel: { kind: 'portal', url: PORTAL, deepLink: false, reference: row().title },
+      applyChannel: { kind: 'portal', url: PORTAL, deepLink: false, reference: row().expertise },
     });
     expect(details?.eligibility.personnelCountries).toMatch(/^Any country/u);
+  });
+});
+
+describe('the portal lookup of a CSRN', () => {
+  const channel = (expertise: string) =>
+    csrnOpportunity({ ...row(), expertise }, record('rfp'), [], PORTAL).details?.applyChannel;
+
+  it('is the Expertise text the CMS search box looks in, not the title or the number', () => {
+    expect(
+      channel('economics,  industrial development,' + String.fromCharCode(10) + ' planning'),
+    ).toEqual({
+      kind: 'portal',
+      url: PORTAL,
+      deepLink: false,
+      reference: 'economics, industrial development, planning',
+    });
+  });
+
+  it('is nothing to type for a row without expertise, so the reader finds it by title', () => {
+    expect(channel('  ')).toMatchObject({ kind: 'portal', reference: null });
   });
 });
 

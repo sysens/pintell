@@ -30,14 +30,13 @@ import { titleSizeClass } from '@/lib/tenders/title-scale';
 
 import { ApplyAction } from './apply-action';
 import { KeyFacts } from './key-facts';
-import { ShareActions } from './share-actions';
 
 /**
  * The title block of the opportunity page: breadcrumb, notice type, the
  * title, funder / provenance / stage / forecast / bidder badges with the
  * countdown, the way to respond (a forecast says plainly that there is none
- * yet), the eligibility check with Share, Print and the source link (absent
- * when a hand-entered notice has no published page), and the key facts.
+ * yet), the eligibility check with the source link (absent when a hand-entered
+ * notice has no published page), and the key facts.
  */
 export function DetailHeader({ tender, viewer }: { tender: TenderDetail; viewer: DetailViewer }) {
   const locale = useLocale();
@@ -140,15 +139,6 @@ export function DetailHeader({ tender, viewer }: { tender: TenderDetail; viewer:
                     {tools('compliance')}
                   </Link>
                 </Button>
-                <ShareActions
-                  title={tender.title}
-                  labels={{
-                    share: t('share'),
-                    print: t('print'),
-                    copied: t('copied'),
-                    copyFailed: t('copyFailed'),
-                  }}
-                />
                 {tender.sourceUrl === null ? null : (
                   <Button asChild variant="ghost" size="sm" className="text-link max-sm:h-11">
                     <a href={tender.sourceUrl} target="_blank" rel="noopener noreferrer">

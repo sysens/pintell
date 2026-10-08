@@ -53,13 +53,15 @@ export function csrnOpportunity(
     evaluation: evaluationScheme(record),
     positions: positions(record),
     // The CMS publishes no per-notice link a guest can build (config
-    // `listingUrl`), so the vendor is sent to the portal with the title the
-    // listing shows to find it by.
+    // `listingUrl`), so the vendor is sent to its listing. Its one search box
+    // looks only in the Expertise column, never in the title or the number, so
+    // that column's text as the listing prints it is what finds this notice;
+    // a row without one has nothing to type and is found in the list by title.
     applyChannel: {
       kind: 'portal',
       url: portalUrl,
       deepLink: false,
-      reference: clipAtWord(row.title, 200),
+      reference: nullable(row.expertise, 200),
     },
     engagementMonths: engagementMonths(profile.engagementDuration, profile.engagementUnit, row),
     contractType: nullable(firstNonBlank(profile.contractType, dataSheet?.contractType), 200),

@@ -9,31 +9,39 @@ const TITLE = 'Rural Development Capacity Support';
 const PORTAL = 'https://selfservice.adb.org/OA_HTML/OA.jsp?OAFunc=XXCRS_CSRN_HOME_PAGE';
 
 describe('ApplyAction', () => {
-  it('opens the bank portal in a new tab and tells how to find the tender there', () => {
+  it('opens the bank portal in a new tab and says what to type into its search box', () => {
     renderWithIntl(
       <ApplyAction
-        channel={{ kind: 'portal', url: PORTAL, deepLink: false, reference: 'TA-10458 BAN' }}
+        channel={{
+          kind: 'portal',
+          url: PORTAL,
+          deepLink: false,
+          reference: 'economics, industrial development, planning',
+        }}
         title={TITLE}
       />,
     );
-    const link = screen.getByRole('link', { name: /Create proposal/ });
+    const link = screen.getByRole('link', { name: /Open the bank portal/ });
     expect(link.getAttribute('href')).toBe(PORTAL);
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(screen.getByText(/Find this tender there by its reference/)).toBeTruthy();
-    expect(screen.getByText('TA-10458 BAN')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Copy the reference' })).toBeTruthy();
+    expect(screen.getByText(/type this into its search box/)).toBeTruthy();
+    expect(screen.getByText('economics, industrial development, planning').className).toContain(
+      'select-all',
+    );
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('falls back to the title when the portal gives no reference', () => {
+  it('falls back to the title when the portal gives nothing to search by', () => {
     renderWithIntl(
       <ApplyAction
         channel={{ kind: 'portal', url: PORTAL, deepLink: false, reference: null }}
         title={TITLE}
       />,
     );
-    expect(screen.getByText(/by its title/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Copy the title' })).toBeTruthy();
+    expect(screen.getByText(/in the list by its title/)).toBeTruthy();
+    expect(screen.getByText(TITLE).className).toContain('select-all');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('adds no hint when the link opens the tender itself', () => {
@@ -43,7 +51,8 @@ describe('ApplyAction', () => {
         title={TITLE}
       />,
     );
-    expect(screen.queryByText(/Find this tender there/)).toBeNull();
+    expect(screen.getByRole('link', { name: /Create proposal/ })).toBeTruthy();
+    expect(screen.queryByText(/search box/)).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

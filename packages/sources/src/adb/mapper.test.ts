@@ -144,7 +144,7 @@ describe('mapCsrn', () => {
       kind: 'portal',
       url: PORTAL_URL,
       deepLink: false,
-      reference: firstRow().title,
+      reference: firstRow().expertise,
     });
     expect(opportunity?.details?.positions).toEqual([
       expect.objectContaining({

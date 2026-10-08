@@ -27,6 +27,8 @@ import {
   ComplianceContextService,
   declarationMap,
 } from './compliance-context.service.js';
+import { KeyLabelsRepository } from './key-labels.repository.js';
+import { subjectKeys } from './requirement-view.js';
 import { ScoresRepository } from './scores.repository.js';
 import { VendorRepository } from './vendor.repository.js';
 
@@ -41,6 +43,7 @@ export class AssessmentService {
     private readonly contexts: ComplianceContextService,
     private readonly vendors: VendorRepository,
     private readonly scores: ScoresRepository,
+    private readonly keyLabels: KeyLabelsRepository,
     private readonly audit: AuditService,
     @InjectPinoLogger(AssessmentService.name) private readonly logger: LogSink,
   ) {}
@@ -136,10 +139,14 @@ export class AssessmentService {
     if (choice.isStoredProfile) {
       await this.cacheScore(context, complianceScoreRow(run.final, assessedAt));
     }
+    const keyLabels = await this.keyLabels.labels(
+      context.visible.rows.flatMap((row) => subjectKeys(row.expression)),
+    );
     return toAssessmentView({
       noticeId: context.notice.id,
       organizationId: context.vendor.organizationId,
       locale,
+      keyLabels,
       run,
       bid: choice.bid,
       excluded: context.visible.excluded,

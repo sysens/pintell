@@ -5,7 +5,8 @@ import { isTermsDocument } from '@pintell/domain/compliance';
 import { type ConsoleSettings, InjectConsoleSettings } from '../console/shared/console-settings.js';
 
 import { ComplianceContextService } from './compliance-context.service.js';
-import { toRequirementRow } from './requirement-view.js';
+import { KeyLabelsRepository } from './key-labels.repository.js';
+import { subjectKeys, toRequirementRow } from './requirement-view.js';
 import { RequirementsRepository } from './requirements.repository.js';
 import { SummaryRepository } from './summary.repository.js';
 import { toSummaryView } from './summary-view.js';
@@ -25,6 +26,7 @@ export class RequirementsService {
     private readonly contexts: ComplianceContextService,
     private readonly requirements: RequirementsRepository,
     private readonly summaries: SummaryRepository,
+    private readonly keyLabels: KeyLabelsRepository,
     @InjectConsoleSettings()
     private readonly settings: Pick<ConsoleSettings, 'rfpInTorCompliance'>,
   ) {}
@@ -45,10 +47,15 @@ export class RequirementsService {
     // The assessment's own selection: a row from a document the rules leave
     // out (an RFP section with the switch off) is neither shown nor assessed.
     const visible = visibleRequirements(rows, rules);
+    const labels = await this.keyLabels.labels(
+      visible.rows.flatMap((row) => subjectKeys(row.expression)),
+    );
     return {
       noticeId,
       extraction,
-      groups: groupByKey(visible.rows.map((row) => toRequirementRow(row, organizationId, locale))),
+      groups: groupByKey(
+        visible.rows.map((row) => toRequirementRow(row, organizationId, locale, labels)),
+      ),
       excluded: visible.excluded,
       canExtract,
       torSource: held.some((kind) => isTermsDocument(kind, rules))

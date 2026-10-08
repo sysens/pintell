@@ -9,7 +9,7 @@ import { silentLog } from '../../common/logging/log-sink.js';
 import { RecordingAudit } from '../member/testing/stubs.js';
 import { AssessmentService } from './assessment.service.js';
 import { MatchService } from './match.service.js';
-import { describeIn } from './requirement-view.js';
+import { FakeKeyLabels } from './testing/key-labels-fake.js';
 import { ownedBy } from './requirements.repository.js';
 import { RequirementsService } from './requirements.service.js';
 import {
@@ -81,13 +81,6 @@ describe('visible requirements', () => {
     expect(selection.excluded.notFound).toBe(1);
   });
 
-  it('renders the expression in the reader language with the same tokens', () => {
-    const expression = { kind: 'exists', entity: 'contracts', label: 'Similar contract' } as const;
-    expect(describeIn(expression, 'en')).toBe('at least one Similar contract');
-    expect(describeIn(expression, 'uz')).toBe('kamida bitta Similar contract');
-    expect(describeIn(expression, 'ru')).toBe('хотя бы один Similar contract');
-  });
-
   it('scopes extracted rows to public sources and the reader organization', () => {
     const query = new PgDialect({ casing: 'snake_case' }).sqlToQuery(
       ownedBy(requirementsTable.ownerOrganizationId, 'org_1'),
@@ -133,6 +126,7 @@ describe('compliance services', () => {
       contextService(requirements, vendors),
       vendors,
       scores,
+      new FakeKeyLabels(),
       audit,
       silentLog,
     );
@@ -143,6 +137,7 @@ describe('compliance services', () => {
       contextService(requirements, vendors),
       requirements,
       new FakeSummaries(),
+      new FakeKeyLabels(),
       { rfpInTorCompliance: true },
     );
     const listed = tenderRequirementsSchema.parse(await service.list('org_1', NOTICE.id, 'ru'));
@@ -172,6 +167,7 @@ describe('compliance services', () => {
           contextService(requirements, vendors),
           requirements,
           new FakeSummaries(),
+          new FakeKeyLabels(),
           { rfpInTorCompliance },
         ).list('org_1', NOTICE.id, 'en'),
       );

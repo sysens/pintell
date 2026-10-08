@@ -11,6 +11,7 @@ import { ComplianceContextService } from './compliance-context.service.js';
 import { FxRatesService } from './fx-rates.service.js';
 import { JvSimulationController } from './jv-simulation.controller.js';
 import { JvSimulationService } from './jv-simulation.service.js';
+import { KeyLabelsRepository } from './key-labels.repository.js';
 import { MatchService } from './match.service.js';
 import { RequirementsRepository } from './requirements.repository.js';
 import { RequirementsService } from './requirements.service.js';
@@ -27,6 +28,7 @@ import { VendorRepository } from './vendor.repository.js';
   controllers: [ComplianceController, JvSimulationController, SimilarityController],
   providers: [
     RequirementsRepository,
+    KeyLabelsRepository,
     SummaryRepository,
     VendorRepository,
     ScoresRepository,

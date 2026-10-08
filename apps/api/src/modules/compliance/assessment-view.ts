@@ -20,7 +20,7 @@ import {
 } from '@pintell/domain/compliance';
 
 import type { EngineRun } from './assessment-engine.js';
-import { toRequirementRow } from './requirement-view.js';
+import { type KeyLabels, toRequirementRow } from './requirement-view.js';
 import type { StoredDeclaration } from './vendor.repository.js';
 import { groupByKey } from './visible-requirements.js';
 
@@ -28,6 +28,8 @@ export interface AssessmentViewInput {
   readonly noticeId: string;
   readonly organizationId: string;
   readonly locale: Locale;
+  /** The vocabulary's names of the keys the criteria name. */
+  readonly keyLabels: KeyLabels;
   readonly run: EngineRun;
   readonly bid: Bid;
   readonly excluded: ExcludedCounts;
@@ -155,7 +157,12 @@ export function toAssessmentView(input: AssessmentViewInput): AssessmentView {
     const reported = payload.requirements[index];
     const verdict = entry.result.verdict;
     return {
-      ...toRequirementRow(entry.requirement.row, input.organizationId, input.locale),
+      ...toRequirementRow(
+        entry.requirement.row,
+        input.organizationId,
+        input.locale,
+        input.keyLabels,
+      ),
       verdict,
       engineVerdict: entry.engineVerdict,
       decidedBy: entry.decidedBy,

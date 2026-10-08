@@ -14,6 +14,7 @@ import {
   requirement,
   vendor,
 } from './testing/compliance-fakes.js';
+import { FakeKeyLabels } from './testing/key-labels-fake.js';
 
 const principal: Principal = {
   userId: 'user_1',
@@ -55,6 +56,7 @@ describe('declarations', () => {
       contextService(requirements, vendors),
       vendors,
       scores,
+      new FakeKeyLabels(),
       new RecordingAudit(),
       silentLog,
     );

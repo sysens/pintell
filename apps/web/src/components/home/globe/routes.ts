@@ -1,7 +1,11 @@
 import { type Vec3, arcPoints, fromLatLon } from './geometry';
 
-/** Which on-globe caption a hub carries, if any; the text comes from the page's locale. */
-export type HubLabel = 'worldbank' | 'adb' | 'ebrd' | 'home';
+/**
+ * Which on-globe caption a hub carries, if any; the text comes from the page's
+ * locale. Only the focus region is named: the financing arcs come from the
+ * development banks in general, not from three of them.
+ */
+export type HubLabel = 'home';
 
 interface HubSpec {
   readonly lat: number;
@@ -11,9 +15,9 @@ interface HubSpec {
 
 /** The banks' headquarters and the focus region's capitals. */
 const HUBS = {
-  washington: { lat: 38.9, lon: -77.04, label: 'worldbank' },
-  manila: { lat: 14.58, lon: 121.06, label: 'adb' },
-  london: { lat: 51.51, lon: -0.09, label: 'ebrd' },
+  washington: { lat: 38.9, lon: -77.04 },
+  manila: { lat: 14.58, lon: 121.06 },
+  london: { lat: 51.51, lon: -0.09 },
   tashkent: { lat: 41.3, lon: 69.24, label: 'home' },
   almaty: { lat: 43.24, lon: 76.89 },
   astana: { lat: 51.17, lon: 71.43 },
@@ -26,7 +30,7 @@ const HUBS = {
 
 type HubId = keyof typeof HUBS;
 
-/** Financing flowing from each bank to the region: the arcs drawn on the globe. */
+/** Financing flowing from the banks' hubs to the region: the arcs drawn on the globe. */
 const ROUTES: readonly (readonly [HubId, HubId])[] = [
   ['washington', 'tashkent'],
   ['washington', 'baku'],

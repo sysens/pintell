@@ -51,14 +51,6 @@ export const webLayoutUz = {
     terms: 'Foydalanish shartlari',
     privacy: 'Maxfiylik siyosati',
     dataSources: 'Maʼlumot manbalari',
-    sourcesTitle: 'Maʼlumotlar qayerdan olinadi',
-    sourceWorldBank: 'Jahon banki guruhining xarid eʼlonlari (CC BY 4.0)',
-    sourceAdb: 'Osiyo taraqqiyot bankining konsalting va xarid eʼlonlari',
-    sourceEbrd: 'YeTTB mijozlarining elektron xarid portali (ECEPP)',
-    sourceAiib:
-      'Osiyo infratuzilmaviy investitsiyalar banki xarid eʼlonlari (© AIIB, CC BY-NC-ND 3.0 IGO)',
-    disclaimer:
-      'Pintell ochiq eʼlonlarning nusxasini yuritadi va Jahon banki guruhi, OTB, YeTTB yoki OIIB bilan bogʻliq emas, ular tomonidan tasdiqlanmagan. Ariza berishdan oldin maʼlumotlarni manbada tekshiring.',
     copyright: '© {year} Pintell. Barcha huquqlar himoyalangan.',
     preferences: 'Til va mavzu',
   },

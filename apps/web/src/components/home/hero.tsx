@@ -17,7 +17,7 @@ import { ScopeChips } from './scope-chips';
  * The landing hero, a dark stage in either theme (the `dark` class scopes the
  * dark tokens to this section): headline, one-line promise, the tender search
  * (a GET form, so it works without JavaScript), sector chips and three live
- * figures; beside it, the globe with each bank's financing arcing to the region.
+ * figures; beside it, the globe with development-bank financing arcing to the region.
  * The stage stays dark because the globe's amber and blue rim light only reads
  * against black.
  */
@@ -31,17 +31,11 @@ export async function Hero({
   facets: TenderFacets | null;
 }) {
   const t = await getTranslations('webHome.hero');
-  const enums = await getTranslations('enums');
   const countries = await getTranslations('countries');
   const syncedAt = stats?.lastSyncedAt ?? null;
   const synced = syncedAt === null ? null : formatInstant(syncedAt, locale, DEFAULT_TIME_ZONE);
   const caption = (text: string): string => text.toLocaleUpperCase(locale);
-  const globeLabels = {
-    worldbank: caption(enums('sourceShort.worldbank')),
-    adb: caption(enums('sourceShort.adb')),
-    ebrd: caption(enums('sourceShort.ebrd')),
-    home: caption(countries('country.uzbekistan')),
-  };
+  const globeLabels = { home: caption(countries('country.uzbekistan')) };
   return (
     <section
       aria-labelledby="hero-title"

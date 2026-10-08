@@ -1,13 +1,13 @@
 /** The public landing page of apps/web. */
 export const webHomeEn = {
   meta: {
-    title: 'Tenders from the World Bank, ADB and EBRD',
+    title: 'Tenders from international development banks',
     description:
       'Open procurement notices from the multilateral development banks, deadlines in the borrower’s time zone, and an eligibility check that quotes its sources.',
   },
   hero: {
     live: 'Synchronised {time}',
-    title: 'World Bank, ADB and EBRD tenders in one place',
+    title: 'Development bank tenders in one place',
     lead: 'Find open tenders, see what each one requires and check whether your company qualifies, with the source quoted for every requirement.',
     searchLabel: 'Search tenders',
     searchPlaceholder: 'Title, project, country or reference number…',
@@ -41,11 +41,13 @@ export const webHomeEn = {
     yesterday: 'yesterday',
   },
   sources: {
-    title: 'Mirrored sources',
-    lead: 'Notices come from the banks’ own procurement portals and are checked for updates every five minutes.',
-    notices: '{count, plural, one {# notice} other {# notices}}',
-    open: 'Open now: {count}',
-    lastSync: 'Last synchronised {time}',
+    title: 'Where the data comes from',
+    lead: 'Notices come from the development banks’ own public procurement portals and are checked for updates every five minutes.',
+    disclaimer:
+      'Pintell mirrors public notices and is not affiliated with or endorsed by the banks that publish them. Always confirm details at the source before you bid.',
+    connected: 'Sources connected',
+    openNow: 'Open now',
+    lastSyncLabel: 'Last synchronised',
     never: 'Not synchronised yet',
     details: 'Data sources and licences',
   },

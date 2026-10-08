@@ -17,8 +17,8 @@ const MAX_DPR = 2;
 
 /**
  * The landing hero's globe: a black planet lit amber and blue at the rim, its
- * land drawn in dots, with arcs carrying each bank's financing to the focus
- * region. Decorative, so hidden from assistive technology.
+ * land drawn in dots, with arcs carrying development-bank financing to the
+ * focus region. Decorative, so hidden from assistive technology.
  *
  * The rim light is plain CSS and shows at once; the dots (Natural Earth land,
  * public domain, sampled on a Fibonacci sphere) load as a separate chunk after
@@ -28,7 +28,7 @@ const MAX_DPR = 2;
 export function HeroGlobe({ labels, className }: { labels: GlobeLabels; className?: string }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { worldbank, adb, ebrd, home } = labels;
+  const { home } = labels;
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -76,7 +76,7 @@ export function HeroGlobe({ labels, className }: { labels: GlobeLabels; classNam
         dots: unpackDots(packed),
         hubs: buildHubs(),
         routes: buildRoutes(),
-        labels: { worldbank, adb, ebrd, home },
+        labels: { home },
       });
       fit();
     });
@@ -88,7 +88,7 @@ export function HeroGlobe({ labels, className }: { labels: GlobeLabels; classNam
       visibility.disconnect();
       still.removeEventListener('change', schedule);
     };
-  }, [worldbank, adb, ebrd, home]);
+  }, [home]);
 
   return (
     <div

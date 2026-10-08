@@ -50,14 +50,6 @@ export const webLayoutEn = {
     terms: 'Terms of use',
     privacy: 'Privacy notice',
     dataSources: 'Data sources',
-    sourcesTitle: 'Where the data comes from',
-    sourceWorldBank: 'World Bank Group procurement notices (CC BY 4.0)',
-    sourceAdb: 'Asian Development Bank consulting and procurement notices',
-    sourceEbrd: 'EBRD Client E-Procurement Portal (ECEPP)',
-    sourceAiib:
-      'Asian Infrastructure Investment Bank procurement notices (© AIIB, CC BY-NC-ND 3.0 IGO)',
-    disclaimer:
-      'Pintell mirrors public notices and is not affiliated with or endorsed by the World Bank Group, ADB, EBRD or AIIB. Always confirm details at the source before you bid.',
     copyright: '© {year} Pintell. All rights reserved.',
     preferences: 'Language and theme',
   },

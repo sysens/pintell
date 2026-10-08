@@ -2,13 +2,13 @@ import type { Messages } from '../../canonical.js';
 
 export const webHomeUz = {
   meta: {
-    title: 'Jahon banki, OTB va YeTTB tenderlari',
+    title: 'Xalqaro taraqqiyot banklarining tenderlari',
     description:
       'Xalqaro taraqqiyot banklarining ochiq xarid eʼlonlari, buyurtmachi vaqt mintaqasidagi muddatlar va manbadan iqtibos keltiradigan muvofiqlik tekshiruvi.',
   },
   hero: {
     live: 'Sinxronlangan: {time}',
-    title: 'Jahon banki, OTB va YeTTB tenderlari bir joyda',
+    title: 'Xalqaro taraqqiyot banklari tenderlari bir joyda',
     lead: 'Ochiq tenderlarni toping, har biri nimani talab qilishini koʻring va kompaniyangiz mos kelishini tekshiring. Har bir talab yonida manbadan iqtibos turadi.',
     searchLabel: 'Tenderlarni qidirish',
     searchPlaceholder: 'Nomi, loyiha, mamlakat yoki maʼlumotnoma raqami…',
@@ -42,11 +42,13 @@ export const webHomeUz = {
     yesterday: 'kecha',
   },
   sources: {
-    title: 'Manbalar',
-    lead: 'Eʼlonlar banklarning oʻz xarid portallaridan olinadi va har besh daqiqada yangilanishga tekshiriladi.',
-    notices: '{count, plural, other {# ta eʼlon}}',
-    open: 'Hozir ochiq: {count}',
-    lastSync: 'Soʻnggi sinxronlash: {time}',
+    title: 'Maʼlumotlar qayerdan olinadi',
+    lead: 'Eʼlonlar taraqqiyot banklarining oʻz ochiq xarid portallaridan olinadi va har besh daqiqada yangilanishga tekshiriladi.',
+    disclaimer:
+      'Pintell ochiq eʼlonlarning nusxasini yuritadi va ularni eʼlon qiluvchi banklar bilan bogʻliq emas, ular tomonidan tasdiqlanmagan. Ariza berishdan oldin maʼlumotlarni manbada tekshiring.',
+    connected: 'Ulangan manbalar',
+    openNow: 'Hozir ochiq',
+    lastSyncLabel: 'Soʻnggi sinxronlash',
     never: 'Hali sinxronlanmagan',
     details: 'Maʼlumot manbalari va litsenziyalar',
   },

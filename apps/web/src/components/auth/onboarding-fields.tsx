@@ -1,6 +1,6 @@
 'use client';
 
-import { Checkbox, Label } from '@pintell/ui';
+import { Checkbox, Label, SelectField } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -8,9 +8,6 @@ import { Link } from '@/i18n/navigation';
 import type { CountryOption } from '@/lib/i18n/countries';
 import type { OnboardingField } from '@/lib/onboarding/schema';
 import { routes } from '@/lib/routes';
-
-export const SELECT_CLASS =
-  'border-input bg-background text-foreground h-10 w-full rounded-md border px-3 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 ease-out outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20';
 
 function errorId(field: OnboardingField): string {
   return `onboarding-${field}-error`;
@@ -25,7 +22,7 @@ export function FieldError({ field, message }: { field: OnboardingField; message
   );
 }
 
-/** A native select of countries with its label, placeholder and error. */
+/** A select of countries, submitted with the form as `country`, with its label, placeholder and error. */
 export function CountrySelect({
   label,
   placeholder,
@@ -42,24 +39,17 @@ export function CountrySelect({
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor="onboarding-country">{label}</Label>
-      <select
+      <SelectField
         id="onboarding-country"
         name="country"
         required
         defaultValue={initial ?? ''}
-        aria-invalid={error !== null}
+        invalid={error !== null}
         aria-describedby={error === null ? undefined : errorId('country')}
-        className={SELECT_CLASS}
-      >
-        <option value="" disabled>
-          {placeholder}
-        </option>
-        {countries.map((country) => (
-          <option key={country.value} value={country.value}>
-            {country.label}
-          </option>
-        ))}
-      </select>
+        options={countries}
+        placeholder={placeholder}
+        size="lg"
+      />
       <FieldError field="country" message={error} />
     </div>
   );

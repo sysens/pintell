@@ -1,6 +1,6 @@
 'use client';
 
-import { Checkbox, Input, Label } from '@pintell/ui';
+import { Checkbox, Input, Label, SelectField } from '@pintell/ui';
 
 import { PROJECT_STATUSES } from '@/lib/tenders/advanced-form';
 import type { TenderQuery } from '@/lib/tenders/filters';
@@ -18,9 +18,6 @@ export interface ProjectFilterLabels {
   amountMax: string;
   hasProject: string;
 }
-
-const selectClass =
-  'border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-3 text-sm outline-none focus-visible:ring-2';
 
 /**
  * The parent-project half of the advanced panel (legacy `project_*`): team
@@ -59,19 +56,16 @@ export function ProjectFilterFields({
         {field('projectAgency', labels.agency, query.projectAgency)}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-projectStatus`}>{labels.status}</Label>
-          <select
+          <SelectField
             id={`${id}-projectStatus`}
             name="projectStatus"
             defaultValue={query.projectStatus ?? ''}
-            className={selectClass}
-          >
-            <option value="">{labels.statusAny}</option>
-            {PROJECT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {labels.statuses[status]}
-              </option>
-            ))}
-          </select>
+            options={PROJECT_STATUSES.map((status) => ({
+              value: status,
+              label: labels.statuses[status],
+            }))}
+            emptyLabel={labels.statusAny}
+          />
         </div>
         <div className="grid grid-cols-2 gap-2">
           {field('projectAmountMin', labels.amountMin, query.projectAmountMin?.toString())}

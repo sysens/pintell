@@ -5,6 +5,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithIntl } from '@/testing/render';
+import { chooseOption } from '@/testing/select';
 
 import { EvidencePanel } from './evidence-panel';
 
@@ -105,9 +106,7 @@ describe('EvidencePanel', { timeout: 30_000 }, () => {
     const form = screen.getByRole('form', { name: messages.add });
     fireEvent.click(within(form).getByRole('button', { name: messages.form.submit }));
     expect(within(form).getByText(messages.problem.type)).toBeTruthy();
-    fireEvent.change(within(form).getByLabelText(messages.form.type), {
-      target: { value: 'completion_certificate' },
-    });
+    chooseOption(within(form).getByLabelText(messages.form.type), 'Completion certificate');
     fireEvent.change(within(form).getByLabelText(messages.form.file), {
       target: { files: [new File(['%PDF'], 'act.pdf', { type: 'application/pdf' })] },
     });
@@ -132,9 +131,7 @@ describe('EvidencePanel', { timeout: 30_000 }, () => {
     renderPanel();
     fireEvent.click(screen.getByRole('button', { name: messages.add }));
     const form = screen.getByRole('form', { name: messages.add });
-    fireEvent.change(within(form).getByLabelText(messages.form.type), {
-      target: { value: 'contract' },
-    });
+    chooseOption(within(form).getByLabelText(messages.form.type), 'Contract');
     fireEvent.change(within(form).getByLabelText(messages.form.file), {
       target: { files: [new File(['PK'], 'scan.zip', { type: 'application/zip' })] },
     });

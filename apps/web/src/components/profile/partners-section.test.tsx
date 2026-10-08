@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiStub } from '@/testing/api-stub';
 import { renderWithIntl } from '@/testing/render';
+import { chooseOption } from '@/testing/select';
 
 import { PartnersSection } from './partners-section';
 
@@ -103,9 +104,7 @@ describe('PartnersSection', { timeout: 120_000 }, () => {
     fireEvent.change(within(dialog).getByLabelText('Partner’s name'), {
       target: { value: 'Navoiy Roads' },
     });
-    fireEvent.change(within(dialog).getByLabelText('How you know the partner'), {
-      target: { value: 'subconsultant' },
-    });
+    chooseOption(within(dialog).getByLabelText('How you know the partner'), 'Subconsultant');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save the partner' }));
     await waitFor(() => {
       expect(api.create).toHaveBeenCalledWith({

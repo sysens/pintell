@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { EMPTY_FIELD, type ProfileFormValues } from '@/lib/profile/form';
 import { renderWithIntl } from '@/testing/render';
+import { chooseOption, shownOption } from '@/testing/select';
 
 import { EvidenceDocumentsProvider } from './evidence-context';
 import { ProfileField } from './profile-field';
@@ -83,9 +84,10 @@ describe('ProfileField by kind', () => {
       </Harness>,
     );
     const select = screen.getByRole('combobox', { name: 'Ownership' });
-    expect(within(select).getByRole('option', { name: '100% state-owned' })).toBeTruthy();
-    fireEvent.change(select, { target: { value: 'state_100' } });
+    expect(shownOption(select)).toBe('Not answered');
+    chooseOption(select, '100% state-owned');
     expect(screen.getByTestId('value').textContent).toBe('"state_100"');
+    expect(shownOption(select)).toBe('100% state-owned');
   });
 
   it('checks several codes and writes them one per line', () => {

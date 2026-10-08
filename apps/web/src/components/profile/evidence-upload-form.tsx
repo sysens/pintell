@@ -1,12 +1,11 @@
 'use client';
 
 import { EVIDENCE_TYPES, type EvidenceDocument, type EvidenceType } from '@pintell/contracts';
-import { Button, Input, Progress } from '@pintell/ui';
+import { Button, Input, Progress, SelectField } from '@pintell/ui';
 import { UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
 
-import { NativeSelect } from '@/components/market/native-select';
 import { useApiClient, useApiErrorMessage } from '@/lib/api/browser';
 import { EVIDENCE_ACCEPT, MAX_EVIDENCE_MB } from '@/lib/profile/evidence';
 import {
@@ -119,22 +118,14 @@ export function EvidenceUploadForm({
           <label htmlFor="evidence-type" className={labelClass}>
             {t('form.type')}
           </label>
-          <NativeSelect
+          <SelectField
             id="evidence-type"
-            wrapperClassName="w-full"
             value={type}
-            aria-invalid={missing === 'type'}
-            onChange={(event) => {
-              setType(event.target.value);
-            }}
-          >
-            <option value="">{t('form.typePlaceholder')}</option>
-            {EVIDENCE_TYPES.map((code) => (
-              <option key={code} value={code}>
-                {types(code)}
-              </option>
-            ))}
-          </NativeSelect>
+            onValueChange={setType}
+            options={EVIDENCE_TYPES.map((code) => ({ value: code, label: types(code) }))}
+            emptyLabel={t('form.typePlaceholder')}
+            invalid={missing === 'type'}
+          />
           {missing === 'type' ? (
             <p className="text-destructive-foreground text-xs">{t('problem.type')}</p>
           ) : null}

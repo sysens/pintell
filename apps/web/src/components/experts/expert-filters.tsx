@@ -1,11 +1,10 @@
 'use client';
 
 import { CEFR_LEVELS, DEGREES, LANGUAGE_PROFICIENCIES } from '@pintell/contracts';
-import { cn, Input, Label } from '@pintell/ui';
+import { cn, Input, Label, SelectField } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
-import { NativeSelect } from '@/components/market/native-select';
 import { useRouter } from '@/i18n/navigation';
 import {
   EXPERIENCE_STEPS,
@@ -95,21 +94,18 @@ export function ExpertFilters({ query }: { query: ExpertQuery }) {
         <Label htmlFor={`${ids}-degree`} className={groupTitle}>
           {t('degree')}
         </Label>
-        <NativeSelect
-          wrapperClassName="w-full"
+        <SelectField
           id={`${ids}-degree`}
           value={query.degree ?? ''}
-          onChange={(event) => {
-            apply({ degree: DEGREES.find((degree) => degree === event.target.value) });
+          onValueChange={(next) => {
+            apply({ degree: DEGREES.find((degree) => degree === next) });
           }}
-        >
-          <option value="">{t('anyDegree')}</option>
-          {DEGREES.map((degree) => (
-            <option key={degree} value={degree}>
-              {t('minDegree', { degree: enums(`degree.${degree}`) })}
-            </option>
-          ))}
-        </NativeSelect>
+          options={DEGREES.map((degree) => ({
+            value: degree,
+            label: t('minDegree', { degree: enums(`degree.${degree}`) }),
+          }))}
+          emptyLabel={t('anyDegree')}
+        />
       </div>
       <FacetPicker
         facet="language"
@@ -126,43 +122,35 @@ export function ExpertFilters({ query }: { query: ExpertQuery }) {
             <Label htmlFor={`${ids}-level`} className="text-xs">
               {t('level')}
             </Label>
-            <NativeSelect
-              wrapperClassName="w-full"
+            <SelectField
               id={`${ids}-level`}
               value={query.languageLevel ?? ''}
-              onChange={(event) => {
-                apply({ languageLevel: CEFR_LEVELS.find((level) => level === event.target.value) });
+              onValueChange={(next) => {
+                apply({ languageLevel: CEFR_LEVELS.find((level) => level === next) });
               }}
-            >
-              <option value="">{t('anyLevel')}</option>
-              {CEFR_LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {enums(`cefrLevel.${level}`)}
-                </option>
-              ))}
-            </NativeSelect>
+              options={CEFR_LEVELS.map((level) => ({
+                value: level,
+                label: enums(`cefrLevel.${level}`),
+              }))}
+              emptyLabel={t('anyLevel')}
+            />
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor={`${ids}-proficiency`} className="text-xs">
               {t('proficiency')}
             </Label>
-            <NativeSelect
-              wrapperClassName="w-full"
+            <SelectField
               id={`${ids}-proficiency`}
               value={query.proficiency ?? ''}
-              onChange={(event) => {
-                apply({
-                  proficiency: LANGUAGE_PROFICIENCIES.find((value) => value === event.target.value),
-                });
+              onValueChange={(next) => {
+                apply({ proficiency: LANGUAGE_PROFICIENCIES.find((value) => value === next) });
               }}
-            >
-              <option value="">{t('anyProficiency')}</option>
-              {LANGUAGE_PROFICIENCIES.map((value) => (
-                <option key={value} value={value}>
-                  {enums(`languageProficiency.${value}`)}
-                </option>
-              ))}
-            </NativeSelect>
+              options={LANGUAGE_PROFICIENCIES.map((value) => ({
+                value,
+                label: enums(`languageProficiency.${value}`),
+              }))}
+              emptyLabel={t('anyProficiency')}
+            />
           </div>
         </div>
       )}

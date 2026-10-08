@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
   Label,
+  SelectField,
   Textarea,
 } from '@pintell/ui';
 import { CopyIcon, DownloadIcon, MailIcon } from 'lucide-react';
@@ -109,23 +110,18 @@ export function TorLetterDialog({ tenderId }: { tenderId: string }) {
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
               <Label htmlFor={`${ids}-locale`}>{t('language')}</Label>
-              <select
+              <SelectField
                 id={`${ids}-locale`}
                 value={letterLocale}
-                onChange={(event) => {
-                  const next = LOCALES.find((locale) => locale === event.target.value);
+                onValueChange={(chosen) => {
+                  const next = LOCALES.find((locale) => locale === chosen);
                   if (next !== undefined) {
                     setLetterLocale(next);
                   }
                 }}
-                className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-sm outline-none focus-visible:ring-2"
-              >
-                {LOCALES.map((locale) => (
-                  <option key={locale} value={locale}>
-                    {localeNames(locale)}
-                  </option>
-                ))}
-              </select>
+                options={LOCALES.map((locale) => ({ value: locale, label: localeNames(locale) }))}
+                className="w-fit min-w-36"
+              />
             </div>
             <Button onClick={() => void generate()} disabled={state.status === 'drafting'}>
               {state.status === 'idle' ? t('generate') : t('regenerate')}

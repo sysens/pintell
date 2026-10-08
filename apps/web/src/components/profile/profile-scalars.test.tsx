@@ -1,11 +1,12 @@
 import type { AccountType, VendorProfile } from '@pintell/contracts';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
 
 import { toFormValues, type ProfileFormValues } from '@/lib/profile/form';
 import { renderWithIntl } from '@/testing/render';
+import { shownOption } from '@/testing/select';
 
 import { ExpertScalars } from './profile-scalars';
 import { ProfileSections } from './profile-sections';
@@ -35,15 +36,22 @@ describe('profile values', { timeout: 30_000 }, () => {
       </Harness>,
     );
     expect(screen.getByRole('heading', { name: 'Qualifications and standing' })).toBeTruthy();
-    const degree = screen.getByRole('combobox', { name: 'Highest completed degree' });
-    expect(
-      within(degree)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Not answered', 'No degree', 'Bachelor’s', 'Master’s', 'Doctorate (PhD)']);
-    expect(within(degree).getByRole('option', { selected: true }).textContent).toBe('Master’s');
     expect(screen.getByLabelText('Years of professional experience')).toBeTruthy();
     expect(screen.queryByLabelText('Liquid assets or credit lines')).toBeNull();
+    const degree = screen.getByRole('combobox', { name: 'Highest completed degree' });
+    expect(shownOption(degree)).toBe('Master’s');
+    fireEvent.keyDown(degree, { key: 'Enter' });
+    const choices = within(screen.getByRole('listbox')).getAllByRole('option');
+    expect(choices.map((option) => option.textContent)).toEqual([
+      'Not answered',
+      'No degree',
+      'Bachelor’s',
+      'Master’s',
+      'Doctorate (PhD)',
+    ]);
+    expect(choices.find((option) => option.textContent === 'Master’s')?.dataset.state).toBe(
+      'checked',
+    );
   });
 
   it('lays the company profile out in the M3 sections, each value with its priority', () => {
@@ -64,8 +72,6 @@ describe('profile values', { timeout: 30_000 }, () => {
       expect(screen.getByRole('heading', { name, level: 2 })).toBeTruthy();
     }
     const legal = screen.getByRole('region', { name: 'A. Legal details' });
-    const ownership = within(legal).getByRole('combobox', { name: 'Ownership' });
-    expect(within(ownership).getByRole('option', { name: 'Private (domestic)' })).toBeTruthy();
     expect(within(legal).getByLabelText('Date established').getAttribute('type')).toBe('date');
     expect(within(legal).getByLabelText('Former names').tagName).toBe('TEXTAREA');
     expect(within(legal).getByRole('group', { name: 'Core business' })).toBeTruthy();
@@ -73,5 +79,11 @@ describe('profile values', { timeout: 30_000 }, () => {
     const projects = screen.getByRole('region', { name: 'D. Projects' });
     expect(within(projects).getByRole('region', { name: 'Projects' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Highest completed degree' })).toBeNull();
+    // A vocabulary field is a choice list; it opens last, as it hides the rest of the page.
+    const ownership = within(legal).getByRole('combobox', { name: 'Ownership' });
+    fireEvent.keyDown(ownership, { key: 'Enter' });
+    expect(
+      within(screen.getByRole('listbox')).getByRole('option', { name: 'Private (domestic)' }),
+    ).toBeTruthy();
   });
 });

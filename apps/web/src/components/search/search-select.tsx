@@ -1,6 +1,6 @@
 'use client';
 
-import { NativeSelect } from '@/components/market/native-select';
+import { SelectField } from '@pintell/ui';
 
 export interface SearchSelectProps<Value extends string> {
   label: string;
@@ -26,22 +26,16 @@ export function SearchSelect<Value extends string>({
       <label htmlFor={id} className="text-muted-foreground text-xs font-medium">
         {label}
       </label>
-      <NativeSelect
+      <SelectField
         id={id}
-        wrapperClassName="w-full"
         value={value ?? ''}
-        onChange={(event) => {
-          onChange(options.find((option) => option.value === event.target.value)?.value ?? null);
+        onValueChange={(next) => {
+          onChange(options.find((option) => option.value === next)?.value ?? null);
         }}
-        className="h-11 sm:h-9"
-      >
-        <option value="">{anyLabel}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </NativeSelect>
+        options={options}
+        emptyLabel={anyLabel}
+        className="max-sm:data-[size=md]:h-11"
+      />
     </div>
   );
 }

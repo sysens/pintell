@@ -14,6 +14,7 @@ import {
   DialogTrigger,
   Input,
   Label,
+  SelectField,
   toast,
 } from '@pintell/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +22,6 @@ import { BellPlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type SyntheticEvent } from 'react';
 
-import { NativeSelect } from '@/components/market/native-select';
 import { alertKeys } from '@/lib/alerts/queries';
 import { useApiClient, useApiErrorMessage } from '@/lib/api/browser';
 
@@ -87,22 +87,14 @@ export function SaveSearchButton({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${ids}-frequency`}>{t('frequency')}</Label>
-            <NativeSelect
-              wrapperClassName="w-full"
+            <SelectField
               id={`${ids}-frequency`}
               value={frequency}
-              onChange={(event) => {
-                setFrequency(
-                  ALERT_FREQUENCIES.find((value) => value === event.target.value) ?? 'daily',
-                );
+              onValueChange={(next) => {
+                setFrequency(ALERT_FREQUENCIES.find((value) => value === next) ?? 'daily');
               }}
-            >
-              {ALERT_FREQUENCIES.map((value) => (
-                <option key={value} value={value}>
-                  {enums(value)}
-                </option>
-              ))}
-            </NativeSelect>
+              options={ALERT_FREQUENCIES.map((value) => ({ value, label: enums(value) }))}
+            />
           </div>
           {create.error === null ? null : (
             <p role="alert" className="text-destructive-foreground text-sm">

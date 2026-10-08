@@ -1,11 +1,10 @@
 'use client';
 
 import { PARTNER_RELATIONSHIPS, type ProfileSection } from '@pintell/contracts';
-import { Input } from '@pintell/ui';
+import { Input, SelectField } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
-import { useFormContext } from 'react-hook-form';
+import { Controller, useFormContext } from 'react-hook-form';
 
-import { NativeSelect } from '@/components/market/native-select';
 import type { CountryOption } from '@/lib/i18n/countries';
 import type { PartnerFormValues } from '@/lib/profile/partner-form';
 import { editorSections } from '@/lib/profile/sections';
@@ -40,9 +39,8 @@ export function PartnerFields({
 }) {
   const t = useTranslations('webProfile.partners');
   const sectionTitle = useSectionTitle();
-  const { register, formState } = useFormContext<PartnerFormValues>();
+  const { register, control, formState } = useFormContext<PartnerFormValues>();
   const id = (field: string): string => `${PARTNER_ANCHOR_PREFIX}${field}`;
-  const country = formState.defaultValues?.country ?? '';
   return (
     <div className="@container flex flex-col gap-5">
       <fieldset disabled={disabled} className="grid gap-4 @2xl:grid-cols-3">
@@ -64,34 +62,43 @@ export function PartnerFields({
           <label htmlFor={id('country')} className={labelClass}>
             {t('form.country')}
           </label>
-          <NativeSelect wrapperClassName="w-full" id={id('country')} {...register('country')}>
-            <option value="">{t('form.countryPlaceholder')}</option>
-            {/* A country stored outside the list (another client's spelling) stays choosable. */}
-            {country === '' || countries.some((option) => option.value === country) ? null : (
-              <option value={country}>{country}</option>
+          <Controller
+            control={control}
+            name="country"
+            render={({ field }) => (
+              <SelectField
+                id={id('country')}
+                value={field.value}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                options={countries}
+                emptyLabel={t('form.countryPlaceholder')}
+                // A country stored outside the list (another client's spelling) stays choosable.
+                keepUnlisted
+              />
             )}
-            {countries.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </NativeSelect>
+          />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={id('relationship')} className={labelClass}>
             {t('form.relationship')}
           </label>
-          <NativeSelect
-            wrapperClassName="w-full"
-            id={id('relationship')}
-            {...register('relationship')}
-          >
-            {PARTNER_RELATIONSHIPS.map((relationship) => (
-              <option key={relationship} value={relationship}>
-                {t(`relationship.${relationship}`)}
-              </option>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={control}
+            name="relationship"
+            render={({ field }) => (
+              <SelectField
+                id={id('relationship')}
+                value={field.value}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                options={PARTNER_RELATIONSHIPS.map((relationship) => ({
+                  value: relationship,
+                  label: t(`relationship.${relationship}`),
+                }))}
+              />
+            )}
+          />
         </div>
       </fieldset>
       <div className="flex flex-col gap-0.5 border-t pt-4">

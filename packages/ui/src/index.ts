@@ -208,6 +208,11 @@ export {
   type MultiSelectOption,
 } from './composites/multi-select-field.js';
 export { PageHeader, type PageHeaderProps } from './composites/page-header.js';
+export {
+  SelectField,
+  type SelectFieldOption,
+  type SelectFieldProps,
+} from './composites/select-field.js';
 export { pageWindow, type PageWindowItem } from './composites/pagination/page-window.js';
 export {
   Pagination,

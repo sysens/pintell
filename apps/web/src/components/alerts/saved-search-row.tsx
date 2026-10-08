@@ -13,6 +13,7 @@ import {
   DialogTitle,
   IconTile,
   Input,
+  SelectField,
 } from '@pintell/ui';
 import {
   ArrowRightIcon,
@@ -27,7 +28,6 @@ import {
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useId, useState, type SyntheticEvent } from 'react';
 
-import { NativeSelect } from '@/components/market/native-select';
 import { Link } from '@/i18n/navigation';
 import { useDeleteSavedSearch, useUpdateSavedSearch } from '@/lib/alerts/queries';
 import { useApiErrorMessage } from '@/lib/api/browser';
@@ -204,24 +204,20 @@ export function SavedSearchRow({ search }: { search: SavedSearch }) {
           <label htmlFor={`${ids}-frequency`} className="text-muted-foreground text-xs font-medium">
             {t('frequency')}
           </label>
-          <NativeSelect
+          <SelectField
             id={`${ids}-frequency`}
             value={search.frequency}
             disabled={update.isPending}
-            onChange={(event) => {
-              const frequency = ALERT_FREQUENCIES.find((value) => value === event.target.value);
+            onValueChange={(next) => {
+              const frequency = ALERT_FREQUENCIES.find((value) => value === next);
               if (frequency !== undefined) {
                 update.mutate({ id: search.id, patch: { frequency } });
               }
             }}
-            className="h-9 text-xs sm:h-8"
-          >
-            {ALERT_FREQUENCIES.map((value) => (
-              <option key={value} value={value}>
-                {enums(value)}
-              </option>
-            ))}
-          </NativeSelect>
+            options={ALERT_FREQUENCIES.map((value) => ({ value, label: enums(value) }))}
+            size="sm"
+            className="w-fit text-xs max-sm:data-[size=sm]:h-9"
+          />
         </div>
         <div className="flex gap-1 sm:ml-auto">
           <Button

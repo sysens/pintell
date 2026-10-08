@@ -1,14 +1,14 @@
 'use client';
 
 import type { CompanyKind } from '@pintell/contracts';
-import { Button, Label } from '@pintell/ui';
+import { Button, Label, SelectField } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 
 import type { CountryOption } from '@/lib/i18n/countries';
 import type { OnboardingField, OnboardingResult } from '@/lib/onboarding/schema';
 
-import { ConsentCheckbox, CountrySelect, FieldError, SELECT_CLASS } from './onboarding-fields';
+import { ConsentCheckbox, CountrySelect, FieldError } from './onboarding-fields';
 
 export interface OnboardingFormProps {
   action: (previous: OnboardingResult, form: FormData) => Promise<OnboardingResult>;
@@ -42,24 +42,17 @@ export function OnboardingForm({ action, kinds, countries, initial }: Onboarding
     <form action={submit} className="flex flex-col gap-5" noValidate>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="onboarding-kind">{t('kind')}</Label>
-        <select
+        <SelectField
           id="onboarding-kind"
           name="kind"
           required
           defaultValue={initial.kind ?? ''}
-          aria-invalid={error('kind') !== null}
+          invalid={error('kind') !== null}
           aria-describedby={error('kind') === null ? undefined : 'onboarding-kind-error'}
-          className={SELECT_CLASS}
-        >
-          <option value="" disabled>
-            {t('kind')}
-          </option>
-          {kinds.map((kind) => (
-            <option key={kind.value} value={kind.value}>
-              {kind.label}
-            </option>
-          ))}
-        </select>
+          options={kinds}
+          placeholder={t('kind')}
+          size="lg"
+        />
         <FieldError field="kind" message={error('kind')} />
       </div>
       <CountrySelect

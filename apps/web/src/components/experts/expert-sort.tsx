@@ -1,10 +1,10 @@
 'use client';
 
 import type { ExpertDirectorySort } from '@pintell/contracts';
+import { SelectField } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
-import { NativeSelect } from '@/components/market/native-select';
 import { useRouter } from '@/i18n/navigation';
 import { expertsHref, updateExpertQuery, type ExpertQuery } from '@/lib/experts/filters';
 
@@ -24,21 +24,17 @@ export function ExpertSort({
       <label htmlFor={id} className="text-muted-foreground text-xs font-medium">
         {t('label')}
       </label>
-      <NativeSelect
+      <SelectField
         id={id}
         value={query.sort ?? 'name'}
-        onChange={(event) => {
-          const sort = sorts.find((value) => value === event.target.value);
+        onValueChange={(next) => {
+          const sort = sorts.find((value) => value === next);
           router.push(expertsHref(updateExpertQuery(query, { sort })), { scroll: false });
         }}
-        className="h-9 sm:h-8"
-      >
-        {sorts.map((sort) => (
-          <option key={sort} value={sort}>
-            {t(sort)}
-          </option>
-        ))}
-      </NativeSelect>
+        options={sorts.map((sort) => ({ value: sort, label: t(sort) }))}
+        size="sm"
+        className="w-fit max-sm:data-[size=sm]:h-9"
+      />
     </div>
   );
 }

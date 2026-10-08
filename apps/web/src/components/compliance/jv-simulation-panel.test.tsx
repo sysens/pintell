@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiStub } from '@/testing/api-stub';
 import { renderWithIntl } from '@/testing/render';
+import { chooseOption } from '@/testing/select';
 
 import { JvSimulationPanel } from './jv-simulation-panel';
 
@@ -157,7 +158,7 @@ describe('JvSimulationPanel', { timeout: 60_000 }, () => {
     api.simulate.mockResolvedValue({ ...SIMULATION, partnerId: OTHER });
     renderPanel();
     const select = await screen.findByRole('combobox', { name: 'Partner' });
-    fireEvent.change(select, { target: { value: OTHER } });
+    chooseOption(select, 'Navoiy Roads LLC');
     await run();
     expect(api.simulate).toHaveBeenCalledWith(TENDER, OTHER);
     const cards = within(screen.getByRole('list')).getAllByRole('listitem');

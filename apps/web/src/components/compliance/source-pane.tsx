@@ -1,7 +1,7 @@
 'use client';
 
 import type { SourceViewerPayload } from '@pintell/contracts';
-import { Skeleton } from '@pintell/ui';
+import { SelectField, Skeleton } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo } from 'react';
 
@@ -100,21 +100,20 @@ export function SourcePane({
           <label htmlFor={selectId} className="text-muted-foreground shrink-0 text-xs">
             {t('document')}
           </label>
-          <select
+          <SelectField
             id={selectId}
             value={documentId ?? BEST}
-            onChange={(event) => {
-              onDocumentChange(event.target.value === BEST ? null : event.target.value);
+            onValueChange={(next) => {
+              onDocumentChange(next === BEST ? null : next);
             }}
-            className="border-input bg-background focus-visible:ring-ring h-8 min-w-0 flex-1 rounded-md border px-2 text-xs outline-none focus-visible:ring-2"
-          >
-            <option value={BEST}>{t('best')}</option>
-            {readable.map((document) => (
-              <option key={document.id} value={document.id}>
-                {document.filename ?? document.url ?? document.id}
-              </option>
-            ))}
-          </select>
+            options={readable.map((document) => ({
+              value: document.id,
+              label: document.filename ?? document.url ?? document.id,
+            }))}
+            emptyLabel={t('best')}
+            size="sm"
+            className="flex-1 text-xs"
+          />
         </div>
       ) : null}
       <div className="min-h-0 flex-1">

@@ -1,7 +1,14 @@
 'use client';
 
 import type { Assessment, JvOutcome } from '@pintell/contracts';
-import { Alert, AlertDescription, type AlertVariant, Button, Label } from '@pintell/ui';
+import {
+  Alert,
+  AlertDescription,
+  type AlertVariant,
+  Button,
+  Label,
+  SelectField,
+} from '@pintell/ui';
 import { useMutation } from '@tanstack/react-query';
 import {
   BanIcon,
@@ -14,7 +21,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
-import { NativeSelect } from '@/components/market/native-select';
 import { PanelFrame } from '@/components/tender-detail/panel-frame';
 import { useApiClient, useApiErrorMessage } from '@/lib/api/browser';
 import { usePartnerList } from '@/lib/profile/queries';
@@ -75,21 +81,13 @@ export function JvSimulationPanel({ tenderId, groups, title, reference }: JvSimu
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-48 flex-1 flex-col gap-1">
           <Label htmlFor={selectId}>{t('partner')}</Label>
-          <NativeSelect
+          <SelectField
             id={selectId}
-            wrapperClassName="w-full"
             value={partnerId}
             disabled={simulate.isPending}
-            onChange={(event) => {
-              setChosen(event.target.value);
-            }}
-          >
-            {items.map((partner) => (
-              <option key={partner.id} value={partner.id}>
-                {partner.name}
-              </option>
-            ))}
-          </NativeSelect>
+            onValueChange={setChosen}
+            options={items.map((partner) => ({ value: partner.id, label: partner.name }))}
+          />
         </div>
         <Button
           className="max-sm:h-11"

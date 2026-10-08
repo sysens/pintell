@@ -1,12 +1,11 @@
 'use client';
 
 import type { ProfileFieldKind, ProfilePriority, ProfileVocabularyName } from '@pintell/contracts';
-import { Input, Textarea } from '@pintell/ui';
+import { Input, SelectField, Textarea } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 
-import { NativeSelect } from '@/components/market/native-select';
 import type { CapabilityFormValues } from '@/lib/profile/form';
 
 import { CURRENCIES } from './currencies';
@@ -102,21 +101,19 @@ export function ProfileField({
       'aria-invalid': invalid,
       'aria-describedby': describedBy,
     };
+    const choice = {
+      id,
+      value: value.field.value,
+      onValueChange: value.field.onChange,
+      onBlur: value.field.onBlur,
+      emptyLabel: common('unanswered'),
+      disabled,
+      invalid,
+      'aria-describedby': describedBy,
+    };
     if (options !== undefined) {
-      return (
-        <NativeSelect wrapperClassName="w-full" {...value.field} {...shared}>
-          <option value="">{common('unanswered')}</option>
-          {value.field.value === '' ||
-          options.some((option) => option.value === value.field.value) ? null : (
-            <option value={value.field.value}>{value.field.value}</option>
-          )}
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect>
-      );
+      // A stored answer outside the list stays choosable: keepUnlisted.
+      return <SelectField {...choice} options={options} keepUnlisted />;
     }
     const list = {
       id,
@@ -130,11 +127,13 @@ export function ProfileField({
     switch (kind) {
       case 'boolean':
         return (
-          <NativeSelect wrapperClassName="w-full" {...value.field} {...shared}>
-            <option value="">{common('unanswered')}</option>
-            <option value="yes">{common('yes')}</option>
-            <option value="no">{common('no')}</option>
-          </NativeSelect>
+          <SelectField
+            {...choice}
+            options={[
+              { value: 'yes', label: common('yes') },
+              { value: 'no', label: common('no') },
+            ]}
+          />
         );
       case 'money':
         return (
@@ -146,25 +145,18 @@ export function ProfileField({
               placeholder={t('amountPlaceholder')}
               className="min-w-0 flex-1"
             />
-            <NativeSelect
-              wrapperClassName="w-28 shrink-0"
-              {...currency.field}
+            <SelectField
+              className="w-28 shrink-0"
+              value={currency.field.value}
+              onValueChange={currency.field.onChange}
+              onBlur={currency.field.onBlur}
+              options={CURRENCIES.map((code) => ({ value: code, label: code }))}
+              emptyLabel={t('currencyPlaceholder')}
+              keepUnlisted
               aria-label={t('currency', { field: label })}
               disabled={disabled}
-              aria-invalid={currencyError !== undefined}
-            >
-              <option value="">{t('currencyPlaceholder')}</option>
-              {[
-                ...new Set([
-                  ...(currency.field.value === '' ? [] : [currency.field.value]),
-                  ...CURRENCIES,
-                ]),
-              ].map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </NativeSelect>
+              invalid={currencyError !== undefined}
+            />
           </div>
         );
       case 'codes':

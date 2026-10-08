@@ -6,14 +6,13 @@ import {
   TENDER_CATEGORIES,
   type VendorSector,
 } from '@pintell/contracts';
-import { Checkbox, Input } from '@pintell/ui';
+import { Checkbox, Input, SelectField } from '@pintell/ui';
 import { Building2Icon, UserRoundIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 
 import { DetailSection } from '@/components/market/detail-section';
-import { NativeSelect } from '@/components/market/native-select';
 import type { CountryOption } from '@/lib/i18n/countries';
 import type { ProfileFormValues } from '@/lib/profile/form';
 import { PROFILE_SECTION_IDS } from '@/lib/profile/sections';
@@ -126,19 +125,24 @@ export function ProfileBasics({
             <label htmlFor="profile-kind" className={labelClass}>
               {labels.kind}
             </label>
-            <NativeSelect
-              wrapperClassName="w-full"
-              id="profile-kind"
-              {...register('kind')}
-              aria-invalid={formState.errors.kind !== undefined}
-            >
-              <option value="">{t('kindPlaceholder')}</option>
-              {ACCOUNT_KINDS.company.map((kind) => (
-                <option key={kind} value={kind}>
-                  {enums(`organizationKind.${kind}`)}
-                </option>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={control}
+              name="kind"
+              render={({ field }) => (
+                <SelectField
+                  id="profile-kind"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  onBlur={field.onBlur}
+                  options={ACCOUNT_KINDS.company.map((kind) => ({
+                    value: kind,
+                    label: enums(`organizationKind.${kind}`),
+                  }))}
+                  emptyLabel={t('kindPlaceholder')}
+                  invalid={formState.errors.kind !== undefined}
+                />
+              )}
+            />
             {formState.errors.kind === undefined ? null : (
               <p className="text-destructive-foreground text-xs">{t('kindRequired')}</p>
             )}
@@ -148,14 +152,20 @@ export function ProfileBasics({
           <label htmlFor="profile-country" className={labelClass}>
             {labels.country}
           </label>
-          <NativeSelect wrapperClassName="w-full" id="profile-country" {...register('country')}>
-            <option value="">{t('countryPlaceholder')}</option>
-            {countries.map((country) => (
-              <option key={country.value} value={country.value}>
-                {country.label}
-              </option>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={control}
+            name="country"
+            render={({ field }) => (
+              <SelectField
+                id="profile-country"
+                value={field.value}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                options={countries}
+                emptyLabel={t('countryPlaceholder')}
+              />
+            )}
+          />
         </div>
         <Controller
           control={control}

@@ -25,7 +25,7 @@ export const webProfileEn = {
     kindRequired: 'Choose the type of organization.',
     country: 'Country of registration',
     countryPlaceholder: 'Not specified',
-    sectors: 'Sectors you work in (up to {max})',
+    sectors: 'Tender categories you work in (up to {max})',
     countries: 'Countries you have worked in or can work in (chosen: {count})',
     countriesFilter: 'Find a country',
   },

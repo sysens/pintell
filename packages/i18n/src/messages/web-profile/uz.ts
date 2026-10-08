@@ -25,7 +25,7 @@ export const webProfileUz = {
     kindRequired: 'Tashkilot turini tanlang.',
     country: 'Roʻyxatdan oʻtgan mamlakat',
     countryPlaceholder: 'Koʻrsatilmagan',
-    sectors: 'Faoliyat sohalari ({max} tagacha)',
+    sectors: 'Ishlaydigan tender toifalaringiz ({max} tagacha)',
     countries: 'Ishlagan yoki ishlay oladigan mamlakatlaringiz (tanlangan: {count})',
     countriesFilter: 'Mamlakatni topish',
   },

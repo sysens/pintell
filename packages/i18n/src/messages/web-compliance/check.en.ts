@@ -71,7 +71,7 @@ export const complianceCheckEn = {
       currency: 'Your turnover is in {from}, the tender in {to}',
       country: 'Country: {country}',
       region: 'Region: {region}',
-      category: 'Sector: {category}',
+      category: 'Category: {category}',
     },
   },
   summary: {

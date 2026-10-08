@@ -74,7 +74,7 @@ export const complianceCheckUz = {
       currency: 'Aylanmangiz {from} da, tender {to} da',
       country: 'Mamlakat: {country}',
       region: 'Mintaqa: {region}',
-      category: 'Soha: {category}',
+      category: 'Toifa: {category}',
     },
   },
   summary: {

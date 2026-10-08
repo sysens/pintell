@@ -75,7 +75,7 @@ export const complianceCheckRu = {
       currency: 'Ваш оборот в {from}, тендер в {to}',
       country: 'Страна: {country}',
       region: 'Регион: {region}',
-      category: 'Отрасль: {category}',
+      category: 'Категория: {category}',
     },
   },
   summary: {

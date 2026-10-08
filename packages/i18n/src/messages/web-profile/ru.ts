@@ -25,7 +25,7 @@ export const webProfileRu = {
     kindRequired: 'Выберите тип организации.',
     country: 'Страна регистрации',
     countryPlaceholder: 'Не указана',
-    sectors: 'Отрасли, в которых вы работаете (до {max})',
+    sectors: 'Категории тендеров, в которых вы работаете (до {max})',
     countries: 'Страны, где вы работали или можете работать (выбрано: {count})',
     countriesFilter: 'Найти страну',
   },

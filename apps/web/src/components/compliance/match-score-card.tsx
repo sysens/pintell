@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { PanelFrame } from '@/components/tender-detail/panel-frame';
 import { useApiErrorMessage } from '@/lib/api/browser';
+import { distinctReasons } from '@/lib/compliance/match-reasons';
 import { useMatchScore } from '@/lib/compliance/queries';
 import { formatPercent } from '@/lib/format/numbers';
 
@@ -39,7 +40,7 @@ function DimensionRow({ label, score, reasons, notMeasured }: DimensionRowProps)
       </div>
       {reasons.length > 0 ? (
         <ul className="flex flex-col gap-1 pt-0.5">
-          {reasons.map((reason, index) => (
+          {distinctReasons(reasons).map((reason, index) => (
             <MatchReasonLine key={`${reason.code}-${String(index)}`} reason={reason} compact />
           ))}
         </ul>
@@ -80,7 +81,7 @@ function MatchBody({ match }: { match: MatchScore }) {
         <div className="flex flex-col gap-1.5 border-t pt-3">
           <h3 className="text-heading text-xs font-bold">{t('reasons')}</h3>
           <ul className="flex flex-col gap-1.5">
-            {match.explanation.map((reason, index) => (
+            {distinctReasons(match.explanation).map((reason, index) => (
               <MatchReasonLine key={`${reason.code}-${String(index)}`} reason={reason} compact />
             ))}
           </ul>

@@ -87,12 +87,38 @@ export function reasonDetail(reason: MatchReason): ReasonDetail | null {
   return DETAILS[reason.code]?.(reason.params) ?? null;
 }
 
-/** Reasons that count against the tender, drawn in the warning colour. */
-export function isAdverseReason(code: MatchReasonCode): boolean {
-  return (
-    code.endsWith('_short') ||
+/**
+ * How a reason reads: `favourable` counts for the tender, `adverse` against it
+ * (warning colour), `unknown` says only that a fact is missing, so it must not
+ * wear the tick of a met one.
+ */
+export type ReasonTone = 'favourable' | 'adverse' | 'unknown';
+
+export function reasonTone(code: MatchReasonCode): ReasonTone {
+  if (code.endsWith('_unknown') || code === 'no_requirements') {
+    return 'unknown';
+  }
+  return code.endsWith('_short') ||
     code.endsWith('_mismatch') ||
     code === 'geography_no_presence' ||
     code === 'eligibility_failed'
-  );
+    ? 'adverse'
+    : 'favourable';
+}
+
+/**
+ * The reasons without repeats: two dimensions (or two tests inside one) can
+ * give the same reason with the same figures, which would read as two lines
+ * saying one thing.
+ */
+export function distinctReasons(reasons: readonly MatchReason[]): MatchReason[] {
+  const seen = new Set<string>();
+  return reasons.filter((reason) => {
+    const key = `${reason.code}:${JSON.stringify(Object.entries(reason.params).sort())}`;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
 }

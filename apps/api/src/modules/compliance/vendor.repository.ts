@@ -18,6 +18,7 @@ import {
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
+import { withRegisteredCountry } from './registered-country.js';
 
 /** The organization as the assessment and the match score read it. */
 export interface VendorFacts {
@@ -73,6 +74,7 @@ export class VendorRepository {
       .select({
         name: organizations.name,
         kind: organizations.kind,
+        country: organizations.country,
         capability: vendorProfiles.capability,
         sectors: vendorProfiles.sectors,
         countries: vendorProfiles.countries,
@@ -93,7 +95,11 @@ export class VendorRepository {
       organizationId,
       name: row.name,
       kind: row.kind,
-      capability: capability.success ? capability.data : EMPTY_CAPABILITY,
+      capability: withRegisteredCountry(
+        capability.success ? capability.data : EMPTY_CAPABILITY,
+        row.country,
+        row.kind,
+      ),
       invalidCapability: !capability.success,
       sectors: parseSectors(row.sectors),
       countries: row.countries ?? [],

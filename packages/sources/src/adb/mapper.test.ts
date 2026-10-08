@@ -16,6 +16,7 @@ const fixture = (name: string): string =>
   readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), 'utf8');
 const LISTING_URL = 'https://selfservice.adb.org/OA_HTML/adb/xxcrs/jsp/Csrn.jsp';
 const PORTAL_URL = 'https://selfservice.adb.org/OA_HTML/OA.jsp?OAFunc=XXCRS_CSRN_HOME_PAGE';
+const TENDERS_URL = 'https://www.adb.org/projects/tenders';
 
 function firstRow(): CsrnRow {
   const [row] = parseListingRows(parseHtml(fixture('listing.html'))).rows;
@@ -51,6 +52,7 @@ const OPTIONS = {
   sectors: ['Education'],
   listingUrl: LISTING_URL,
   portalUrl: PORTAL_URL,
+  tendersUrl: TENDERS_URL,
 };
 
 function map(overrides: Partial<CsrnDetail> = {}, row = firstRow()) {
@@ -140,11 +142,12 @@ describe('mapCsrn', () => {
       sectors: ['education'],
       budgetType: null,
     });
-    expect(opportunity?.details?.applyChannel).toEqual({
+    const { projectId } = firstRow();
+    expect(projectId).not.toBe('');
+    expect(opportunity?.details?.applyChannel).toMatchObject({
       kind: 'portal',
-      url: PORTAL_URL,
+      url: `${TENDERS_URL}?searchstax%5Bquery%5D=${projectId}&searchstax%5Bpage%5D=1`,
       deepLink: false,
-      reference: firstRow().expertise,
     });
     expect(opportunity?.details?.positions).toEqual([
       expect.objectContaining({

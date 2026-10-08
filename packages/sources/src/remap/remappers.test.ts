@@ -41,6 +41,7 @@ describe('STORED_NOTICE_REMAPPERS', () => {
       sectors: ['Education'],
       listingUrl: DEFAULT_ADB_CONFIG.listingUrl,
       portalUrl: DEFAULT_ADB_CONFIG.homeUrl,
+      tendersUrl: DEFAULT_ADB_CONFIG.tendersUrl,
     });
     const raw = jsonObjectSchema.parse(walked?.rawPayload);
     const remapped = STORED_NOTICE_REMAPPERS.adb?.(raw);

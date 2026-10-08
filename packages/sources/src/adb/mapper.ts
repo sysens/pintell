@@ -92,8 +92,10 @@ export interface CsrnMapOptions {
   readonly sectors: readonly string[];
   /** Fallback link when the notice has no project page. */
   readonly listingUrl: string;
-  /** The CMS portal a vendor applies through. */
+  /** The CMS portal a vendor applies through; where a notice with no project number is sent. */
   readonly portalUrl: string;
+  /** ADB's public tender search, narrowed to the notice's project (`AdbConfig.tendersUrl`). */
+  readonly tendersUrl: string;
 }
 
 /** One CSRN (listing row + every tab read) as a `SourceNotice`; null when the row has no id. */
@@ -174,7 +176,10 @@ export function mapCsrn(
         'ADB Consulting Services Recruitment Notice (CSRN): the source publishes only consulting notices.',
     },
     audienceHint: audience ?? null,
-    opportunity: csrnOpportunity(row, record, options.sectors, options.portalUrl),
+    opportunity: csrnOpportunity(row, record, options.sectors, {
+      portalUrl: options.portalUrl,
+      tendersUrl: options.tendersUrl,
+    }),
     attachments: record.attachments.map((attachment) => toSourceAttachment(row.csrnId, attachment)),
     // ADB's public project page is the one stable, shareable URL a CSRN has.
     sourceUrl: firstNonBlank(row.projectUrl, options.listingUrl),

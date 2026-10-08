@@ -8,6 +8,12 @@ const adbConfigSchema = z.object({
   /** The CSRN listing inside ADB's Consultant Management System; answers a guest session. */
   homeUrl: z.url(),
   /**
+   * ADB's public tender search on www.adb.org, which `?searchstax[query]=<project number>`
+   * narrows to that project's notices. Each of its CSRN entries links to the notice
+   * itself, so it is the nearest a reader gets to the notice from a link we can build.
+   */
+  tendersUrl: z.url(),
+  /**
    * Where a reader lands when a notice has no project page. A CSRN does have
    * a stable permalink (`OA.jsp?OAFunc=XXCRS_CSRN_PROFILE_PAGE&csrnKey=<64 hex>`,
    * keys from 2019 still open in a fresh guest session), but its key is
@@ -64,6 +70,7 @@ export type AdbConfig = z.infer<typeof adbConfigSchema>;
 
 export const DEFAULT_ADB_CONFIG: AdbConfig = {
   homeUrl: 'https://selfservice.adb.org/OA_HTML/OA.jsp?OAFunc=XXCRS_CSRN_HOME_PAGE',
+  tendersUrl: 'https://www.adb.org/projects/tenders',
   listingUrl: 'https://selfservice.adb.org/OA_HTML/adb/xxcrs/jsp/Csrn.jsp',
   userAgent: DEFAULT_USER_AGENT,
   timeoutMs: 40_000,

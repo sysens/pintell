@@ -18,6 +18,8 @@ import { parseCsrnTor } from './tor-parser.js';
 const page = (name: string) =>
   parseHtml(readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), 'utf8'));
 const PORTAL = 'https://selfservice.adb.org/OA_HTML/OA.jsp?OAFunc=XXCRS_CSRN_HOME_PAGE';
+const TENDERS = 'https://www.adb.org/projects/tenders';
+const LINKS = { portalUrl: PORTAL, tendersUrl: TENDERS };
 
 function record(prefix: 'rfp' | 'ics'): CsrnRecord {
   const profile = parseCsrnDetail(page(`${prefix}-profile.html`));
@@ -70,7 +72,7 @@ describe('text the CMS cut at its column width', () => {
             : { ...base.dataSheet, deliverables: ['Inception Report', cut] },
       },
       [],
-      PORTAL,
+      LINKS,
     );
     expect(opportunity.details?.terms?.outputs).toBe(
       'Inception Report\nTechnical guidelines for preparing sustainable project development reports considering climate…',
@@ -84,7 +86,7 @@ describe('csrnOpportunity for a request for proposals', () => {
     row(),
     record('rfp'),
     ['Transport, and information and communication technology'],
-    PORTAL,
+    LINKS,
   );
   const details = opportunity.details;
 
@@ -165,34 +167,14 @@ describe('csrnOpportunity for a request for proposals', () => {
       engagementMonths: 10,
       contractType: 'Lump sum',
       eligibility: { openToNonMemberCountries: false },
-      applyChannel: { kind: 'portal', url: PORTAL, deepLink: false, reference: row().expertise },
+      applyChannel: { kind: 'portal', deepLink: false },
     });
     expect(details?.eligibility.personnelCountries).toMatch(/^Any country/u);
   });
 });
 
-describe('the portal lookup of a CSRN', () => {
-  const channel = (expertise: string) =>
-    csrnOpportunity({ ...row(), expertise }, record('rfp'), [], PORTAL).details?.applyChannel;
-
-  it('is the Expertise text the CMS search box looks in, not the title or the number', () => {
-    expect(
-      channel('economics,  industrial development,' + String.fromCharCode(10) + ' planning'),
-    ).toEqual({
-      kind: 'portal',
-      url: PORTAL,
-      deepLink: false,
-      reference: 'economics, industrial development, planning',
-    });
-  });
-
-  it('is nothing to type for a row without expertise, so the reader finds it by title', () => {
-    expect(channel('  ')).toMatchObject({ kind: 'portal', reference: null });
-  });
-});
-
 describe('csrnOpportunity for an individual consultant', () => {
-  const details = csrnOpportunity(row(), record('ics'), [], PORTAL).details;
+  const details = csrnOpportunity(row(), record('ics'), [], LINKS).details;
 
   it('is the one position in prose, with its inputs as printed', () => {
     expect(details?.positions).toEqual([

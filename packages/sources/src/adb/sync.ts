@@ -23,6 +23,7 @@ export interface AdbWalkOptions {
     | 'maxRefreshesPerRun'
     | 'listingUrl'
     | 'homeUrl'
+    | 'tendersUrl'
   >;
   /** Accumulates the run record as the walk goes. */
   readonly stats: SyncRunStats;

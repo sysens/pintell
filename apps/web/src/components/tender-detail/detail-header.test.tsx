@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { adbTender } from '@/testing/opportunity-fixtures';
@@ -25,8 +25,22 @@ describe('DetailHeader', () => {
     renderWithIntl(<DetailHeader tender={tender} viewer="member" />);
     expect(screen.getByText('Asian Development Bank')).toBeTruthy();
     expect(screen.queryByText(MANUAL_BADGE)).toBeNull();
-    const source = screen.getByRole('link', { name: /Open on selfservice\.adb\.org/u });
+    const source = screen.getByRole('link', { name: /selfservice\.adb\.org/u });
     expect(source.getAttribute('href')).toBe(tender.sourceUrl);
+  });
+
+  it("joins the bank's two pages in one group, with the eligibility check apart", () => {
+    renderWithIntl(<DetailHeader tender={adbTender()} viewer="member" />);
+    const group = screen.getByRole('group', { name: /The bank’s own pages for this tender/u });
+    expect(within(group).getAllByRole('link')).toHaveLength(2);
+    expect(within(group).getByRole('link', { name: /Bank notices/u })).toBeTruthy();
+    const check = screen.getByRole('link', { name: /Check eligibility/u });
+    expect(group.contains(check)).toBe(false);
+  });
+
+  it('has no share, print or copy-reference buttons', () => {
+    renderWithIntl(<DetailHeader tender={adbTender()} viewer="member" />);
+    expect(screen.queryByRole('button', { name: /Share|Print|Copy/u })).toBeNull();
   });
 
   it('marks a notice a Pintell expert entered, and says what that means', () => {

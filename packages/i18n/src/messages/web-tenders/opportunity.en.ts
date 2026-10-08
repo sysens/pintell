@@ -2,11 +2,12 @@
 export const tenderOpportunityEn = {
   apply: {
     portal: 'Create proposal',
-    portalOpen: 'Open the bank portal',
+    portalList: 'Bank notices',
+    groupLabel: 'The bank’s own pages for this tender',
     portalHint:
-      'The bank’s portal opens on its list of opportunities. To find this one, type this into its search box:',
+      'The link opens the bank’s list of notices, not this notice itself. Find this tender there by this name:',
     portalHintTitle:
-      'The bank’s portal opens on its list of opportunities. Find this tender in the list by its title:',
+      'The link opens the bank’s list of notices, not this notice itself. Find this tender there by its title:',
     email: 'Submit by e-mail',
     emailLabel: 'Proposals go to',
     copyEmail: 'Copy the address',

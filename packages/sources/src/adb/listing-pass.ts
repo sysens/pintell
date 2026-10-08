@@ -191,6 +191,7 @@ async function readNotice(
       sectors: filing.sectors,
       listingUrl: options.config.listingUrl,
       portalUrl: options.config.homeUrl,
+      tendersUrl: options.config.tendersUrl,
     });
     project =
       notice === null ? null : csrnProject(row, read.record, filing.sectors, notice.country);

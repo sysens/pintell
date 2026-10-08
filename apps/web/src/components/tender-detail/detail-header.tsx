@@ -12,7 +12,7 @@ import {
   Button,
   PageHeader,
 } from '@pintell/ui';
-import { ExternalLinkIcon, FileCheck2Icon, TelescopeIcon, UserCheckIcon } from 'lucide-react';
+import { FileCheck2Icon, TelescopeIcon, UserCheckIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { hostOf } from '@/components/common/external-link';
@@ -28,15 +28,17 @@ import type { DetailViewer } from '@/lib/tenders/opportunity-blocks';
 import { routes } from '@/lib/routes';
 import { titleSizeClass } from '@/lib/tenders/title-scale';
 
-import { ApplyAction } from './apply-action';
+import { EmailAction } from './email-action';
 import { KeyFacts } from './key-facts';
+import { NoticeLinks, PortalHint } from './notice-links';
 
 /**
  * The title block of the opportunity page: breadcrumb, notice type, the
  * title, funder / provenance / stage / forecast / bidder badges with the
  * countdown, the way to respond (a forecast says plainly that there is none
- * yet), the eligibility check with the source link (absent when a hand-entered
- * notice has no published page), and the key facts.
+ * yet), the bank's pages for the tender joined in one control beside the
+ * eligibility check (the source link is absent when a hand-entered notice has no
+ * published page), and the key facts.
  */
 export function DetailHeader({ tender, viewer }: { tender: TenderDetail; viewer: DetailViewer }) {
   const locale = useLocale();
@@ -49,7 +51,7 @@ export function DetailHeader({ tender, viewer }: { tender: TenderDetail; viewer:
   const funder = funderLabel(tender, (source) => enums(`source.${source}`));
   const host = tender.sourceUrl === null ? null : hostOf(tender.sourceUrl);
   const channel = tender.access === 'full' ? (tender.opportunity?.applyChannel ?? null) : null;
-  const applies = channel !== null && channel.kind !== 'none';
+  const portal = channel?.kind === 'portal' ? channel : null;
   return (
     <div className="bg-background border-b">
       <Container className="flex flex-col gap-5 py-6 lg:py-8">
@@ -126,29 +128,23 @@ export function DetailHeader({ tender, viewer }: { tender: TenderDetail; viewer:
           }
           actions={
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end md:max-w-80 lg:max-w-sm">
-              {channel === null ? null : <ApplyAction channel={channel} title={tender.title} />}
+              {channel?.kind === 'email' ? (
+                <EmailAction email={channel.email} title={tender.title} />
+              ) : null}
               <div className="flex flex-wrap items-center gap-2 sm:justify-end print:hidden">
+                <NoticeLinks channel={portal} sourceUrl={tender.sourceUrl} host={host} />
                 <Button
                   asChild
-                  variant={applies ? 'outline' : 'default'}
-                  size={applies ? 'sm' : undefined}
-                  className="max-sm:h-11"
+                  variant={channel?.kind === 'email' ? 'outline' : 'default'}
+                  className="max-sm:h-11 max-sm:w-full"
                 >
                   <Link href={routes.tenderTool(tender.id, 'compliance')}>
                     <FileCheck2Icon aria-hidden="true" />
                     {tools('compliance')}
                   </Link>
                 </Button>
-                {tender.sourceUrl === null ? null : (
-                  <Button asChild variant="ghost" size="sm" className="text-link max-sm:h-11">
-                    <a href={tender.sourceUrl} target="_blank" rel="noopener noreferrer">
-                      {host === null ? common('action.openSource') : t('openSource', { host })}
-                      <ExternalLinkIcon aria-hidden="true" />
-                      <span className="sr-only"> {common('a11y.newTab')}</span>
-                    </a>
-                  </Button>
-                )}
               </div>
+              {portal === null ? null : <PortalHint channel={portal} title={tender.title} />}
             </div>
           }
         />

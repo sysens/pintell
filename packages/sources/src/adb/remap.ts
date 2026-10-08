@@ -46,5 +46,6 @@ export function remapStoredCsrn(raw: JsonObject): SourceNotice | null {
     sectors,
     listingUrl: DEFAULT_ADB_CONFIG.listingUrl,
     portalUrl: DEFAULT_ADB_CONFIG.homeUrl,
+    tendersUrl: DEFAULT_ADB_CONFIG.tendersUrl,
   });
 }

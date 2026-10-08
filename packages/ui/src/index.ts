@@ -35,6 +35,7 @@ export {
   type ButtonSize,
   type ButtonVariant,
 } from './ui/button.js';
+export { ButtonGroup, type ButtonGroupProps } from './ui/button-group.js';
 export {
   Card,
   CardAction,

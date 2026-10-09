@@ -12,8 +12,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Clock } from '../../infra/clock.js';
 import { JobProducer } from '../../infra/job-producer.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
+import { similarityCall } from './call-estimate.js';
 import { type JudgementWrite, SimilarityStore } from './similarity-store.js';
-import { SpendGuard } from './spend-cap.js';
+import { type CapReached, SpendGuard } from './spend-cap.js';
 
 /** `SimilarityJudge | null`: null without a model key. */
 export const SIMILARITY_JUDGE = Symbol('SimilarityJudge');
@@ -87,6 +88,9 @@ export class JudgeSimilarityHandler {
       (await this.store.criteriaJudgedSince(organizationId, startOfUtcDay(now)));
     const written: JudgementWrite[] = [];
     let failures = 0;
+    // Grown before each call, so the ceiling is checked against what every job holds.
+    const hold = this.spend.open('similarity');
+    let cap: CapReached | null = null;
     try {
       for (const criterion of criteria) {
         // Judged records drop out first, so a long list moves forward call by call.
@@ -96,19 +100,21 @@ export class JudgeSimilarityHandler {
         if (candidates.length === 0) {
           continue;
         }
-        if (allowance <= 0 || (await this.spend.reached(['L2'], this.clock.now())) !== null) {
+        if (allowance <= 0) {
           break;
         }
-        const result = await this.judge.judge(
-          {
-            criterion: `${criterion.label}\n"${criterion.evidenceQuote}"`,
-            records: candidates.map((candidate) => ({
-              id: candidate.fingerprint,
-              fields: describeRecord(candidate.record),
-            })),
-          },
-          { signal: context.signal },
-        );
+        const request = {
+          criterion: `${criterion.label}\n"${criterion.evidenceQuote}"`,
+          records: candidates.map((candidate) => ({
+            id: candidate.fingerprint,
+            fields: describeRecord(candidate.record),
+          })),
+        };
+        cap = await hold.cover([similarityCall(JSON.stringify(request).length)]);
+        if (cap !== null) {
+          break;
+        }
+        const result = await this.judge.judge(request, { signal: context.signal });
         allowance -= 1;
         if (!result.ok) {
           failures += 1;
@@ -128,6 +134,8 @@ export class JudgeSimilarityHandler {
         written.push(...rows);
       }
     } finally {
+      // The call recorder books each call's cost in `ai_calls` beside it; the hold has done its part.
+      await this.spend.release(hold);
       // Also when a later call throws (a cancelled job): what was saved shows up in the scores.
       if (written.length > 0) {
         await this.jobs.enqueue('maintenance', 'recompute-scores', { organizationId });
@@ -137,6 +145,7 @@ export class JudgeSimilarityHandler {
       judged: written.length,
       similar: written.filter((row) => row.similar).length,
       failures,
+      ...(cap === null ? {} : { spendCap: cap }),
     };
   }
 }

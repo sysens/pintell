@@ -1,7 +1,13 @@
 import type { AiibFeedState, AiibListingResponse, AiibRow } from '@pintell/sources/aiib';
 import { describe, expect, it } from 'vitest';
 
-import { FixedClock, RecordingCacheTags, testContext, testSettings } from '../../testing/fakes.js';
+import {
+  FixedClock,
+  MemoryLeaseStore,
+  RecordingCacheTags,
+  testContext,
+  testSettings,
+} from '../../testing/fakes.js';
 import {
   fakeUpstreams,
   MemoryNoticeStore,
@@ -59,6 +65,7 @@ function setup(
     cache,
     new FixedClock(NOW),
     testSettings(),
+    new MemoryLeaseStore(),
   );
   return { handler, store, runs, feedState, cache };
 }

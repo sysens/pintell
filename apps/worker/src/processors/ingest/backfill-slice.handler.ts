@@ -20,7 +20,7 @@ import { WORKER_SETTINGS } from '../../infra/tokens.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
 import { focusScope } from '../shared/focus.js';
 import { FollowUpDispatcher, planFollowUps } from './follow-ups.js';
-import { NoticeWriter, type NoticeWriteResult } from './notice-writer.js';
+import { NoticeWriter } from './notice-writer.js';
 import { PartitionStore } from './partition-store.js';
 import { SyncRunStore } from './sync-run-store.js';
 import { changedAnything, runRecordedSync } from './sync-session.js';
@@ -124,8 +124,7 @@ export class BackfillSliceHandler {
         details: { partition: target.key, jobId: context.jobId },
         log: context.log,
       },
-      async () => {
-        const results: NoticeWriteResult[] = [];
+      async (committed) => {
         const slice = await runBackfillSlice({
           client: this.upstreams.worldBank,
           partition: target,
@@ -139,7 +138,7 @@ export class BackfillSliceHandler {
           onPage: async (notices) => {
             const result = await this.writer.write(notices, { listingRead: false });
             recordUpsertPlan(stats, result.plan);
-            results.push(result);
+            committed.push(result);
           },
           renewLease: async () => {
             if (!(await this.leases.renew(BACKFILL_LEASE.key, token, BACKFILL_LEASE.ttlMs))) {
@@ -157,16 +156,18 @@ export class BackfillSliceHandler {
           { created: stats.created, updated: stats.updated, unchanged: stats.unchanged },
           this.clock.now(),
         );
-        return results;
+      },
+      async (committed) => {
+        if (changedAnything(committed)) {
+          await this.cache.bump('tenders');
+        }
+        return this.followUps.dispatch(
+          planFollowUps(committed, { now: this.clock.now(), features }),
+          context,
+        );
       },
     );
-    if (changedAnything(session.results)) {
-      await this.cache.bump('tenders');
-    }
-    const followUps = await this.followUps.dispatch(
-      planFollowUps(session.results, { now: this.clock.now(), features }),
-      context,
-    );
+    const followUps = session.handedOn;
     const outcome = sliced.outcome;
     return {
       partition: target.key,

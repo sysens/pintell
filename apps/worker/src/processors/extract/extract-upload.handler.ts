@@ -11,7 +11,7 @@ import { ErrorReporter } from '../../infra/error-reporter.js';
 import { JobProducer } from '../../infra/job-producer.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
 import { notificationRow } from '../shared/notifications.js';
-import { layerAlerts, passSummary } from './extract-notice.handler.js';
+import { layerAlerts, passSummary } from './pass-report.js';
 import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
 import {
   type ExtractionNotice,

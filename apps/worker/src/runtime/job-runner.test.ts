@@ -1,9 +1,10 @@
 import { JobPayloadError } from '@pintell/jobs';
-import { UnrecoverableError } from 'bullmq';
+import { DelayedError, UnrecoverableError } from 'bullmq';
 import { describe, expect, it } from 'vitest';
 
 import { RecordingReporter, silentLogger } from '../testing/fakes.js';
 import { type JobContext, type QueueProcessor, queueProcessor } from './handler.js';
+import { DeferJob, WorkerShutdownError } from './interruptions.js';
 import { JobRunner, requestIdOf, type RunnableJob, UnknownJobError } from './job-runner.js';
 
 function job(overrides: Partial<RunnableJob> = {}): RunnableJob {
@@ -95,6 +96,40 @@ describe('JobRunner', () => {
       runner.run(notifyProcessor([], new Error('down')), lastTry, signal),
     ).rejects.toThrow();
     expect(reporter.jobs[0]?.context.final).toBe(true);
+  });
+
+  it('leaves a job the shutdown cut off to the retry policy, without reporting it', async () => {
+    const reporter = new RecordingReporter();
+    const runner = new JobRunner(silentLogger(), reporter);
+    const shutdown = new AbortController();
+    shutdown.abort(new WorkerShutdownError('worker shutdown deadline passed'));
+    const run = runner.run(notifyProcessor([], new Error('aborted')), job(), shutdown.signal);
+    await expect(run).rejects.toThrow('aborted');
+    expect(reporter.jobs).toEqual([]);
+  });
+
+  it('moves a deferred job back to the delayed set without a failure or an attempt', async () => {
+    const reporter = new RecordingReporter();
+    const runner = new JobRunner(silentLogger(), reporter);
+    const delayed: { timestamp: number; token: string | undefined }[] = [];
+    const deferring = job({
+      moveToDelayed: (timestamp, token) => {
+        delayed.push({ timestamp, token });
+        return Promise.resolve();
+      },
+    });
+    const before = Date.now();
+    const run = runner.run(
+      notifyProcessor([], new DeferJob(60_000, 'busy')),
+      deferring,
+      signal,
+      'lock-1',
+    );
+    await expect(run).rejects.toBeInstanceOf(DelayedError);
+    expect(delayed).toHaveLength(1);
+    expect(delayed[0]?.token).toBe('lock-1');
+    expect(delayed[0]?.timestamp).toBeGreaterThanOrEqual(before + 60_000);
+    expect(reporter.jobs).toEqual([]);
   });
 });
 

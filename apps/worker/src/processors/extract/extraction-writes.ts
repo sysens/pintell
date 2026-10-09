@@ -1,6 +1,6 @@
 import { mergeTenderRules } from '@pintell/ai/extraction';
 import type { TenderRulesDraft } from '@pintell/contracts';
-import type { Executor } from '@pintell/db';
+import { type Executor, releasePublicSpendHold } from '@pintell/db';
 import {
   evaluationCriteria,
   expertPositions,
@@ -185,9 +185,14 @@ export async function finishRunTransaction(
   db: Executor,
   runId: string,
   write: RunWrite,
+  spendHoldId?: string,
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const { run } = write;
+    if (spendHoldId !== undefined) {
+      // The cost is booked below; the ceilings must not count it twice.
+      await releasePublicSpendHold(tx, spendHoldId);
+    }
     await tx
       .update(extractionRuns)
       .set({
@@ -229,9 +234,13 @@ export async function markRunFailed(
   runId: string,
   error: string,
   now: Date,
+  spendHoldId?: string,
 ): Promise<void> {
   await db
     .update(extractionRuns)
     .set({ status: 'failed', error: error.slice(0, 4000), finishedAt: now })
     .where(eq(extractionRuns.id, runId));
+  if (spendHoldId !== undefined) {
+    await releasePublicSpendHold(db, spendHoldId);
+  }
 }

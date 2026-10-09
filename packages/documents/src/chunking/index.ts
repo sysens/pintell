@@ -8,6 +8,7 @@ export {
   type BlockKind,
 } from './blocks.js';
 export { CHUNK_ID_NAMESPACE, chunkId, uuidV5 } from './chunk-id.js';
+export { blocksFromDocxIsolated } from './docx-isolated.js';
 export { blocksFromDocx, blocksFromHtml } from './html-blocks.js';
 export { blocksFromMarkdown } from './markdown-blocks.js';
 export { chunkPdfSpans, type PdfChunkOptions } from './pdf-chunker.js';

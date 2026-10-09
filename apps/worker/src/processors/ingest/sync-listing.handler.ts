@@ -14,6 +14,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { WorkerSettings } from '../../config/env.js';
 import { CacheTags } from '../../infra/cache-tags.js';
 import { Clock } from '../../infra/clock.js';
+import { LeaseStore } from '../../infra/lease.js';
 import { WORKER_SETTINGS } from '../../infra/tokens.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
 import { focusScope } from '../shared/focus.js';
@@ -23,7 +24,7 @@ import { ListingExtras } from './listing-extras.js';
 import { NoticeStore } from './notice-store.js';
 import { NoticeWriter, type NoticeWriteResult } from './notice-writer.js';
 import { SyncRunStore } from './sync-run-store.js';
-import { changedAnything, runRecordedSync, syncSummary } from './sync-session.js';
+import { changedAnything, exclusiveSync, runRecordedSync, syncSummary } from './sync-session.js';
 import { Upstreams } from './upstreams.js';
 
 /**
@@ -50,6 +51,7 @@ export class SyncListingHandlers {
     private readonly cache: CacheTags,
     private readonly clock: Clock,
     @Inject(WORKER_SETTINGS) private readonly settings: WorkerSettings,
+    private readonly leases: LeaseStore,
   ) {}
 
   /**
@@ -152,58 +154,64 @@ export class SyncListingHandlers {
       readonly afterWalk?: () => Promise<void>;
     },
   ): Promise<JobResult> {
-    const outcome = await runRecordedSync(
-      {
-        runs: this.runs,
-        source,
-        trigger: payload.trigger,
-        stats,
-        details: { jobId: context.jobId, refreshProfiles: payload.refreshProfiles },
-        log: context.log,
-      },
-      async () => {
-        const results: NoticeWriteResult[] = [];
-        for await (const batch of steps.walk()) {
-          const result = await this.writer.write(batch.notices, {
-            listingRead: true,
-            corrections: batch.countryCorrections,
-            sectorCorrections: batch.sectorCorrections,
-          });
-          recordUpsertPlan(stats, result.plan);
-          results.push(result);
-          await this.extras.afterBatch(batch, this.clock.now());
-        }
-        await steps.afterWalk?.();
-        return results;
-      },
-    );
-    if (
-      changedAnything(outcome.results) ||
-      stats.countriesCorrected > 0 ||
-      stats.projectsMirrored > 0
-    ) {
+    return exclusiveSync(this.leases, source, context.log, async () => {
+      const outcome = await runRecordedSync(
+        {
+          runs: this.runs,
+          source,
+          trigger: payload.trigger,
+          stats,
+          details: { jobId: context.jobId, refreshProfiles: payload.refreshProfiles },
+          log: context.log,
+        },
+        async (committed) => {
+          for await (const batch of steps.walk()) {
+            const result = await this.writer.write(batch.notices, {
+              listingRead: true,
+              corrections: batch.countryCorrections,
+              sectorCorrections: batch.sectorCorrections,
+            });
+            recordUpsertPlan(stats, result.plan);
+            committed.push(result);
+            await this.extras.afterBatch(batch, this.clock.now());
+          }
+          await steps.afterWalk?.();
+        },
+        (committed) => this.#handOn(committed, stats, steps.files, context),
+      );
+      return {
+        ...syncSummary(outcome, stats),
+        detailsFetched: stats.detailsFetched,
+        detailsRefreshed: stats.detailsRefreshed,
+        filesCaptured: stats.filesCaptured,
+        projectsMirrored: stats.projectsMirrored,
+        ...outcome.handedOn,
+      };
+    });
+  }
+
+  /** The writes and captured files of a walk, finished or failed partway, handed on. */
+  async #handOn(
+    results: readonly NoticeWriteResult[],
+    stats: SyncRunStats,
+    files: CapturedFileRun | null,
+    context: JobContext,
+  ): Promise<JobResult> {
+    if (changedAnything(results) || stats.countriesCorrected > 0 || stats.projectsMirrored > 0) {
       await this.cache.bump('tenders');
     }
-    const plan = planFollowUps(outcome.results, {
+    const plan = planFollowUps(results, {
       now: this.clock.now(),
       features: this.settings.features,
     });
     const followUps = await this.followUps.dispatch(plan, context);
     const captureFollowUps =
-      steps.files === null
+      files === null
         ? []
-        : await this.extras.captureFollowUps(steps.files.saved, context, {
+        : await this.extras.captureFollowUps(files.saved, context, {
             now: this.clock.now(),
             extracting: new Set(plan.extractNoticeIds),
           });
-    return {
-      ...syncSummary(outcome, stats),
-      detailsFetched: stats.detailsFetched,
-      detailsRefreshed: stats.detailsRefreshed,
-      filesCaptured: stats.filesCaptured,
-      projectsMirrored: stats.projectsMirrored,
-      followUps,
-      captureFollowUps,
-    };
+    return { followUps, captureFollowUps };
   }
 }

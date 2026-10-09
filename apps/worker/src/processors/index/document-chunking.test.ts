@@ -2,6 +2,7 @@ import type { Chunk } from '@pintell/documents/chunking';
 import { canonical } from '@pintell/domain/text';
 import { describe, expect, it } from 'vitest';
 
+import { storedZip } from '../../testing/stored-zip.js';
 import { chunkDocument, type ChunkingInput, compact } from './document-chunking.js';
 import type { IndexableDocument } from './index-store.js';
 
@@ -30,6 +31,28 @@ function input(
     spans: () => Promise.resolve([]),
     bytes: () => Promise.resolve(bytes),
   };
+}
+
+/** The smallest Word file mammoth reads: a Title paragraph and the prose under it. */
+function wordDocument(): Uint8Array {
+  const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const relationships = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  return storedZip({
+    '[Content_Types].xml':
+      '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+      '</Types>',
+    '_rels/.rels':
+      `<?xml version="1.0"?><Relationships xmlns="${relationships}">` +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+      '</Relationships>',
+    'word/document.xml':
+      `<?xml version="1.0"?><w:document xmlns:w="${w}"><w:body>` +
+      '<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>Scope of work</w:t></w:r></w:p>' +
+      `<w:p><w:r><w:t>${PROSE}</w:t></w:r></w:p>` +
+      '</w:body></w:document>',
+  });
 }
 
 function chunk(ordinal: number, text: string): Chunk {
@@ -69,6 +92,12 @@ describe('chunkDocument', () => {
     );
     expect(plan.chunker).toBe('sentences');
     expect(plan.fallback).toMatch(/DOCX/);
+  });
+
+  it('reads a DOCX upload structurally on a thread of its own', async () => {
+    const plan = await chunkDocument(input({ format: 'docx' }, wordDocument()));
+    expect(plan).toMatchObject({ chunker: 'structured', fallback: null });
+    expect(plan.chunks[0]?.headingPath).toEqual(['Scope of work']);
   });
 
   it('reads an HTML upload structurally, headings included', async () => {

@@ -1,4 +1,4 @@
-import { DOCUMENT_DEFAULTS, EXTRACTION_DEFAULTS } from '@pintell/ai/extraction';
+import { DOCUMENT_DEFAULTS } from '@pintell/ai/extraction';
 import {
   type Database,
   releaseTokens,
@@ -12,6 +12,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
+import { extractionCallTokens } from './call-estimate.js';
 
 /** A granted reservation; settle or release must pass it back unchanged. */
 export interface QuotaReservation {
@@ -20,24 +21,8 @@ export interface QuotaReservation {
   readonly tokens: number;
 }
 
-/**
- * Conservative characters per token for the reservation. Legal English runs
- * nearer four; three over-reserves slightly, and the settle step then books
- * what the provider actually billed.
- */
-const CHARS_PER_TOKEN = 3;
-/** The cached system prompt plus per-call instructions, rounded up. */
-const PROMPT_OVERHEAD_TOKENS = 8_000;
 /** Used when the seeded quota_policy row is missing; matches its column default. */
 const FALLBACK_MONTHLY_TOKENS = 500_000;
-
-function callTokens(sourceChars: number): number {
-  return (
-    Math.ceil(sourceChars / CHARS_PER_TOKEN) +
-    PROMPT_OVERHEAD_TOKENS +
-    EXTRACTION_DEFAULTS.maxTokens
-  );
-}
 
 /**
  * The worst case one L3 pass over a private upload can bill, following
@@ -46,9 +31,9 @@ function callTokens(sourceChars: number): number {
  */
 export function uploadReservationTokens(documentChars: number): number {
   if (documentChars <= DOCUMENT_DEFAULTS.wholeDocumentChars) {
-    return callTokens(documentChars);
+    return extractionCallTokens(documentChars);
   }
-  return DOCUMENT_DEFAULTS.maxChunks * callTokens(DOCUMENT_DEFAULTS.chunkChars);
+  return DOCUMENT_DEFAULTS.maxChunks * extractionCallTokens(DOCUMENT_DEFAULTS.chunkChars);
 }
 
 /**

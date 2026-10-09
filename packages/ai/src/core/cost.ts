@@ -86,7 +86,10 @@ export function priceFor(model: string): ModelPrice | null {
 /**
  * Cost of one attempt in USD, rounded to the micro-dollar. An unknown model
  * costs 0: a guessed price would quietly corrupt every spend report, and the
- * console shows the model id beside the figure so the gap is visible.
+ * console shows the model id beside the figure so the gap is visible. A
+ * spend ceiling must never read that 0 as "free": the worker refuses to boot
+ * with an unpriced extraction model and holds every paid call at its
+ * `priceFor` worst case before making it, refusing a call it cannot price.
  */
 export function estimateCost(model: string, usage: TokenUsage): number {
   const price = priceFor(model);

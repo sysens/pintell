@@ -106,4 +106,10 @@ export interface ExtractOptions {
    * turn this on; it needs the compiled package.
    */
   readonly isolate?: boolean;
+  /**
+   * With `isolate`: the caller is done with `bytes` and hands them to the
+   * parsing thread instead of a copy (`IsolationOptions.transfer`); they read
+   * as empty afterwards.
+   */
+  readonly transfer?: boolean;
 }

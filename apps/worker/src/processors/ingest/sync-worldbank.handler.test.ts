@@ -2,7 +2,13 @@ import { UpstreamHttpError } from '@pintell/sources';
 import { COUNTRY_FILTER, type NoticePageResult } from '@pintell/sources/worldbank';
 import { describe, expect, it } from 'vitest';
 
-import { FixedClock, RecordingCacheTags, testContext, testSettings } from '../../testing/fakes.js';
+import {
+  FixedClock,
+  MemoryLeaseStore,
+  RecordingCacheTags,
+  testContext,
+  testSettings,
+} from '../../testing/fakes.js';
 import {
   fakeUpstreams,
   MemoryNoticeStore,
@@ -34,6 +40,7 @@ function setup(pages: (filters: Readonly<Record<string, string>>) => readonly No
     cache,
     clock,
     testSettings(),
+    new MemoryLeaseStore(),
   );
   return { handler, seen, store, runs, cache, jobs };
 }

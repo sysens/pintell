@@ -158,6 +158,8 @@ export function buildRunWrite(result: PipelineResult, context: RunContext): RunW
       stats: {
         ...outcomeStats(result, rows),
         replacedLayers: scope.kind === 'public' ? [...scope.replaceLayers] : [],
+        // Read back by the history (`countedRun`): these layers cost the notice no attempt.
+        ...(result.interrupted.length > 0 ? { interruptedLayers: [...result.interrupted] } : {}),
         extractionConfidence: confidence,
         ...context.stats,
       },

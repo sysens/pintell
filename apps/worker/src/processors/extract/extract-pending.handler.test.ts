@@ -43,13 +43,14 @@ function setup(extraction: boolean, withModel: boolean, group = 'cis_plus') {
   const store = new MemoryExtractionStore();
   store.candidates = candidates;
   const jobs = new RecordingJobProducer();
+  const clock = new FixedClock(now);
   const handler = new ExtractPendingHandler(
     store,
     jobs,
-    new FixedClock(now),
+    clock,
     testSettings({ extraction, focusCountryGroup: group }),
     withModel ? new RequirementExtractor(new ScriptedClaude()) : null,
-    new SpendGuard(store, { dailyUsd: 5, monthlyUsd: 50 }),
+    new SpendGuard(store.ledger, { dailyUsd: 5, monthlyUsd: 50 }, 'claude-opus-5', clock),
   );
   return { store, jobs, handler };
 }
@@ -128,7 +129,7 @@ describe('ExtractPendingHandler', () => {
 
   it('offers only the rule layer past a spend ceiling, so no queued job is skipped', async () => {
     const { handler, jobs, store } = setup(true, true);
-    store.spend = { todayUsd: 1, monthUsd: 60 };
+    store.ledger.settled = { todayUsd: 1, monthUsd: 60 };
     const result = await handler.handle({ limit: 25, force: false }, context);
     // A deeper pass already covers the rule layer; only the unread notice is
     // offered, at no cost. BROKEN failed its rule layer three times already.

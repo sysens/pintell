@@ -74,7 +74,8 @@ export class ArchiveReader {
   ) {}
 
   async read(archive: HarvestedArchive, now: Date): Promise<ArchiveReading> {
-    const outcome = await expandArchive(archive.bytes, { isolate: true });
+    // Hashed and stored already: the archive's bytes move to 7-Zip's thread, not a copy.
+    const outcome = await expandArchive(archive.bytes, { isolate: true, transfer: true });
     if (outcome.kind === 'failed') {
       return unopened(`${outcome.reason}: ${outcome.detail}`);
     }

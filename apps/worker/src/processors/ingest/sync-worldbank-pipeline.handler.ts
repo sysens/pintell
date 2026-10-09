@@ -53,7 +53,7 @@ export class SyncWorldBankPipelineHandler {
         details: { jobId: context.jobId, scope: 'pipeline' },
         log: context.log,
       },
-      async () => {
+      async (committed) => {
         const read = await readWorldBankPipeline({
           client: this.upstreams.projects,
           countries,
@@ -63,19 +63,21 @@ export class SyncWorldBankPipelineHandler {
         });
         const result = await this.writer.write(read.notices, { listingRead: false });
         recordUpsertPlan(stats, result.plan);
+        committed.push(result);
         if (stats.noticesSeen === 0) {
           recordRunError(stats, 'the pipeline answered empty; no forecast removed');
         } else {
           retired = await this.forecasts.retirePotential('worldbank', read.listedIds);
         }
-        return [result];
+      },
+      async (committed) => {
+        if (changedAnything(committed) || retired.length > 0) {
+          await this.cache.bump('tenders');
+        }
+        const plan = planFollowUps(committed, { now: this.clock.now(), features });
+        return this.followUps.dispatch(plan, context);
       },
     );
-    if (changedAnything(outcome.results) || retired.length > 0) {
-      await this.cache.bump('tenders');
-    }
-    const plan = planFollowUps(outcome.results, { now: this.clock.now(), features });
-    const followUps = await this.followUps.dispatch(plan, context);
-    return { ...syncSummary(outcome, stats), retired: retired.length, followUps };
+    return { ...syncSummary(outcome, stats), retired: retired.length, followUps: outcome.handedOn };
   }
 }

@@ -22,7 +22,8 @@ export interface StoredReading {
 /**
  * Stores a file content-addressed and reads its text: what a file captured in
  * a bank's session and a document taken out of an archive both go through
- * before their row is written. Nothing is fetched; the bytes are in hand.
+ * before their row is written. Nothing is fetched; the bytes are in hand, and
+ * handed over: `file.bytes` reads as empty once this returns.
  */
 export async function storeAndRead(
   objects: Pick<ObjectStore, 'putContent'>,
@@ -33,8 +34,13 @@ export async function storeAndRead(
     suffix: suffixForFormat(sniffFormat(file.bytes, contentType)),
     contentType: contentType === '' ? 'application/octet-stream' : contentType,
   });
+  // Stored first, so the parser takes the bytes themselves and the caller is done with them.
   const content = extractedContent(
-    await extractDocument(file.bytes, { contentType: file.contentType, isolate: true }),
+    await extractDocument(file.bytes, {
+      contentType: file.contentType,
+      isolate: true,
+      transfer: true,
+    }),
   );
   return {
     bytes: {

@@ -4,6 +4,8 @@ export { extractDocument } from './extract.js';
 export { documentText, htmlBytesToText, htmlToText } from './html.js';
 export { extractPdf } from './pdf/pdf.js';
 export { finaliseText, TextCollector, type CappedText } from './text-cap.js';
+export type { IsolationOptions } from './thread-runner.js';
+export { DEFAULT_ISOLATED_PARSES, setIsolatedParseLimit } from './thread-slots.js';
 export {
   DEFAULT_MAX_TEXT_CHARS,
   MAX_SPAN_LINES,

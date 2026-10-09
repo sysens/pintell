@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -100,35 +101,59 @@ async def main(project_ids: list[str]) -> int:
         os.environ["HOME"] = "/tmp"
         os.environ.setdefault("XDG_CACHE_HOME", "/tmp/adb-chrome-cache")
         os.environ.setdefault("XDG_CONFIG_HOME", "/tmp/adb-chrome-config")
-    with redirect_stdout(sys.stderr):
-        browser = await nodriver.start(
-            headless=True,
-            # Docker runs as an unprivileged user with all capabilities dropped;
-            # Chromium cannot create its own user namespace there.
-            sandbox=False,
-            browser_executable_path=executable,
-            browser_args=[
-                "--window-size=1280,900",
-                f"--user-agent={agent}",
-                "--disable-blink-features=AutomationControlled",
-                "--no-first-run",
-                "--disable-dev-shm-usage",
-                "--disk-cache-size=16777216",
-            ],
-        )
+    stop_on_sigterm()
+    browser = None
     try:
+        with redirect_stdout(sys.stderr):
+            browser = await nodriver.start(
+                headless=True,
+                # Docker runs as an unprivileged user with all capabilities dropped;
+                # Chromium cannot create its own user namespace there.
+                sandbox=False,
+                browser_executable_path=executable,
+                browser_args=[
+                    "--window-size=1280,900",
+                    f"--user-agent={agent}",
+                    "--disable-blink-features=AutomationControlled",
+                    "--no-first-run",
+                    "--disable-dev-shm-usage",
+                    "--disk-cache-size=16777216",
+                ],
+            )
         page = await browser.get("about:blank")
         for project_id in project_ids:
             page = await read_page(page, project_id)
     finally:
-        with redirect_stdout(sys.stderr):
-            browser.stop()
+        if browser is not None:
+            with redirect_stdout(sys.stderr):
+                browser.stop()
     return 0
+
+
+def stop_on_sigterm() -> None:
+    """Turn the worker's SIGTERM into a cancellation of this run.
+
+    The worker sends SIGTERM on a timeout, an output cap or a cancelled job.
+    Python's default handling exits on the spot and skips every `finally`, so
+    `browser.stop()` never ran and Chromium outlived the helper. Cancelling the
+    task instead unwinds it through `finally`. Windows' event loop has no
+    signal handlers; there the worker ends the whole process tree itself.
+    """
+    task = asyncio.current_task()
+    if task is None:
+        return
+    try:
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, task.cancel)
+    except (NotImplementedError, AttributeError):
+        pass
 
 
 if __name__ == "__main__":
     try:
         raise SystemExit(asyncio.run(main(sys.argv[1:])))
+    except asyncio.CancelledError:
+        # Stopped by the worker's SIGTERM, after the browser was closed.
+        raise SystemExit(128 + signal.SIGTERM) from None
     except (OSError, RuntimeError) as error:
         print(f"ADB browser could not start: {type(error).__name__}", file=sys.stderr)
         raise SystemExit(1) from error

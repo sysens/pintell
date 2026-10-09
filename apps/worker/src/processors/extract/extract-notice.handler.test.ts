@@ -1,68 +1,20 @@
-import { RequirementExtractor } from '@pintell/ai/extraction';
 import { describe, expect, it } from 'vitest';
 
-import type { FeatureFlags } from '../../config/env.js';
-import {
-  FixedClock,
-  RecordingJobProducer,
-  RecordingReporter,
-  testContext,
-  testSettings,
-} from '../../testing/fakes.js';
+import { testContext } from '../../testing/fakes.js';
 import {
   answer,
   EXPERIENCE_QUOTE,
-  NOTICE_BODY,
   requirementRow,
   ScriptedClaude,
   SUMMARY,
 } from './__fixtures__/claude.js';
-import { MemoryExtractionStore } from './__fixtures__/memory-extraction-store.js';
-import { ExtractNoticeHandler } from './extract-notice.handler.js';
-import { FollowUpQueue } from './follow-ups.js';
-import { SpendGuard } from './spend-cap.js';
+import {
+  experienceAnswer,
+  NOTICE_JOB as job,
+  setupNoticeHandler as setup,
+} from './__fixtures__/notice-handler.js';
 
-const now = new Date('2026-09-24T08:00:00.000Z');
 const context = testContext({ queue: 'extract', name: 'extract-notice' });
-
-function setup(features: Partial<FeatureFlags>, claude: ScriptedClaude | null) {
-  const store = new MemoryExtractionStore();
-  store.notices.set('OP-1', {
-    id: 'OP-1',
-    noticeType: 'Invitation for Bids',
-    noticeDate: '2026-09-01',
-    bodyHtml: NOTICE_BODY,
-    deadlineAt: new Date('2026-10-15T12:00:00.000Z'),
-  });
-  const jobs = new RecordingJobProducer();
-  const clock = new FixedClock(now);
-  const reporter = new RecordingReporter();
-  const handler = new ExtractNoticeHandler(
-    store,
-    jobs,
-    new FollowUpQueue(reporter),
-    clock,
-    testSettings({ extraction: true, ...features }),
-    claude === null ? null : new RequirementExtractor(claude),
-    new SpendGuard(store, { dailyUsd: 5, monthlyUsd: 50 }),
-    reporter,
-  );
-  return { store, jobs, clock, handler, reporter };
-}
-
-const experienceAnswer = (confidence = 0.9) =>
-  answer({
-    requirements: [requirementRow('general_experience_years', EXPERIENCE_QUOTE)],
-    scopeSummary: SUMMARY,
-    extractionConfidence: confidence,
-  });
-
-const job = {
-  noticeId: 'OP-1',
-  layers: ['L1' as const, 'L2' as const],
-  force: false,
-  reason: 'new_notice' as const,
-};
 
 describe('ExtractNoticeHandler', () => {
   it('reads an automatic follow-up with the free rules alone while EXTRACTION_ENABLED is off', async () => {
@@ -253,47 +205,5 @@ describe('ExtractNoticeHandler', () => {
     expect(system).toContain('site_visit_certificate - Site visit certificate');
     expect(system).not.toContain('general_experience_years - ');
     expect(store.keys.map((row) => row.key)).toEqual(['other:general_experience_years']);
-  });
-});
-
-describe('ExtractNoticeHandler past a spend ceiling', () => {
-  it('runs the free rule layer alone and records which ceiling it met', async () => {
-    const claude = new ScriptedClaude(experienceAnswer());
-    const { handler, store } = setup({}, claude);
-    store.spend = { todayUsd: 5.2, monthUsd: 12 };
-    const result = await handler.handle(job, context);
-    expect(result).toMatchObject({ status: 'ok', layers: 'L1' });
-    expect(claude.requests).toHaveLength(0);
-    expect(store.runs[0]?.write?.run.stats).toMatchObject({ spendCap: 'daily' });
-  });
-
-  it('skips a notice whose rule reading is already stored', async () => {
-    const claude = new ScriptedClaude(experienceAnswer());
-    const { handler, store } = setup({}, claude);
-    store.spend = { todayUsd: 0, monthUsd: 50 };
-    await handler.handle(job, context);
-    await expect(handler.handle(job, context)).resolves.toMatchObject({
-      skipped: 'spend_cap',
-      cap: 'monthly',
-    });
-    expect(store.runs).toHaveLength(1);
-  });
-});
-
-describe('ExtractNoticeHandler alerting', () => {
-  it('reports a model failure a retry will not fix, and keeps what the rules read', async () => {
-    const truncated = { ...experienceAnswer(), stop_reason: 'max_tokens' as const };
-    const { handler, reporter } = setup({}, new ScriptedClaude(truncated));
-    const result = await handler.handle(job, context);
-    expect(result).toMatchObject({ status: 'degraded' });
-    expect(reporter.errors.map((entry) => entry.tags)).toEqual([
-      { queue: 'extract', layer: 'L2', reason: 'max_tokens', noticeId: 'OP-1' },
-    ]);
-  });
-
-  it('does not report a transient failure', async () => {
-    const { handler, reporter } = setup({}, new ScriptedClaude(new Error('overloaded')));
-    await handler.handle(job, context);
-    expect(reporter.errors).toEqual([]);
   });
 });

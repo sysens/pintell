@@ -32,7 +32,7 @@ export function expandArchive(
   }
   const input: ArchiveThreadInput = { bytes, limits };
   return runIsolatedThread(
-    { script: new URL('./archive-thread.js', import.meta.url), input, parser: '7-Zip' },
+    { script: new URL('./archive-thread.js', import.meta.url), input, parser: '7-Zip', bytes },
     (detail): ArchiveOutcome => ({ kind: 'failed', reason: 'malformed', detail }),
     { timeoutMs: ARCHIVE_THREAD_TIMEOUT_MS, ...options },
   );

@@ -2,11 +2,13 @@ import type { VocabularyEntry } from '@pintell/ai/extraction';
 import {
   CANONICAL_REQUIREMENT_KEYS,
   type ExtractionLayer,
+  extractionLayerSchema,
   type ExtractionRunStatus,
   type JsonObject,
 } from '@pintell/contracts';
-import type { ExtractionSpend } from '@pintell/db';
+import { countedRun } from '@pintell/db';
 import { isCompletedRun, layerLabel, type RunRecord } from '@pintell/domain/compliance';
+import { z } from 'zod';
 
 import {
   type CandidateQuery,
@@ -20,6 +22,7 @@ import {
   type UploadedDocument,
 } from '../extraction-store.js';
 import type { RunWrite } from '../run-write.js';
+import { MemorySpendLedger } from './memory-spend-ledger.js';
 
 export interface StoredRun {
   readonly id: string;
@@ -30,12 +33,21 @@ export interface StoredRun {
   error: string | null;
 }
 
-/** As the database reads them from `stats`: the layers a degraded run did not store. */
+const layerReports = z.array(z.object({ layer: extractionLayerSchema, error: z.string().nullable() }));
+const layerList = z.array(extractionLayerSchema);
+
+/** As the database reads them from `stats`: the layers that reported an error. */
 function failedOf(run: StoredRun): ExtractionLayer[] {
-  const scope = run.write?.scope;
-  return run.status === 'degraded' && scope?.kind === 'public'
-    ? run.layers.filter((layer) => !scope.replaceLayers.includes(layer))
+  const reports = layerReports.safeParse(run.write?.run.stats.layers ?? []);
+  return reports.success
+    ? reports.data.flatMap((report) => (report.error === null ? [] : [report.layer]))
     : [];
+}
+
+/** As the database reads them from `stats`: the layers cut off rather than tried. */
+function interruptedOf(run: StoredRun): ExtractionLayer[] {
+  const layers = layerList.safeParse(run.write?.run.stats.interruptedLayers ?? []);
+  return layers.success ? layers.data : [];
 }
 
 export interface SentNotification {
@@ -72,8 +84,8 @@ export class MemoryExtractionStore extends ExtractionStore {
   }));
   candidates: ReadCandidate[] = [];
   readonly candidateQueries: CandidateQuery[] = [];
-  /** Public model spend so far, as `publicSpend` reports it. */
-  spend: ExtractionSpend = { todayUsd: 0, monthUsd: 0 };
+  /** The spend books; `finishRun` settles a run's hold into them as the database does. */
+  readonly ledger = new MemorySpendLedger();
 
   notice(noticeId: string): Promise<ExtractionNotice | null> {
     return Promise.resolve(this.notices.get(noticeId) ?? null);
@@ -95,12 +107,17 @@ export class MemoryExtractionStore extends ExtractionStore {
             run.start.ownerOrganizationId === null &&
             run.start.purpose !== 'summary',
         )
-        .map((run) => ({
-          layers: layerLabel(run.layers),
-          status: run.status,
-          createdAt: run.start.createdAt,
-          failedLayers: failedOf(run),
-        })),
+        .flatMap((run) => {
+          const stored = {
+            noticeId,
+            layers: run.layers,
+            status: run.status,
+            createdAt: run.start.createdAt,
+            failedLayers: failedOf(run),
+          };
+          const counted = countedRun(stored, interruptedOf(run));
+          return counted === null ? [] : [{ ...counted, layers: layerLabel(counted.layers) }];
+        }),
     );
   }
 
@@ -161,7 +178,10 @@ export class MemoryExtractionStore extends ExtractionStore {
     return Promise.resolve(id);
   }
 
-  finishRun(runId: string, write: RunWrite): Promise<void> {
+  finishRun(runId: string, write: RunWrite, spendHoldId?: string): Promise<void> {
+    if (spendHoldId !== undefined) {
+      this.ledger.settle(spendHoldId, Number(write.run.costUsd));
+    }
     const run = this.#run(runId);
     run.status = write.run.status;
     run.layers = write.run.layers;
@@ -198,15 +218,14 @@ export class MemoryExtractionStore extends ExtractionStore {
     return Promise.resolve();
   }
 
-  failRun(runId: string, error: string): Promise<void> {
+  failRun(runId: string, error: string, _now: Date, spendHoldId?: string): Promise<void> {
+    if (spendHoldId !== undefined) {
+      this.ledger.holds.delete(spendHoldId);
+    }
     const run = this.#run(runId);
     run.status = 'failed';
     run.error = error;
     return Promise.resolve();
-  }
-
-  publicSpend(): Promise<ExtractionSpend> {
-    return Promise.resolve(this.spend);
   }
 
   scoredOrganizations(noticeId: string): Promise<string[]> {

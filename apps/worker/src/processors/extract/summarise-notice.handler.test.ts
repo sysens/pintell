@@ -40,12 +40,13 @@ function setup(
     grounding: 'verified',
     layer: 'L1',
   });
+  const clock = new FixedClock(now);
   const handler = new SummariseNoticeHandler(
     store,
-    new FixedClock(now),
+    clock,
     testSettings({ extraction }),
     claude === null ? null : new RequirementExtractor(claude),
-    new SpendGuard(store, { dailyUsd: 5, monthlyUsd: 50 }),
+    new SpendGuard(store.ledger, { dailyUsd: 5, monthlyUsd: 50 }, 'claude-opus-5', clock),
   );
   return { store, handler };
 }
@@ -113,7 +114,7 @@ describe('SummariseNoticeHandler', () => {
   it('pays for nothing past a spend ceiling', async () => {
     const claude = new ScriptedClaude(answer({ scopeSummary: SUMMARY }));
     const { handler, store } = setup(claude);
-    store.spend = { todayUsd: 5, monthUsd: 5 };
+    store.ledger.settled = { todayUsd: 5, monthUsd: 5 };
     await expect(handler.handle({ noticeId: 'OP-1' }, context)).resolves.toEqual({
       skipped: 'spend_cap',
       cap: 'daily',

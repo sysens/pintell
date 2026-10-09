@@ -10,15 +10,15 @@ export interface ExtractionSpend {
   readonly monthUsd: number;
 }
 
-function startOfUtcMonth(now: Date): Date {
+export function startOfUtcMonth(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
-function startOfUtcDate(now: Date): Date {
+export function startOfUtcDate(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-function usd(value: string | null | undefined): number {
+export function usd(value: string | null | undefined): number {
   const amount = Number(value ?? '0');
   return Number.isFinite(amount) && amount > 0 ? amount : 0;
 }
@@ -28,8 +28,9 @@ function usd(value: string | null | undefined): number {
  * summaries included — they are the same paid calls — plus the similarity
  * judge's calls, which stop at the same ceiling but write no run, so they are
  * read from `ai_calls`. Never an organization's upload, which its own token
- * quota governs. Read by the worker before it pays for a layer or a judgement
- * and by the console that reports the ceiling, so both measure the same thing.
+ * quota governs. The console reports the ceiling from it; the worker checks
+ * the ceiling against the same spend plus what jobs in flight still hold
+ * (`publicSpendInFlight`), since a running pass books its cost only at its end.
  */
 export async function publicExtractionSpend(db: Executor, now: Date): Promise<ExtractionSpend> {
   const day = startOfUtcDate(now).toISOString();

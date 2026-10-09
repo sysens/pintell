@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FixedClock, RecordingJobProducer, testContext } from '../../testing/fakes.js';
 import { answer, ScriptedClaude } from './__fixtures__/claude.js';
-import { MemoryExtractionStore } from './__fixtures__/memory-extraction-store.js';
+import { MemorySpendLedger } from './__fixtures__/memory-spend-ledger.js';
 import { describeRecord, JudgeSimilarityHandler } from './judge-similarity.handler.js';
 import {
   type JudgeableCriterion,
@@ -82,17 +82,18 @@ function reply(similar: boolean) {
 
 function setup(claude: ScriptedClaude, spentToday = 0) {
   const store = new MemorySimilarity();
-  const extraction = new MemoryExtractionStore();
-  extraction.spend = { todayUsd: spentToday, monthUsd: spentToday };
+  const ledger = new MemorySpendLedger();
+  ledger.settled = { todayUsd: spentToday, monthUsd: spentToday };
   const jobs = new RecordingJobProducer();
+  const clock = new FixedClock(now);
   const handler = new JudgeSimilarityHandler(
     store,
     new SimilarityJudge(claude),
-    new SpendGuard(extraction, { dailyUsd: 5, monthlyUsd: 50 }),
+    new SpendGuard(ledger, { dailyUsd: 5, monthlyUsd: 50 }, 'claude-opus-5', clock),
     jobs,
-    new FixedClock(now),
+    clock,
   );
-  return { store, jobs, handler };
+  return { store, jobs, handler, ledger };
 }
 
 const payload = { organizationId: 'org_1', noticeId: 'OP-1' };
@@ -123,6 +124,16 @@ describe('JudgeSimilarityHandler', () => {
     await expect(handler.handle(payload, context)).resolves.toEqual({
       skipped: 'the AI spend ceiling is reached',
     });
+  });
+
+  it('holds each call against the ceiling and drops the hold when the job ends', async () => {
+    const { handler, ledger } = setup(new ScriptedClaude(reply(true)));
+    await handler.handle(payload, context);
+    // One judgement: its prompt and its 3 000-token answer budget at Opus 5's rates.
+    expect(ledger.asked).toHaveLength(1);
+    expect(ledger.asked[0]).toBeGreaterThan(0.12);
+    // The recorder books the call in `ai_calls`; the hold must not count it twice.
+    expect(ledger.holds.size).toBe(0);
   });
 
   it('shows the model a project’s subject, never its amounts', () => {

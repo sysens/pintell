@@ -16,6 +16,7 @@ import { type CacheTag, CacheTags } from '../infra/cache-tags.js';
 import { Clock } from '../infra/clock.js';
 import { ErrorReporter, type JobFailureContext } from '../infra/error-reporter.js';
 import { JobProducer } from '../infra/job-producer.js';
+import { LeaseStore } from '../infra/lease.js';
 import type { JobContext } from '../runtime/handler.js';
 
 /** Test doubles shared by the colocated tests. Excluded from the build. */
@@ -146,6 +147,36 @@ export class RecordingCacheTags extends CacheTags {
   bump(tag: CacheTag): Promise<boolean> {
     this.bumped.push(tag);
     return Promise.resolve(true);
+  }
+}
+
+/** Leases in memory: one holder per key, as Redis keeps them. */
+export class MemoryLeaseStore extends LeaseStore {
+  readonly holders = new Map<string, string>();
+  /** Every key ever acquired, in order. */
+  readonly taken: string[] = [];
+  #issued = 0;
+
+  acquire(key: string): Promise<string | null> {
+    if (this.holders.has(key)) {
+      return Promise.resolve(null);
+    }
+    this.#issued += 1;
+    const token = `lease-${String(this.#issued)}`;
+    this.holders.set(key, token);
+    this.taken.push(key);
+    return Promise.resolve(token);
+  }
+
+  renew(key: string, token: string): Promise<boolean> {
+    return Promise.resolve(this.holders.get(key) === token);
+  }
+
+  release(key: string, token: string): Promise<void> {
+    if (this.holders.get(key) === token) {
+      this.holders.delete(key);
+    }
+    return Promise.resolve();
   }
 }
 

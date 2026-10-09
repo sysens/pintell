@@ -8,6 +8,7 @@ import { extractXls } from './legacy/xls.js';
 import { extractPdfIsolated } from './pdf/isolated.js';
 import { extractPdf } from './pdf/pdf.js';
 import { plainExtraction } from './text-cap.js';
+import type { IsolationOptions } from './thread-runner.js';
 import { DEFAULT_MAX_TEXT_CHARS, type ExtractionOutcome, type ExtractOptions } from './types.js';
 import { extractXlsx } from './xlsx.js';
 
@@ -25,20 +26,21 @@ export async function extractDocument(
 ): Promise<ExtractionOutcome> {
   const maxChars = options.maxChars ?? DEFAULT_MAX_TEXT_CHARS;
   const contentType = options.contentType ?? null;
+  const isolation: IsolationOptions = options.transfer === true ? { transfer: true } : {};
   const format = options.format === undefined ? sniffFormat(bytes, contentType) : options.format;
 
   switch (format) {
     case 'pdf':
       return options.isolate === true
-        ? extractPdfIsolated(bytes, maxChars)
+        ? extractPdfIsolated(bytes, maxChars, isolation)
         : extractPdf(bytes, maxChars);
     case 'doc':
       return options.isolate === true
-        ? extractLegacyOfficeIsolated(bytes, 'doc', maxChars)
+        ? extractLegacyOfficeIsolated(bytes, 'doc', maxChars, isolation)
         : extractDoc(bytes, maxChars);
     case 'xls':
       return options.isolate === true
-        ? extractLegacyOfficeIsolated(bytes, 'xls', maxChars)
+        ? extractLegacyOfficeIsolated(bytes, 'xls', maxChars, isolation)
         : extractXls(bytes, maxChars);
     case 'docx':
       return extractDocx(bytes, maxChars);

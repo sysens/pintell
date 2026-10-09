@@ -1,5 +1,5 @@
 import { keyCatalogue, type RequirementExtractor } from '@pintell/ai/extraction';
-import { ensureError, type ExtractionLayer, type JsonObject } from '@pintell/contracts';
+import { ensureError, type ExtractionLayer } from '@pintell/contracts';
 import { layersToRead, pendingDecision, type ReadState } from '@pintell/domain/compliance';
 import { canonical } from '@pintell/domain/text';
 import type { JobPayload } from '@pintell/jobs';
@@ -9,8 +9,10 @@ import type { WorkerSettings } from '../../config/env.js';
 import { Clock } from '../../infra/clock.js';
 import { ErrorReporter } from '../../infra/error-reporter.js';
 import { JobProducer } from '../../infra/job-producer.js';
+import { LeaseStore, withLease } from '../../infra/lease.js';
 import { WORKER_SETTINGS } from '../../infra/tokens.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
+import { abortedByShutdown, DeferJob } from '../../runtime/interruptions.js';
 import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
 import {
   type ExtractionNotice,
@@ -19,52 +21,23 @@ import {
   type LinkedDocument,
 } from './extraction-store.js';
 import { type FollowUpStep, FollowUpQueue } from './follow-ups.js';
-import type { LayerFailure } from './layer-runners.js';
 import { chooseDocuments, seedKeysFor } from './notice-sources.js';
+import { layerAlerts, passSummary } from './pass-report.js';
 import { referenceYearOf, runPipeline } from './pipeline.js';
 import { buildRunWrite, type RunWrite } from './run-write.js';
 import { affordableLayers, type CapReached, SpendGuard } from './spend-cap.js';
 
-/** What a finished pass reports back to the console. */
-export function passSummary(runId: string, write: RunWrite): JsonObject {
-  return {
-    runId,
-    status: write.run.status,
-    layers: write.run.layers.join(','),
-    requirements: write.rows.requirements.length,
-    verified: write.rows.requirements.filter((row) => row.grounding === 'verified').length,
-    experts: write.rows.experts.length,
-    evaluationCriteria: write.rows.criteria.length,
-    requiredDocuments: write.rows.requiredDocuments.length,
-    summary: write.summary !== null,
-    tenderRules: write.tenderRules !== null,
-    costUsd: write.run.costUsd,
-    error: write.run.error,
-  };
-}
-
 /**
- * The error-tracker callback of one pass: a model failure a retry will not
- * fix (a refused request, a rejected key, a broken answer) is reported with
- * the layer, the reason and the notice, so a prompt or schema regression is
- * seen the day it ships rather than in a monthly grounding report.
+ * One pass per notice at a time, across extract slots and replicas: two
+ * passes would each pay for the same layers and replace each other's rows.
+ * Renewed while the pass runs, so the TTL only bounds a dead holder.
  */
-export function layerAlerts(
-  reporter: ErrorReporter,
-  noticeId: string,
-  context: JobContext,
-): (failure: LayerFailure) => void {
-  return (failure) => {
-    const error = new Error(`${failure.layer} ${failure.reason}: ${failure.message}`);
-    error.name = 'ExtractionLayerFailure';
-    context.log.error({ noticeId, ...failure }, 'extraction layer failed');
-    reporter.captureError(error, {
-      queue: context.queue,
-      layer: failure.layer,
-      reason: failure.reason,
-      noticeId,
-    });
-  };
+export const NOTICE_PASS_LEASE_TTL_MS = 5 * 60_000;
+/** How long a job waits before looking again when another pass holds the notice. */
+export const NOTICE_BUSY_DELAY_MS = 2 * 60_000;
+
+export function noticePassLease(noticeId: string): { key: string; ttlMs: number } {
+  return { key: `extract-notice:${noticeId}`, ttlMs: NOTICE_PASS_LEASE_TTL_MS };
 }
 
 /**
@@ -86,13 +59,34 @@ export class ExtractNoticeHandler {
     @Inject(REQUIREMENT_EXTRACTOR) private readonly extractor: RequirementExtractor | null,
     private readonly spend: SpendGuard,
     private readonly reporter: ErrorReporter,
+    private readonly leases: LeaseStore,
   ) {}
 
+  /**
+   * A job for a notice another pass is reading waits its turn (deferred, no
+   * attempt spent) and then decides afresh: the sweep's unread `['L3']` and a
+   * harvest's `L1,L2,L3` for the same new document are different jobs to
+   * BullMQ, and must not both read it.
+   */
   async handle(payload: JobPayload<'extract-notice'>, context: JobContext): Promise<JobResult> {
     const notice = await this.store.notice(payload.noticeId);
     if (notice === null) {
       return { skipped: 'missing' };
     }
+    const pass = await withLease(this.leases, noticePassLease(notice.id), context.log, () =>
+      this.#pass(notice, payload, context),
+    );
+    if (!pass.held) {
+      throw new DeferJob(NOTICE_BUSY_DELAY_MS, `another pass is reading ${notice.id}`);
+    }
+    return pass.value;
+  }
+
+  async #pass(
+    notice: ExtractionNotice,
+    payload: JobPayload<'extract-notice'>,
+    context: JobContext,
+  ): Promise<JobResult> {
     const paid = await this.#paidAllowed(payload, notice.id);
     const wanted = paid ? payload.layers : payload.layers.filter((layer) => layer === 'L1');
     if (wanted.length === 0) {
@@ -130,6 +124,11 @@ export class ExtractNoticeHandler {
       cap,
     );
     this.spend.noteFailure(write.write.run.error, this.clock.now());
+    if (abortedByShutdown(context.signal)) {
+      // What was read is stored and the cut layers cost no attempt; the job
+      // itself is retried by whichever worker picks it up next.
+      context.signal.throwIfAborted();
+    }
     const queued = await this.followUps.dispatch(
       await this.#steps(notice, write.write, paid, context),
       context,
@@ -169,6 +168,8 @@ export class ExtractNoticeHandler {
     const seeds = seedKeysFor(await this.store.publicKeys(notice.id), layers);
     const roleSlugs = await this.store.roleSlugs();
     const keys = keyCatalogue(await this.store.keyVocabulary());
+    // Grown before every model call and dropped when the run's cost is booked.
+    const hold = this.spend.open('extraction');
     const runId = await this.store.startRun({
       noticeId: notice.id,
       documentId: null,
@@ -190,6 +191,7 @@ export class ExtractNoticeHandler {
         extractor: this.extractor,
         signal: context.signal,
         onLayerFailure: layerAlerts(this.reporter, notice.id, context),
+        spend: hold,
       });
       write = buildRunWrite(result, {
         noticeId: notice.id,
@@ -209,10 +211,11 @@ export class ExtractNoticeHandler {
       });
     } catch (caught) {
       const error = ensureError(caught);
-      await this.store.failRun(runId, `${error.name}: ${error.message}`, this.clock.now());
+      const message = `${error.name}: ${error.message}`;
+      await this.store.failRun(runId, message, this.clock.now(), hold.id);
       throw error;
     }
-    await this.store.finishRun(runId, write);
+    await this.store.finishRun(runId, write, hold.id);
     return { runId, write };
   }
 

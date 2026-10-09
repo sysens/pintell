@@ -1,3 +1,4 @@
+import type { JsonObject } from '@pintell/contracts';
 import type { JobPayload } from '@pintell/jobs';
 import { createRunStats, recordUpsertPlan } from '@pintell/sources';
 import {
@@ -12,13 +13,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { WorkerSettings } from '../../config/env.js';
 import { CacheTags } from '../../infra/cache-tags.js';
 import { Clock } from '../../infra/clock.js';
+import { LeaseStore } from '../../infra/lease.js';
 import { WORKER_SETTINGS } from '../../infra/tokens.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
 import { focusScope } from '../shared/focus.js';
 import { FollowUpDispatcher, planFollowUps } from './follow-ups.js';
 import { NoticeWriter, type NoticeWriteResult } from './notice-writer.js';
 import { SyncRunStore } from './sync-run-store.js';
-import { changedAnything, runRecordedSync, syncSummary } from './sync-session.js';
+import { changedAnything, exclusiveSync, runRecordedSync, syncSummary } from './sync-session.js';
 import { Upstreams } from './upstreams.js';
 
 /** An operator's filters, exactly as given; undefined for a periodic run. */
@@ -51,6 +53,7 @@ export class SyncWorldBankHandler {
     private readonly cache: CacheTags,
     private readonly clock: Clock,
     @Inject(WORKER_SETTINGS) private readonly settings: WorkerSettings,
+    private readonly leases: LeaseStore,
   ) {}
 
   async handle(payload: JobPayload<'sync-worldbank'>, context: JobContext): Promise<JobResult> {
@@ -71,39 +74,46 @@ export class SyncWorldBankHandler {
       focusPagesPerCountry: payload.pages ?? config.focusPagesPerCountry,
     });
     const stats = createRunStats('worldbank');
-    const outcome = await runRecordedSync(
-      {
-        runs: this.runs,
-        source: 'worldbank',
-        trigger: payload.trigger,
-        stats,
-        details: { requests: requests.map((request) => request.label), jobId: context.jobId },
-        log: context.log,
-      },
-      async () => {
-        const results: NoticeWriteResult[] = [];
-        const batches = walkWorldBankSync({
-          client: this.upstreams.worldBank,
-          requests,
-          rowsPerPage: payload.rows ?? config.rowsPerPage,
+    return exclusiveSync(this.leases, 'worldbank', context.log, async () => {
+      const outcome = await runRecordedSync(
+        {
+          runs: this.runs,
+          source: 'worldbank',
+          trigger: payload.trigger,
           stats,
-          scope: scope.gate,
-          mapOptions: { noticeDetailUrlTemplate: config.noticeDetailUrlTemplate },
-          signal: context.signal,
-        });
-        for await (const batch of batches) {
-          const result = await this.writer.write(batch.notices, { listingRead: false });
-          recordUpsertPlan(stats, result.plan);
-          results.push(result);
-        }
-        return results;
-      },
-    );
-    if (changedAnything(outcome.results)) {
+          details: { requests: requests.map((request) => request.label), jobId: context.jobId },
+          log: context.log,
+        },
+        async (committed) => {
+          const batches = walkWorldBankSync({
+            client: this.upstreams.worldBank,
+            requests,
+            rowsPerPage: payload.rows ?? config.rowsPerPage,
+            stats,
+            scope: scope.gate,
+            mapOptions: { noticeDetailUrlTemplate: config.noticeDetailUrlTemplate },
+            signal: context.signal,
+          });
+          for await (const batch of batches) {
+            const result = await this.writer.write(batch.notices, { listingRead: false });
+            recordUpsertPlan(stats, result.plan);
+            committed.push(result);
+          }
+        },
+        (committed) => this.#handOn(committed, context),
+      );
+      return { ...syncSummary(outcome, stats), followUps: outcome.handedOn };
+    });
+  }
+
+  async #handOn(results: readonly NoticeWriteResult[], context: JobContext): Promise<JsonObject> {
+    if (changedAnything(results)) {
       await this.cache.bump('tenders');
     }
-    const plan = planFollowUps(outcome.results, { now: this.clock.now(), features });
-    const followUps = await this.followUps.dispatch(plan, context);
-    return { ...syncSummary(outcome, stats), followUps };
+    const features = this.settings.features;
+    return this.followUps.dispatch(
+      planFollowUps(results, { now: this.clock.now(), features }),
+      context,
+    );
   }
 }

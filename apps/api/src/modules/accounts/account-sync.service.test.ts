@@ -11,6 +11,7 @@ import {
   AccountSyncService,
   type ExclusiveRunner,
   type JobProducer,
+  LAZY_SYNC_WAIT_MS,
 } from './account-sync.service.js';
 
 const user: ClerkUserSnapshot = {
@@ -203,6 +204,30 @@ describe('AccountSyncService concurrency and lazy sync', () => {
       status: 409,
     });
     await expect(service.reconcileUser('user_1', 'lazy')).resolves.toBeUndefined();
+  });
+
+  it('waits for the webhook that holds a new user, then answers 503 rather than 401', async () => {
+    vi.useFakeTimers();
+    try {
+      const { service, mirror } = setup({ lockBusy: true });
+      const settled = service.ensureSynced(principal);
+      await vi.advanceTimersByTimeAsync(500);
+      // The `user.created` webhook writes the row while the request waits.
+      await mirror.upsertUser(user);
+      await vi.advanceTimersByTimeAsync(250);
+      await expect(settled).resolves.toBeUndefined();
+
+      const late = setup({ lockBusy: true });
+      const refused = expect(late.service.ensureSynced(principal)).rejects.toMatchObject({
+        code: 'service_unavailable',
+        status: 503,
+        retryAfterSeconds: 2,
+      });
+      await vi.advanceTimersByTimeAsync(LAZY_SYNC_WAIT_MS);
+      await refused;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fills a missing user on the first request and costs no Clerk call afterwards', async () => {

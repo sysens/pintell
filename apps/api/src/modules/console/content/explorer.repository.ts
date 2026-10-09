@@ -267,10 +267,12 @@ export class ExplorerRepository {
       .limit(MAX_DOCUMENT_REQUIREMENTS);
   }
 
+  /** `searchPrivateLinks`: `q` may match the links of private uploads (platform admins). */
   async documentList(
     query: ConsoleDocumentListQuery,
+    searchPrivateLinks: boolean,
   ): Promise<{ rows: DocumentRow[]; total: number }> {
-    const where = and(...documentListConditions(query));
+    const where = and(...documentListConditions(query, searchPrivateLinks));
     const { limit, offset } = toLimitOffset(query);
     const [rows, totals] = await Promise.all([
       this.database.db

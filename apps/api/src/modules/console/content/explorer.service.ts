@@ -19,8 +19,9 @@ import { notFound } from '../../../common/errors/app-error.js';
 import { buildPage } from '../../../common/http/pagination.js';
 import type { LogSink } from '../../../common/logging/log-sink.js';
 import { toConsoleRequirement, type RequirementRow } from '../review/requirement-rows.js';
+import { PermissionsService } from '../../../infrastructure/authz/permissions.service.js';
 import { type ConsoleSettings, InjectConsoleSettings } from '../shared/console-settings.js';
-import { toConsoleDocument } from './document-rows.js';
+import { type DocumentRow, toConsoleDocument } from './document-rows.js';
 import { focusProjectCondition } from './explorer-conditions.js';
 import { ExplorerRepository, type LatestRunRow } from './explorer.repository.js';
 import {
@@ -64,6 +65,11 @@ export type ExplorerReads = Pick<
 >;
 export type NoticeLookup = Pick<NoticesRepository, 'find'>;
 
+/** The operator a document is shown to; their role decides whether private links show. */
+export interface ConsoleViewer {
+  readonly userId: string;
+}
+
 /** Explorer drill-down (L-47) and the documents list. */
 @Injectable()
 export class ExplorerService {
@@ -72,6 +78,8 @@ export class ExplorerService {
     @Inject(NoticesRepository) private readonly notices: NoticeLookup,
     @InjectConsoleSettings() private readonly settings: Pick<ConsoleSettings, 'focusGroup'>,
     @InjectPinoLogger(ExplorerService.name) private readonly logger: LogSink,
+    @Inject(PermissionsService)
+    private readonly permissions: Pick<PermissionsService, 'isPlatformAdmin'>,
   ) {}
 
   /** `scope=focus` (the default) lists projects with an open focus-group opportunity. */
@@ -126,7 +134,11 @@ export class ExplorerService {
     };
   }
 
-  async notice(id: string, now: Date = new Date()): Promise<ExplorerNoticeDetail> {
+  async notice(
+    id: string,
+    viewer: ConsoleViewer,
+    now: Date = new Date(),
+  ): Promise<ExplorerNoticeDetail> {
     const [notice, run, documents, requirements, positions, award] = await Promise.all([
       this.notices.find(id),
       this.explorer.latestRun(id),
@@ -138,10 +150,11 @@ export class ExplorerService {
     if (notice === null) {
       throw notFound('The notice does not exist.');
     }
+    const reveal = await this.revealsPrivateLinks(documents, viewer);
     return {
       notice: toConsoleNotice(notice, now),
       extraction: extractionProgress(run),
-      documents: documents.map(toConsoleDocument),
+      documents: documents.map((row) => toConsoleDocument(row, reveal)),
       requirements,
       expertPositions: positions.map(toConsoleExpertPosition),
       award,
@@ -163,7 +176,7 @@ export class ExplorerService {
     };
   }
 
-  async document(id: string): Promise<ExplorerDocumentDetail> {
+  async document(id: string, viewer: ConsoleViewer): Promise<ExplorerDocumentDetail> {
     const [document, requirements] = await Promise.all([
       this.explorer.document(id),
       this.explorer.documentRequirements(id),
@@ -171,15 +184,38 @@ export class ExplorerService {
     if (document === null) {
       throw notFound('The document does not exist.');
     }
+    const reveal = await this.revealsPrivateLinks([document], viewer);
     return {
-      document: toConsoleDocument(document),
+      document: toConsoleDocument(document, reveal),
       requirements: this.describeAll(requirements),
     };
   }
 
-  async documents(query: ConsoleDocumentListQuery): Promise<ConsoleDocumentListResponse> {
-    const { rows, total } = await this.explorer.documentList(query);
-    return buildPage(rows.map(toConsoleDocument), query, { total, isEstimate: false });
+  async documents(
+    query: ConsoleDocumentListQuery,
+    viewer: ConsoleViewer,
+  ): Promise<ConsoleDocumentListResponse> {
+    // Text search may match links, so whether private ones count is decided first.
+    const searching = query.q !== undefined;
+    const searchPrivateLinks = searching && (await this.permissions.isPlatformAdmin(viewer.userId));
+    const { rows, total } = await this.explorer.documentList(query, searchPrivateLinks);
+    const reveal = searching ? searchPrivateLinks : await this.revealsPrivateLinks(rows, viewer);
+    return buildPage(
+      rows.map((row) => toConsoleDocument(row, reveal)),
+      query,
+      { total, isEstimate: false },
+    );
+  }
+
+  /** Whether the viewer sees private uploads' links; Permify is asked only when one is listed. */
+  private async revealsPrivateLinks(
+    rows: readonly DocumentRow[],
+    viewer: ConsoleViewer,
+  ): Promise<boolean> {
+    if (!rows.some((row) => row.ownerOrganizationId !== null)) {
+      return false;
+    }
+    return this.permissions.isPlatformAdmin(viewer.userId);
   }
 
   /** Null unless the award body was parsed; bidders arrive in role and published order. */

@@ -5,11 +5,12 @@ import fastifyCors from '@fastify/cors';
 import fastifyHelmet from '@fastify/helmet';
 import type { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { API_PREFIX } from '@pintell/contracts';
-import type { RawServerDefault } from 'fastify';
+import type { FastifyInstance, RawServerDefault } from 'fastify';
 
 import { AppError } from '../common/errors/app-error.js';
 import { isPrivateAddress } from '../common/rate-limit/rate-limit.policies.js';
 import type { ApiConfig } from '../config/api-config.js';
+import { ModelRuntime } from '../modules/models/model-runtime.js';
 import { REQUEST_ID_HEADER, resolveRequestId } from './request-id.js';
 
 type AdapterOptions = NonNullable<ConstructorParameters<typeof FastifyAdapter>[0]>;
@@ -24,8 +25,17 @@ export const JSON_BODY_LIMIT_BYTES = 1_048_576;
  * A handler that has not answered in 30 s gets a 503 and its `request.signal`
  * aborts, so a stuck dependency cannot pin sockets indefinitely. Streams opt out by
  * hijacking the reply, which clears the timer.
+ *
+ * Measured on Fastify 5.12 / Node 24: the timer is also cleared when the request
+ * stream emits `close`, which Node does as soon as a request body has been read,
+ * so today the timeout only governs requests without a body (GET, HEAD, DELETE).
  */
-const HANDLER_TIMEOUT_MS = 30_000;
+export const HANDLER_TIMEOUT_MS = 30_000;
+/**
+ * What a `waitsForModel` route gets on top of the model call's own timeout:
+ * retrieval before the call and storing the answer after it.
+ */
+export const MODEL_ROUTE_MARGIN_MS = 30_000;
 /** Slow-loris guard: the whole request (headers and body) must arrive within this. */
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -54,16 +64,30 @@ export function fastifyAdapterOptions(config: ApiConfig): AdapterOptions {
   };
 }
 
+/**
+ * Gives `@RouteConfig({ waitsForModel: true })` routes a handler timeout that fits
+ * the model call they wait for, so the default cannot answer 503 while the call it
+ * started is still running (and billing). Must run before Nest registers routes.
+ */
+export function applyRouteTimeouts(fastify: FastifyInstance, modelTimeoutMs: number): void {
+  fastify.addHook('onRoute', (route) => {
+    if (route.config?.waitsForModel === true) {
+      route.handlerTimeout = Math.max(HANDLER_TIMEOUT_MS, modelTimeoutMs + MODEL_ROUTE_MARGIN_MS);
+    }
+  });
+}
+
 /** Only JSON is compressed; `text/event-stream` must never be buffered by a compressor. */
 const COMPRESSIBLE = /^application\/(?:[\w.+-]+\+)?json(?:;|$)/;
 
 /**
- * Transport-level setup shared by `bootstrap()` and the HTTP tests: security
- * headers, CORS, compression, the JSON parser and the `/v1` prefix.
+ * Transport-level setup shared by `bootstrap()` and the HTTP tests: route timeouts,
+ * security headers, CORS, compression, the JSON parser and the `/v1` prefix.
  */
 export async function configureApp(app: NestFastifyApplication, config: ApiConfig): Promise<void> {
   const fastify = app.getHttpAdapter().getInstance();
   fastify.decorateRequest('principal', null);
+  applyRouteTimeouts(fastify, app.get(ModelRuntime).config.timeoutMs);
   fastify.addHook('onRequest', (request, reply, done) => {
     void reply.header(REQUEST_ID_HEADER, request.id);
     done();

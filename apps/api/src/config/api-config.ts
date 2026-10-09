@@ -40,9 +40,20 @@ export const apiEnvSchema = z.object({
   ...coreEnv.shape,
   SERVICE_NAME: coreEnv.shape.SERVICE_NAME.unwrap().default('api'),
   ...databaseEnv.shape,
+  /**
+   * Postgres cancels a statement running longer than this (0 = no limit). Below the
+   * 30 s handler timeout, which answers the client but cannot cancel the query:
+   * without it, slow anonymous queries could hold every pooled connection.
+   */
+  DATABASE_STATEMENT_TIMEOUT_MS: envInt(0, 600_000).default(25_000),
+  /** Postgres ends a session left idle inside an open transaction this long (0 = never). */
+  DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS: envInt(0, 3_600_000).default(60_000),
   ...redisEnv.shape,
   ...clerkEnv.shape,
-  /** Enables networkless session verification; without it the JWKS is fetched once and cached. */
+  /**
+   * Recommended in production: verification never depends on Clerk. Without it the
+   * JWKS is read from Clerk's Backend API and cached (infrastructure/clerk/signing-keys.ts).
+   */
   CLERK_JWT_KEY: pemPublicKeySchema.optional(),
   ...permifyEnv.shape,
   ...storageEnv.shape,
@@ -71,6 +82,25 @@ export const apiEnvSchema = z.object({
   RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS: envBoolean(true),
 });
 
+/**
+ * With no trusted hop, `request.ip` is the socket peer: behind a proxy that is the
+ * proxy's private address for every visitor, so the exemption above would switch
+ * rate limiting off for all anonymous traffic. One hop is safe without a proxy too,
+ * because a hop is only believed when the peer itself is on a private network.
+ */
+const apiEnvWithRules = apiEnvSchema.superRefine((env, context) => {
+  if (env.TRUSTED_PROXY_HOPS === 0 && env.RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS) {
+    context.addIssue({
+      code: 'custom',
+      path: ['TRUSTED_PROXY_HOPS'],
+      message:
+        'must be at least 1 while RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS=true (behind a proxy every ' +
+        'client would resolve to its private address and skip rate limiting); set ' +
+        'RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS=false to run with 0',
+    });
+  }
+});
+
 export type ApiEnv = z.output<typeof apiEnvSchema>;
 
 export interface ApiConfig {
@@ -86,7 +116,13 @@ export interface ApiConfig {
     readonly shutdownDrainMs: number;
     readonly trustedProxyHops: number;
   };
-  readonly database: { readonly url: string; readonly poolMax: number };
+  readonly database: {
+    readonly url: string;
+    readonly poolMax: number;
+    /** 0 = not set (the server default applies). */
+    readonly statementTimeoutMs: number;
+    readonly idleInTransactionTimeoutMs: number;
+  };
   readonly redisUrl: string;
   readonly clerk: {
     readonly secretKey: string;
@@ -117,7 +153,12 @@ export function toApiConfig(env: ApiEnv): ApiConfig {
       shutdownDrainMs: env.SHUTDOWN_DRAIN_MS,
       trustedProxyHops: env.TRUSTED_PROXY_HOPS,
     },
-    database: { url: env.DATABASE_URL, poolMax: env.DATABASE_POOL_MAX },
+    database: {
+      url: env.DATABASE_URL,
+      poolMax: env.DATABASE_POOL_MAX,
+      statementTimeoutMs: env.DATABASE_STATEMENT_TIMEOUT_MS,
+      idleInTransactionTimeoutMs: env.DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS,
+    },
     redisUrl: env.REDIS_URL,
     clerk: {
       secretKey: env.CLERK_SECRET_KEY,
@@ -153,5 +194,5 @@ export function toApiConfig(env: ApiEnv): ApiConfig {
  * invalid variable at once, so a bad deploy fails at boot with one message.
  */
 export function loadApiConfig(source: EnvSource = process.env): ApiConfig {
-  return toApiConfig(parseEnv(apiEnvSchema, source));
+  return toApiConfig(parseEnv(apiEnvWithRules, source));
 }

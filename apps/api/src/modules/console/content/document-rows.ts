@@ -114,7 +114,22 @@ const HTTP_STATUS = { min: 100, max: 599 } as const;
 /** Only ids the contract can carry: an upstream id with spaces is left out, not fatal. */
 const UPSTREAM_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 
-export function toConsoleDocument(row: DocumentRow): ConsoleDocument {
+/** A link up to the space or punctuation after it (`redirect to <link>: HTTP 403`). */
+const LINK_IN_TEXT = /\bhttps?:\/\/[^\s"'<>]*[^\s"'<>:.,;)]/gi;
+
+/** Every link in a fetch error reduced to its origin (a redirect hop is named in full). */
+function linksToOrigins(text: string): string {
+  return text.replace(LINK_IN_TEXT, (link) => URL.parse(link)?.origin ?? '[link]');
+}
+
+/**
+ * The link of an organization's private upload is the vendor's own (a shared-drive
+ * link whose path can itself be a credential, see `UploadsService.submitUrl`'s
+ * audit), and the file is theirs too: operators see that a link exists, from its
+ * fetch error at most its host, and only a platform admin sees it in full.
+ */
+export function toConsoleDocument(row: DocumentRow, revealPrivateLinks: boolean): ConsoleDocument {
+  const linkShown = row.ownerOrganizationId === null || revealPrivateLinks;
   const httpStatus =
     row.httpStatus !== null &&
     row.httpStatus >= HTTP_STATUS.min &&
@@ -124,7 +139,7 @@ export function toConsoleDocument(row: DocumentRow): ConsoleDocument {
   const fetched = row.status === 'fetched' || row.status === 'no_text';
   return {
     id: row.id,
-    url: safeHttpUrl(row.url),
+    url: linkShown ? safeHttpUrl(row.url) : null,
     filename: row.filename,
     kind: row.kind,
     status: row.status,
@@ -142,7 +157,7 @@ export function toConsoleDocument(row: DocumentRow): ConsoleDocument {
     parser: row.format,
     parseError: null,
     httpStatus,
-    lastError: row.lastError,
+    lastError: linkShown || row.lastError === null ? row.lastError : linksToOrigins(row.lastError),
     attempts: Math.max(0, row.attempts),
     fetchedAt: row.fetchedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

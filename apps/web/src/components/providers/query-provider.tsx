@@ -1,9 +1,12 @@
 'use client';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useAuth } from '@clerk/nextjs';
+import { QueryClient } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 
 import { retryDelayMs, shouldRetryQuery } from '@/lib/api/errors';
+
+import { cacheOwner, QueryScope } from './query-scope';
 
 /** Fresh for a minute (the server caches public reads for as long); 4xx never retried. */
 export function createQueryClient(): QueryClient {
@@ -21,7 +24,16 @@ export function createQueryClient(): QueryClient {
   });
 }
 
+/**
+ * TanStack Query for the page, scoped to the signed-in user and their active
+ * organization. A pending session (no organization chosen yet) counts as
+ * signed out, as the API treats it, so finishing onboarding starts a new cache.
+ */
 export function QueryProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(createQueryClient);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const { userId, orgId } = useAuth();
+  return (
+    <QueryScope owner={cacheOwner(userId, orgId)} createClient={createQueryClient}>
+      {children}
+    </QueryScope>
+  );
 }

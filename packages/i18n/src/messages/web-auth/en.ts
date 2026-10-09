@@ -108,6 +108,10 @@ export const webAuthEn = {
     contact: 'Contact us: {email}',
     signingOut: 'Signing you out…',
     signOutFailed: 'We could not sign you out. Try again.',
+    checkingOther: 'Checking your other accounts…',
+    otherConfirmed: 'Your account {name} is confirmed, so you can carry on with it.',
+    continueWith: 'Continue with {name}',
+    switchFailed: 'We could not switch to {name}. Try again.',
   },
   clerk: {
     signInTitle: 'Sign in to Pintell',

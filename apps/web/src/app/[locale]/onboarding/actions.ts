@@ -19,7 +19,7 @@ import {
   registerExpert,
 } from '@/lib/onboarding/registration';
 import type { ExpertOnboardingResult, OnboardingResult } from '@/lib/onboarding/schema';
-import { onboardingState } from '@/lib/onboarding/state';
+import { companyDetailsWrite, onboardingState } from '@/lib/onboarding/state';
 import { routes } from '@/lib/routes';
 
 /**
@@ -28,8 +28,9 @@ import { routes } from '@/lib/routes';
  * Clerk organization. The API copies that record into its own tables from
  * Clerk (the webhook, or the member's next request), so the account type never
  * depends on a second call from here succeeding. Only an administrator may
- * submit; the visitor then goes through the access check, which signs them out
- * until an operator confirms the organization.
+ * submit, and only once: details already sent for review are never rewritten.
+ * The visitor then goes through the access check, which signs them out until
+ * an operator confirms the organization.
  */
 export async function saveOrganizationDetails(
   locale: Locale,
@@ -52,9 +53,13 @@ export async function saveOrganizationDetails(
     return { status: 'error', reason: 'admin_only' };
   }
   try {
-    // An expert account stays an expert: its organization never becomes a company.
-    if (onboardingState(await organizationMetadata(orgId)).accountType === 'expert') {
+    const write = companyDetailsWrite(onboardingState(await organizationMetadata(orgId)));
+    if (write === 'other_account') {
       return { status: 'error', reason: 'other_account' };
+    }
+    if (write === 'submitted') {
+      // Already with an operator, or confirmed: the access check says which.
+      return redirect({ href: routes.accessCheck, locale });
     }
     const now = new Date();
     await saveCompanyOnboarding({

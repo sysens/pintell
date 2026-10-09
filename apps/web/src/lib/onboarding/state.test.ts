@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountTypeOfMetadata, onboardingState, onboardingStep } from './state';
+import {
+  accountTypeOfMetadata,
+  companyDetailsWrite,
+  onboardingState,
+  onboardingStep,
+} from './state';
 
 const CONSENT = { consentedAt: '2026-09-29T08:00:00.000Z', consentVersion: '2026-09' };
 
@@ -72,5 +77,45 @@ describe('onboardingStep', () => {
   it('lets a registered account start another one', () => {
     expect(onboardingStep(doneCompany, null)).toBe('choice');
     expect(onboardingStep(expert, 'company')).toBe('company-create');
+  });
+});
+
+describe('companyDetailsWrite (the onboarding action)', () => {
+  it('lets an unfinished company registration be completed', () => {
+    expect(companyDetailsWrite(onboardingState({}))).toBe('allowed');
+    expect(
+      companyDetailsWrite(
+        onboardingState({ accountType: 'company', kind: 'firm', country: 'Uzbekistan' }),
+      ),
+    ).toBe('allowed');
+  });
+
+  it('never rewrites details already sent for review or confirmed', () => {
+    expect(
+      companyDetailsWrite(
+        onboardingState({
+          accountType: 'company',
+          kind: 'firm',
+          country: 'Uzbekistan',
+          ...CONSENT,
+        }),
+      ),
+    ).toBe('submitted');
+    expect(
+      companyDetailsWrite(onboardingState({ kind: 'contractor', country: 'Tajikistan' })),
+    ).toBe('submitted');
+  });
+
+  it('never turns an expert account into a company', () => {
+    expect(
+      companyDetailsWrite(
+        onboardingState({
+          accountType: 'expert',
+          kind: 'individual',
+          country: 'Uzbekistan',
+          ...CONSENT,
+        }),
+      ),
+    ).toBe('other_account');
   });
 });

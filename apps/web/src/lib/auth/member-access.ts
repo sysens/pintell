@@ -32,8 +32,9 @@ const ROUTED_ERRORS: Readonly<Partial<Record<ErrorCode, Route>>> = {
 
 /**
  * Who may open a member page. Anonymous → sign-in; no organization →
- * onboarding; an organization that is pending or rejected → no session at all
- * (the caller signs the visitor out and says why); a confirmed organization →
+ * onboarding; an organization that is pending or rejected → not with it (the
+ * access check offers another, confirmed membership or signs the visitor out
+ * and says why); a confirmed organization →
  * in. The API is the authority: its error codes route the same way, and any
  * other failure is surfaced, never treated as "allowed".
  */
@@ -61,4 +62,26 @@ export function decideMemberAccess(input: MemberAccessInput): MemberAccess {
     return { kind: 'review', state: organization.status };
   }
   return { kind: 'member', me: input.me };
+}
+
+/** Times `GET /v1/me` is asked again while the API says it is not ready, and the longest wait. */
+const ME_RETRIES = 2;
+const ME_RETRY_CAP_MS = 2_000;
+
+/**
+ * How long to wait before asking `GET /v1/me` again, or null to stop. Only a
+ * 503 is retried: the API answers it (with `Retry-After`) while a new account
+ * is still being synced from Clerk, and it means "not yet", never "signed out".
+ * The waits are capped so the page renders, or shows its error and a retry
+ * button, within a few seconds.
+ */
+export function meRetryDelayMs(
+  failure: { status: number; code: ErrorCode; retryAfterSeconds: number | null },
+  attempt: number,
+): number | null {
+  const notReady = failure.status === 503 || failure.code === 'service_unavailable';
+  if (!notReady || attempt >= ME_RETRIES) {
+    return null;
+  }
+  return Math.min((failure.retryAfterSeconds ?? 1) * 1000, ME_RETRY_CAP_MS);
 }

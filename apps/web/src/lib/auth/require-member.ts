@@ -11,7 +11,7 @@ import { redirect } from '@/i18n/navigation';
 import { createServerApi, isSignedIn } from '@/lib/api/server';
 import { routes } from '@/lib/routes';
 
-import { decideMemberAccess, type MemberAccess } from './member-access';
+import { decideMemberAccess, type MemberAccess, meRetryDelayMs } from './member-access';
 
 export interface MemberContext {
   me: Me;
@@ -25,17 +25,31 @@ interface MeState {
   error: ErrorCode | null;
 }
 
-/** `GET /v1/me`, once per request however many components ask. */
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * `GET /v1/me`, once per request however many components ask. A 503 (a new
+ * account still being synced) is asked again after its `Retry-After`; if it
+ * persists, the page shows its error with a retry button, never a sign-in.
+ */
 const readMe = cache(async (locale: Locale): Promise<MeState> => {
   const api = await createServerApi({ access: 'member', locale });
-  try {
-    return { me: await api.organization.me(), error: null };
-  } catch (caught) {
-    const failure = ensureError(caught);
-    if (isApiRequestError(failure)) {
-      return { me: null, error: failure.code };
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return { me: await api.organization.me(), error: null };
+    } catch (caught) {
+      const failure = ensureError(caught);
+      if (!isApiRequestError(failure)) {
+        throw failure;
+      }
+      const delay = meRetryDelayMs(failure, attempt);
+      if (delay === null) {
+        return { me: null, error: failure.code };
+      }
+      await wait(delay);
     }
-    throw failure;
   }
 });
 
@@ -53,7 +67,8 @@ export const getViewerAccess = cache(async (locale: Locale): Promise<MemberAcces
  * of that page): anonymous visitors go to sign-in and come back to `returnTo`
  * (a locale-free path such as `routes.chat`), visitors without an organization
  * go to onboarding, and members of a pending or rejected organization to the
- * access check, which ends their session and tells them why.
+ * access check, which offers a confirmed organization they also belong to, or
+ * else ends their session and tells them why.
  * Server Actions have no locale segment: pass the page's `locale` there.
  */
 export async function requireMember(returnTo: string, locale?: Locale): Promise<MemberContext> {

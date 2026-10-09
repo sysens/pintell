@@ -110,6 +110,10 @@ export const webAuthRu = {
     contact: 'Связаться с нами: {email}',
     signingOut: 'Выходим из аккаунта…',
     signOutFailed: 'Не удалось выйти из аккаунта. Попробуйте снова.',
+    checkingOther: 'Проверяем ваши другие аккаунты…',
+    otherConfirmed: 'Аккаунт {name} подтверждён, вы можете продолжить работу в нём.',
+    continueWith: 'Перейти в {name}',
+    switchFailed: 'Не удалось перейти в {name}. Попробуйте снова.',
   },
   clerk: {
     signInTitle: 'Вход в Pintell',

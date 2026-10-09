@@ -3,6 +3,7 @@ import 'server-only';
 import { clerkClient } from '@clerk/nextjs/server';
 import type { OrganizationOnboarding } from '@pintell/contracts';
 
+import { consentPatch } from './consent';
 import type { ExpertRegistrationPort } from './registration';
 import { VENDOR_DATA_CONSENT_VERSION } from './schema';
 
@@ -13,7 +14,9 @@ type Clerk = Awaited<ReturnType<typeof clerkClient>>;
 
 /**
  * The administrator's consent to the organization's data being processed, on
- * their private metadata (never readable by the browser), per organization.
+ * their private metadata (never readable by the browser), one record per
+ * organization: a member of a company who registers as an expert has consented
+ * for both. No server reads it back; it is the record of who agreed and when.
  */
 async function recordConsent(
   clerk: Clerk,
@@ -21,10 +24,12 @@ async function recordConsent(
   organizationId: string,
   acceptedAt: string,
 ): Promise<void> {
+  const user = await clerk.users.getUser(userId);
   await clerk.users.updateUserMetadata(userId, {
-    privateMetadata: {
-      vendorDataConsent: { version: VENDOR_DATA_CONSENT_VERSION, acceptedAt, organizationId },
-    },
+    privateMetadata: consentPatch(user.privateMetadata, organizationId, {
+      version: VENDOR_DATA_CONSENT_VERSION,
+      acceptedAt,
+    }),
   });
 }
 

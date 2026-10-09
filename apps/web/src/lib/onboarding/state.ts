@@ -40,6 +40,21 @@ export function onboardingState(metadata: object | null | undefined): Onboarding
   };
 }
 
+/**
+ * Whether the company step may write its details on the active organization:
+ * never on an expert account (it stays an expert), and never once they were
+ * submitted. An operator reviews, or has already confirmed, what was sent; the
+ * page hiding the step does not stop a stale form or a hand-made request.
+ */
+export function companyDetailsWrite(
+  state: OnboardingState,
+): 'allowed' | 'other_account' | 'submitted' {
+  if (state.accountType === 'expert') {
+    return 'other_account';
+  }
+  return state.submitted ? 'submitted' : 'allowed';
+}
+
 /** What the onboarding page shows. */
 export type OnboardingStep = 'choice' | 'company-create' | 'company-details' | 'expert';
 

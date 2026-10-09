@@ -2,6 +2,7 @@ export * from './analytics.js';
 export * from './env/fields.js';
 export * from './env/fragments.js';
 export * from './env/parse-env.js';
+export * from './error-redaction.js';
 export * from './fetch.js';
 export * from './logger.js';
 export * from './mask.js';

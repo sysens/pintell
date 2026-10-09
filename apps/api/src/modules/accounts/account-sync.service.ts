@@ -19,6 +19,14 @@ import { RevokedSuperAdmins } from './revoked-super-admins.js';
 /** Long enough for a Clerk read plus a few writes; a crashed holder frees it this soon. */
 const LOCK_TTL_MS = 15_000;
 /**
+ * How long a first request waits for the webhook that holds the user's lock: its
+ * Clerk read and writes take well under a second, so this covers it without
+ * holding the request anywhere near the lock's TTL.
+ */
+export const LAZY_SYNC_WAIT_MS = 3000;
+const LAZY_SYNC_POLL_MS = 250;
+const LAZY_SYNC_RETRY_AFTER_SECONDS = 2;
+/**
  * The operator notice waits a little, so the creator's membership webhook (sent
  * right after `organization.created`) has landed and the notice can name them.
  */
@@ -76,25 +84,51 @@ export class AccountSyncService {
   ) {}
 
   reconcileUser(userId: string, mode: SyncMode = 'webhook'): Promise<void> {
-    return this.exclusive(`clerk:user:${userId}`, mode, async () => {
-      const user = await this.directory.getUser(userId);
-      if (user === null) {
-        await this.deleteUserUnlocked(userId);
+    return this.exclusive(`clerk:user:${userId}`, mode, () => this.reconcileUserUnlocked(userId));
+  }
+
+  private async reconcileUserUnlocked(userId: string): Promise<void> {
+    const user = await this.directory.getUser(userId);
+    if (user === null) {
+      await this.deleteUserUnlocked(userId);
+      return;
+    }
+    await this.mirror.upsertUser(user);
+    // Bootstrap: the configured operators become super-admins once Clerk has
+    // verified that they own the address, unless an operator has since
+    // revoked it in the console (which also records it, so it stays revoked).
+    if (
+      user.emailVerified &&
+      user.email !== null &&
+      this.config.superAdminEmails.has(user.email.toLowerCase()) &&
+      !(await this.revoked.has(userId))
+    ) {
+      await this.relationships.grantSuperAdmin(userId);
+      this.logger.info({ userId, email: maskEmail(user.email) }, 'super-admin granted');
+    }
+  }
+
+  /**
+   * A first request that finds the user's row missing while the `user.created`
+   * webhook holds the lock waits for that webhook to write it, briefly, instead of
+   * answering as if the session were invalid. Still missing then: 503 with a retry
+   * hint (the web app retries `/v1/me` on it), never 401, which signs the user out.
+   */
+  private async syncMissingUser(userId: string): Promise<void> {
+    const outcome = await this.locks.runExclusive(`clerk:user:${userId}`, LOCK_TTL_MS, () =>
+      this.reconcileUserUnlocked(userId),
+    );
+    if (outcome.status === 'done') {
+      return;
+    }
+    for (let waited = 0; waited < LAZY_SYNC_WAIT_MS; waited += LAZY_SYNC_POLL_MS) {
+      await new Promise<void>((resolve) => setTimeout(resolve, LAZY_SYNC_POLL_MS));
+      if ((await this.mirror.userState(userId)) !== 'missing') {
         return;
       }
-      await this.mirror.upsertUser(user);
-      // Bootstrap: the configured operators become super-admins once Clerk has
-      // verified that they own the address, unless an operator has since
-      // revoked it in the console (which also records it, so it stays revoked).
-      if (
-        user.emailVerified &&
-        user.email !== null &&
-        this.config.superAdminEmails.has(user.email.toLowerCase()) &&
-        !(await this.revoked.has(userId))
-      ) {
-        await this.relationships.grantSuperAdmin(userId);
-        this.logger.info({ userId, email: maskEmail(user.email) }, 'super-admin granted');
-      }
+    }
+    throw new AppError('service_unavailable', 503, 'Your account is still being set up.', {
+      retryAfterSeconds: LAZY_SYNC_RETRY_AFTER_SECONDS,
     });
   }
 
@@ -188,7 +222,7 @@ export class AccountSyncService {
   async ensureSynced(principal: Principal): Promise<void> {
     const { userId, organizationId } = principal;
     if ((await this.mirror.userState(userId)) === 'missing') {
-      await this.reconcileUser(userId, 'lazy');
+      await this.syncMissingUser(userId);
     }
     if (organizationId === null) {
       return;

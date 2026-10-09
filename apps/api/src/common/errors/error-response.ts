@@ -9,6 +9,8 @@ import { RequestValidationError } from './request-validation.js';
 
 /** How long a client should wait before retrying after an authorization outage. */
 const AUTHZ_RETRY_AFTER_SECONDS = 5;
+/** …and after its query was stopped by the statement timeout. */
+const QUERY_RETRY_AFTER_SECONDS = 5;
 
 /** What the filter sends and how loudly it reports the failure. */
 export interface ErrorResponse {
@@ -69,13 +71,38 @@ function severityOf(status: number, code: ErrorCode): ErrorResponse['severity'] 
   return code === 'internal_error' ? 'unexpected' : 'degraded';
 }
 
-/** Fastify raises plain errors with `statusCode` for transport problems (malformed JSON). */
+/**
+ * Fastify raises plain errors with `statusCode` for transport problems: malformed
+ * JSON (4xx), and a handler past its timeout (`FST_ERR_HANDLER_TIMEOUT`, 503) —
+ * an overloaded dependency, not a bug. Fastify's own 500s stay internal errors.
+ */
 function transportStatus(error: Error): number | null {
   if ('statusCode' in error && typeof error.statusCode === 'number') {
     const status = error.statusCode;
-    return status >= 400 && status < 500 ? status : null;
+    if (status >= 400 && status < 500) {
+      return status;
+    }
+    const fastifyError =
+      'code' in error && typeof error.code === 'string' && error.code.startsWith('FST_ERR_');
+    return status === 503 && fastifyError ? status : null;
   }
   return null;
+}
+
+/** Postgres `query_canceled`: the session's statement timeout (or an operator) stopped it. */
+const QUERY_CANCELED = '57014';
+const MAX_CAUSE_DEPTH = 5;
+
+/** A query stopped by `DATABASE_STATEMENT_TIMEOUT_MS`, anywhere in the cause chain (Drizzle wraps it). */
+function isCanceledQuery(error: Error): boolean {
+  let current: Error | undefined = error;
+  for (let depth = 0; current !== undefined && depth < MAX_CAUSE_DEPTH; depth += 1) {
+    if ('code' in current && current.code === QUERY_CANCELED) {
+      return true;
+    }
+    current = current.cause instanceof Error ? current.cause : undefined;
+  }
+  return false;
 }
 
 /**
@@ -141,7 +168,22 @@ export function toErrorResponse(error: Error, requestId: string | undefined): Er
   const status = transportStatus(error);
   if (status !== null) {
     const code = error instanceof SyntaxError ? 'parse_error' : codeForStatus(status);
-    return { status, body: envelope({ code, status }, requestId), severity: 'expected' };
+    return {
+      status,
+      body: envelope({ code, status }, requestId),
+      severity: severityOf(status, code),
+    };
+  }
+  if (isCanceledQuery(error)) {
+    // Too slow under the current load: the client may retry; logged, not a Sentry issue.
+    return {
+      status: 503,
+      body: envelope(
+        { code: 'service_unavailable', status: 503, retryAfterSeconds: QUERY_RETRY_AFTER_SECONDS },
+        requestId,
+      ),
+      severity: 'degraded',
+    };
   }
   return {
     status: 500,

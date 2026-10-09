@@ -145,6 +145,29 @@ describe('parseEnv', () => {
     );
   });
 
+  it('accepts only webhook secrets svix can decode at boot', () => {
+    const secret = (value: string) =>
+      parseEnv(clerkEnv.pick({ CLERK_WEBHOOK_SIGNING_SECRET: true }), {
+        CLERK_WEBHOOK_SIGNING_SECRET: value,
+      });
+    for (const valid of [
+      'whsec_ZGV2LXBsYWNlaG9sZGVy',
+      'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw',
+      'whsec_c2VjcmV0LW90aGVyLXNlY3JldC0xMjM0NQ==',
+      'whsec_YQ==',
+    ]) {
+      expect(() => secret(valid)).not.toThrow();
+    }
+    // Short of four characters, outside the alphabet, padded in the middle or past two `=`.
+    for (const invalid of ['whsec_dev', 'whsec_dev-secret', 'whsec_ab=c', 'whsec_a===']) {
+      const error = issuesOf(() => secret(invalid));
+      expect(new Set(error.issues.map((issue) => issue.variable))).toEqual(
+        new Set(['CLERK_WEBHOOK_SIGNING_SECRET']),
+      );
+      expect(error.message).not.toContain(invalid);
+    }
+  });
+
   it('validates Telegram credentials by shape', () => {
     const schema = telegramEnv;
     expect(() =>

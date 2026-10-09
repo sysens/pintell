@@ -86,6 +86,38 @@ describe('toErrorResponse', () => {
     expect(mapped(syntax).body.error).toMatchObject({ code: 'parse_error', status: 400 });
   });
 
+  it('maps a handler timeout to 503, logged as degraded rather than reported as a bug', () => {
+    const timeout = Object.assign(new Error("Request timed out after 30000 ms on route '/v1/x'"), {
+      code: 'FST_ERR_HANDLER_TIMEOUT',
+      statusCode: 503,
+    });
+    expect(mapped(timeout)).toMatchObject({
+      status: 503,
+      severity: 'degraded',
+      body: { error: { code: 'service_unavailable', status: 503 } },
+    });
+    // Only Fastify's own 503 is trusted; anything else with a 5xx status is still a bug.
+    const foreign = Object.assign(new Error('upstream said 503'), { statusCode: 503 });
+    expect(mapped(foreign)).toMatchObject({ status: 500, severity: 'unexpected' });
+    const fastifyBug = Object.assign(new Error('serializer failed'), {
+      code: 'FST_ERR_FAILED_ERROR_SERIALIZATION',
+      statusCode: 500,
+    });
+    expect(mapped(fastifyBug)).toMatchObject({ status: 500, severity: 'unexpected' });
+  });
+
+  it('maps a query stopped by the statement timeout to 503 with a retry hint', () => {
+    const canceled = Object.assign(new Error('canceling statement due to statement timeout'), {
+      code: '57014',
+    });
+    const wrapped = new Error('Failed query: select 1\nparams: ', { cause: canceled });
+    expect(mapped(wrapped)).toMatchObject({
+      status: 503,
+      severity: 'degraded',
+      body: { error: { code: 'service_unavailable', retryAfterSeconds: 5 } },
+    });
+  });
+
   it('hides unknown failures behind 500 internal_error', () => {
     const response = mapped(new TypeError("Cannot read properties of undefined (reading 'id')"));
     expect(response.status).toBe(500);

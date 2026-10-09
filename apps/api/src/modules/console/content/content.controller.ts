@@ -41,6 +41,8 @@ import {
   resanitizeResultSchema,
 } from '@pintell/contracts';
 
+import { CurrentPrincipal } from '../../../common/auth/auth.decorators.js';
+import type { Principal } from '../../../common/auth/principal.js';
 import { RequireConsoleModule } from '../../../common/authz/access.decorators.js';
 import { RateLimit } from '../../../common/rate-limit/rate-limit.policies.js';
 import { Actor, type ConsoleActor } from '../shared/actor.js';
@@ -73,14 +75,18 @@ export class ExplorerController {
   projectDocuments(
     @Param('id', { schema: projectIdSchema }) id: string,
     @Query({ schema: explorerProjectDocumentsQuerySchema }) query: ExplorerProjectDocumentsQuery,
+    @CurrentPrincipal() principal: Principal,
   ): Promise<ConsoleDocumentListResponse> {
-    return this.explorer.documents({ ...query, projectId: id });
+    return this.explorer.documents({ ...query, projectId: id }, principal);
   }
 
   @Get('notices/:id')
   @SerializeOptions({ schema: explorerNoticeDetailSchema })
-  notice(@Param('id', { schema: noticeIdSchema }) id: string): Promise<ExplorerNoticeDetail> {
-    return this.explorer.notice(id);
+  notice(
+    @Param('id', { schema: noticeIdSchema }) id: string,
+    @CurrentPrincipal() principal: Principal,
+  ): Promise<ExplorerNoticeDetail> {
+    return this.explorer.notice(id, principal);
   }
 
   /** Model spend and token counts: the compliance module on top of the explorer. */
@@ -93,8 +99,11 @@ export class ExplorerController {
 
   @Get('documents/:id')
   @SerializeOptions({ schema: explorerDocumentDetailSchema })
-  document(@Param('id', { schema: uuidSchema }) id: string): Promise<ExplorerDocumentDetail> {
-    return this.explorer.document(id);
+  document(
+    @Param('id', { schema: uuidSchema }) id: string,
+    @CurrentPrincipal() principal: Principal,
+  ): Promise<ExplorerDocumentDetail> {
+    return this.explorer.document(id, principal);
   }
 }
 
@@ -108,8 +117,9 @@ export class DocumentsController {
   @SerializeOptions({ schema: consoleDocumentListResponseSchema })
   list(
     @Query({ schema: consoleDocumentListQuerySchema }) query: ConsoleDocumentListQuery,
+    @CurrentPrincipal() principal: Principal,
   ): Promise<ConsoleDocumentListResponse> {
-    return this.explorer.documents(query);
+    return this.explorer.documents(query, principal);
   }
 }
 

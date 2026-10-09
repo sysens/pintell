@@ -6,7 +6,19 @@ import {
   notices,
   projects,
 } from '@pintell/db/schema';
-import { arrayOverlaps, eq, exists, gte, inArray, isNotNull, or, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  arrayOverlaps,
+  eq,
+  exists,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 
 import { matchesText } from '../shared/sql.js';
 import { stageCondition } from './document-rows.js';
@@ -60,7 +72,10 @@ export function linkedToProject(projectId: string): SQL {
 }
 
 /** The documents list's filters (legacy `AdminDocumentViewSet`). */
-export function documentListConditions(query: ConsoleDocumentListQuery): SQL[] {
+export function documentListConditions(
+  query: ConsoleDocumentListQuery,
+  searchPrivateLinks = false,
+): SQL[] {
   const conditions: SQL[] = [];
   if (query.status !== undefined) {
     conditions.push(inArray(documents.status, query.status));
@@ -84,7 +99,15 @@ export function documentListConditions(query: ConsoleDocumentListQuery): SQL[] {
     conditions.push(eq(documents.hasTextLayer, query.hasTextLayer));
   }
   if (query.q !== undefined) {
-    conditions.push(matchesText(query.q, [documents.filename, documents.title, documents.url]));
+    // A private upload's link is matched only for whoever may read it (see
+    // `toConsoleDocument`); otherwise a search would reveal it character by character.
+    const byLink = matchesText(query.q, [documents.url]);
+    conditions.push(
+      or(
+        matchesText(query.q, [documents.filename, documents.title]),
+        searchPrivateLinks ? byLink : and(isNull(documents.ownerOrganizationId), byLink),
+      ) ?? byLink,
+    );
   }
   return conditions;
 }

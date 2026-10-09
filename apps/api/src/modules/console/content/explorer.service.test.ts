@@ -70,9 +70,12 @@ function setup(overrides: Partial<ExplorerReads> = {}, notice: NoticeRow | null 
     { find: () => Promise.resolve(notice) },
     { focusGroup: 'cis_plus' },
     { ...silentLog, warn },
+    { isPlatformAdmin: () => Promise.resolve(false) },
   );
   return { service, scopes, warn };
 }
+
+const VIEWER = { userId: 'user_operator' };
 
 describe('ExplorerService.projects', () => {
   it('lists the focus scope by default and merges the per-project counts', async () => {
@@ -137,7 +140,7 @@ describe('ExplorerService drill-down', () => {
   it('reads a notice with its extraction progress and documents', async () => {
     const run: LatestRunRow = { layers: ['L1', 'L2'], status: 'ok', createdAt: NOW };
     const { service } = setup({ latestRun: () => Promise.resolve(run) });
-    const detail = await service.notice('OP00312345', NOW);
+    const detail = await service.notice('OP00312345', VIEWER, NOW);
     expect(detail.extraction).toEqual({
       state: 'done',
       layers: ['L1', 'L2'],
@@ -152,19 +155,21 @@ describe('ExplorerService drill-down', () => {
     const { service, warn } = setup({
       documentRequirements: () => Promise.resolve([requirementRow(), broken]),
     });
-    const detail = await service.document('d0000000-0000-4000-8000-000000000001');
+    const detail = await service.document('d0000000-0000-4000-8000-000000000001', VIEWER);
     expect(detail.requirements).toHaveLength(1);
     expect(warn).toHaveBeenCalledWith({ requirementId: 'r-broken' }, expect.any(String));
   });
 
   it('is 404 for a document that does not exist', async () => {
     const { service } = setup({ document: () => Promise.resolve(null) });
-    await expect(service.document('d-missing')).rejects.toMatchObject({ code: 'not_found' });
+    await expect(service.document('d-missing', VIEWER)).rejects.toMatchObject({
+      code: 'not_found',
+    });
   });
 
   it('pages the documents list with an exact total', async () => {
     const { service } = setup();
-    const page = await service.documents({ page: 2, pageSize: 25 });
+    const page = await service.documents({ page: 2, pageSize: 25 }, VIEWER);
     expect(page).toMatchObject({ page: 2, total: 41, totalIsEstimate: false });
   });
 });
@@ -219,7 +224,7 @@ describe('ExplorerService records', () => {
       noticeExpertPositions: () =>
         Promise.resolve([expertPositionRow(), expertPositionRow({ id: 'e2', roleSlug: null })]),
     });
-    const detail = await service.notice('OP00312345', NOW);
+    const detail = await service.notice('OP00312345', VIEWER, NOW);
     expect(detail.award).toBeNull();
     expect(detail.expertPositions.map((position) => position.role?.slug ?? null)).toEqual([
       'team-leader',
@@ -237,7 +242,7 @@ describe('ExplorerService records', () => {
           bidderRow({ role: 'rejected', name: 'Delta', price: null, rejectionReason: 'Late' }),
         ]),
     });
-    const { award } = await service.notice('OP00312345', NOW);
+    const { award } = await service.notice('OP00312345', VIEWER, NOW);
     expect(award?.contractPrice).toBe(1_150_000);
     expect(award?.bidders.map((bidder) => `${bidder.role}:${bidder.name}`)).toEqual([
       'awarded:Acme Roads LLC',

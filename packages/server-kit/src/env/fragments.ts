@@ -48,6 +48,17 @@ export const redisEnv = z.object({
   REDIS_URL: envUrl(['redis', 'rediss']),
 });
 
+/**
+ * What svix (standardwebhooks → @stablelib/base64) accepts after `whsec_` when
+ * the API boots: the standard alphabet, at least four characters, at most two
+ * `=` at the end, and at least one decoded byte. Anything else throws there
+ * ("incorrect padding", "incorrect characters") instead of failing validation.
+ */
+function isSvixKey(key: string): boolean {
+  const unpadded = key.replace(/={1,2}$/, '');
+  return key.length >= 4 && /^[A-Za-z0-9+/]+$/.test(unpadded) && unpadded.length >= 2;
+}
+
 export const clerkEnv = z.object({
   CLERK_SECRET_KEY: z.string().regex(/^sk_(test|live)_\S+$/, 'must be a Clerk secret key (sk_…)'),
   CLERK_PUBLISHABLE_KEY: z
@@ -55,7 +66,11 @@ export const clerkEnv = z.object({
     .regex(/^pk_(test|live)_\S+$/, 'must be a Clerk publishable key (pk_…)'),
   CLERK_WEBHOOK_SIGNING_SECRET: z
     .string()
-    .regex(/^whsec_\S+$/, 'must be a Svix signing secret (whsec_…)'),
+    .regex(/^whsec_\S+$/, 'must be a Svix signing secret (whsec_…)')
+    .refine(
+      (secret) => isSvixKey(secret.slice('whsec_'.length)),
+      'must be whsec_ followed by the base64 key Clerk shows (svix cannot decode this one)',
+    ),
   /** Origins allowed to present session tokens (`azp`); an empty list would accept any. */
   CLERK_AUTHORIZED_PARTIES: envList(originSchema, { min: 1 }),
 });

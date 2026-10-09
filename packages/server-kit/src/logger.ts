@@ -1,6 +1,7 @@
-import { type DestinationStream, type Logger, type LoggerOptions, pino } from 'pino';
+import { type DestinationStream, type LogFn, type Logger, type LoggerOptions, pino } from 'pino';
 
 import type { LogLevel } from './env/fragments.js';
+import { redactError, redactQueryParams } from './error-redaction.js';
 
 export type { Logger } from 'pino';
 
@@ -43,6 +44,41 @@ export const REDACT_PATHS: readonly string[] = [
   ),
 ];
 
+/** `{ err }` (pino's and nestjs-pino's key) and `{ error }` with query values removed. */
+function redactErrorFields(fields: object): object {
+  let redacted = fields;
+  if ('err' in fields && fields.err instanceof Error) {
+    const err = redactError(fields.err);
+    redacted = err === fields.err ? redacted : { ...redacted, err };
+  }
+  if ('error' in fields && fields.error instanceof Error) {
+    const error = redactError(fields.error);
+    redacted = error === fields.error ? redacted : { ...redacted, error };
+  }
+  return redacted;
+}
+
+/**
+ * Removes query values (see error-redaction.ts) from the arguments of every log
+ * call. A hook rather than an `err` serializer: children inherit hooks but not a
+ * serializer that a child overrides, and pino-http's request loggers bring their
+ * own `err` serializer; and pino copies an error's message into `msg` before any
+ * serializer runs.
+ */
+function redactLogArguments(this: Logger, args: Parameters<LogFn>, method: LogFn): void {
+  for (let index = 0; index < args.length; index += 1) {
+    const value = args[index];
+    if (typeof value === 'string') {
+      args[index] = redactQueryParams(value);
+    } else if (value instanceof Error) {
+      args[index] = redactError(value);
+    } else if (index === 0 && typeof value === 'object' && value !== null) {
+      args[index] = redactErrorFields(value);
+    }
+  }
+  method.apply(this, args);
+}
+
 export interface LoggerConfig {
   /** `api`, `worker`, … — added to every line. */
   readonly service: string;
@@ -57,7 +93,8 @@ export interface LoggerConfig {
 
 /**
  * The structured JSON logger for Node apps: ISO timestamps, level names
- * instead of numbers, the service on every line and credentials redacted.
+ * instead of numbers, the service on every line, credentials redacted and query
+ * values kept out of logged errors.
  */
 export function createLogger(config: LoggerConfig): Logger {
   const options: LoggerOptions = {
@@ -69,6 +106,7 @@ export function createLogger(config: LoggerConfig): Logger {
     timestamp: pino.stdTimeFunctions.isoTime,
     formatters: { level: (label) => ({ level: label }) },
     redact: { paths: [...REDACT_PATHS], censor: REDACTED },
+    hooks: { logMethod: redactLogArguments },
   };
   if (config.pretty === true) {
     return pino({

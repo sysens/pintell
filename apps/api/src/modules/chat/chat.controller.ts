@@ -33,12 +33,14 @@ import {
   type RenameConversationBody,
   renameConversationBodySchema,
 } from '@pintell/contracts';
+import { RouteConfig } from '@nestjs/platform-fastify';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { InjectPinoLogger } from 'nestjs-pino';
 
 import { CurrentPrincipal } from '../../common/auth/auth.decorators.js';
 import type { Principal } from '../../common/auth/principal.js';
 import { RequireOrganization } from '../../common/authz/access.decorators.js';
+import { watchResponse } from '../../common/http/response-watch.js';
 import { streamErrorData, streamSse } from '../../common/http/sse.js';
 import type { LogSink } from '../../common/logging/log-sink.js';
 import { RateLimit } from '../../common/rate-limit/rate-limit.policies.js';
@@ -89,11 +91,16 @@ export class ChatController {
   /**
    * The same turn answered in one response once it is stored (legacy
    * `POST /api/v1/chat/`): same checks, rate limit, quota and conversation.
-   * A client that goes away stops the model call, as on the stream.
+   * It waits for the whole answer, so its handler timeout is the model's plus a
+   * margin (`waitsForModel`), and a response that is over before the answer — the
+   * client went away, or a timeout answered first — stops the model call, so
+   * nothing is stored or charged beyond what the provider bills for the
+   * cancelled call, as on the stream.
    */
   @Post()
   @HttpCode(200)
   @RateLimit('chat')
+  @RouteConfig({ waitsForModel: true })
   @SerializeOptions({ schema: chatAnswerSchema })
   async ask(
     @Body({ schema: chatStreamBodySchema }) body: ChatStreamBody,
@@ -101,20 +108,14 @@ export class ChatController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<ChatAnswer> {
     const turn = await this.chat.prepare(principal, organizationOf(principal), body);
-    const disconnected = new AbortController();
-    const onClose = (): void => {
-      if (!reply.raw.writableEnded) {
-        disconnected.abort(new Error('client disconnected'));
-      }
-    };
-    reply.raw.once('close', onClose);
+    const response = watchResponse(reply.raw);
     try {
       return await this.orchestrator.complete(
         turn,
-        AbortSignal.any([disconnected.signal, this.lifecycle.shutdownSignal]),
+        AbortSignal.any([response.signal, this.lifecycle.shutdownSignal]),
       );
     } finally {
-      reply.raw.off('close', onClose);
+      response.release();
     }
   }
 

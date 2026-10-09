@@ -69,7 +69,7 @@ describe('enqueue', () => {
     expect(call?.opts).toMatchObject({
       attempts: QUEUE_POLICIES.extract.defaultJobOptions.attempts,
       removeOnComplete: { age: 86_400, count: 1000 },
-      removeOnFail: { age: 14 * 86_400 },
+      removeOnFail: { age: 14 * 86_400, count: 2000 },
       deduplication: { id: 'extract-notice:OP1:L1-L2:normal' },
     });
     expect(call?.opts?.jobId).toBe(job.id);

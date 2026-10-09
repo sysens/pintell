@@ -1,4 +1,4 @@
-import { type ClaudeClient, SimilarityJudge } from '@pintell/ai';
+import { type ClaudeClient, type ModelSettings, SimilarityJudge } from '@pintell/ai';
 import { Injectable, Module } from '@nestjs/common';
 
 import { CLAUDE_CLIENT } from '../../infra/tokens.js';
@@ -11,6 +11,8 @@ import {
 import { DrizzleExtractionStore } from './drizzle-extraction-store.js';
 import {
   createExtractor,
+  EXTRACTION_MODEL_SETTINGS,
+  extractionModel,
   extractionModelSettings,
   REQUIREMENT_EXTRACTOR,
 } from './extract-config.js';
@@ -21,7 +23,8 @@ import { ExtractionStore } from './extraction-store.js';
 import { FollowUpQueue } from './follow-ups.js';
 import { JudgeSimilarityHandler, SIMILARITY_JUDGE } from './judge-similarity.handler.js';
 import { DrizzleSimilarityStore, SimilarityStore } from './similarity-store.js';
-import { EXTRACTION_SPEND_CAPS, SpendGuard, spendCaps } from './spend-cap.js';
+import { EXTRACTION_MODEL, EXTRACTION_SPEND_CAPS, SpendGuard, spendCaps } from './spend-cap.js';
+import { DrizzleSpendLedger, SpendLedger } from './spend-ledger.js';
 import { SummariseNoticeHandler } from './summarise-notice.handler.js';
 import { DrizzleUploadQuota, UploadQuota } from './upload-quota.js';
 
@@ -57,17 +60,25 @@ export class ExtractProcessor implements QueueProcessor {
     { provide: ExtractionStore, useClass: DrizzleExtractionStore },
     { provide: UploadQuota, useClass: DrizzleUploadQuota },
     { provide: SimilarityStore, useClass: DrizzleSimilarityStore },
+    { provide: SpendLedger, useClass: DrizzleSpendLedger },
+    // Parsed once, at boot: a model without a price stops the worker here.
+    { provide: EXTRACTION_MODEL_SETTINGS, useFactory: () => extractionModelSettings() },
+    {
+      provide: EXTRACTION_MODEL,
+      useFactory: (settings: Partial<ModelSettings>) => extractionModel(settings),
+      inject: [EXTRACTION_MODEL_SETTINGS],
+    },
     {
       provide: SIMILARITY_JUDGE,
-      useFactory: (client: ClaudeClient | null) =>
-        client === null ? null : new SimilarityJudge(client, extractionModelSettings()),
-      inject: [CLAUDE_CLIENT],
+      useFactory: (client: ClaudeClient | null, settings: Partial<ModelSettings>) =>
+        client === null ? null : new SimilarityJudge(client, settings),
+      inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS],
     },
     {
       provide: REQUIREMENT_EXTRACTOR,
-      useFactory: (client: ClaudeClient | null) =>
-        createExtractor(client, extractionModelSettings()),
-      inject: [CLAUDE_CLIENT],
+      useFactory: (client: ClaudeClient | null, settings: Partial<ModelSettings>) =>
+        createExtractor(client, settings),
+      inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS],
     },
     { provide: EXTRACTION_SPEND_CAPS, useFactory: () => spendCaps() },
     SpendGuard,

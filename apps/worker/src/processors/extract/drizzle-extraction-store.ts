@@ -1,6 +1,6 @@
 import type { VocabularyEntry } from '@pintell/ai/extraction';
 import type { JsonObject } from '@pintell/contracts';
-import { type Database, type ExtractionSpend, publicExtractionSpend } from '@pintell/db';
+import type { Database } from '@pintell/db';
 import {
   analysisRequests,
   complianceScores,
@@ -106,16 +106,12 @@ export class DrizzleExtractionStore extends ExtractionStore {
     return insertRunningRun(this.db, start);
   }
 
-  finishRun(runId: string, write: RunWrite): Promise<void> {
-    return finishRunTransaction(this.db, runId, write);
+  finishRun(runId: string, write: RunWrite, spendHoldId?: string): Promise<void> {
+    return finishRunTransaction(this.db, runId, write, spendHoldId);
   }
 
-  failRun(runId: string, error: string, now: Date): Promise<void> {
-    return markRunFailed(this.db, runId, error, now);
-  }
-
-  publicSpend(now: Date): Promise<ExtractionSpend> {
-    return publicExtractionSpend(this.db, now);
+  failRun(runId: string, error: string, now: Date, spendHoldId?: string): Promise<void> {
+    return markRunFailed(this.db, runId, error, now, spendHoldId);
   }
 
   async scoredOrganizations(noticeId: string): Promise<string[]> {

@@ -1,7 +1,7 @@
 import { ensureError } from '@pintell/contracts';
 import {
   type Block,
-  blocksFromDocx,
+  blocksFromDocxIsolated,
   blocksFromHtml,
   blocksFromMarkdown,
   type Chunk,
@@ -50,12 +50,25 @@ async function requireBytes(input: ChunkingInput): Promise<Uint8Array> {
   return bytes;
 }
 
+/**
+ * Heap ceiling of the thread that reads a DOCX upload's structure. worker-ai
+ * runs a 448 MB heap in a 640 MB container, so the thread gets what is left
+ * rather than the 384 MB a harvest parse gets; a file that needs more is cut
+ * by sentences over the text the upload pipeline already stored.
+ */
+export const DOCX_BLOCKS_HEAP_MB = 160;
+
 /** Headings and tables of an upload, from its original bytes where the text lost them. */
 async function uploadBlocks(input: ChunkingInput): Promise<Block[]> {
   const { format, text } = input.document;
   switch (format) {
     case 'docx':
-      return blocksFromDocx(await requireBytes(input));
+      // On its own thread: mammoth inflates the whole zip, and the size check
+      // before it trusts what the zip says about itself.
+      return blocksFromDocxIsolated(await requireBytes(input), {
+        maxHeapMb: DOCX_BLOCKS_HEAP_MB,
+        transfer: true,
+      });
     case 'html':
       return blocksFromHtml(decodeText(await requireBytes(input)));
     case 'text':

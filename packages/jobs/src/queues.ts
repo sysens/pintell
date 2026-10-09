@@ -32,10 +32,14 @@ const DAY = 24 * 60 * 60 * SECOND;
 /**
  * Finished jobs are evidence for the operator console (queue depth, recent
  * failures), not an archive: completed jobs are kept a day, failed ones two
- * weeks so a failure over a long weekend is still inspectable.
+ * weeks so a failure over a long weekend is still inspectable. Both are
+ * capped by count too: Redis runs `noeviction`, so a failure storm (an
+ * upstream down for a day, a bad deploy) kept by age alone would fill it
+ * and stop every queue. The newest 2 000 failures per queue are plenty to
+ * group by reason (docs/RUNBOOK.md, "Failed jobs").
  */
 const KEEP_COMPLETED = { age: DAY, count: 1000 } as const;
-const KEEP_FAILED = { age: 14 * DAY } as const;
+const KEEP_FAILED = { age: 14 * DAY, count: 2000 } as const;
 
 /** Jitter spreads retries of a burst that failed together (an upstream outage) over time. */
 const BACKOFF_JITTER = 0.2;

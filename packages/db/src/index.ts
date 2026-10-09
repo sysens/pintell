@@ -36,6 +36,19 @@ export {
 export { aiCallSink, type AiCallRow, recordAiCall } from './queries/ai-calls.js';
 export { type ExtractionSpend, publicExtractionSpend } from './queries/extraction-spend.js';
 export {
+  ceilingPassed,
+  holdPublicSpend,
+  publicSpendInFlight,
+  type ReclaimedSpendHolds,
+  reclaimStaleSpendHolds,
+  releasePublicSpendHold,
+  type SpendCeilings,
+  type SpendHoldInput,
+  type SpendHoldResult,
+  STALE_SPEND_HOLD_AGE_MS,
+} from './queries/spend-holds.js';
+export {
+  countedRun,
   failedLayers,
   failedLayersColumn,
   latestUsableDocumentFetches,

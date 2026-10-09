@@ -149,11 +149,13 @@ export class FetchDocumentHandler {
     if (submitted === null && archiveFormat(outcome.bytes) !== null) {
       return this.#readArchive(document, outcome.bytes, bytes, now, context);
     }
+    // Stored already: the bytes move to the parsing thread rather than being copied.
     const content = extractedContent(
       await extractDocument(outcome.bytes, {
         format: outcome.format,
         contentType: outcome.contentType,
         isolate: true,
+        transfer: true,
       }),
     );
     await this.store.saveContent(document.id, bytes, content, document.attempts + 1, now);

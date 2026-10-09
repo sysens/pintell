@@ -1,0 +1,68 @@
+import { priceFor, SIMILARITY_DEFAULTS } from '@pintell/ai';
+import { type DocumentPlan, EXTRACTION_DEFAULTS } from '@pintell/ai/extraction';
+
+/**
+ * Conservative characters per token for a reservation. Legal English runs
+ * nearer four; three over-reserves slightly, and the settle step then books
+ * what the provider actually billed.
+ */
+const CHARS_PER_TOKEN = 3;
+/** The cached system prompt plus per-call instructions, rounded up. */
+const PROMPT_OVERHEAD_TOKENS = 8_000;
+
+/** The most one model request may occupy and bill. */
+export interface CallShape {
+  readonly inputTokens: number;
+  readonly maxOutputTokens: number;
+}
+
+function promptTokens(sourceChars: number): number {
+  return Math.ceil(Math.max(0, sourceChars) / CHARS_PER_TOKEN) + PROMPT_OVERHEAD_TOKENS;
+}
+
+/** One extraction request over `sourceChars` of text: its prompt and its whole output budget. */
+export function extractionCall(sourceChars: number): CallShape {
+  return { inputTokens: promptTokens(sourceChars), maxOutputTokens: EXTRACTION_DEFAULTS.maxTokens };
+}
+
+/** Tokens one extraction request may count against an organization's quota. */
+export function extractionCallTokens(sourceChars: number): number {
+  const call = extractionCall(sourceChars);
+  return call.inputTokens + call.maxOutputTokens;
+}
+
+/** The requests `readDocument` makes for a plan: one per selected chunk, the whole document being one. */
+export function planCalls(plan: DocumentPlan): CallShape[] {
+  return plan.selected.map((chunk) => extractionCall(chunk.text.length));
+}
+
+/** One similarity judgement over `promptChars` of criterion and records. */
+export function similarityCall(promptChars: number): CallShape {
+  return {
+    inputTokens: promptTokens(promptChars),
+    maxOutputTokens: SIMILARITY_DEFAULTS.maxTokens,
+  };
+}
+
+/** The smallest request a paid job makes: no source text, the full output budget. */
+export const SMALLEST_CALL: CallShape = extractionCall(0);
+
+/**
+ * What `calls` may bill at most at `model`'s published rates: every prompt
+ * token at the dearer of the input and cache-write rates, and the whole output
+ * budget spent. Null when the model has no price — an unpriced call is never
+ * taken for a free one.
+ */
+export function worstCaseUsd(model: string, calls: readonly CallShape[]): number | null {
+  const price = priceFor(model);
+  if (price === null) {
+    return null;
+  }
+  const inputRate = Math.max(price.input, price.cacheWrite);
+  // A price per million tokens is micro-dollars per token.
+  const micro = calls.reduce(
+    (sum, call) => sum + call.inputTokens * inputRate + call.maxOutputTokens * price.output,
+    0,
+  );
+  return Math.ceil(micro) / 1_000_000;
+}

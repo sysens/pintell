@@ -147,16 +147,24 @@ export class ProcessUploadHandler {
         { owner, context },
       );
     }
+    // Measured before the parser takes the bytes over (they move, not copied).
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const sizeBytes = bytes.byteLength;
     const content = extractedContent(
-      await extractDocument(bytes, { format, contentType: document.contentType, isolate: true }),
+      await extractDocument(bytes, {
+        format,
+        contentType: document.contentType,
+        isolate: true,
+        transfer: true,
+      }),
     );
     const now = this.clock.now();
     await this.store.saveContent(
       document.id,
       {
-        sha256: createHash('sha256').update(bytes).digest('hex'),
+        sha256,
         storageKey: key,
-        sizeBytes: bytes.byteLength,
+        sizeBytes,
         contentType: document.contentType,
         httpStatus: null,
         filename: null,

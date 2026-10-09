@@ -28,6 +28,7 @@ export function extractLegacyOfficeIsolated(
       input,
       parser: format === 'doc' ? 'the DOC parser' : 'the XLS parser',
       format,
+      bytes,
     },
     options,
   );

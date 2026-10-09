@@ -6,10 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { Clock } from '../../infra/clock.js';
 import { ErrorReporter } from '../../infra/error-reporter.js';
 import { JobProducer } from '../../infra/job-producer.js';
+import { LeaseStore } from '../../infra/lease.js';
 import { CLAUDE_CLIENT, DATABASE, WORKER_SETTINGS } from '../../infra/tokens.js';
 import { type QueueProcessor, queueProcessorToken } from '../../runtime/handler.js';
 import {
   FixedClock,
+  MemoryLeaseStore,
   RecordingJobProducer,
   RecordingReporter,
   testContext,
@@ -31,6 +33,7 @@ import { ExtractModule } from './extract.module.js';
     { provide: JobProducer, useValue: new RecordingJobProducer() },
     { provide: ErrorReporter, useValue: new RecordingReporter() },
     { provide: ObjectStore, useValue: objectStore(new Map()) },
+    { provide: LeaseStore, useValue: new MemoryLeaseStore() },
   ],
   exports: [
     DATABASE,
@@ -40,6 +43,7 @@ import { ExtractModule } from './extract.module.js';
     JobProducer,
     ErrorReporter,
     ObjectStore,
+    LeaseStore,
   ],
 })
 class FakeInfraModule {}

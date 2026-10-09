@@ -38,6 +38,43 @@ export function failedLayers(raw: readonly string[] | null): ExtractionLayer[] {
   return (raw ?? []).filter(isLayer);
 }
 
+/**
+ * The run's layers that were cut off rather than tried (`stats.interruptedLayers`):
+ * by the worker's shutdown, or by a spend ceiling met mid-pass.
+ */
+const interruptedLayersColumn = sql<
+  string[] | null
+>`jsonb_path_query_array(${extractionRuns.stats}, '$.interruptedLayers[*]')`;
+
+/**
+ * A run as the read history counts it. A layer that was cut off is neither
+ * read nor tried — the shutdown or the ceiling stopped it, not the tender —
+ * so it never brings a notice closer to `exhausted`; a run with nothing else
+ * drops out of the history entirely. What its other layers read still
+ * counts, and when the cut was the run's only trouble those layers count as
+ * cleanly read (a rule pass that found nothing is not a failed one).
+ */
+export function countedRun(
+  run: StoredExtractionRun,
+  interrupted: readonly ExtractionLayer[],
+): StoredExtractionRun | null {
+  if (interrupted.length === 0) {
+    return run;
+  }
+  const layers = run.layers.filter((layer) => !interrupted.includes(layer));
+  if (layers.length === 0) {
+    return null;
+  }
+  const failed = run.failedLayers.filter((layer) => !interrupted.includes(layer));
+  const troubled = run.status === 'failed' || run.status === 'degraded';
+  return {
+    ...run,
+    layers,
+    failedLayers: failed,
+    status: troubled && failed.length === 0 ? 'ok' : run.status,
+  };
+}
+
 /** Public extraction runs of the notices, any status; uploads and summary calls are not reads. */
 export async function publicExtractionRuns(
   db: Executor,
@@ -53,6 +90,7 @@ export async function publicExtractionRuns(
       status: extractionRuns.status,
       createdAt: extractionRuns.createdAt,
       failed: failedLayersColumn,
+      interrupted: interruptedLayersColumn,
     })
     .from(extractionRuns)
     .where(
@@ -62,7 +100,13 @@ export async function publicExtractionRuns(
         eq(extractionRuns.purpose, 'extraction'),
       ),
     );
-  return rows.map(({ failed, ...run }) => ({ ...run, failedLayers: failedLayers(failed) }));
+  return rows.flatMap(({ failed, interrupted, ...run }) => {
+    const counted = countedRun(
+      { ...run, failedLayers: failedLayers(failed) },
+      failedLayers(interrupted),
+    );
+    return counted === null ? [] : [counted];
+  });
 }
 
 /**

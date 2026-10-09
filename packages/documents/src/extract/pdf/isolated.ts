@@ -26,6 +26,7 @@ export function extractPdfIsolated(
       input,
       parser: 'the PDF parser',
       format: 'pdf',
+      bytes,
     },
     options,
   );

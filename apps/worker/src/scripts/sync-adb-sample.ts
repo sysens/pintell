@@ -11,6 +11,7 @@ import { RedisCacheTags } from '../infra/cache-tags.js';
 import { SystemClock } from '../infra/clock.js';
 import { ErrorReporter } from '../infra/error-reporter.js';
 import { JobProducer } from '../infra/job-producer.js';
+import { RedisLeaseStore } from '../infra/lease.js';
 import { DrizzleDocumentStore } from '../processors/harvest/document-store.js';
 import { DrizzleLinkStore } from '../processors/harvest/link-store.js';
 import {
@@ -123,6 +124,7 @@ async function main(pages: number): Promise<void> {
       new RedisCacheTags(redis, logger),
       clock,
       settings,
+      new RedisLeaseStore(redis),
     );
     const result = await handler.adb(
       { trigger: 'operator', refreshProfiles: true, pages },

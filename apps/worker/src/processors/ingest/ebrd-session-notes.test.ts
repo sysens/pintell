@@ -1,7 +1,13 @@
 import { UpstreamHttpError } from '@pintell/sources';
 import { describe, expect, it } from 'vitest';
 
-import { FixedClock, RecordingCacheTags, testContext, testSettings } from '../../testing/fakes.js';
+import {
+  FixedClock,
+  MemoryLeaseStore,
+  RecordingCacheTags,
+  testContext,
+  testSettings,
+} from '../../testing/fakes.js';
 import {
   fakeUpstreams,
   MemoryNoticeStore,
@@ -41,6 +47,7 @@ function setup(fetchListing: () => Promise<never[]>, notes: SessionNotes) {
     new RecordingCacheTags(),
     clock,
     testSettings(),
+    new MemoryLeaseStore(),
   );
   return { handler, runs };
 }

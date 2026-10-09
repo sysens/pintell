@@ -2,7 +2,13 @@ import { listingHash, type StoredListingState, UpstreamHttpError } from '@pintel
 import { type EbrdRow, ebrdListingValues, ebrdNoticeId } from '@pintell/sources/ebrd';
 import { describe, expect, it } from 'vitest';
 
-import { FixedClock, RecordingCacheTags, testContext, testSettings } from '../../testing/fakes.js';
+import {
+  FixedClock,
+  MemoryLeaseStore,
+  RecordingCacheTags,
+  testContext,
+  testSettings,
+} from '../../testing/fakes.js';
 import {
   fakeUpstreams,
   MemoryNoticeStore,
@@ -75,6 +81,7 @@ function setup() {
     new RecordingCacheTags(),
     clock,
     testSettings(),
+    new MemoryLeaseStore(),
   );
   return { handler, detailsRead, runs };
 }

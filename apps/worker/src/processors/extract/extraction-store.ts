@@ -8,7 +8,6 @@ import type {
   Grounding,
   JsonObject,
 } from '@pintell/contracts';
-import type { ExtractionSpend } from '@pintell/db';
 import type { RunRecord } from '@pintell/domain/compliance';
 
 import type { RunWrite } from './run-write.js';
@@ -135,10 +134,12 @@ export abstract class ExtractionStore {
   abstract summaryState(noticeId: string): Promise<SummaryState>;
   /** A `running` row, so a crash mid-pass still counts as an attempt and shows as stalled. */
   abstract startRun(start: RunStart): Promise<string>;
-  abstract finishRun(runId: string, write: RunWrite): Promise<void>;
-  abstract failRun(runId: string, error: string, now: Date): Promise<void>;
-  /** Public (non-upload) model spend of the UTC day and month `now` falls in. */
-  abstract publicSpend(now: Date): Promise<ExtractionSpend>;
+  /**
+   * Books the run, and drops its spend hold (`spendHoldId`) in the same
+   * transaction: the ceilings see the cost or the hold, never neither.
+   */
+  abstract finishRun(runId: string, write: RunWrite, spendHoldId?: string): Promise<void>;
+  abstract failRun(runId: string, error: string, now: Date, spendHoldId?: string): Promise<void>;
   /** Organizations holding a cached compliance or match score for the notice. */
   abstract scoredOrganizations(noticeId: string): Promise<string[]>;
   /** Some organization asked for the notice's analysis: its model read is wanted. */

@@ -15,12 +15,13 @@ import type { WorkerSettings } from '../../config/env.js';
 import { Clock } from '../../infra/clock.js';
 import { WORKER_SETTINGS } from '../../infra/tokens.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
+import { extractionCall } from './call-estimate.js';
 import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
 import { type ExtractionNotice, ExtractionStore } from './extraction-store.js';
 import { chooseDocuments } from './notice-sources.js';
 import { cacheTokensOf, summaryWrite, usageOfCalls } from './readings.js';
 import { microToUsd, NO_ROWS, type RunWrite } from './run-write.js';
-import { SpendGuard } from './spend-cap.js';
+import { SpendGuard, type SpendHold } from './spend-cap.js';
 
 /** The source a summary is written from, and the layer its run is recorded under. */
 interface SummarySource {
@@ -99,21 +100,16 @@ export class SummariseNoticeHandler {
     if (source === null) {
       return { skipped: 'no_source' };
     }
-    const cap = await this.spend.reached([source.layer], this.clock.now());
-    if (cap !== null) {
-      return { skipped: 'spend_cap', cap };
-    }
     const excludeKeys = [...establishedKeys(await this.store.publicKeys(notice.id))];
     const roleSlugs = await this.store.roleSlugs();
     const keys = keyCatalogue(await this.store.keyVocabulary());
-    const runId = await this.store.startRun({
-      noticeId: notice.id,
-      documentId: null,
-      ownerOrganizationId: null,
-      layers: [source.layer],
-      createdAt: this.clock.now(),
-      purpose: 'summary',
-    });
+    // The call's worst case is held before it is made; the run's booking drops it.
+    const hold = this.spend.open('extraction');
+    const cap = await hold.cover([extractionCall(source.text.length)]);
+    if (cap !== null) {
+      return { skipped: 'spend_cap', cap };
+    }
+    const runId = await this.#startRun(notice.id, source.layer, hold);
     const started = performance.now();
     let result: ExtractionResult;
     try {
@@ -130,14 +126,14 @@ export class SummariseNoticeHandler {
       );
     } catch (caught) {
       const error = ensureError(caught);
-      await this.store.failRun(runId, `${error.name}: ${error.message}`, this.clock.now());
+      await this.store.failRun(runId, `${error.name}: ${error.message}`, this.clock.now(), hold.id);
       throw error;
     }
     const write = summaryRunWrite(notice.id, source, result, {
       durationMs: Math.round(performance.now() - started),
       finishedAt: this.clock.now(),
     });
-    await this.store.finishRun(runId, write);
+    await this.store.finishRun(runId, write, hold.id);
     return {
       runId,
       status: write.run.status,
@@ -145,6 +141,23 @@ export class SummariseNoticeHandler {
       costUsd: write.run.costUsd,
       error: write.run.error,
     };
+  }
+
+  /** The run row, or — when it cannot be written — the hold given back before the error. */
+  async #startRun(noticeId: string, layer: ExtractionLayer, hold: SpendHold): Promise<string> {
+    try {
+      return await this.store.startRun({
+        noticeId,
+        documentId: null,
+        ownerOrganizationId: null,
+        layers: [layer],
+        createdAt: this.clock.now(),
+        purpose: 'summary',
+      });
+    } catch (caught) {
+      await this.spend.release(hold);
+      throw ensureError(caught);
+    }
   }
 }
 

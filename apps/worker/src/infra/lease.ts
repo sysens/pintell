@@ -56,3 +56,57 @@ export class RedisLeaseStore extends LeaseStore {
     scriptReplySchema.parse(reply);
   }
 }
+
+export type LeaseOutcome<T> = { readonly held: false } | { readonly held: true; readonly value: T };
+
+/** Where a held lease reports trouble; a job's pino logger is one. */
+export interface LeaseLog {
+  warn(fields: object, message: string): void;
+}
+
+/**
+ * Runs `work` while holding the lease `key`, renewed every third of its TTL so
+ * a long walk keeps it while a dead holder still frees it within one TTL.
+ * `{ held: false }` when another holder has it. A renewal that finds the
+ * lease taken is logged, not thrown: the work is already half done, and the
+ * worst outcome is the overlap the lease exists to make rare.
+ */
+export async function withLease<T>(
+  leases: LeaseStore,
+  lease: { readonly key: string; readonly ttlMs: number },
+  log: LeaseLog,
+  work: () => Promise<T>,
+): Promise<LeaseOutcome<T>> {
+  const token = await leases.acquire(lease.key, lease.ttlMs);
+  if (token === null) {
+    return { held: false };
+  }
+  let renewal: Promise<void> = Promise.resolve();
+  const timer = setInterval(
+    () => {
+      renewal = leases.renew(lease.key, token, lease.ttlMs).then(
+        (kept) => {
+          if (!kept) {
+            clearInterval(timer);
+            log.warn({ lease: lease.key }, 'lease lost to another holder; finishing anyway');
+          }
+        },
+        (error: Error) => {
+          log.warn({ err: error, lease: lease.key }, 'lease renewal failed; retrying');
+        },
+      );
+    },
+    Math.max(1000, Math.floor(lease.ttlMs / 3)),
+  );
+  timer.unref();
+  try {
+    return { held: true, value: await work() };
+  } finally {
+    clearInterval(timer);
+    await renewal;
+    // A release that cannot reach Redis is left to the TTL: it must not hide the work's outcome.
+    await leases.release(lease.key, token).catch((error: Error) => {
+      log.warn({ err: error, lease: lease.key }, 'lease release failed; it expires on its own');
+    });
+  }
+}

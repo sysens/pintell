@@ -7,6 +7,7 @@ import { Worker } from 'bullmq';
 import type { Redis } from 'ioredis';
 
 import type { JobResult, QueueProcessor } from './handler.js';
+import { WorkerShutdownError } from './interruptions.js';
 import type { JobRunner } from './job-runner.js';
 
 /** After the drain deadline, aborted handlers get this long to record their state and return. */
@@ -56,7 +57,7 @@ export class QueueConsumer {
     for (const processor of processors) {
       const worker = new Worker<RawJobData, JobResult>(
         processor.queue,
-        (job, _token, signal) => this.runner.run(processor, job, this.#signalFor(signal)),
+        (job, token, signal) => this.runner.run(processor, job, this.#signalFor(signal), token),
         { connection: this.connection, ...workerOptions(processor.queue) },
       );
       worker.on('error', (error: Error) => {
@@ -96,7 +97,7 @@ export class QueueConsumer {
     if (await settlesWithin(closing, timeoutMs, report)) {
       return 'drained';
     }
-    this.#shutdown.abort(new Error('worker shutdown deadline passed'));
+    this.#shutdown.abort(new WorkerShutdownError('worker shutdown deadline passed'));
     return (await settlesWithin(closing, ABORT_GRACE_MS, () => undefined))
       ? 'aborted'
       : 'abandoned';

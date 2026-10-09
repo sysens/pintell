@@ -35,7 +35,11 @@ export async function readResponse(
     response.body.destroy();
     return tooLarge(`declares ${declared} bytes, cap is ${maxBytes}`);
   }
-  const body = await readCapped(response.body, maxBytes);
+  const body = await readCapped(
+    response.body,
+    maxBytes,
+    Number.isFinite(declared) ? declared : undefined,
+  );
   if (body.kind === 'too_large') {
     return tooLarge(`exceeds size cap (${maxBytes} bytes)`);
   }

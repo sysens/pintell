@@ -16,7 +16,9 @@ import {
   type ModelLayer,
 } from '@pintell/domain/compliance';
 
+import { type CallShape, extractionCall, planCalls } from './call-estimate.js';
 import { cacheTokensOf, groundedReading, type ModelReading, usageOfCalls } from './readings.js';
+import type { SpendGate } from './spend-cap.js';
 
 /** A model call that failed for a reason a retry will not fix. */
 export interface LayerFailure {
@@ -35,6 +37,10 @@ export interface RunnerOptions {
   readonly signal?: AbortSignal | undefined;
   /** Told about every failure that needs a person (see `needsAttention`). */
   readonly onFailure?: ((failure: LayerFailure) => void) | undefined;
+  /** Asked before every request; without one, calls are made unchecked (tests, the goldset report). */
+  readonly spend?: SpendGate | undefined;
+  /** Told about a layer a spend ceiling cut off: neither read nor tried (`stats.interruptedLayers`). */
+  readonly onInterrupted?: ((layer: ModelLayer) => void) | undefined;
 }
 
 /**
@@ -56,6 +62,24 @@ function report(options: RunnerOptions, failure: LayerFailure): void {
 
 function signalOption(signal: AbortSignal | undefined): { signal?: AbortSignal } {
   return signal === undefined ? {} : { signal };
+}
+
+/**
+ * Covers the requests about to be made, or says why they may not be: the
+ * ceiling is checked call by call, so a pass that started with room stops at
+ * the document that no longer fits instead of reading on past the cap.
+ */
+async function refusedCalls(
+  layer: ModelLayer,
+  calls: readonly CallShape[],
+  options: RunnerOptions,
+): Promise<LayerResult | null> {
+  const refused = (await options.spend?.cover(calls)) ?? null;
+  if (refused === null) {
+    return null;
+  }
+  options.onInterrupted?.(layer);
+  return layerResult({ error: `spend_cap: ${refused}`, notes: { skipped_spend_cap: 1 } });
 }
 
 /** Drafts of one answer in the layer contract, all attributed to one source. */
@@ -101,6 +125,10 @@ async function readNoticeBody(
   };
   if (prepared.skip !== null) {
     return layerResult({ notes: { ...notes, [`skipped_${prepared.skip}`]: 1 } });
+  }
+  const refused = await refusedCalls('L2', [extractionCall(prepared.source.text.length)], options);
+  if (refused !== null) {
+    return refused;
   }
   const result = await extractor.extract(
     {
@@ -174,6 +202,10 @@ async function readLinkedDocument(
   };
   if (plan.selected.length === 0) {
     return layerResult({ notes: { ...notes, skipped_no_qualification_language: 1 } });
+  }
+  const refused = await refusedCalls('L3', planCalls(plan), options);
+  if (refused !== null) {
+    return refused;
   }
   const reading = await readDocument(
     extractor,

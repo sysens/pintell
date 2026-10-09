@@ -2,7 +2,8 @@ import { spawn } from 'node:child_process';
 
 import { z } from 'zod';
 
-import { UpstreamParseError, UpstreamTransportError } from '../errors.js';
+import { type TransportFailure, UpstreamParseError, UpstreamTransportError } from '../errors.js';
+import { endProcessTree, GROUPED } from './process-tree.js';
 
 const projectId = z.string().regex(/^\d{5}-\d{3}$/u);
 const pageResult = z.object({
@@ -65,6 +66,13 @@ export class AdbBrowserReader implements AdbProjectPageReader {
   }
 }
 
+const PAGES = 'browser project pages';
+
+/**
+ * Runs the helper and collects its stdout. A timeout, an output past the cap
+ * or the caller's abort ends the helper's whole process tree
+ * (`endProcessTree`), never the helper alone, so no Chromium outlives it.
+ */
 function runBrowser(
   command: string,
   args: readonly string[],
@@ -73,44 +81,66 @@ function runBrowser(
   signal?: AbortSignal,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted === true) {
+      reject(new UpstreamTransportError('adb', PAGES, 'aborted'));
+      return;
+    }
     const child = spawn(command, [...args], {
-      signal,
-      timeout: (count + 1) * pageTimeoutMs,
+      detached: GROUPED,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     const chunks: Buffer[] = [];
     let bytes = 0;
     let stderr = '';
+    let stopped: TransportFailure | null = null;
+    const stop = (reason: TransportFailure): void => {
+      if (stopped === null) {
+        stopped = reason;
+        endProcessTree(child);
+      }
+    };
+    const timer = setTimeout(
+      () => {
+        stop('timeout');
+      },
+      (count + 1) * pageTimeoutMs,
+    );
+    const onAbort = (): void => {
+      stop('aborted');
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    const settled = (): void => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    };
     child.stdout.on('data', (chunk: Buffer) => {
       bytes += chunk.length;
       if (bytes > count * 1_100_000) {
-        child.kill();
-        reject(new UpstreamTransportError('adb', 'browser project pages', 'too_large'));
+        stop('too_large');
         return;
       }
-      chunks.push(chunk);
+      if (stopped === null) {
+        chunks.push(chunk);
+      }
     });
     child.stderr.on('data', (chunk: Buffer) => {
       stderr = (stderr + chunk.toString()).slice(-1000);
     });
     child.once('error', (error: Error) => {
-      reject(
-        new UpstreamTransportError(
-          'adb',
-          'browser project pages',
-          signal?.aborted ? 'aborted' : 'network',
-          error,
-        ),
-      );
+      settled();
+      reject(new UpstreamTransportError('adb', PAGES, stopped ?? 'network', error));
     });
     child.once('close', (code) => {
-      if (code !== 0) {
+      settled();
+      if (stopped !== null) {
+        reject(new UpstreamTransportError('adb', PAGES, stopped));
+      } else if (code !== 0) {
         reject(
           new UpstreamTransportError(
             'adb',
-            'browser project pages',
-            signal?.aborted ? 'aborted' : 'network',
+            PAGES,
+            'network',
             new Error(`browser exited ${code}: ${stderr}`),
           ),
         );

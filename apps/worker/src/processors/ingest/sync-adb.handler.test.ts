@@ -2,7 +2,13 @@ import { parseHtml, type SourceProject } from '@pintell/sources';
 import type { CsrnDetail, CsrnRecord, CsrnRow, ListingPageResult } from '@pintell/sources/adb';
 import { describe, expect, it } from 'vitest';
 
-import { FixedClock, RecordingCacheTags, testContext, testSettings } from '../../testing/fakes.js';
+import {
+  FixedClock,
+  MemoryLeaseStore,
+  RecordingCacheTags,
+  testContext,
+  testSettings,
+} from '../../testing/fakes.js';
 import {
   fakeUpstreams,
   MemoryNoticeStore,
@@ -173,6 +179,7 @@ function setup(features: Parameters<typeof testSettings>[0] = {}) {
     new RecordingCacheTags(),
     clock,
     testSettings(features),
+    new MemoryLeaseStore(),
   );
   return { handler, store, stores: doubles.stores };
 }

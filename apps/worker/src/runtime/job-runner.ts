@@ -1,11 +1,12 @@
 import { ensureError } from '@pintell/contracts';
 import { isJobName, type QueueName, type RawJobData } from '@pintell/jobs';
 import type { Logger } from '@pintell/server-kit';
-import { UnrecoverableError } from 'bullmq';
+import { DelayedError, UnrecoverableError } from 'bullmq';
 import { z } from 'zod';
 
 import type { ErrorReporter } from '../infra/error-reporter.js';
 import type { JobResult, QueueProcessor } from './handler.js';
+import { abortedByShutdown, DeferJob } from './interruptions.js';
 
 /** A job name this queue has no handler for: a producer bug or a release mismatch. */
 export class UnknownJobError extends UnrecoverableError {
@@ -24,6 +25,8 @@ export interface RunnableJob {
   /** Attempts already made before this one. */
   readonly attemptsMade: number;
   readonly opts: { readonly attempts?: number | undefined };
+  /** BullMQ's own: back to the delayed set until `timestamp`, without spending an attempt. */
+  readonly moveToDelayed?: (timestamp: number, token?: string) => Promise<void>;
 }
 
 const requestIdSchema = z.object({ requestId: z.string().trim().min(1).max(128) });
@@ -38,7 +41,8 @@ export function requestIdOf(data: RawJobData): string | null {
  * Runs one job through its queue's handler map: fails fast on an unknown
  * name, gives the handler a child logger carrying the request id, and on
  * failure logs and reports to Sentry with the job's context before rethrowing
- * so BullMQ applies the retry policy.
+ * so BullMQ applies the retry policy. A handler that defers (`DeferJob`) is
+ * moved back to the delayed set instead: not a failure, not an attempt.
  */
 export class JobRunner {
   constructor(
@@ -46,7 +50,12 @@ export class JobRunner {
     private readonly reporter: ErrorReporter,
   ) {}
 
-  async run(processor: QueueProcessor, job: RunnableJob, signal: AbortSignal): Promise<JobResult> {
+  async run(
+    processor: QueueProcessor,
+    job: RunnableJob,
+    signal: AbortSignal,
+    token?: string,
+  ): Promise<JobResult> {
     const { queue } = processor;
     const jobId = job.id ?? 'unassigned';
     const requestId = requestIdOf(job.data) ?? jobId;
@@ -66,7 +75,17 @@ export class JobRunner {
       return result;
     } catch (caught) {
       const error = ensureError(caught);
+      if (error instanceof DeferJob && job.moveToDelayed !== undefined) {
+        await job.moveToDelayed(Date.now() + error.delayMs, token);
+        log.info({ delayMs: error.delayMs, reason: error.message }, 'job deferred');
+        throw new DelayedError();
+      }
       const final = error instanceof UnrecoverableError || attempt >= (job.opts.attempts ?? 1);
+      if (abortedByShutdown(signal)) {
+        // A deploy, not a bug: the retry policy picks the job up on the next process.
+        log.warn({ err: error, durationMs: elapsed(), final }, 'job cut off by shutdown');
+        throw error;
+      }
       log.error({ err: error, durationMs: elapsed(), final }, 'job failed');
       this.reporter.captureJobFailure(error, {
         queue,

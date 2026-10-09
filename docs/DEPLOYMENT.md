@@ -40,6 +40,11 @@ Why it is built this way, from the legacy incidents (legacy D62/D63):
   Cloudflare misconfiguration is a failed deploy rather than a silent outage.
 - **Only green commits have images.** CI pushes after every job passed; `promote-images.sh`
   refuses a SHA without images. This is the gate, not a workflow `if:`.
+- **Only main's commits, deployed by main's tooling.** Deploy refuses a SHA that `main` does
+  not contain, and runs `infra/scripts` from its own commit (main), not from the commit it
+  deploys; the Dokploy credentials reach only the steps that call Dokploy. An environment's
+  deployment-branch rule pins the workflow's ref, not the SHA typed into a dispatch, so
+  without the check a write-access user could hand a fork's commit to the deploy secrets.
 
 ## Health contract (application engineers)
 
@@ -202,6 +207,10 @@ a third API replica. Adding replicas means raising `PG_MAX_CONNECTIONS` (and che
 4. `sk_live_…` → `CLERK_SECRET_KEY`; `pk_live_…` → `CLERK_PUBLISHABLE_KEY` and
    `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` in the production build-argument variables.
    `CLERK_AUTHORIZED_PARTIES` is derived from the hosts by the compose file.
+5. **`CLERK_JWT_KEY`, strongly recommended**: the PEM public key (API keys → JWT public key),
+   on one line with literal `\n`. The API then verifies session tokens without a network
+   call; without it, every token whose key id it has not seen makes it fetch Clerk's JWKS,
+   and in production it says so in a startup warning.
 
 **First super-admin**: set `PLATFORM_SUPER_ADMIN_EMAILS=you@company` in the Dokploy
 environment, deploy, sign up with that verified address; the `user.created` webhook writes
@@ -234,14 +243,25 @@ hand: `docker exec <api-container> node /app/packages/authz/dist/scripts/push-sc
 
 ## CI/CD configuration (GitHub)
 
-| Kind                 | Name                                                                                                                 | Notes                                                         |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Repository secrets   | `DOKPLOY_URL`, `DOKPLOY_API_KEY`, `DOKPLOY_COMPOSE_ID_STAGING`, `DOKPLOY_COMPOSE_ID_PRODUCTION`                      | deploy.yml                                                    |
-|                      | `SENTRY_AUTH_TOKEN`, `TURBO_TOKEN` (optional)                                                                        | images job / Turbo remote cache                               |
-| Repository variables | `WEB_BUILD_ARGS_STAGING`, `WEB_BUILD_ARGS_PRODUCTION`, `CONSOLE_BUILD_ARGS_STAGING`, `CONSOLE_BUILD_ARGS_PRODUCTION` | `KEY=value` lines, see below                                  |
-|                      | `TURBO_TEAM`, `CI_CLERK_PUBLISHABLE_KEY` (optional)                                                                  |                                                               |
-| Environments         | `staging`, `production` with variables `API_URL`, `WEB_URL`, `CONSOLE_URL`                                           | production: required reviewers, deployment branch `main` only |
-|                      | optional: variables `S3_ENDPOINT`, `S3_BUCKET`; secrets `STORAGE_ADMIN_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`          | bucket lifecycle on deploy (R2 above); unset = skipped        |
+| Kind                 | Name                                                                                                                 | Notes                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Repository secrets   | `DOKPLOY_URL`, `DOKPLOY_API_KEY`, `DOKPLOY_COMPOSE_ID_STAGING`, `DOKPLOY_COMPOSE_ID_PRODUCTION`                      | deploy.yml                                                 |
+|                      | `SENTRY_AUTH_TOKEN`, `TURBO_TOKEN` (optional)                                                                        | images job / Turbo remote cache                            |
+| Repository variables | `WEB_BUILD_ARGS_STAGING`, `WEB_BUILD_ARGS_PRODUCTION`, `CONSOLE_BUILD_ARGS_STAGING`, `CONSOLE_BUILD_ARGS_PRODUCTION` | `KEY=value` lines, see below                               |
+|                      | `TURBO_TEAM`, `CI_CLERK_PUBLISHABLE_KEY` (optional)                                                                  |                                                            |
+| Environments         | `staging`, `production` with variables `API_URL`, `WEB_URL`, `CONSOLE_URL`                                           | both: deployment branch `main` only; production: reviewers |
+|                      | optional: variables `S3_ENDPOINT`, `S3_BUCKET`; secrets `STORAGE_ADMIN_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`          | bucket lifecycle on deploy (R2 above); unset = skipped     |
+
+Both environments must allow deployment from `main` only: a dispatch from any other branch
+would run that branch's own deploy.yml with the environment's secrets, and no check inside
+the workflow can stop a workflow file someone else wrote.
+
+**Turbo remote cache.** Pull requests only read it (`TURBO_REMOTE_CACHE_READ_ONLY`), and their
+image builds get no token at all: only a build publishing from main writes. Both are ci.yml
+settings, which a branch of this repository can change in its own pull request (fork pull
+requests get no secrets). A write-capable `TURBO_TOKEN` therefore belongs in a GitHub
+environment limited to `main`, used by the jobs that run on main, with pull requests running
+on a read-only token or none.
 
 `WEB_BUILD_ARGS_PRODUCTION` example (public values only; they ship in the browser bundle):
 
@@ -267,25 +287,53 @@ reservations, the pgvector answer cache. `bun run test:int` creates a throwaway 
 `pintell_it_<random>` on the `TEST_DATABASE_URL` server, migrates it from
 `packages/db/migrations`, seeds it, runs the suites and drops it; the database the URL
 names is only connected to, never written. The role needs CREATEDB and superuser (for the
-`vector` extension): locally the dev compose user
-(`TEST_DATABASE_URL=postgres://pintell:pintell@localhost:5433/pintell bun run test:int`),
-in CI the service's `postgres`. `bun run test` skips them.
+`vector` extension): in CI the service's `postgres`, locally the dev compose user. The
+regular `bun run test` skips them.
+
+```bash
+TEST_DATABASE_URL=postgres://pintell:pintell@localhost:5433/pintell bun run test:int
+```
+
+```powershell
+$env:TEST_DATABASE_URL = 'postgres://pintell:pintell@localhost:5433/pintell'; bun run test:int
+```
 
 ## Migrations: expand → migrate → contract
 
 The old release keeps serving while `migrate` runs and until the new containers are
 healthy, so every migration must work with both. Add columns nullable or with defaults,
 backfill in a job, and drop or tighten in a later release once no running code reads the
-old shape. Index creation on large tables uses `CREATE INDEX CONCURRENTLY` in its own
-migration. A table rewrite (the legacy 87 s stored-tsvector lock) is scheduled, not shipped
+old shape. A table rewrite (the legacy 87 s stored-tsvector lock) is scheduled, not shipped
 in a routine deploy.
+
+`migrate` (`packages/db/src/scripts/run-migrations.ts`) applies every pending migration in
+**one transaction** and waits **at most 5 s for any lock** (`lock_timeout`). A statement
+queued behind a long query would otherwise make every later reader of that table queue
+behind it, an outage of the release still serving. On a lock timeout the transaction rolls
+back whole and is tried again, five runs within about two minutes; if the lock never frees,
+the deploy fails before any container is replaced (RUNBOOK.md, "Deploy failed"). Then the
+seed reloads the reference data (idempotent) and the Permify schema is pushed.
+
+Because of that transaction, a migration cannot contain `CREATE INDEX CONCURRENTLY`
+(PostgreSQL refuses it inside a transaction block). A new index on a large table (`notices`,
+`documents`, `chunks`, …) is built out of band, before the deploy that ships it:
+
+1. In the generated migration, make the statement `CREATE INDEX IF NOT EXISTS "<name>" …`.
+   CI, staging and fresh databases build it there, inside the transaction.
+2. On production, and on any database where the table is large (`psql_`, RUNBOOK.md
+   "Access"), build the identical index under the same name without blocking writes:
+   `CREATE INDEX CONCURRENTLY IF NOT EXISTS "<name>" ON …;`.
+3. Confirm it is valid: `SELECT indisvalid FROM pg_index WHERE indexrelid = '"<name>"'::regclass;`
+   An interrupted concurrent build leaves an invalid index that `IF NOT EXISTS` would keep:
+   `DROP INDEX CONCURRENTLY "<name>";` and build it again.
+4. Deploy: the migration finds the index and does nothing.
 
 ## Rollback
 
 - **Automatic**: when verification fails, deploy.yml re-promotes the commit
   `deploy/<env>` pointed at before the deploy and verifies it. The job stays red.
 - **Manual**: run Deploy with `environment` and the previous `sha` (any green commit on
-  main). No rebuild; the images already exist.
+  main; Deploy refuses a commit main does not contain). No rebuild; the images already exist.
 - **Database: never rolled back automatically.** Because migrations are expand-only, the
   previous release runs on the new schema. If a migration damaged data, restore the
   pre-deploy snapshot beside the live database and cut over (infra/README.md, "Restore").

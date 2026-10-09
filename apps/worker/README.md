@@ -46,7 +46,7 @@ channel, or neither), `CONSOLE_URL`, `PERMIFY_*`, `DATABASE_POOL_MAX`, `LOG_LEVE
 | ---------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `WORKER_QUEUES`              | required          | Comma list of queues this process consumes; unknown or repeated names fail the boot.                                 |
 | `WORKER_HEALTH_PORT`         | `9464`            | Port of `GET /health/live`.                                                                                          |
-| `WORKER_SHUTDOWN_TIMEOUT_MS` | `45000`           | How long active jobs may finish after SIGTERM (below the 60 s stop grace).                                           |
+| `WORKER_SHUTDOWN_TIMEOUT_MS` | `45000`           | How long active jobs may finish after SIGTERM (below the stop grace: worker-core 60 s, worker-ai 120 s → 110000).    |
 | `UPSTREAM_USER_AGENT`        | `Pintell/1.0 (…)` | User agent for every upstream and document host; put a contact URL in it.                                            |
 | `SCHEDULES_ENABLED`          | `true`            | Register recurring job schedulers at boot (off: none touched at all).                                                |
 | `INITIAL_SYNC_ENABLED`       | `true`            | On an empty `notices` table, an `ingest` worker queues one `startup` sync per source.                                |
@@ -65,7 +65,7 @@ channel, or neither), `CONSOLE_URL`, `PERMIFY_*`, `DATABASE_POOL_MAX`, `LOG_LEVE
 | `INDEXING_ENABLED`           | `false`           | Paid: `index-pending` schedule and `index-*` follow-ups.                                                             |
 | `RFP_IN_TOR_COMPLIANCE`      | `true`            | Read RFP sections as part of the ToR for compliance (the API shows them the same way).                               |
 | `AI_SEARCH_PROVIDER`         | `auto`            | `auto` = Gemini or nothing; `gemini`; `anthropic` (billed search).                                                   |
-| `EXTRACTION_MODEL`           | `claude-opus-5`   | Claude model for L2/L3 and summaries (`src/processors/extract/extract-config.ts`).                                   |
+| `EXTRACTION_MODEL`           | `claude-opus-5`   | Claude model for L2/L3 and summaries; must be priced in `MODEL_PRICES` or the boot fails (`extract-config.ts`).      |
 | `EMBEDDING_TEXTS_PER_MINUTE` | `0`               | Texts per minute this process embeds (shared by its jobs); `0` = unpaced.                                            |
 
 Tunables (`src/config/tunables.ts`, listed in the root `.env.example`) are all optional and

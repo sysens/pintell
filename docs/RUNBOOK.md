@@ -45,7 +45,14 @@ JS
   `main`). Fix CI; nothing was changed on the server.
 - _dokploy-deploy_: open the deployment log in Dokploy. `db-snapshot` failing is usually a
   full disk (see below); `migrate` failing is a migration error: the old containers are
-  still serving, fix forward with a new commit.
+  still serving, fix forward with a new commit. "Every attempt timed out waiting for a
+  lock" is not an error in the migration: a long transaction held a table it alters through
+  every attempt, and nothing was applied. Find the holder, let it finish (or pause its
+  queue), then run the deploy again:
+  ```sql
+  SELECT pid, now() - xact_start AS age, application_name, state, left(query, 100) AS query
+  FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY xact_start LIMIT 10;
+  ```
 - _verify-release_: the last observation says which component did not report the SHA.
   The workflow has already put the previous release back unless it could not read one.
 
@@ -178,7 +185,8 @@ redis_ --bigkeys
 ```
 
 Usual causes: completed/failed jobs never trimmed (every queue needs `removeOnComplete` and
-`removeOnFail` limits in packages/jobs), a large backlog, or cache keys without TTL. Relief:
+`removeOnFail` limits in packages/jobs; failed jobs are kept 14 days and at most 2,000 per
+queue), a large backlog, or cache keys without TTL. Relief:
 `await queue.clean(0, 10000, 'completed')` per queue, then fix the cause. Raise
 `REDIS_MAXMEMORY` only within `REDIS_MEM_LIMIT` minus fork headroom (about a third).
 **Never** switch `maxmemory-policy` to an `allkeys-*`/`volatile-*` policy: eviction deletes
@@ -293,6 +301,10 @@ Every hold is a row in `token_reservations` until its request settles or release
 (`maintenance` queue, 41 minutes past each hour) deletes holds older than two hours and
 takes exactly their tokens off the total, however busy the organization is otherwise; each
 reclaim is logged as `orphaned token reservations reclaimed` (a process died mid-request).
+The same job deletes stale rows of `public_spend_holds`: the worst-case dollar cost each
+public extraction, summary or similarity call holds against the daily and monthly ceilings
+until its run settles. A hold older than two hours already stops counting toward the
+ceilings, so a crashed worker can delay public extraction by at most that long.
 
 ```sql
 -- Holds per organization and period, oldest first; compare with the running total.

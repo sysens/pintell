@@ -1,46 +1,31 @@
-import { join } from 'node:path';
-
 import { ensureError } from '@pintell/contracts';
-import { migrate } from 'drizzle-orm/postgres-js/migrator';
 
-import { createDatabase } from '../client.js';
 import { readDatabaseUrl } from './env.js';
+import { isLockTimeout, MIGRATION_DEFAULTS, runMigrations } from './run-migrations.js';
 
 // Applies every pending migration in ./migrations. Run as a one-off job before
-// a release takes traffic (docs/ARCHITECTURE.md, "Environments and delivery").
+// a release takes traffic (docs/DEPLOYMENT.md, "Migrations"). How it waits for
+// locks while the previous release keeps serving: run-migrations.ts.
 
-const MIGRATIONS_FOLDER = join(import.meta.dirname, '..', '..', 'migrations');
-
-// Arbitrary constant that identifies this lock and nothing else. Two release
-// jobs started together would otherwise both try to apply the same migration.
-const MIGRATION_LOCK_ID = 7_243_551_001;
-
-async function main(): Promise<void> {
-  const handle = createDatabase({
-    url: readDatabaseUrl(process.env),
-    // One connection holds the advisory lock, one runs the migrations.
-    maxConnections: 2,
-    applicationName: 'pintell-migrate',
-  });
-  const lock = await handle.sql.reserve();
-  try {
-    await lock`select pg_advisory_lock(${MIGRATION_LOCK_ID})`;
-    try {
-      await migrate(handle.db, { migrationsFolder: MIGRATIONS_FOLDER });
-    } finally {
-      await lock`select pg_advisory_unlock(${MIGRATION_LOCK_ID})`;
-    }
-    process.stdout.write('Migrations applied.\n');
-  } finally {
-    lock.release();
-    await handle.close();
-  }
+function reportRetry(attempt: number, delayMs: number): void {
+  process.stderr.write(
+    `Attempt ${attempt} of ${MIGRATION_DEFAULTS.attempts}: a lock was not granted within ` +
+      `${MIGRATION_DEFAULTS.lockTimeoutMs} ms and nothing was applied; ` +
+      `trying again in ${delayMs / 1000} s.\n`,
+  );
 }
 
 try {
-  await main();
+  await runMigrations({ url: readDatabaseUrl(process.env), onRetry: reportRetry });
+  process.stdout.write('Migrations applied.\n');
 } catch (caught) {
   const failure = ensureError(caught);
   process.stderr.write(`Migration failed: ${failure.stack ?? failure.message}\n`);
+  if (isLockTimeout(failure)) {
+    process.stderr.write(
+      'Every attempt timed out waiting for a lock and nothing was applied: a long query ' +
+        'holds a table the migrations alter (docs/RUNBOOK.md, "Deploy failed").\n',
+    );
+  }
   process.exitCode = 1;
 }

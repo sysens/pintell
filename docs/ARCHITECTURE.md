@@ -299,7 +299,9 @@ for the orchestrator; queue depth and failure counts exposed to the console.
 ## Environments and delivery
 
 - Local: `docker-compose.dev.yml` (PostgreSQL+pgvector, Redis, MinIO as R2, Permify) +
-  `bun run dev`.
+  `bun run dev`. MinIO is Bitnami's frozen `bitnamilegacy/minio:2025.4.22`, because MinIO
+  removed its images from Docker Hub and quay.io in 2026; it gets no updates, so it is a
+  local stand-in only (production stores objects in R2).
 - CI (GitHub Actions): install → typecheck → lint → test → build → Docker images, on
   every pull request and push to `main`.
 - CD: Dokploy pulls the images; `staging` deploys from `main`, `production` from tags.

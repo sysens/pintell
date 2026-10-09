@@ -7,7 +7,9 @@
 # The gate is structural, not only the `if:` below: CI publishes images only for main
 # commits whose every job passed, and promote-images.sh refuses a commit without images.
 # A red commit therefore has nothing to deploy even if this condition were weakened, which
-# was the legacy objection to a separate, workflow_run-chained deploy.
+# was the legacy objection to a separate, workflow_run-chained deploy. `plan` also refuses
+# a commit main does not contain, and the deploy job runs main's scripts, never the
+# deployed commit's: both environments must allow deployment from the `main` branch only.
 #
 # Steps: record the deployed commit -> retag images -> Dokploy deploy (snapshot, migrate,
 # replace) -> verify through the public URLs that every component reports the commit its
@@ -51,12 +53,16 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    permissions:
+      # read: the compare API below, which says whether main contains the commit.
+      contents: read
     outputs:
       environment: ${{ steps.plan.outputs.environment }}
       sha: ${{ steps.plan.outputs.sha }}
     steps:
       - id: plan
         env:
+          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_ENVIRONMENT: ${{ inputs.environment }}
           INPUT_SHA: ${{ inputs.sha }}
@@ -77,6 +83,17 @@ jobs:
             echo "::error::sha must be a full 40-character commit SHA"
             exit 1
           fi
+          # Only a commit main already contains may deploy. The environments' deployment
+          # branch rule pins the ref this workflow (and the deploy tooling) runs from, not
+          # the SHA it is handed: without this check, a dispatch could hand an unmerged
+          # branch's or a fork pull request's commit to the steps holding the deploy
+          # secrets. "ahead": main has the commit and more; "behind"/"diverged": it lacks it.
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...main?per_page=1" --jq .status)" \
+            || { echo "::error::cannot compare ${sha:0:12} with main (unknown commit?)"; exit 1; }
+          case "$status" in ahead | identical) ;; *)
+            echo "::error::${sha:0:12} is not on main (main is $status of it); merge it first"
+            exit 1 ;;
+          esac
           echo "environment=$environment" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
@@ -96,22 +113,29 @@ jobs:
       # write: moves the deploy/<environment> branch Dokploy clones (pin-deploy-branch.sh).
       contents: write
       packages: write
+    # The Dokploy credentials are not here: only the steps that call Dokploy receive them.
     env:
       ENVIRONMENT: ${{ needs.plan.outputs.environment }}
       SHA: ${{ needs.plan.outputs.sha }}
       API_URL: ${{ vars.API_URL }}
       WEB_URL: ${{ vars.WEB_URL }}
       CONSOLE_URL: ${{ vars.CONSOLE_URL }}
-      DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-      DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-      DOKPLOY_COMPOSE_ID: ${{ needs.plan.outputs.environment == 'production' && secrets.DOKPLOY_COMPOSE_ID_PRODUCTION || secrets.DOKPLOY_COMPOSE_ID_STAGING }}
     steps:
+      # The deploy tooling comes from the commit this run belongs to (main: the environments
+      # allow no other ref), never from the commit being deployed, which only names image
+      # tags and where deploy/<environment> points; Dokploy then clones that commit's compose
+      # file. So the scripts take the release as an argument and must keep working against
+      # older releases, as the rollback below always required of them.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.SHA }}
+          ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: infra/scripts
       - name: Check configuration
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ needs.plan.outputs.environment == 'production' && secrets.DOKPLOY_COMPOSE_ID_PRODUCTION || secrets.DOKPLOY_COMPOSE_ID_STAGING }}
         run: |
           for name in API_URL WEB_URL CONSOLE_URL DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_COMPOSE_ID; do
             [ -n "${!name}" ] || { echo "::error::$name is not set for environment $ENVIRONMENT"; exit 1; }
@@ -161,6 +185,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash infra/scripts/pin-deploy-branch.sh "$ENVIRONMENT" "$SHA"
       - name: Deploy with Dokploy
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ needs.plan.outputs.environment == 'production' && secrets.DOKPLOY_COMPOSE_ID_PRODUCTION || secrets.DOKPLOY_COMPOSE_ID_STAGING }}
         run: bash infra/scripts/dokploy-deploy.sh "Deploy ${SHA:0:12} (run ${GITHUB_RUN_ID})"
       - name: Verify the release through the public URLs
         run: EXPECTED_RELEASE="$SHA" bash infra/scripts/verify-release.sh
@@ -172,6 +200,9 @@ jobs:
         env:
           PREVIOUS: ${{ steps.previous.outputs.release }}
           GH_TOKEN: ${{ github.token }}
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ needs.plan.outputs.environment == 'production' && secrets.DOKPLOY_COMPOSE_ID_PRODUCTION || secrets.DOKPLOY_COMPOSE_ID_STAGING }}
         run: |
           bash infra/scripts/promote-images.sh "$IMAGE_NAMESPACE" "$PREVIOUS" "$ENVIRONMENT"
           bash infra/scripts/pin-deploy-branch.sh "$ENVIRONMENT" "$PREVIOUS"

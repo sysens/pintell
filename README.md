@@ -35,6 +35,7 @@ Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then
 
 ```bash
 bun install
+bunx turbo run build --filter='./packages/*'   # workspaces are consumed from their dist/
 cp .env.example .env            # fill in Clerk keys; model keys are optional locally
 bun run infra:up                # PostgreSQL, Redis, MinIO, Permify
 bun run db:migrate
@@ -43,9 +44,21 @@ bun run authz:schema            # push the Permify schema
 bun run dev                     # api :4000, web :3000, console :3001, worker
 ```
 
+The build step comes first because every workspace package exports only `dist/`: without
+it the scripts fail with "Cannot find module '@pintell/contracts'". `bun run dev` rebuilds
+packages itself; run the build again after pulling changes to a package before a script.
+
+Local MinIO stands in for Cloudflare R2. MinIO stopped publishing images to Docker Hub and
+quay.io in 2026, so the dev compose runs Bitnami's frozen `bitnamilegacy/minio:2025.4.22`
+(which also carries `mc` for `minio-init`). It receives no updates: fine on a developer's
+loopback interface, never for anything reachable. Production uses R2.
+
 Clerk: enable Organizations on the development instance (leave forced organization
 selection off). Webhooks are optional locally — the first `/v1/me` after sign-up syncs
-the account — but to receive them, relay them to the API:
+the account — but the API still refuses to boot without a `CLERK_WEBHOOK_SIGNING_SECRET`
+shaped like a Svix secret: keep the placeholder from `.env.example`
+(`whsec_ZGV2LXBsYWNlaG9sZGVy`; the part after `whsec_` must be base64, so `whsec_dev` is
+rejected). To receive webhooks, relay them to the API:
 
 ```bash
 clerk webhooks listen --token "$(clerk webhooks token)" --forward-to http://localhost:4000/v1/webhooks/clerk

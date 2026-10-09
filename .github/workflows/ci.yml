@@ -38,7 +38,10 @@ env:
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   # Pull requests may read the remote cache but never write it, so an unmerged branch
-  # cannot plant build artefacts that a main build would later trust.
+  # cannot plant build artefacts that a main build would later trust. Image builds do not
+  # see this variable, so they get the token only when publishing from main (`images`).
+  # A branch of this repository can edit this file in its own pull request: a token that
+  # can write belongs in a main-only environment (docs/DEPLOYMENT.md, "CI/CD").
   TURBO_REMOTE_CACHE_READ_ONLY: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -364,9 +367,10 @@ jobs:
             ${{ matrix.environment && format('NEXT_PUBLIC_APP_ENV={0}', matrix.environment) || '' }}
             ${{ env.BUILD_ARGS }}
           # Secrets are mounted for single RUN steps and never stored in a layer. Source maps
-          # are uploaded to Sentry only for images that will be published.
+          # are uploaded to Sentry only for images that will be published, and only those
+          # builds may write the Turbo remote cache: a pull request's build runs without it.
           secrets: |
-            turbo_token=${{ secrets.TURBO_TOKEN }}
+            turbo_token=${{ env.PUBLISH == 'true' && secrets.TURBO_TOKEN || '' }}
             sentry_auth_token=${{ env.PUBLISH == 'true' && secrets.SENTRY_AUTH_TOKEN || '' }}
           # One scope per app: both front-end variants share the dependency layers.
           cache-from: type=gha,scope=${{ matrix.app }}

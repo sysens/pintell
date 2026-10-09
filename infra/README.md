@@ -54,7 +54,11 @@ incident playbooks are in [docs/RUNBOOK.md](../docs/RUNBOOK.md).
 7. **API access.** Profile → API/CLI → generate a key for a dedicated Dokploy user that can
    deploy these two services only. Store it as the GitHub secret `DOKPLOY_API_KEY`; the
    compose ids (from the service URL) go to `DOKPLOY_COMPOSE_ID_STAGING`/`_PRODUCTION`.
-8. **First deploy.** Set `RUN_SEED=true`, deploy, then set it back to `false`.
+8. **First deploy.** Nothing to switch: `migrate` runs the migrations, then the seed (the
+   reference data the code relies on: canonical requirement keys, expert taxonomy, initial
+   expert categories and quota policy), then pushes the Permify schema, on every deploy.
+   The seed is idempotent; rows operators own are created once and never overwritten. A
+   `RUN_SEED` variable left over from older templates is ignored.
 
 ## Backups
 

@@ -129,7 +129,7 @@ services:
     networks: { backend: { aliases: [pintell-postgres] } }
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:7.4.11-alpine
     restart: unless-stopped
     command: >-
       redis-server /usr/local/etc/redis/redis.conf
@@ -191,6 +191,10 @@ services:
     networks: [backend]
 
   # Migrations must stay compatible with the release still serving (expand/migrate/contract).
+  # The seed runs on every deploy: canonical requirement keys and the expert taxonomy are
+  # vocabulary the code relies on, so a key a release adds must reach the database with it.
+  # It is idempotent (CI seeds twice) and leaves operator-owned rows (expert categories,
+  # the quota policy) as the console last saved them.
   migrate:
     <<: *node-service
     image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:?}/pintell-api:${IMAGE_TAG:?}
@@ -200,7 +204,7 @@ services:
       - -ec
       - |
         node /app/packages/db/dist/scripts/migrate.js
-        if [ "$${RUN_SEED}" = "true" ]; then node /app/packages/db/dist/scripts/seed.js; fi
+        node /app/packages/db/dist/scripts/seed.js
         node /app/packages/authz/dist/scripts/push-schema.js
     environment:
       DATABASE_URL: postgres://pintell:${PINTELL_DB_PASSWORD:?}@pintell-postgres:5432/pintell
@@ -208,7 +212,6 @@ services:
       PERMIFY_INSECURE: 'true'
       PERMIFY_TENANT: ${PERMIFY_TENANT:-t1}
       PERMIFY_API_TOKEN: ${PERMIFY_API_TOKEN:?}
-      RUN_SEED: ${RUN_SEED:-false}
     healthcheck: { disable: true }
     depends_on:
       db-snapshot: { condition: service_completed_successfully }
@@ -226,6 +229,8 @@ services:
       DATABASE_POOL_MAX: ${API_DB_POOL_MAX:-10}
       SENTRY_DSN: ${SENTRY_DSN_API:-}
       CLERK_WEBHOOK_SIGNING_SECRET: ${CLERK_WEBHOOK_SIGNING_SECRET:?}
+      # PEM public key: sessions verified without a call to Clerk (stack.env.example).
+      CLERK_JWT_KEY: ${CLERK_JWT_KEY:-}
       CLERK_AUTHORIZED_PARTIES: https://${WEB_HOST:?},https://${CONSOLE_HOST:?}
       CORS_ALLOWED_ORIGINS: https://${WEB_HOST:?},https://${CONSOLE_HOST:?}
       PLATFORM_SUPER_ADMIN_EMAILS: ${PLATFORM_SUPER_ADMIN_EMAILS:-}
@@ -257,6 +262,9 @@ services:
       SENTRY_DSN: ${SENTRY_DSN_WORKER:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHANNEL_ID: ${TELEGRAM_CHANNEL_ID:-}
+      # Drain time after SIGTERM, inside stop_grace_period with room left to close
+      # Redis, the pool and Sentry before Docker's SIGKILL.
+      WORKER_SHUTDOWN_TIMEOUT_MS: '45000'
     # Active jobs finish or go back to the queue; anything longer is recovered as stalled.
     stop_grace_period: 60s
     mem_limit: ${WORKER_CORE_MEM_LIMIT:-1280m}
@@ -273,6 +281,8 @@ services:
       NODE_OPTIONS: --max-old-space-size=${WORKER_AI_HEAP_MB:-448}
       DATABASE_POOL_MAX: ${WORKER_AI_DB_POOL_MAX:-6}
       SENTRY_DSN: ${SENTRY_DSN_WORKER:-}
+      # The worker's 45 s default would abort model calls the grace period allows for.
+      WORKER_SHUTDOWN_TIMEOUT_MS: '110000'
     # A model call can take minutes; let it finish before SIGKILL.
     stop_grace_period: 120s
     mem_limit: ${WORKER_AI_MEM_LIMIT:-640m}

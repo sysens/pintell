@@ -34,8 +34,11 @@ Read the package's `src/index.ts` for the full surface; this page is the short v
   only when `category = 'consulting'`; an uploaded document has an owner organization, a mirrored
   one has a URL and no owner.
 - Prepared statements are on: direct connection, or PgBouncer ≥ 1.21 with prepared statements.
-- Scripts: `dist/scripts/migrate.js` (advisory-locked, idempotent), `dist/scripts/seed.js`
-  (safe on every deploy). Locally: `bun run db:migrate`, `bun run db:seed`.
+- Scripts: `dist/scripts/migrate.js` (advisory-locked, idempotent, one transaction, 5 s
+  `lock_timeout` with bounded retries: docs/DEPLOYMENT.md, "Migrations"), `dist/scripts/seed.js`
+  (run on every deploy). Locally: `bun run db:migrate`, `bun run db:seed`.
+- `meta/_journal.json` must date each migration after the one before it: drizzle skips an
+  entry dated earlier than the newest applied one (`migration-journal.test.ts` enforces it).
 - Integration tests (`*.int.test.ts`, `bun run test:int`) run against a throwaway
   `pintell_it_*` database built from the migrations; the regular `bun run test` skips them.
 

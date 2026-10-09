@@ -1,10 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { join } from 'node:path';
 
-import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import type { TestProject } from 'vitest/node';
 
 import { createDatabase } from '../client.js';
+import { runMigrations } from '../scripts/run-migrations.js';
 import { seedReferenceData } from '../seed/run.js';
 
 declare module 'vitest' {
@@ -14,15 +13,13 @@ declare module 'vitest' {
   }
 }
 
-const MIGRATIONS_FOLDER = join(import.meta.dirname, '..', '..', 'migrations');
-
 /**
  * Global setup of `vitest.int.config.ts`: a new database `pintell_it_<random>`
- * on the TEST_DATABASE_URL server, migrated from this package's migrations and
- * seeded like a deploy, then dropped when the run ends. The database the URL
- * names is only used to connect; its rows are never read or written. The role
- * needs CREATEDB and, for migration 0000's `vector`, superuser rights (the dev
- * compose user and CI's `postgres` have both).
+ * on the TEST_DATABASE_URL server, migrated from this package's migrations by
+ * the deploy's runner and seeded like a deploy, then dropped when the run ends.
+ * The database the URL names is only used to connect; its rows are never read
+ * or written. The role needs CREATEDB and, for migration 0000's `vector`,
+ * superuser rights (the dev compose user and CI's `postgres` have both).
  */
 export async function setup(project: TestProject): Promise<() => Promise<void>> {
   const serverUrl = process.env.TEST_DATABASE_URL?.trim() ?? '';
@@ -48,7 +45,7 @@ export async function setup(project: TestProject): Promise<() => Promise<void>> 
     applicationName: 'pintell-it-migrate',
   });
   try {
-    await migrate(target.db, { migrationsFolder: MIGRATIONS_FOLDER });
+    await runMigrations({ url: url.toString() });
     await seedReferenceData(target.db);
   } catch (error) {
     await target.close();

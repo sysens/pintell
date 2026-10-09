@@ -315,16 +315,29 @@ jobs:
         env:
           APP: ${{ matrix.app }}
           ARGS_VAR: ${{ matrix.build_args_var }}
+          CI_CLERK_KEY: ${{ vars.CI_CLERK_PUBLISHABLE_KEY || 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k' }}
         run: |
           if [ -n "$ARGS_VAR" ] && [ -z "$BUILD_ARGS" ] && [ "$PUBLISH" = true ]; then
             echo "::error::Repository variable $ARGS_VAR is empty; refusing to publish a front end without its public configuration"
             exit 1
+          fi
+          # A pull request proves a front end's Dockerfile with the `build` job's placeholders
+          # when the environment has no public configuration yet (staging, until its host
+          # exists): `next build` refuses to prerender without them. Never published.
+          args="$BUILD_ARGS"
+          if [ -n "$ARGS_VAR" ] && [ -z "$args" ]; then
+            args="$(printf '%s\n' NEXT_PUBLIC_SITE_URL=http://localhost:3000 \
+              NEXT_PUBLIC_WEB_URL=http://localhost:3000 NEXT_PUBLIC_API_URL=http://localhost:4000 \
+              "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${CI_CLERK_KEY}")"
           fi
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pintell-${APP}"
           {
             echo "image=${image}"
             # Labelled on the image, so a re-tag is refused once the public configuration changed.
             echo "args_hash=$(printf '%s' "$BUILD_ARGS" | sha256sum | cut -d' ' -f1)"
+            echo "build_args<<ARGS"
+            printf '%s\n' "$args"
+            echo "ARGS"
             echo "tags<<TAGS"
             echo "${image}:${GITHUB_SHA}${SUFFIX}"
             echo "${image}:main${SUFFIX}"
@@ -365,7 +378,7 @@ jobs:
             GIT_SHA=${{ github.sha }}
             TURBO_TEAM=${{ vars.TURBO_TEAM }}
             ${{ matrix.environment && format('NEXT_PUBLIC_APP_ENV={0}', matrix.environment) || '' }}
-            ${{ env.BUILD_ARGS }}
+            ${{ steps.meta.outputs.build_args }}
           # Secrets are mounted for single RUN steps and never stored in a layer. Source maps
           # are uploaded to Sentry only for images that will be published, and only those
           # builds may write the Turbo remote cache: a pull request's build runs without it.
@@ -397,7 +410,7 @@ jobs:
             GIT_SHA=${{ github.sha }}
             TURBO_TEAM=${{ vars.TURBO_TEAM }}
             ${{ matrix.environment && format('NEXT_PUBLIC_APP_ENV={0}', matrix.environment) || '' }}
-            ${{ env.BUILD_ARGS }}
+            ${{ steps.meta.outputs.build_args }}
           secrets: |
             turbo_token=${{ secrets.TURBO_TOKEN }}
             sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}

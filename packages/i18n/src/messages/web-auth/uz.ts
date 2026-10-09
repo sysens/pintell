@@ -111,6 +111,10 @@ export const webAuthUz = {
     contact: 'Biz bilan bogʻlaning: {email}',
     signingOut: 'Tizimdan chiqilmoqda…',
     signOutFailed: 'Tizimdan chiqib boʻlmadi. Qayta urinib koʻring.',
+    checkingOther: 'Boshqa hisoblaringiz tekshirilmoqda…',
+    otherConfirmed: '{name} hisobingiz tasdiqlangan, u bilan ishlashni davom ettirishingiz mumkin.',
+    continueWith: '{name} bilan davom etish',
+    switchFailed: '{name} hisobiga oʻtib boʻlmadi. Qayta urinib koʻring.',
   },
   clerk: {
     signInTitle: 'Pintellga kirish',

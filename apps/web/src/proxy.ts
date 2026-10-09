@@ -80,8 +80,9 @@ export const config = {
   matcher: [
     // Everything except Next internals, the health check (it must answer even
     // when Clerk is unreachable), generated icons and static files. Tender ids
-    // may contain dots, so only known file extensions are excluded.
-    '/((?!_next|_vercel|api/health|icon|apple-icon|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|map)).*)',
+    // may contain dots, so a path is a file only when it ends in a known
+    // extension (`$`): `/en/tenders/WB.map.1/…` is a page and needs Clerk and a CSP.
+    '/((?!_next|_vercel|api/health|icon|apple-icon|[^?]*\\.(?:html?|css|js|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|map)$).*)',
     // Clerk's Frontend API proxy path, listed on its own so the static-file
     // exclusion above cannot drop clerk-js bundles when the proxy is enabled.
     '/__clerk/:path*',

@@ -1,11 +1,12 @@
 'use client';
 
+import { useAuth } from '@clerk/nextjs';
 import { Toaster, TooltipProvider } from '@pintell/ui';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, useTheme } from 'next-themes';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { createQueryClient } from './query-client';
+import { cacheOwner, QueryScope } from './query-scope';
 
 function ThemedToaster() {
   const { resolvedTheme } = useTheme();
@@ -19,9 +20,12 @@ function ThemedToaster() {
   );
 }
 
-/** Client-side providers: theme (class on <html>), TanStack Query, tooltips and toasts. */
+/**
+ * Client-side providers: theme (class on <html>), tooltips, toasts and TanStack Query,
+ * whose cache belongs to the signed-in operator (a new one remounts the screen below).
+ */
 export function Providers({ nonce, children }: { nonce: string | undefined; children: ReactNode }) {
-  const [queryClient] = useState(createQueryClient);
+  const { userId } = useAuth();
   return (
     <ThemeProvider
       attribute="class"
@@ -30,10 +34,12 @@ export function Providers({ nonce, children }: { nonce: string | undefined; chil
       disableTransitionOnChange
       nonce={nonce}
     >
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-        <ThemedToaster />
-      </QueryClientProvider>
+      <TooltipProvider delayDuration={300}>
+        <QueryScope owner={cacheOwner(userId)} createClient={createQueryClient}>
+          {children}
+        </QueryScope>
+      </TooltipProvider>
+      <ThemedToaster />
     </ThemeProvider>
   );
 }

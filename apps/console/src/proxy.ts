@@ -51,8 +51,9 @@ export default clerkMiddleware((_auth, request) => withContentSecurityPolicy(req
 export const config = {
   matcher: [
     // Everything except Next internals, static files and the health check, which must
-    // answer the orchestrator without a session.
-    '/((?!_next|api/health|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt)).*)',
+    // answer the orchestrator without a session. A path is a file only when it ends in a
+    // known extension (`$`): an id with dots in it (`/notices/WB.css.1`) is a page.
+    '/((?!_next|api/health|[^?]*\\.(?:html?|css|js|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt)$).*)',
     // Clerk's Frontend API proxy path, listed on its own so the static-file
     // exclusion above cannot drop clerk-js bundles when the proxy is enabled.
     '/__clerk/:path*',

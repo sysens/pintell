@@ -31,8 +31,10 @@ let taskCounter = 0;
 
 /**
  * The uploads started on this page, each with its own state machine. Leaving
- * the page aborts them (the transfer and the polling); a document already
- * handed over keeps processing on the server and appears on the next visit.
+ * the page aborts them (the transfer and the polling), and so does a change of
+ * user or organization, which remounts the page (`QueryScope`): the polling
+ * must not go on with the next session's token. A document already handed
+ * over keeps processing on the server and appears on the owner's next visit.
  */
 export function useUploadTasks(tenderId: string) {
   const api = useApiClient();

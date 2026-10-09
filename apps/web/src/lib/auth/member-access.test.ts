@@ -1,7 +1,7 @@
 import type { Me, OrganizationStatus } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { decideMemberAccess } from './member-access';
+import { decideMemberAccess, meRetryDelayMs } from './member-access';
 import {
   isSignedInPath,
   reviewAccountOf,
@@ -146,5 +146,33 @@ describe('sign-in return (access check)', () => {
     expect(reviewStateOf('rejected')).toBe('rejected');
     expect(reviewStateOf('confirmed')).toBeNull();
     expect(reviewStateOf(undefined)).toBeNull();
+  });
+});
+
+describe('meRetryDelayMs (GET /v1/me while a new account is synced)', () => {
+  const notReady = { status: 503, code: 'service_unavailable', retryAfterSeconds: 1 } as const;
+
+  it('asks again after the Retry-After the API gave, a bounded number of times', () => {
+    expect(meRetryDelayMs(notReady, 0)).toBe(1000);
+    expect(meRetryDelayMs({ ...notReady, retryAfterSeconds: 30 }, 1)).toBe(2000);
+    expect(meRetryDelayMs({ ...notReady, retryAfterSeconds: null }, 0)).toBe(1000);
+    expect(meRetryDelayMs(notReady, 2)).toBeNull();
+  });
+
+  it('never retries an answer that is final', () => {
+    for (const failure of [
+      { status: 401, code: 'not_authenticated', retryAfterSeconds: null },
+      { status: 403, code: 'organization_pending', retryAfterSeconds: null },
+      { status: 500, code: 'internal_error', retryAfterSeconds: null },
+    ] as const) {
+      expect(meRetryDelayMs(failure, 0)).toBeNull();
+    }
+  });
+
+  it('routes a 503 that persists to an error the page can retry, not to sign-in', () => {
+    expect(decideMemberAccess({ signedIn: true, me: null, error: 'service_unavailable' })).toEqual({
+      kind: 'error',
+      code: 'service_unavailable',
+    });
   });
 });

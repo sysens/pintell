@@ -5,11 +5,17 @@ import { getTranslations } from 'next-intl/server';
 
 import { AuthShell } from '@/components/auth/auth-shell';
 import { RegistrationProgress } from '@/components/auth/registration-progress';
-import { ReviewSignOut } from '@/components/auth/review-sign-out';
+import { ReviewExit } from '@/components/auth/review-exit';
 import { redirect } from '@/i18n/navigation';
 import { resolveLocale } from '@/i18n/params';
-import { localizedHref, reviewSignInPath, safeReturnTo } from '@/lib/auth/member-routes';
+import {
+  accessCheckPath,
+  localizedHref,
+  reviewSignInPath,
+  safeReturnTo,
+} from '@/lib/auth/member-routes';
 import { getViewerAccess } from '@/lib/auth/require-member';
+import { settle } from '@/lib/observability';
 import { onboardingState, type OnboardingState } from '@/lib/onboarding/state';
 import { routes } from '@/lib/routes';
 import { pageMetadata } from '@/lib/seo/metadata';
@@ -49,11 +55,38 @@ async function activeRegistration(): Promise<OnboardingState | null> {
   return onboardingState(organization.publicMetadata);
 }
 
+/** Organizations one person may belong to; far more than anyone has. */
+const MEMBERSHIP_PAGE = 100;
+
+/**
+ * The user's organizations besides the active one. Access follows the active
+ * organization only, and expert registration (or the header's switcher) makes
+ * an unconfirmed one active while the user may still belong to a confirmed
+ * company. When Clerk cannot list them the page signs out as it always did.
+ */
+async function otherMemberships(): Promise<string[]> {
+  const session = await auth({ treatPendingAsSignedOut: false });
+  if (!session.isAuthenticated) {
+    return [];
+  }
+  const page = await settle(
+    'access-check.memberships',
+    (await clerkClient()).users.getOrganizationMembershipList({
+      userId: session.userId,
+      limit: MEMBERSHIP_PAGE,
+    }),
+  );
+  return (page?.data ?? [])
+    .map(({ organization }) => organization.id)
+    .filter((id) => id !== session.orgId);
+}
+
 /**
  * Where every sign-in lands before the page it was for. A confirmed member
  * goes on to `redirect_url`; a registration in progress back to onboarding; a
- * member of a pending or rejected organization is signed out and sent to the
- * sign-in page, which says the organization is not confirmed yet.
+ * member of a pending or rejected organization is offered a confirmed one they
+ * also belong to, or else signed out and sent to the sign-in page, which says
+ * the organization is not confirmed yet.
  */
 export default async function AccessCheckPage({
   params,
@@ -80,7 +113,10 @@ export default async function AccessCheckPage({
     case 'review':
       break;
   }
-  const registration = await activeRegistration();
+  const [registration, alternatives] = await Promise.all([
+    activeRegistration(),
+    otherMemberships(),
+  ]);
   if (access.state === 'pending' && registration?.submitted !== true) {
     return redirect({ href: routes.onboarding, locale });
   }
@@ -93,7 +129,11 @@ export default async function AccessCheckPage({
       lead={t(accountType === 'expert' ? `expert.${state}Body` : `${state}Body`)}
       progress={<RegistrationProgress current={3} accountType={accountType} />}
     >
-      <ReviewSignOut redirectUrl={reviewSignInPath(locale, state, returnTo, accountType)} />
+      <ReviewExit
+        alternatives={alternatives}
+        signInUrl={reviewSignInPath(locale, state, returnTo, accountType)}
+        continueUrl={accessCheckPath(locale, returnTo)}
+      />
     </AuthShell>
   );
 }

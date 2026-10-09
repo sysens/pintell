@@ -35,17 +35,19 @@ export function AppProviders({
       disableTransitionOnChange
       nonce={nonce}
     >
-      <QueryProvider>
-        <ConsentProvider
-          available={analyticsAvailable}
-          doNotTrack={doNotTrack}
-          initialState={consent}
-        >
-          <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-          <AnalyticsProvider />
-          <Toaster position="bottom-right" />
-        </ConsentProvider>
-      </QueryProvider>
+      <ConsentProvider
+        available={analyticsAvailable}
+        doNotTrack={doNotTrack}
+        initialState={consent}
+      >
+        <TooltipProvider delayDuration={300}>
+          {/* Innermost: a change of user or organization remounts the page below it,
+              while consent, analytics and toasts carry on. */}
+          <QueryProvider>{children}</QueryProvider>
+        </TooltipProvider>
+        <AnalyticsProvider />
+        <Toaster position="bottom-right" />
+      </ConsentProvider>
     </ThemeProvider>
   );
 }

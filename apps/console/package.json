@@ -21,7 +21,7 @@
     "@pintell/ui": "workspace:*",
     "@sentry/nextjs": "^11.0.0",
     "@tanstack/react-query": "^5.103.2",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.2.6",
     "@tiptap/pm": "^3.31.3",
     "@tiptap/react": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",

@@ -73,7 +73,7 @@ services:
 
   permify:
     # Same version and authentication mode as docker-compose.prod.yml.
-    image: permify/permify:v1.7.4
+    image: permify/permify:v1.7.5
     command: [serve]
     environment:
       PERMIFY_DATABASE_ENGINE: postgres

@@ -22,17 +22,17 @@
     "@pintell/contracts": "workspace:*",
     "@sentry/node": "^11.0.0",
     "ioredis": "^6.0.0",
-    "pino": "^10.3.1",
-    "posthog-node": "^5.53.0",
+    "pino": "^10.4.0",
+    "posthog-node": "^5.56.0",
     "undici": "^8.11.0",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
     "@types/node": "^22.19.0",
-    "eslint": "^10.11.0",
+    "eslint": "^10.12.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.4"
   }
 }

@@ -20,15 +20,15 @@
   },
   "dependencies": {
     "@pintell/contracts": "workspace:*",
-    "bullmq": "^6.3.8",
-    "zod": "^4.6.5"
+    "bullmq": "^6.3.14",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
     "@types/node": "^22.19.0",
-    "eslint": "^10.11.0",
+    "eslint": "^10.12.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.4"
   }
 }

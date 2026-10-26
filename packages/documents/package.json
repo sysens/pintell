@@ -40,13 +40,13 @@
   },
   "dependencies": {
     "7z-wasm": "1.2.0",
-    "@aws-sdk/client-s3": "^3.1138.0",
-    "@aws-sdk/s3-request-presigner": "^3.1138.0",
+    "@aws-sdk/client-s3": "^3.1154.0",
+    "@aws-sdk/s3-request-presigner": "^3.1154.0",
     "@pintell/contracts": "workspace:*",
     "@pintell/domain": "workspace:*",
     "cheerio": "^1.2.0",
-    "mammoth": "^1.12.3",
-    "pdfjs-dist": "^6.3.289",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.4.299",
     "undici": "^8.11.0",
     "word-extractor": "1.0.4",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
@@ -55,8 +55,8 @@
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
     "@types/node": "^22.19.0",
-    "eslint": "^10.11.0",
+    "eslint": "^10.13.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.5"
   }
 }

@@ -129,7 +129,7 @@ services:
     networks: { backend: { aliases: [pintell-postgres] } }
 
   redis:
-    image: redis:7.4.11-alpine
+    image: redis:7.4.12-alpine
     restart: unless-stopped
     command: >-
       redis-server /usr/local/etc/redis/redis.conf

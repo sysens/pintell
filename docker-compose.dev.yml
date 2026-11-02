@@ -23,7 +23,7 @@ services:
       retries: 20
 
   redis:
-    image: redis:7.4.11-alpine
+    image: redis:7.4.12-alpine
     # BullMQ requires noeviction: an evicted job key is a lost job.
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
     ports:

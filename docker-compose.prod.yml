@@ -147,7 +147,7 @@ services:
 
   permify:
     <<: *hardened
-    image: permify/permify:v1.7.4
+    image: permify/permify:v1.7.6
     restart: unless-stopped
     command: [serve]
     environment:

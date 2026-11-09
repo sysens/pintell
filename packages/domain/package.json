@@ -34,15 +34,15 @@
     "@date-fns/tz": "^1.5.0",
     "@pintell/contracts": "workspace:*",
     "date-fns": "^4.4.0",
-    "sanitize-html": "^2.17.7"
+    "sanitize-html": "^2.18.1"
   },
   "devDependencies": {
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
     "@types/node": "^22.19.0",
-    "@types/sanitize-html": "^2.16.1",
-    "eslint": "^10.11.0",
+    "@types/sanitize-html": "^2.16.2",
+    "eslint": "^10.14.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.1.0"
   }
 }

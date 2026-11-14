@@ -19,7 +19,7 @@
     "test": "turbo run test",
     "check": "turbo run typecheck lint test && bun run check:lines",
     "check:lines": "bun scripts/check-file-lines.ts",
-    "test:int": "bun run --cwd packages/db vitest run -c vitest.int.config.ts && bun run --cwd packages/search vitest run -c vitest.int.config.ts",
+    "test:int": "bun run --cwd packages/db vitest run -c vitest.int.config.ts && bun run --cwd packages/search vitest run -c vitest.int.config.ts && bun run --cwd apps/worker vitest run -c vitest.int.config.ts",
     "storage:lifecycle": "bun --env-file=.env packages/documents/src/storage/lifecycle-cli.ts",
     "ebrd:opportunity": "bun run --cwd packages/sources build && node --env-file=.env packages/sources/dist/ebrd/opportunity-cli.js",
     "report:grounding": "bun --env-file=.env apps/worker/src/scripts/report-grounding.ts",

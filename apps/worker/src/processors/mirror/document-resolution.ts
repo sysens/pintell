@@ -47,9 +47,14 @@ export async function resolveDocuments(
     return resolved;
   }
   const ids = [...new Set(refs.map((ref) => ref.ifiId))];
+  // Local rows already given to an aggregator id in this call: two ids that
+  // share a URL hash or bytes must not both claim one row (the second write of
+  // `ifi_id` would erase the first mapping).
+  const claimed = new Set<string>();
   const take = (ifiId: string, row: LocalDocument, matchedBy: DocumentMatch): void => {
-    if (!resolved.has(ifiId)) {
+    if (!resolved.has(ifiId) && !claimed.has(row.id)) {
       resolved.set(ifiId, { local: row, matchedBy });
+      claimed.add(row.id);
     }
   };
   const byIfi = await db

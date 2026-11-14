@@ -18,10 +18,12 @@ import {
 } from '@pintell/db/schema';
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { upsertDiscrepancies } from './discrepancy-writes.js';
 import { DrizzleMirrorReads } from './drizzle-reads.js';
 import type {
   AwardInsert,
   BidderInsert,
+  Discrepancy,
   DocumentInsert,
   DocumentTextWrite,
   DocumentUpdate,
@@ -80,8 +82,15 @@ export class DrizzleMirrorTx extends DrizzleMirrorReads implements MirrorWrites 
     await this.db.delete(notices).where(eq(notices.id, id));
   }
 
-  async insertDocument(row: DocumentInsert): Promise<void> {
-    await this.db.insert(documents).values(row).onConflictDoNothing({ target: documents.id });
+  async insertDocument(row: DocumentInsert): Promise<boolean> {
+    // No conflict target: the id, a public row's URL hash and a captured row's
+    // source key are all unique, and any of them taken must not abort the batch.
+    const inserted = await this.db
+      .insert(documents)
+      .values(row)
+      .onConflictDoNothing()
+      .returning({ id: documents.id });
+    return inserted.length > 0;
   }
 
   async updateDocument(id: string, set: DocumentUpdate): Promise<void> {
@@ -282,5 +291,9 @@ export class DrizzleMirrorTx extends DrizzleMirrorReads implements MirrorWrites 
       .insert(mirrorState)
       .values({ id: MIRROR_FEED_ID, ...set })
       .onConflictDoUpdate({ target: mirrorState.id, set });
+  }
+
+  writeDiscrepancies(found: readonly Discrepancy[], at: Date): Promise<void> {
+    return upsertDiscrepancies(this.db, found, at);
   }
 }

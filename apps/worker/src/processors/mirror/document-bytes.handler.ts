@@ -73,6 +73,9 @@ export class DrizzleDocumentBytesStore extends DocumentBytesStore {
   }
 }
 
+/** A copy refused because the file is larger than the harvest's limit. */
+export class DocumentTooLargeError extends RangeError {}
+
 /** Reads a decrypted stream to its end, refusing more than `limit` bytes. */
 export async function readBounded(
   stream: ReadableStream<Uint8Array>,
@@ -89,7 +92,7 @@ export async function readBounded(
     size += next.value.byteLength;
     if (size > limit) {
       await reader.cancel();
-      throw new RangeError(`the document is larger than ${String(limit)} bytes`);
+      throw new DocumentTooLargeError(`the document is larger than ${String(limit)} bytes`);
     }
     parts.push(next.value);
   }
@@ -153,7 +156,16 @@ export class MirrorDocumentBytesHandler {
       }
     }
     const stream = await this.client.documents.content(target.ifiId, { signal: context.signal });
-    const bytes = await readBounded(stream, limit);
+    let bytes: Uint8Array;
+    try {
+      bytes = await readBounded(stream, limit);
+    } catch (caught) {
+      if (caught instanceof DocumentTooLargeError) {
+        // Its size was unknown up front: a retry would only download it to the limit again.
+        return { skipped: 'too_large', limit };
+      }
+      throw caught;
+    }
     const contentType = mediaType(target.contentType);
     const stored = await this.objects.putContent(bytes, {
       suffix: suffixForFormat(target.format),

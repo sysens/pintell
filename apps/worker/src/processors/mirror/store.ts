@@ -174,7 +174,8 @@ export interface MirrorWrites {
   updateNotice(id: string, set: NoticeUpdate): Promise<void>;
   markNoticeDeleted(id: string, at: Date): Promise<void>;
   deleteNotice(id: string): Promise<void>;
-  insertDocument(row: DocumentInsert): Promise<void>;
+  /** False when a stored row already holds its id, URL hash or source key: nothing was written. */
+  insertDocument(row: DocumentInsert): Promise<boolean>;
   updateDocument(id: string, set: DocumentUpdate): Promise<void>;
   replaceDocumentText(id: string, text: DocumentTextWrite | null, at: Date): Promise<void>;
   deleteDocument(id: string): Promise<void>;
@@ -207,6 +208,8 @@ export interface MirrorWrites {
   }): Promise<void>;
   saveCursor(position: FeedPosition): Promise<void>;
   saveSeed(seed: SeedProgress | null): Promise<void>;
+  /** What a batch kept or could not apply, committed with the batch and its cursor. */
+  writeDiscrepancies(found: readonly Discrepancy[], at: Date): Promise<void>;
 }
 
 export type MirrorTx = MirrorReads & MirrorWrites;

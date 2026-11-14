@@ -109,15 +109,18 @@ async function applyPage(
   position: FeedPosition,
   counters: PullCounters,
 ): Promise<void> {
+  // What was kept or not applied commits with the cursor, never after it. The
+  // follow-ups are queued after the commit; one lost to a crash there is picked
+  // up by the `extract-pending` and `index-pending` sweeps, as after a sync.
   const outcome = await deps.store.transaction(async (tx) => {
     const applied = await applyBatch(tx, changes, deps.now());
+    await tx.writeDiscrepancies([...applied.kept, ...applied.conflicts], deps.now());
     await tx.saveCursor(position);
     return applied;
   });
   counters.applied += outcome.applied;
   counters.kept += outcome.kept.length;
   counters.conflicts += outcome.conflicts.length;
-  await deps.store.recordDiscrepancies([...outcome.kept, ...outcome.conflicts], [], deps.now());
   await deps.afterWrite(outcome);
 }
 
@@ -174,27 +177,31 @@ async function recoverFromGone(deps: PullDeps, state: MirrorState): Promise<void
     { appliedSeq: state.appliedSeq, caughtUpAt: state.caughtUpAt },
     'mirror cursor expired (410)',
   );
-  if (deps.limits.mode === 'shadow') {
+  const shadow = deps.limits.mode === 'shadow';
+  if (shadow) {
     await takeHead(deps, state);
-    await deps.store.recordDiscrepancies(
-      [
-        {
-          entity: 'feed',
-          entityId: 'cursor',
-          field: 'gap',
-          local: state.appliedSeq,
-          feed: 'expired',
-          seq: null,
-        },
-      ],
-      [],
-      deps.now(),
-    );
-    return;
+  } else {
+    const since =
+      state.caughtUpAt === null ? null : new Date(state.caughtUpAt.getTime() - RESEED_OVERLAP_MS);
+    await beginSeed(deps, since);
   }
-  const since =
-    state.caughtUpAt === null ? null : new Date(state.caughtUpAt.getTime() - RESEED_OVERLAP_MS);
-  await beginSeed(deps, since);
+  // Both modes say so: the lists a re-seed reads hold only rows that still
+  // exist, so a delete inside the gap is never replayed and an operator must
+  // know the local copy may hold rows the aggregator removed.
+  await deps.store.recordDiscrepancies(
+    [
+      {
+        entity: 'feed',
+        entityId: 'cursor',
+        field: 'gap',
+        local: state.appliedSeq,
+        feed: shadow ? 'expired' : 'expired: re-seeded, deletes in the gap not replayed',
+        seq: null,
+      },
+    ],
+    [],
+    deps.now(),
+  );
 }
 
 function report(

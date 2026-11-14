@@ -6,6 +6,7 @@ import {
   documentChange,
   NOTICE_ID,
   noticeChange,
+  noticeDocument,
   NOW,
   storedDocument,
   storedNotice,
@@ -14,6 +15,9 @@ import {
 } from './__fixtures__/feed-samples.js';
 import { MemoryMirrorStore } from './__fixtures__/memory-store.js';
 import type { FeedChange } from './feed.js';
+
+/** Another aggregator document id. */
+const OTHER_ID = '0199f3c2-7a3e-7cc1-9a51-2b7f3b1a4d11';
 
 async function apply(store: MemoryMirrorStore, changes: readonly FeedChange[]) {
   return store.transaction((tx) => applyBatch(tx, changes, NOW));
@@ -162,5 +166,30 @@ describe('applyBatch', () => {
       noticeChange({ contentChangedAt: '2026-10-20T08:00:00.000Z' }),
     ]);
     expect(moved.updated.map((notice) => notice.id)).toEqual([NOTICE_ID]);
+  });
+
+  it('reports, not aborts, a new document whose URL a row kept for another aggregator id holds', async () => {
+    const store = new MemoryMirrorStore();
+    const kept = storedDocument({ ifiId: OTHER_ID });
+    store.data.documents.set(kept.id ?? '', kept);
+    const outcome = await apply(store, [documentChange()]);
+    expect([...store.data.documents.keys()]).toEqual([kept.id]);
+    expect(store.data.documents.get(kept.id ?? '')?.ifiId).toBe(OTHER_ID);
+    expect(outcome.conflicts).toMatchObject([
+      { entity: 'document', entityId: TOR_ID, field: 'apply_conflict' },
+    ]);
+  });
+
+  it('gives one stored row to one aggregator id when two share its URL', async () => {
+    const store = new MemoryMirrorStore();
+    const mine = storedDocument();
+    store.data.documents.set(mine.id ?? '', mine);
+    const outcome = await apply(store, [
+      noticeChange({ documents: [noticeDocument(), noticeDocument({ id: OTHER_ID })] }),
+    ]);
+    // The first keeps the row; the second cannot take it or its URL, and is reported.
+    expect(store.data.documents.get(mine.id ?? '')?.ifiId).toBe(TOR_ID);
+    expect([...store.data.documents.keys()]).toEqual([mine.id]);
+    expect(outcome.conflicts).toMatchObject([{ entity: 'document', entityId: OTHER_ID }]);
   });
 });

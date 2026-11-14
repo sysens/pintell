@@ -134,6 +134,8 @@ declarations, compliance and match scores, analysis requests, tender rules) or
 - **Notice**: absent → nothing; `provenance = manual` → kept untouched; referenced by any
   table above (or an award with a paid supplier-website lookup) → kept and marked
   `notices.upstream_deleted_at`; otherwise deleted (links, chunks, neighbours go with it).
+  A marked notice is no longer an opportunity (`isOpportunityNotice`): it leaves open
+  lists, recommendations, digests and reminders, while the work on it stays readable.
   An `upsert` later clears the mark.
 - **Document**: found by mapping or id; quoted by a requirement, criterion, position,
   required document or run, or linked by a manual notice → kept; otherwise deleted.

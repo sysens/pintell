@@ -1,4 +1,5 @@
 import {
+  EMPTY_POSITION_PROFILE,
   type EvaluationScheme,
   type KeyPosition,
   type TenderExpertPosition,
@@ -113,9 +114,9 @@ describe('expert positions from the bank’s form', () => {
     id: 'pos-1',
     title: 'urban logistics expert  (team leader)',
     origin: 'extracted',
-    expertOrigin: null,
+    ...EMPTY_POSITION_PROFILE,
+    maxPoints: 30,
     personMonths: null,
-    isTeamLeader: false,
     minimumQualifications: null,
     assessment: null,
     roleSlug: 'transport-planner',
@@ -139,6 +140,8 @@ describe('expert positions from the bank’s form', () => {
       roleSlug: 'transport-planner',
       layer: 'L1',
       evidenceQuote: 'Urban Logistics Expert (Team Leader) — 2.75 PM — Home Office, Other',
+      // The reading's points stay with the reading: the form states none.
+      maxPoints: null,
     });
   });
 

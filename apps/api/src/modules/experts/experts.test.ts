@@ -1,4 +1,8 @@
-import { expertDirectoryCardSchema, expertDirectoryQuerySchema } from '@pintell/contracts';
+import {
+  EMPTY_POSITION_PROFILE,
+  expertDirectoryCardSchema,
+  expertDirectoryQuerySchema,
+} from '@pintell/contracts';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
@@ -184,6 +188,7 @@ describe('tender expert positions', () => {
     minimumQualifications: '15 years of experience',
     personMonths: 12,
     assessment: 'scored' as const,
+    ...EMPTY_POSITION_PROFILE,
     layer: 'L3' as const,
     evidenceQuote: 'Team Leader with 15 years of experience',
     sourceDocumentId: null,

@@ -1,4 +1,4 @@
-import type { KeyCatalogue, RequirementExtractor } from '@pintell/ai/extraction';
+import type { ExtractionAnswer, KeyCatalogue, RequirementExtractor } from '@pintell/ai/extraction';
 import type { ExtractionLayer } from '@pintell/contracts';
 import {
   type ExtractionDocument,
@@ -33,6 +33,8 @@ export interface PipelineInput {
   readonly onLayerFailure?: ((failure: LayerFailure) => void) | undefined;
   /** The public spend ceilings, asked before every request; none for an organization's upload. */
   readonly spend?: SpendGate | undefined;
+  /** What documents are read for: everything (the default) or the expert positions alone. */
+  readonly answer?: ExtractionAnswer | undefined;
 }
 
 export interface PipelineResult {
@@ -88,6 +90,7 @@ export async function runPipeline(
         signal: input.signal,
         onFailure: input.onLayerFailure,
         spend: input.spend,
+        answer: input.answer,
         onInterrupted: (layer) => interrupted.add(layer),
       },
       readings,

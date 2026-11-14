@@ -1,6 +1,8 @@
 import type { Messages } from '../../canonical.js';
+import { expertSearchUz } from './search.uz.js';
 
 export const webExpertsUz = {
+  ...expertSearchUz,
   directory: {
     title: 'Mutaxassislar bazasi',
     lead: 'Asosiy lavozimlar uchun konsultantlar va mutaxassislar — rol, tajriba, tillar va malaka boʻyicha saralanadi.',

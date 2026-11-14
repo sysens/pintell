@@ -42,6 +42,9 @@ export const routes = {
   chat: '/chat',
   /** member */
   experts: '/experts',
+  /** member: tender documents of the organization's own, read for the experts they ask for. */
+  expertSearches: '/experts/searches',
+  expertSearch: (id: string): string => `/experts/searches/${segment(id)}`,
   /** member */
   profile: '/profile',
   /** member */

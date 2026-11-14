@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
+  EMPTY_POSITION_PROFILE,
   type ExtractionLayer,
   type Grounding,
   type KeyPosition,
   type Locale,
   type PositionAssessment,
+  type PositionProfile,
+  positionProfileOf,
   slugSchema,
   type TenderExpertPosition,
   type TenderExperts,
@@ -24,7 +27,7 @@ import { ExpertsService } from './experts.service.js';
 /** Directory candidates shown per required position. */
 export const CANDIDATES_PER_ROLE = 5;
 
-interface StoredPosition {
+interface StoredPosition extends PositionProfile {
   readonly id: string;
   readonly title: string;
   readonly roleSlug: string | null;
@@ -43,7 +46,9 @@ interface StoredPosition {
 /**
  * The positions a tender shows, as `selectDisplayPositions` picks them: only
  * verified quotes (anything else is counted as `notFound`), newest run and
- * deepest layer per title.
+ * deepest layer per team list and title, a position the reading states in
+ * parts (points in the Data Sheet, requirements in the Terms of Reference)
+ * shown as one.
  */
 export function visiblePositions(rows: readonly StoredPosition[]): {
   positions: TenderExpertPosition[];
@@ -63,9 +68,8 @@ export function visiblePositions(rows: readonly StoredPosition[]): {
       id: row.id,
       title: row.title,
       origin: 'extracted' as const,
-      expertOrigin: null,
+      ...positionProfileOf(row),
       personMonths: row.personMonths,
-      isTeamLeader: false,
       minimumQualifications: row.minimumQualifications,
       assessment: row.assessment,
       roleSlug: slugSchema.safeParse(row.roleSlug).success ? row.roleSlug : null,
@@ -103,9 +107,11 @@ export function formPositions(
       id: `form-${index + 1}`,
       title: position.title,
       origin: 'source_form',
+      // The form states only these two; what a reading adds stays with the reading.
+      ...EMPTY_POSITION_PROFILE,
       expertOrigin: position.origin,
-      personMonths: position.personMonths,
       isTeamLeader: position.isTeamLeader,
+      personMonths: position.personMonths,
       minimumQualifications: position.minimumQualifications,
       assessment: null,
       roleSlug: roles.get(fold(position.title)) ?? null,
@@ -200,6 +206,19 @@ export class TenderExpertsService {
         minimumQualifications: expertPositions.minimumQualifications,
         personMonths: expertPositions.personMonths,
         assessment: expertPositions.assessment,
+        code: expertPositions.code,
+        staffGroup: expertPositions.staffGroup,
+        isKeyExpert: expertPositions.isKeyExpert,
+        expertOrigin: expertPositions.expertOrigin,
+        isTeamLeader: expertPositions.isTeamLeader,
+        maxPoints: expertPositions.maxPoints,
+        education: expertPositions.education,
+        generalExperienceYears: expertPositions.generalExperienceYears,
+        specificExperienceYears: expertPositions.specificExperienceYears,
+        specificExperience: expertPositions.specificExperience,
+        similarAssignments: expertPositions.similarAssignments,
+        similarAssignmentYears: expertPositions.similarAssignmentYears,
+        languageRequirements: expertPositions.languageRequirements,
         layer: expertPositions.layer,
         grounding: expertPositions.grounding,
         evidenceQuote: expertPositions.evidenceQuote,

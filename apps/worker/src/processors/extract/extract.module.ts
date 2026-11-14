@@ -9,6 +9,7 @@ import {
   queueProcessorToken,
 } from '../../runtime/handler.js';
 import { DrizzleExtractionStore } from './drizzle-extraction-store.js';
+import { DrizzleExpertSearchStore, ExpertSearchStore } from './expert-search-store.js';
 import {
   createExtractor,
   EXTRACTION_MODEL_SETTINGS,
@@ -22,6 +23,7 @@ import { ExtractUploadHandler } from './extract-upload.handler.js';
 import { ExtractionStore } from './extraction-store.js';
 import { FollowUpQueue } from './follow-ups.js';
 import { JudgeSimilarityHandler, SIMILARITY_JUDGE } from './judge-similarity.handler.js';
+import { ReadExpertSearchHandler } from './read-expert-search.handler.js';
 import { DrizzleSimilarityStore, SimilarityStore } from './similarity-store.js';
 import { EXTRACTION_MODEL, EXTRACTION_SPEND_CAPS, SpendGuard, spendCaps } from './spend-cap.js';
 import { DrizzleSpendLedger, SpendLedger } from './spend-ledger.js';
@@ -37,6 +39,7 @@ export class ExtractProcessor implements QueueProcessor {
     notice: ExtractNoticeHandler,
     pending: ExtractPendingHandler,
     upload: ExtractUploadHandler,
+    expertSearch: ReadExpertSearchHandler,
     summary: SummariseNoticeHandler,
     similarity: JudgeSimilarityHandler,
   ) {
@@ -44,6 +47,7 @@ export class ExtractProcessor implements QueueProcessor {
       'extract-notice': (payload, context) => notice.handle(payload, context),
       'extract-pending': (payload, context) => pending.handle(payload, context),
       'extract-upload': (payload, context) => upload.handle(payload, context),
+      'read-expert-search': (payload, context) => expertSearch.handle(payload, context),
       'summarise-notice': (payload, context) => summary.handle(payload, context),
       'judge-similarity': (payload, context) => similarity.handle(payload, context),
     }).handlers;
@@ -59,6 +63,7 @@ export class ExtractProcessor implements QueueProcessor {
   providers: [
     { provide: ExtractionStore, useClass: DrizzleExtractionStore },
     { provide: UploadQuota, useClass: DrizzleUploadQuota },
+    { provide: ExpertSearchStore, useClass: DrizzleExpertSearchStore },
     { provide: SimilarityStore, useClass: DrizzleSimilarityStore },
     { provide: SpendLedger, useClass: DrizzleSpendLedger },
     // Parsed once, at boot: a model without a price stops the worker here.
@@ -86,6 +91,7 @@ export class ExtractProcessor implements QueueProcessor {
     ExtractNoticeHandler,
     ExtractPendingHandler,
     ExtractUploadHandler,
+    ReadExpertSearchHandler,
     SummariseNoticeHandler,
     JudgeSimilarityHandler,
     ExtractProcessor,

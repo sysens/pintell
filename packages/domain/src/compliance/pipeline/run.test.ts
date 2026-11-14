@@ -1,3 +1,4 @@
+import { EMPTY_POSITION_PROFILE } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { draft } from '../__fixtures__/bids.js';
@@ -203,6 +204,7 @@ describe('the boundary', () => {
       minimumQualifications: null,
       personMonths: null,
       assessment: null,
+      ...EMPTY_POSITION_PROFILE,
     };
     const l2 = scripted(
       layerResult({

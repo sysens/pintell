@@ -53,8 +53,15 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * pending" — the inverted == true failed every firm without litigation;
  * nationality is decided by the engine from the bidder's country; a bank
  * registration is a registrations record with its system code.
+ *
+ * v15 (eight sample RFPs and Terms of Reference, Moldova to Tajikistan): a
+ * position's profile — code, team group, key or non-key, origin, team leader,
+ * points, education, general and specific years, similar assignments,
+ * languages. The points sit in the Data Sheet and the requirements in the
+ * Terms of Reference, so each part returns what it states and the read path
+ * joins them (domain `selectDisplayPositions`).
  */
-export const PROMPT_VERSION = 'v14';
+export const PROMPT_VERSION = 'v15';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

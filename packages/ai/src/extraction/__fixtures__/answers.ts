@@ -28,6 +28,23 @@ export function requirementRow(key: string, quote: string, overrides: Row = {}):
   };
 }
 
+/** A position's profile as the model writes it when the source states none of it. */
+export const SILENT_PROFILE: Row = {
+  code: '',
+  staffGroup: '',
+  isKeyExpert: 'not_stated',
+  expertOrigin: 'not_stated',
+  isTeamLeader: false,
+  maxPoints: 0,
+  education: '',
+  generalExperienceYears: 0,
+  specificExperienceYears: 0,
+  specificExperience: '',
+  similarAssignments: 0,
+  similarAssignmentYears: 0,
+  languageRequirements: '',
+};
+
 export function expertRow(
   title: string,
   roleSlug: string | null,
@@ -43,6 +60,7 @@ export function expertRow(
     minimumQualifications: null,
     personMonths: null,
     assessment: null,
+    ...SILENT_PROFILE,
     ...overrides,
   };
 }

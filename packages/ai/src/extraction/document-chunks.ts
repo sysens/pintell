@@ -79,7 +79,37 @@ export const MARKER_FAMILIES: readonly (readonly [string, RegExp])[] = [
     ),
   ],
   ['shortlist', unicodePattern(String.raw`short-?list|(?:корот|крат)к\w+\s+список`)],
+  [
+    // A Data Sheet's evaluation block ("Position K-1: Team Leader … 30"): the only
+    // place a Request for Proposals states what each key expert's CV can earn.
+    'position_points',
+    unicodePattern(String.raw`(?:position|должност\w*)\s+[kк]-?\s?\d+\s*:`),
+  ],
+  [
+    // A staffing table's inputs: where the Terms of Reference list the team.
+    'staff_input',
+    unicodePattern(String.raw`(?:staff|person|man)[-\s]?months?|человеко[-\s]?месяц\w*`),
+  ],
 ];
+
+/**
+ * Chunks read whatever their score ranks: each kind marks the one place a long
+ * document states its key experts. A 150-page Request for Proposals is two
+ * thirds template (instructions, forms, contract conditions) that matches as
+ * many families as the parts that matter, and the sample RFPs lost them to
+ * it: of sixty-four chunks six were read and none was the Data Sheet; of
+ * seventy-one, one of the four that state the experts' requirements.
+ *
+ * - `points`: the Data Sheet's evaluation block.
+ * - `staffing`: a degree and a number of years side by side, which is how
+ *   Terms of Reference state a position and how template text never reads.
+ */
+export const CHUNK_ANCHORS = {
+  points: (markers: readonly string[]) => markers.includes('position_points'),
+  staffing: (markers: readonly string[]) =>
+    markers.includes('education') && markers.includes('experience_years'),
+} as const;
+export type ChunkAnchor = keyof typeof CHUNK_ANCHORS;
 
 /**
  * Boundaries inside an over-long unit that a real sentence does not cross: a
@@ -211,18 +241,34 @@ export function markersIn(text: string): string[] {
  * The chunks worth a request, in document order. What is not selected cannot
  * be quoted, so two softenings of the threshold: a document that reaches it
  * nowhere falls back to score 1 (a short TOR states its whole qualification in
- * one line), and ties go to the earlier chunk.
+ * one line), and ties go to the earlier chunk. Anchor chunks (`CHUNK_ANCHORS`)
+ * are read besides, outside the cap, each kind up to its own limit and in
+ * document order.
  */
 export function selectChunks(
   chunks: readonly DocumentChunk[],
-  options: { maxChunks: number; minScore: number },
+  options: {
+    maxChunks: number;
+    minScore: number;
+    anchors?: Partial<Record<ChunkAnchor, number>>;
+  },
 ): DocumentChunk[] {
-  let ranked = chunks.filter((chunk) => chunk.markers.length >= options.minScore);
-  if (ranked.length === 0 && options.minScore > 1) {
-    ranked = chunks.filter((chunk) => chunk.markers.length >= 1);
+  const anchored = new Set<number>();
+  for (const [kind, limit] of Object.entries(options.anchors ?? {})) {
+    const holds = CHUNK_ANCHORS[kind as ChunkAnchor];
+    chunks
+      .filter((chunk) => !anchored.has(chunk.index) && holds(chunk.markers))
+      .slice(0, limit)
+      .forEach((chunk) => anchored.add(chunk.index));
   }
-  return ranked
+  const anchors = chunks.filter((chunk) => anchored.has(chunk.index));
+  const rest = chunks.filter((chunk) => !anchored.has(chunk.index));
+  let ranked = rest.filter((chunk) => chunk.markers.length >= options.minScore);
+  if (ranked.length === 0 && anchors.length === 0 && options.minScore > 1) {
+    ranked = rest.filter((chunk) => chunk.markers.length >= 1);
+  }
+  const scored = ranked
     .sort((a, b) => b.markers.length - a.markers.length || a.index - b.index)
-    .slice(0, options.maxChunks)
-    .sort((a, b) => a.index - b.index);
+    .slice(0, options.maxChunks);
+  return [...anchors, ...scored].sort((a, b) => a.index - b.index);
 }

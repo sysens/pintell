@@ -11,6 +11,7 @@ export * from './modules/compliance.js';
 export * from './modules/console/index.js';
 export * from './modules/documents.js';
 export * from './modules/evidence.js';
+export * from './modules/expert-searches.js';
 export * from './modules/partners.js';
 export * from './modules/knowledge.js';
 export * from './modules/tenders.js';

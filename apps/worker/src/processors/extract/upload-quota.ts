@@ -1,4 +1,4 @@
-import { DOCUMENT_DEFAULTS } from '@pintell/ai/extraction';
+import { planDocument } from '@pintell/ai/extraction';
 import {
   type Database,
   releaseTokens,
@@ -12,7 +12,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
-import { extractionCallTokens } from './call-estimate.js';
+import { extractionCallTokens, planCalls } from './call-estimate.js';
 
 /** A granted reservation; settle or release must pass it back unchanged. */
 export interface QuotaReservation {
@@ -25,15 +25,20 @@ export interface QuotaReservation {
 const FALLBACK_MONTHLY_TOKENS = 500_000;
 
 /**
- * The worst case one L3 pass over a private upload can bill, following
- * `planDocument`: the whole document in one request below the whole-document
- * threshold, otherwise at most `maxChunks` chunk requests.
+ * The worst case one L3 pass over a private upload can bill: the requests the
+ * document's own plan makes (`planDocument`, the plan the pass follows) — the
+ * whole document in one, or one per chunk it selects — each with its whole
+ * output budget. Reserving for the plan rather than for the most chunks any
+ * document could have keeps a short Terms of Reference from being refused for
+ * what a 150-page Request for Proposals would cost.
  */
-export function uploadReservationTokens(documentChars: number): number {
-  if (documentChars <= DOCUMENT_DEFAULTS.wholeDocumentChars) {
-    return extractionCallTokens(documentChars);
-  }
-  return DOCUMENT_DEFAULTS.maxChunks * extractionCallTokens(DOCUMENT_DEFAULTS.chunkChars);
+export function uploadReservationTokens(canonicalText: string): number {
+  const tokens = planCalls(planDocument(canonicalText)).reduce(
+    (sum, call) => sum + call.inputTokens + call.maxOutputTokens,
+    0,
+  );
+  // A document with nothing worth a request still holds the smallest one.
+  return Math.max(tokens, extractionCallTokens(0));
 }
 
 /**

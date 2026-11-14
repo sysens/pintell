@@ -12,11 +12,8 @@ import {
   type ReadState,
   type RunRecord,
 } from './already-read.js';
-import {
-  selectDisplayPositions,
-  selectDisplayRequirements,
-  type StoredRequirementRow,
-} from './display.js';
+import { selectDisplayRequirements, type StoredRequirementRow } from './display.js';
+import { selectDisplayPositions } from './display-positions.js';
 
 const DEEP: ExtractionLayer[] = ['L1', 'L2', 'L3'];
 const at = (minute: number): Date => new Date(Date.UTC(2026, 7, 14, 11, minute));

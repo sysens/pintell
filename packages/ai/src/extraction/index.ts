@@ -57,6 +57,8 @@ export {
   worthAsking,
 } from './notice-body.js';
 export {
+  EXTRACTION_ANSWERS,
+  type ExtractionAnswer,
   extractionOutputFormat,
   type OutputSchemaOptions,
   type ScopeSummary,

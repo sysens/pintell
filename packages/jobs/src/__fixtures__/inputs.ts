@@ -18,6 +18,7 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'extract-notice': { noticeId: 'OP00312345', layers: ['L1', 'L2'], reason: 'new_notice' },
   'extract-pending': {},
   'extract-upload': { documentId: 'doc-1', organizationId: 'org-1', noticeId: 'OP00312345' },
+  'read-expert-search': { searchId: 'search-1', documentId: 'doc-1', organizationId: 'org-1' },
   'summarise-notice': { noticeId: 'OP00312345' },
   'judge-similarity': { organizationId: 'org_1', noticeId: 'OP00312345' },
   'index-notice': { noticeId: 'OP00312345' },

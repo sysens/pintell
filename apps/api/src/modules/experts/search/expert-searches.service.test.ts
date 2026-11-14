@@ -1,0 +1,176 @@
+import {
+  createExpertSearchBodySchema,
+  expertSearchDetailSchema,
+  expertSearchTicketSchema,
+} from '@pintell/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { actor, pdf, principal, setUp } from './testing/search-service-fakes.js';
+import {
+  DOCUMENT_ID,
+  ENVIRONMENT_SEAT,
+  ORG,
+  part,
+  record,
+  SEARCH_ID,
+  SOCIAL_SEAT,
+  TEAM_LEADER_SEAT,
+} from './testing/search-fakes.js';
+
+describe('POST /v1/organization/expert-searches', () => {
+  it('opens a search with an owned document awaiting its bytes, and returns the signed PUT', async () => {
+    const { service, created, tuples, audits, presigned } = await setUp();
+    const ticket = await service.create(actor, pdf);
+    expect(expertSearchTicketSchema.parse(ticket)).toEqual(ticket);
+    expect(created).toEqual([
+      expect.objectContaining({
+        searchId: ticket.searchId,
+        documentId: ticket.documentId,
+        organizationId: ORG,
+        title: 'RFP Supervision',
+        filename: 'RFP Supervision.pdf',
+        format: 'pdf',
+      }),
+    ]);
+    expect(presigned[0]).toMatchObject({ organizationId: ORG, contentLength: 2048 });
+    expect(tuples).toContainEqual({
+      entity: { type: 'document', id: ticket.documentId },
+      relation: 'owner',
+      subject: { type: 'organization', id: ORG },
+    });
+    expect(audits.map((entry) => entry.action)).toEqual(['expert_search.create']);
+  });
+
+  it('refuses a file the extractors cannot read before signing anything', async () => {
+    const { service, presigned, created } = await setUp();
+    await expect(service.create(actor, { ...pdf, filename: 'staff.exe' })).rejects.toMatchObject({
+      code: 'unsupported_document',
+    });
+    await expect(
+      service.create(actor, { ...pdf, sizeBytes: 26 * 1024 * 1024 }),
+    ).rejects.toMatchObject({ code: 'document_too_large', status: 413 });
+    // The contract refuses the same size before the service is reached.
+    expect(
+      createExpertSearchBodySchema.safeParse({ ...pdf, sizeBytes: 26 * 1024 * 1024 }).success,
+    ).toBe(false);
+    expect(presigned).toEqual([]);
+    expect(created).toEqual([]);
+  });
+});
+
+describe('POST /v1/organization/expert-searches/:id/complete', () => {
+  it('queues the document for processing as an expert search once the bytes landed', async () => {
+    const { service, jobs, audits } = await setUp(
+      record({ status: 'awaiting_upload', readAt: null }),
+    );
+    const search = await service.complete(actor, SEARCH_ID);
+    expect(search).toMatchObject({ id: SEARCH_ID, state: 'processing' });
+    expect(jobs).toEqual([
+      {
+        name: 'process-upload',
+        input: { documentId: DOCUMENT_ID, organizationId: ORG, expertSearchId: SEARCH_ID },
+      },
+    ]);
+    expect(audits.map((entry) => entry.action)).toEqual(['expert_search.upload_complete']);
+  });
+
+  it('answers 409 while the bytes have not landed, and queues nothing', async () => {
+    const { service, jobs } = await setUp(record({ status: 'awaiting_upload', readAt: null }), {
+      ok: false,
+      reason: 'missing',
+    });
+    await expect(service.complete(actor, SEARCH_ID)).rejects.toMatchObject({
+      code: 'upload_incomplete',
+      status: 409,
+    });
+    expect(jobs).toEqual([]);
+  });
+
+  it('queues nothing for a search that was already read', async () => {
+    const { service, jobs } = await setUp(record());
+    expect(await service.complete(actor, SEARCH_ID)).toMatchObject({ state: 'ready' });
+    expect(jobs).toEqual([]);
+  });
+
+  it('answers 404 for a search of another organization, or one that is no id at all', async () => {
+    const { service } = await setUp(record());
+    const stranger = { ...actor, principal: { ...principal, organizationId: 'org_other' } };
+    await expect(service.complete(stranger, SEARCH_ID)).rejects.toMatchObject({ status: 404 });
+    await expect(service.complete(actor, 'not-an-id')).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('GET /v1/organization/expert-searches/:id', () => {
+  it('shows nothing of a search that is still being read', async () => {
+    const { service } = await setUp(record({ readAt: null, positions: [part()] }));
+    expect(await service.detail(principal, SEARCH_ID, 'en')).toMatchObject({
+      state: 'reading',
+      positions: [],
+      withheld: 0,
+    });
+  });
+
+  it('answers each position with the best-fitting experts of its seat, read once per seat', async () => {
+    const { service, conditions } = await setUp(
+      record({
+        positions: [
+          part({ title: 'Team Leader', isKeyExpert: true, generalExperienceYears: 15 }),
+          part({ title: 'Deputy Team Leader' }),
+          part({ title: 'Land Surveyor', evidenceQuote: 'Land Surveyor no.1' }),
+          part({ title: 'Ghost', grounding: 'not_found' }),
+        ],
+      }),
+    );
+    const detail = await service.detail(principal, SEARCH_ID, 'en');
+    expect(expertSearchDetailSchema.parse(detail)).toEqual(detail);
+    expect(detail).toMatchObject({ state: 'ready', positionsFound: 3, withheld: 1 });
+    const [leader, deputy, surveyor] = detail.positions;
+    expect(leader).toMatchObject({
+      title: 'Team Leader',
+      seat: { slug: TEAM_LEADER_SEAT.slug, name: { en: 'Team Leader / Project Manager' } },
+      candidates: 137,
+    });
+    expect(leader?.matches.map((match) => match.expert.fullName)).toEqual([
+      'Zoe Leader',
+      'Adam Other',
+    ]);
+    expect(leader?.matches[0]?.factors).toContainEqual({ factor: 'experience', outcome: 'met' });
+    expect(deputy?.seat?.slug).toBe(TEAM_LEADER_SEAT.slug);
+    // No seat of the directory holds land surveyors: shown, with nobody guessed.
+    expect(surveyor).toMatchObject({ title: 'Land Surveyor', seat: null, matches: [] });
+    // One candidate query for the two team-leader positions: the seat and its taxonomy roles.
+    expect(conditions).toEqual([
+      [TEAM_LEADER_SEAT.id, 'team-leader', 'deputy-team-leader', 'project-manager'],
+    ]);
+  });
+
+  it('fills a position from a related seat too when its own holds nobody', async () => {
+    const { service, conditions } = await setUp(
+      record({ positions: [part({ title: 'Social Development Specialist' })] }),
+    );
+    const detail = await service.detail(principal, SEARCH_ID, 'en');
+    // Shown under its own seat, searched in both.
+    expect(detail.positions[0]?.seat).toMatchObject({ id: SOCIAL_SEAT.id, slug: SOCIAL_SEAT.slug });
+    expect(detail.positions[0]?.matches).not.toEqual([]);
+    expect(conditions[0]?.slice(0, 2)).toEqual([SOCIAL_SEAT.id, ENVIRONMENT_SEAT.id]);
+    expect(conditions[0]).toEqual(
+      expect.arrayContaining(['social-development-specialist', 'es-safeguards-specialist']),
+    );
+  });
+
+  it('answers 404 unless Permify lets the member view the document', async () => {
+    const { service } = await setUp(record({ documentId: '0190a5f4-7b2c-7d3e-8f41-00000000cccc' }));
+    await expect(service.detail(principal, SEARCH_ID, 'en')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+});
+
+describe('GET /v1/organization/expert-searches', () => {
+  it("lists the organization's searches with where each stands", async () => {
+    const { service } = await setUp(record({ positions: [part()] }));
+    expect(await service.list(principal)).toEqual({
+      items: [expect.objectContaining({ id: SEARCH_ID, state: 'ready', positionsFound: 1 })],
+    });
+  });
+});

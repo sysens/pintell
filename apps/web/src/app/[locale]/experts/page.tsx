@@ -47,6 +47,7 @@ export default async function ExpertsPage({ params, searchParams }: Props) {
   const query = parseExpertQuery(await searchParams);
   const result = await api.experts.list(toListParams(query));
   const t = await getTranslations({ locale, namespace: 'webExperts.directory' });
+  const search = await getTranslations({ locale, namespace: 'webExperts.search' });
   const totalPages = Math.min(Math.max(1, Math.ceil(result.total / result.pageSize)), MAX_PAGE);
   const active = hasExpertFilters(query);
   const filters = (
@@ -61,7 +62,19 @@ export default async function ExpertsPage({ params, searchParams }: Props) {
     <ClientMessages locale={locale} namespaces={['webExperts', 'enums']}>
       <div className="bg-canvas flex-1">
         <Container className="flex flex-col gap-5 py-6 sm:py-8">
-          <PageHeader title={t('title')} description={t('lead')} className="pb-0" />
+          <PageHeader
+            title={t('title')}
+            description={t('lead')}
+            className="pb-0"
+            actions={
+              <Link
+                href={routes.expertSearches}
+                className="text-foreground text-sm font-semibold underline-offset-2 hover:underline"
+              >
+                {search('entry')}
+              </Link>
+            }
+          />
           <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
             <aside aria-label={t('filters')}>
               <div className="lg:hidden">

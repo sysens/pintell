@@ -132,11 +132,21 @@ export const experts = pgTable(
     // Canonicalised profile URL, so the same person pasted four ways is one row.
     linkedinUrl: text(),
     addedByUserId: text().references(() => users.id, { onDelete: 'set null' }),
+    // Where an imported profile came from and its id there (`coresignal`,
+    // `587976920`); both null for a profile an operator entered. An import is
+    // repeatable and removable by these, and a profile nobody verified stays
+    // recognisable as one.
+    source: text(),
+    sourceRef: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     unique('experts_identity_key_key').on(t.identityKey),
+    uniqueIndex('experts_source_ref_key')
+      .on(t.source, t.sourceRef)
+      .where(sql`${t.source} is not null`),
+    check('experts_source_with_ref', sql`(${t.source} is null) = (${t.sourceRef} is null)`),
     // Unique where present; many experts are known before their profile link is.
     uniqueIndex('experts_linkedin_url_key')
       .on(t.linkedinUrl)

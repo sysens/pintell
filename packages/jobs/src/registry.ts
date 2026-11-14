@@ -11,6 +11,7 @@ import {
   indexNoticePayload,
   indexPendingPayload,
   processUploadPayload,
+  readExpertSearchPayload,
   recomputeNeighboursPayload,
   reindexScopePayload,
   summariseNoticePayload,
@@ -155,6 +156,11 @@ export const JOBS = {
     queue: 'extract',
     payload: extractUploadPayload,
     dedupe: (p) => [p.documentId],
+  }),
+  'read-expert-search': defineJob({
+    queue: 'extract',
+    payload: readExpertSearchPayload,
+    dedupe: (p) => [p.searchId],
   }),
   'summarise-notice': defineJob({
     queue: 'extract',

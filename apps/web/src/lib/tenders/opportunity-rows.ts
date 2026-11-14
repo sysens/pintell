@@ -1,29 +1,33 @@
-import type {
-  CostEstimate,
-  CostItem,
-  DocumentKind,
-  DocumentState,
-  ExpertOrigin,
-  FactOrigin,
-  KeyPosition,
-  PositionAssessment,
-  RequirementGroup,
-  RequirementRow,
-  RequirementSection,
-  TenderExpertPosition,
-  TenderRequirements,
+import {
+  type CostEstimate,
+  type CostItem,
+  type DocumentKind,
+  type DocumentState,
+  EMPTY_POSITION_PROFILE,
+  type FactOrigin,
+  type KeyPosition,
+  type PositionAssessment,
+  type PositionProfile,
+  positionProfileOf,
+  type RequirementGroup,
+  type RequirementRow,
+  type RequirementSection,
+  type TenderExpertPosition,
+  type TenderRequirements,
 } from '@pintell/contracts';
 
-/** One key expert position as the page lists it. */
-export interface ExpertRow {
+/**
+ * One key expert position as the page lists it, with what a Request for
+ * Proposals adds about it (code, team list, points, years, similar
+ * assignments), null wherever the tender is silent.
+ */
+export interface ExpertRow extends PositionProfile {
   key: string;
   title: string;
   count: number;
   personMonths: number | null;
   /** The input as printed when it is not in person-months ("160 Working Days"). */
   inputs: string | null;
-  expertOrigin: ExpertOrigin | null;
-  isTeamLeader: boolean;
   placeOfAssignment: string | null;
   minimumQualifications: string | null;
   assessment: PositionAssessment | null;
@@ -54,6 +58,7 @@ export function keyExpertRows(
         count: position.count,
         personMonths: position.personMonths,
         inputs: position.inputs,
+        ...EMPTY_POSITION_PROFILE,
         expertOrigin: position.origin,
         isTeamLeader: position.isTeamLeader,
         placeOfAssignment: position.placeOfAssignment,
@@ -70,13 +75,18 @@ export function keyExpertRows(
     count: position.count,
     personMonths: position.personMonths,
     inputs: null,
-    expertOrigin: position.expertOrigin,
-    isTeamLeader: position.isTeamLeader,
+    ...positionProfileOf(position),
     placeOfAssignment: null,
     minimumQualifications: position.minimumQualifications,
     assessment: position.assessment,
     origin: position.origin,
   }));
+}
+
+/** The points over every position, when any states them: what the key experts can earn together. */
+export function totalPositionPoints(rows: readonly ExpertRow[]): number | null {
+  const stated = rows.filter((row) => row.maxPoints !== null);
+  return stated.length === 0 ? null : stated.reduce((sum, row) => sum + (row.maxPoints ?? 0), 0);
 }
 
 /** Person-months over every position, when each one states them. */

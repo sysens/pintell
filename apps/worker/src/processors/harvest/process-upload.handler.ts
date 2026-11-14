@@ -194,6 +194,20 @@ export class ProcessUploadHandler {
     context: JobContext,
   ): Promise<string[]> {
     const options = { requestId: context.requestId };
+    if (payload.expertSearchId !== undefined) {
+      // A tender document of the organization's own: read for its positions,
+      // and indexed nowhere — it belongs to no notice a search could lead to.
+      await this.jobs.enqueue(
+        'extract',
+        'read-expert-search',
+        { searchId: payload.expertSearchId, documentId, organizationId },
+        options,
+      );
+      return ['read-expert-search'];
+    }
+    if (payload.noticeId === undefined) {
+      return [];
+    }
     const upload = { documentId, organizationId, noticeId: payload.noticeId };
     await this.jobs.enqueue('extract', 'extract-upload', upload, options);
     await this.jobs.enqueue('index', 'index-document', { documentId }, options);
@@ -230,7 +244,12 @@ export class ProcessUploadHandler {
     code: ErrorCode,
     now: Date,
   ): Promise<void> {
-    if (document.uploadedByUserId === null || owner.kind !== 'organization') {
+    // An expert search shows its own state; the notification links to a tender's page.
+    if (
+      document.uploadedByUserId === null ||
+      owner.kind !== 'organization' ||
+      payload.noticeId === undefined
+    ) {
       return;
     }
     const row = notificationRow(

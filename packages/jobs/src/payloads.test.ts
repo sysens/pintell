@@ -33,6 +33,13 @@ describe('job payload schemas', () => {
     expect(accepts('process-upload', { documentId: 'd', organizationId: 'o' })).toBe(false);
     // Without an organization it is an operator's public file; the notice is still required.
     expect(accepts('process-upload', { documentId: 'd', noticeId: 'MAN-1' })).toBe(true);
+    // An expert search's document belongs to the search instead of a notice — never to both,
+    // and always to the organization that opened it.
+    const search = { documentId: 'd', organizationId: 'o', expertSearchId: 's1' };
+    expect(accepts('process-upload', search)).toBe(true);
+    expect(accepts('process-upload', { ...search, noticeId: 'MAN-1' })).toBe(false);
+    expect(accepts('process-upload', { documentId: 'd', expertSearchId: 's1' })).toBe(false);
+    expect(accepts('read-expert-search', { searchId: 's1', documentId: 'd' })).toBe(false);
     expect(accepts('operator-new-organization', { organizationId: '' })).toBe(false);
   });
 

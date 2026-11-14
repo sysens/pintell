@@ -8,7 +8,11 @@ import {
   jvEvaluationSchema,
   requirementTierSchema,
 } from '../enums/compliance.js';
-import { evaluationPartSchema, positionAssessmentSchema } from '../enums/opportunity.js';
+import {
+  evaluationPartSchema,
+  expertOriginSchema,
+  positionAssessmentSchema,
+} from '../enums/opportunity.js';
 import { expressionNodeSchema } from './expression.js';
 import { requirementKeySchema } from './requirement-keys.js';
 
@@ -64,6 +68,77 @@ export type TenderRulesDraft = z.infer<typeof tenderRulesDraftSchema>;
 /** Rows extracted with less confidence than this are held for human review (TZ §2.4). */
 export const REVIEW_CONFIDENCE_THRESHOLD = 0.7;
 
+/**
+ * What a Request for Proposals or its Terms of Reference states about one
+ * position beyond its title: where it sits in the team, how its CV is scored,
+ * and the minimum the person must bring, split the way the documents split it
+ * (general years, years in the specialty, similar assignments). Every field is
+ * null where the document is silent; none is ever inferred.
+ */
+export const positionProfileShape = {
+  /** The code as printed ("K-1", "KE4"). Not unique: documents repeat and skip codes. */
+  code: z.string().min(1).max(32).nullable(),
+  /** The list the position sits in when the document splits its team ("Design", "Supervision"). */
+  staffGroup: z.string().min(1).max(200).nullable(),
+  /** A key expert (its CV is evaluated) or non-key staff; null when the document does not say. */
+  isKeyExpert: z.boolean().nullable(),
+  expertOrigin: expertOriginSchema.nullable(),
+  isTeamLeader: z.boolean(),
+  /** The points the evaluation gives this position (a Data Sheet's "K-1 Team Leader: 30"). */
+  maxPoints: z.number().positive().max(1000).nullable(),
+  /** The minimum education, in the document's words. */
+  education: z.string().min(1).max(1000).nullable(),
+  generalExperienceYears: z.number().int().min(1).max(60).nullable(),
+  /** Years in the position's own specialty or in similar positions. */
+  specificExperienceYears: z.number().int().min(1).max(60).nullable(),
+  /** What the specific experience must be in, in the document's words. */
+  specificExperience: z.string().min(1).max(2000).nullable(),
+  /** The fewest similar assignments or projects the person must have held the role on. */
+  similarAssignments: z.number().int().min(1).max(100).nullable(),
+  /** The shortest involvement each of those must have lasted, in years. */
+  similarAssignmentYears: z.number().positive().max(60).nullable(),
+  /** Languages and regional experience asked of the person, in the document's words. */
+  languageRequirements: z.string().min(1).max(1000).nullable(),
+};
+export const positionProfileSchema = z.object(positionProfileShape);
+export type PositionProfile = z.infer<typeof positionProfileSchema>;
+
+/** A profile that states nothing: what a reading without these facts carries. */
+export const EMPTY_POSITION_PROFILE: PositionProfile = {
+  code: null,
+  staffGroup: null,
+  isKeyExpert: null,
+  expertOrigin: null,
+  isTeamLeader: false,
+  maxPoints: null,
+  education: null,
+  generalExperienceYears: null,
+  specificExperienceYears: null,
+  specificExperience: null,
+  similarAssignments: null,
+  similarAssignmentYears: null,
+  languageRequirements: null,
+};
+
+/** The profile's own fields of `row`, and nothing else the row carries. */
+export function positionProfileOf(row: PositionProfile): PositionProfile {
+  return {
+    code: row.code,
+    staffGroup: row.staffGroup,
+    isKeyExpert: row.isKeyExpert,
+    expertOrigin: row.expertOrigin,
+    isTeamLeader: row.isTeamLeader,
+    maxPoints: row.maxPoints,
+    education: row.education,
+    generalExperienceYears: row.generalExperienceYears,
+    specificExperienceYears: row.specificExperienceYears,
+    specificExperience: row.specificExperience,
+    similarAssignments: row.similarAssignments,
+    similarAssignmentYears: row.similarAssignmentYears,
+    languageRequirements: row.languageRequirements,
+  };
+}
+
 /** A named expert position the tender requires (not evaluable against a vendor profile). */
 export const expertPositionDraftSchema = z.object({
   title: z.string().min(1).max(300),
@@ -75,6 +150,7 @@ export const expertPositionDraftSchema = z.object({
   minimumQualifications: z.string().min(1).max(4000).nullable(),
   personMonths: z.number().nonnegative().max(1000).nullable(),
   assessment: positionAssessmentSchema.nullable(),
+  ...positionProfileShape,
   evidenceQuote: z.string().min(1).max(4000),
 });
 export type ExpertPositionDraft = z.infer<typeof expertPositionDraftSchema>;

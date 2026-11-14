@@ -1,4 +1,5 @@
 import { APIConnectionError } from '@anthropic-ai/sdk';
+import { EMPTY_POSITION_PROFILE } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { message, refusal, ScriptedClaude } from '../__fixtures__/claude.js';
@@ -172,6 +173,8 @@ describe('expert positions', () => {
         minimumQualifications: 'Master’s degree, 10 years of experience',
         personMonths: 12,
         assessment: 'pass_fail',
+        // The source stated nothing of the profile, and none of it was guessed.
+        ...EMPTY_POSITION_PROFILE,
       },
     ]);
   });

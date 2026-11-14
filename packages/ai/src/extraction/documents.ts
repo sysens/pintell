@@ -32,6 +32,14 @@ export const DOCUMENT_DEFAULTS = {
   overlapUnits: 2,
   /** Covers a median document entirely; bounds the tail (the longest mirrored document makes 118 chunks). */
   maxChunks: 6,
+  /**
+   * Chunks read besides `maxChunks` because they state the key experts
+   * (`CHUNK_ANCHORS`): the Data Sheet's points block (two chunks hold the
+   * longest in the sample RFPs, twenty-one positions in two lists) and the
+   * Terms of Reference's staffing section (six chunks in the longest).
+   */
+  maxPointsChunks: 3,
+  maxStaffingChunks: 6,
   /** Two families separate a stated condition from prose that mentions a number. */
   minScore: 2,
 } as const;
@@ -78,6 +86,9 @@ export function planDocument(
   const selected = selectChunks(chunks, {
     maxChunks: whole ? 1 : settings.maxChunks,
     minScore: settings.minScore,
+    anchors: whole
+      ? {}
+      : { points: settings.maxPointsChunks, staffing: settings.maxStaffingChunks },
   });
   return {
     wholeDocument: whole,
@@ -86,7 +97,7 @@ export function planDocument(
     selected,
     selectedChars: selected.reduce((sum, chunk) => sum + chunk.text.length, 0),
     chunkCapReached:
-      !whole && selected.length === settings.maxChunks && chunks.length > settings.maxChunks,
+      !whole && selected.length >= settings.maxChunks && chunks.length > selected.length,
   };
 }
 

@@ -9,7 +9,7 @@ import type {
   UploadTicket,
 } from '@pintell/contracts';
 import { urlKey } from '@pintell/documents/fetch';
-import { type ObjectStore, uploadKey } from '@pintell/documents/storage';
+import type { ObjectStore } from '@pintell/documents/storage';
 
 import type { Principal } from '../../common/auth/principal.js';
 import { AppError, notFound } from '../../common/errors/app-error.js';
@@ -23,6 +23,7 @@ import { isUuid, organizationOf } from '../catalog/wire.js';
 import { toDocumentState } from './document-state.mapper.js';
 import { DocumentStatesRepository } from './document-states.repository.js';
 import { acceptDocumentUrl, acceptUpload, refusalStatus } from './upload-rules.js';
+import { requireLandedUpload } from './upload-verification.js';
 import { UploadsRepository } from './uploads.repository.js';
 
 /** Presigned PUTs live ten minutes: long enough for 25 MB on a slow line, short enough to be useless later. */
@@ -134,7 +135,12 @@ export class UploadsService {
       throw notFound();
     }
     if (upload.status === 'awaiting_upload') {
-      await this.verify(organizationId, documentId, upload.sizeBytes, upload.contentType);
+      await requireLandedUpload(this.store, this.uploads, {
+        organizationId,
+        documentId,
+        size: upload.sizeBytes,
+        contentType: upload.contentType,
+      });
       await this.uploads.transaction(async (tx) => {
         // A concurrent completion may have moved it first; only the mover audits.
         if (await this.uploads.markPending(documentId, organizationId, tx)) {
@@ -223,33 +229,6 @@ export class UploadsService {
       );
     }
     return state;
-  }
-
-  private async verify(
-    organizationId: string,
-    documentId: string,
-    size: number | null,
-    contentType: string | null,
-  ): Promise<void> {
-    if (size === null || contentType === null) {
-      throw new AppError('upload_incomplete', 409);
-    }
-    const key = uploadKey(organizationId, documentId);
-    const verification = await this.store.verifyUpload(key, { size, contentType });
-    if (verification.ok) {
-      return;
-    }
-    if (verification.reason === 'missing') {
-      throw new AppError('upload_incomplete', 409);
-    }
-    // Bytes that are not what was signed are not kept under our name.
-    await this.uploads.markRejected(
-      documentId,
-      organizationId,
-      `document_rejected: ${verification.reason}`,
-    );
-    await this.store.deleteObject(key);
-    throw new AppError('document_rejected', 422);
   }
 
   private mayView(principal: Principal, documentId: string): Promise<boolean> {

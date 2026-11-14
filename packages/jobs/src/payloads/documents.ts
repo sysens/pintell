@@ -32,12 +32,24 @@ export const fetchDocumentPayload = jobPayload({
  * hand it on (L-21, decision R5). With `organizationId` it is that
  * organization's private file, read for it alone; without, an operator's
  * file for a notice they entered, public like any mirrored document.
+ *
+ * It belongs either to a notice (`noticeId`) or to an expert search the
+ * organization opened with a tender document of its own (`expertSearchId`).
  */
 export const processUploadPayload = jobPayload({
   documentId: entityIdSchema,
   organizationId: entityIdSchema.optional(),
-  noticeId: entityIdSchema,
-});
+  noticeId: entityIdSchema.optional(),
+  expertSearchId: entityIdSchema.optional(),
+})
+  .refine(
+    (payload) => (payload.noticeId === undefined) !== (payload.expertSearchId === undefined),
+    { message: 'An upload belongs to a notice or to an expert search, exactly one.' },
+  )
+  .refine(
+    (payload) => payload.expertSearchId === undefined || payload.organizationId !== undefined,
+    { message: 'An expert search belongs to an organization: its upload names the organization.' },
+  );
 
 // -- extract ------------------------------------------------------------------
 
@@ -89,6 +101,16 @@ export const extractUploadPayload = jobPayload({
   documentId: entityIdSchema,
   organizationId: entityIdSchema,
   noticeId: entityIdSchema,
+});
+
+/**
+ * Reads the tender document of an expert search for the positions it asks
+ * for; the search and its positions stay private to the organization.
+ */
+export const readExpertSearchPayload = jobPayload({
+  searchId: entityIdSchema,
+  documentId: entityIdSchema,
+  organizationId: entityIdSchema,
 });
 
 /** Scope-of-work summary for one notice (technical task Module 1). */

@@ -169,6 +169,20 @@
       "when": 1792945510851,
       "tag": "0023_ifi_mirror",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794675432860,
+      "tag": "0024_position_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794679656695,
+      "tag": "0025_expert_searches",
+      "breakpoints": true
     }
   ]
 }

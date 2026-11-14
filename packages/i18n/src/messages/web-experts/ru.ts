@@ -1,6 +1,8 @@
 import type { Messages } from '../../canonical.js';
+import { expertSearchRu } from './search.ru.js';
 
 export const webExpertsRu = {
+  ...expertSearchRu,
   directory: {
     title: 'База экспертов',
     lead: 'Консультанты и специалисты на ключевые позиции с фильтрами по роли, опыту, языкам и квалификации.',

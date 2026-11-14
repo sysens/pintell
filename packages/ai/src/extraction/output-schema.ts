@@ -7,7 +7,6 @@ import {
   evaluationPartSchema,
   existsNodeSchema,
   importanceSchema,
-  positionAssessmentSchema,
   PROFILE_COLLECTIONS,
   PROFILE_SCALAR_FIELDS,
   recordFilterSchema,
@@ -17,6 +16,7 @@ import {
 import { z } from 'zod';
 
 import { type StructuredSchema, toStructuredSchema } from '../core/structured-schema.js';
+import { expertWire, quote } from './position-wire.js';
 import { tenderRulesWire } from './tender-rules.js';
 
 /**
@@ -86,10 +86,6 @@ export const expressionWireSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('not'), child: leafNode, label: nodeLabel }),
 ]);
 
-const quote = z
-  .string()
-  .describe('The sentence that states it, copied character for character from the source.');
-
 /**
  * The key field: the catalogue's keys as an enum, beside a free string for the
  * `other:` escape (normalised afterwards). An empty catalogue offers only the escape.
@@ -118,32 +114,6 @@ function requirementWire(keys: readonly string[]) {
       .array(ambiguityFlagSchema)
       .describe('What the wording leaves open; empty when the criterion is clear'),
     confidence: z.number().describe('0 to 1: how sure you are of this reading'),
-  });
-}
-
-function expertWire(roleSlugs: readonly string[]) {
-  const [first, ...rest] = roleSlugs;
-  const roleSlug =
-    first === undefined
-      ? z.null().describe('No role taxonomy is available; always null')
-      : z
-          .enum([first, ...rest])
-          .nullable()
-          .describe('The closest role, or null when none fits');
-  return z.object({
-    evidenceQuote: quote,
-    title: z.string().describe('The position exactly as the document names it'),
-    roleSlug,
-    count: z.number().int().describe('How many people; 1 unless a number is stated'),
-    isMandatory: z.boolean(),
-    minimumQualifications: z
-      .string()
-      .nullable()
-      .describe('The minimum education and experience the position requires, as written, or null'),
-    personMonths: z.number().nullable().describe('The stated input in person-months, or null'),
-    assessment: positionAssessmentSchema
-      .nullable()
-      .describe('scored when the CV earns points, pass_fail when it only has to meet its minimum'),
   });
 }
 
@@ -177,11 +147,34 @@ export const scopeSummarySchema = z.object({
 });
 export type ScopeSummary = z.infer<typeof scopeSummarySchema>;
 
+/**
+ * What a reading is asked for. `all`: everything Module 1 names. `positions`:
+ * the expert positions alone — what an expert search needs of a tender
+ * document, and a schema a quarter the size.
+ *
+ * The size matters beyond cost: the API compiles the schema into a grammar
+ * and refuses one it finds too large ("The compiled grammar is too large").
+ * Measured on 2026-11-14 against the live API, the `all` schema is refused,
+ * with or without the position profile, and `positions` is accepted.
+ */
+export const EXTRACTION_ANSWERS = ['all', 'positions'] as const;
+export type ExtractionAnswer = (typeof EXTRACTION_ANSWERS)[number];
+
 export interface OutputSchemaOptions {
   roleSlugs: readonly string[];
   withScopeSummary: boolean;
   /** The catalogue's keys, offered as the `key` enum; the canonical list when omitted. */
   keys?: readonly string[];
+  /** Defaults to `all`. */
+  answer?: ExtractionAnswer;
+}
+
+/** The `positions` answer: the positions and how reliable the reading is. */
+export function positionsWireSchema(roleSlugs: readonly string[]) {
+  return z.object({
+    expertPositions: z.array(expertWire(roleSlugs)),
+    extractionConfidence: z.number().describe('0 to 1: how complete and reliable this answer is'),
+  });
 }
 
 export function extractionWireSchema(options: OutputSchemaOptions) {
@@ -210,16 +203,19 @@ const schemaCache = new Map<string, StructuredSchema>();
  * for the same reason. Memoised because deriving it walks the whole grammar.
  */
 export function extractionOutputFormat(options: OutputSchemaOptions): StructuredSchema {
-  const cacheKey = JSON.stringify([
-    options.roleSlugs,
-    options.withScopeSummary,
-    options.keys ?? CANONICAL_REQUIREMENT_KEYS,
-  ]);
+  const positions = options.answer === 'positions';
+  const cacheKey = JSON.stringify(
+    positions
+      ? ['positions', options.roleSlugs]
+      : [options.roleSlugs, options.withScopeSummary, options.keys ?? CANONICAL_REQUIREMENT_KEYS],
+  );
   const cached = schemaCache.get(cacheKey);
   if (cached !== undefined) {
     return cached;
   }
-  const schema = toStructuredSchema(extractionWireSchema(options));
+  const schema = toStructuredSchema(
+    positions ? positionsWireSchema(options.roleSlugs) : extractionWireSchema(options),
+  );
   if (schemaCache.size >= MAX_CACHED_SCHEMAS) {
     schemaCache.clear();
   }

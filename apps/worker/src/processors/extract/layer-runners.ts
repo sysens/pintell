@@ -1,5 +1,6 @@
 import { type AiFailureReason, type CallMeta, isTransientFailure } from '@pintell/ai';
 import {
+  type ExtractionAnswer,
   type ExtractionOutput,
   type KeyCatalogue,
   planDocument,
@@ -41,6 +42,8 @@ export interface RunnerOptions {
   readonly spend?: SpendGate | undefined;
   /** Told about a layer a spend ceiling cut off: neither read nor tried (`stats.interruptedLayers`). */
   readonly onInterrupted?: ((layer: ModelLayer) => void) | undefined;
+  /** What documents are read for: everything (the default) or the expert positions alone. */
+  readonly answer?: ExtractionAnswer | undefined;
 }
 
 /**
@@ -214,6 +217,7 @@ async function readLinkedDocument(
       roleSlugs: options.roleSlugs,
       keys: options.keys,
       excludeKeys: [...call.excludeKeys],
+      ...(options.answer === undefined ? {} : { answer: options.answer }),
     },
     signalOption(options.signal),
   );

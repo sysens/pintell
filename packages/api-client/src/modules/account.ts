@@ -30,6 +30,7 @@ import {
 import type { CallOptions, Transport } from '../transport.js';
 import type { BodyOf, QueryOf } from '../types.js';
 import { evidenceApi } from './evidence.js';
+import { expertSearchesApi } from './expert-searches.js';
 import { partnersApi } from './partners.js';
 
 export type UpdateVendorProfileInput = BodyOf<typeof vendorProfileInputSchema>;
@@ -76,6 +77,8 @@ export function organizationApi(t: Transport) {
     evidence: evidenceApi(t),
     /** Firms the organization would bid with, and the JV reading of a tender with one. */
     partners: partnersApi(t),
+    /** Tender documents of the organization's own, read for the experts they ask for. */
+    expertSearches: expertSearchesApi(t),
     /** The latest sanctions screening of the organization's names (informational). */
     screening: (options?: CallOptions): Promise<OrganizationScreening> =>
       t.json(

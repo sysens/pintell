@@ -1,13 +1,14 @@
 import {
   appliesToSchema,
   EVALUATION_PARTS,
+  EXPERT_ORIGINS,
   importanceSchema,
   POSITION_ASSESSMENTS,
   REQUIREMENT_TIERS,
 } from '@pintell/contracts';
 import { z } from 'zod';
 
-import { flagsRow } from './tender-rules.js';
+import { flagsRow, truth } from './tender-rules.js';
 
 export const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
@@ -64,6 +65,26 @@ function choice<const Values extends readonly [string, ...string[]]>(values: Val
     .transform((value) => value ?? null);
 }
 
+/**
+ * A figure whose zero means "not stated" (the wire has no null for it): a
+ * positive number up to `max`, or no answer. Out of range is no answer rather
+ * than a clamped one — "250 years" is a misreading, not sixty.
+ */
+function positive(max: number, whole = false) {
+  return z
+    .number()
+    .nullish()
+    .transform((value) => {
+      const figure = whole && typeof value === 'number' ? Math.round(value) : value;
+      return typeof figure !== 'number' || !(figure > 0) || figure > max ? null : figure;
+    });
+}
+
+const expertOrigin = z
+  .enum([...EXPERT_ORIGINS, 'not_stated'])
+  .nullish()
+  .transform((value) => (value === 'not_stated' ? null : (value ?? null)));
+
 export const expertRow = z.object({
   evidenceQuote: quote,
   title: phrase,
@@ -73,6 +94,23 @@ export const expertRow = z.object({
   minimumQualifications: note(4000),
   personMonths: figure.transform((value) => (value === null || value > 1000 ? null : value)),
   assessment: choice(POSITION_ASSESSMENTS),
+  // The profile (output-schema.ts `positionProfileWire`); absent from answers written before it.
+  code: note(32),
+  staffGroup: note(200),
+  isKeyExpert: truth,
+  expertOrigin,
+  isTeamLeader: z
+    .boolean()
+    .nullish()
+    .transform((value) => value ?? false),
+  maxPoints: positive(1000),
+  education: note(1000),
+  generalExperienceYears: positive(60, true),
+  specificExperienceYears: positive(60, true),
+  specificExperience: note(2000),
+  similarAssignments: positive(100, true),
+  similarAssignmentYears: positive(60),
+  languageRequirements: note(1000),
 });
 
 export const criterionRow = z.object({

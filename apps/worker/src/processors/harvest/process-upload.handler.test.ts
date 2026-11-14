@@ -156,6 +156,38 @@ describe('ProcessUploadHandler', () => {
     expect(events[0]).toMatchObject({ event: 'upload_processed', organizationId: ORG });
   });
 
+  it('hands the tender document of an expert search to its reading, and indexes it nowhere', async () => {
+    const { handler, jobs } = setup(upload(), { ok: true, head });
+    const search = '0b0f3c3e-1f5a-4d6a-9d2e-2b8f6c1a9e11';
+    const result = await handler.handle(
+      { documentId: DOCUMENT, organizationId: ORG, expertSearchId: search },
+      testContext({ queue: 'harvest', name: 'process-upload' }),
+    );
+    expect(result).toMatchObject({ status: 'fetched', followUps: ['read-expert-search'] });
+    expect(jobs.named('read-expert-search')[0]?.inputs).toEqual([
+      { searchId: search, documentId: DOCUMENT, organizationId: ORG },
+    ]);
+    // It belongs to no notice: nothing extracts it for one, and no search leads to it.
+    expect(jobs.named('extract-upload')).toEqual([]);
+    expect(jobs.named('index-document')).toEqual([]);
+  });
+
+  it('leaves a refused expert-search document to the search to report, without a tender notification', async () => {
+    const { handler, store } = setup(upload(), { ok: false, reason: 'size_mismatch' });
+    await expect(
+      handler.handle(
+        {
+          documentId: DOCUMENT,
+          organizationId: ORG,
+          expertSearchId: '0b0f3c3e-1f5a-4d6a-9d2e-2b8f6c1a9e11',
+        },
+        testContext(),
+      ),
+    ).resolves.toMatchObject({ status: 'rejected', code: 'document_rejected' });
+    expect(store.rejected).toHaveLength(1);
+    expect(store.notified).toEqual([]);
+  });
+
   it('never processes a document for an organization that does not own it', async () => {
     const { handler } = setup(upload({ ownerOrganizationId: 'org_other' }), { ok: true, head });
     await expect(handler.handle(payload, testContext())).rejects.toBeInstanceOf(UnrecoverableError);

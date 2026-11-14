@@ -1,4 +1,4 @@
-import type { ExpressionNode } from '@pintell/contracts';
+import { EMPTY_POSITION_PROFILE, type ExpressionNode } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { draft, requirement, solo } from './__fixtures__/bids.js';
@@ -159,9 +159,37 @@ describe('validateExpertPosition', () => {
       minimumQualifications: null,
       personMonths: null,
       assessment: null,
+      ...EMPTY_POSITION_PROFILE,
       evidenceQuote: 'A Team Leader.',
     };
     expect(validateExpertPosition(position).ok).toBe(true);
     expect(validateExpertPosition({ ...position, evidenceQuote: '' }).ok).toBe(false);
+  });
+
+  it('takes what an RFP states about the position, and refuses a figure no document states', () => {
+    const position = {
+      title: 'K-1 Team Leader',
+      roleSlug: null,
+      count: 1,
+      isMandatory: true,
+      minimumQualifications: null,
+      personMonths: 22.5,
+      assessment: 'scored' as const,
+      ...EMPTY_POSITION_PROFILE,
+      code: 'K-1',
+      isKeyExpert: true,
+      isTeamLeader: true,
+      maxPoints: 30,
+      generalExperienceYears: 15,
+      specificExperienceYears: 10,
+      similarAssignments: 2,
+      similarAssignmentYears: 2,
+      evidenceQuote: 'K-1 Team Leader',
+    };
+    expect(validateExpertPosition(position).ok).toBe(true);
+    // Silence is a null, never a zero.
+    expect(validateExpertPosition({ ...position, maxPoints: 0 }).ok).toBe(false);
+    expect(validateExpertPosition({ ...position, generalExperienceYears: 0 }).ok).toBe(false);
+    expect(validateExpertPosition({ ...position, generalExperienceYears: 12.5 }).ok).toBe(false);
   });
 });

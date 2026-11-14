@@ -90,7 +90,7 @@ export class ExtractUploadHandler {
         ? null
         : await this.quota.reserve(
             payload.organizationId,
-            uploadReservationTokens(text.length),
+            uploadReservationTokens(text),
             this.clock.now(),
           );
     if (this.extractor !== null && reservation === null) {

@@ -79,6 +79,11 @@ export const PRODUCT_ROUTES = {
     evidenceFile: (id: string): string =>
       `${API_PREFIX}/organization/evidence/${pathSegment(id)}/file`,
     partners: `${API_PREFIX}/organization/partners`,
+    expertSearches: `${API_PREFIX}/organization/expert-searches`,
+    expertSearch: (id: string): string =>
+      `${API_PREFIX}/organization/expert-searches/${pathSegment(id)}`,
+    expertSearchComplete: (id: string): string =>
+      `${API_PREFIX}/organization/expert-searches/${pathSegment(id)}/complete`,
     screening: `${API_PREFIX}/organization/screening`,
     partnerDetail: (id: string): string => `${API_PREFIX}/organization/partners/${pathSegment(id)}`,
   },

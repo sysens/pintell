@@ -1,6 +1,5 @@
 import type { ExpressionNode, ExtractionLayer, Grounding } from '@pintell/contracts';
 
-import { foldCase } from '../../text/fold.js';
 import { criterionFingerprint } from '../fingerprint.js';
 import { isUsable } from '../grounding.js';
 import { importanceLevel } from '../scoring.js';
@@ -17,7 +16,8 @@ import { importanceLevel } from '../scoring.js';
  * alternatives the notice leaves out), then the newest run, then the deepest
  * layer. Every row of that one reading is kept — several criteria may share a
  * key — once per criterion. This picks rows; it never merges two extractions
- * into a third.
+ * into a third. (A position stated in parts by one reading is completed from
+ * that same reading's rows: `selectDisplayPositions`, display-positions.ts.)
  */
 
 export interface StoredRow {
@@ -31,10 +31,6 @@ export interface StoredRequirementRow extends StoredRow {
   readonly key: string;
   readonly importance: string | null;
   readonly expression: ExpressionNode;
-}
-
-export interface StoredPositionRow extends StoredRow {
-  readonly title: string;
 }
 
 export interface DisplaySelection<R> {
@@ -54,14 +50,15 @@ const SOURCE_RANK: Readonly<Record<ExtractionLayer, number>> = { L1: 0, L2: 0, L
 
 const IMPORTANCE_RANK = { high: 0, medium: 1, low: 2 } as const;
 
-function compareText(left: string, right: string): number {
+export function compareText(left: string, right: string): number {
   if (left === right) {
     return 0;
   }
   return left < right ? -1 : 1;
 }
 
-function preferred(left: StoredRow, right: StoredRow): number {
+/** Sorts the preferred reading first. */
+export function preferred(left: StoredRow, right: StoredRow): number {
   return (
     SOURCE_RANK[right.layer] - SOURCE_RANK[left.layer] ||
     right.runCreatedAt.getTime() - left.runCreatedAt.getTime() ||
@@ -69,7 +66,7 @@ function preferred(left: StoredRow, right: StoredRow): number {
   );
 }
 
-function sameReading(left: StoredRow, right: StoredRow): boolean {
+export function sameReading(left: StoredRow, right: StoredRow): boolean {
   return left.layer === right.layer && left.runCreatedAt.getTime() === right.runCreatedAt.getTime();
 }
 
@@ -124,24 +121,6 @@ export function selectDisplayRequirements<R extends StoredRequirementRow>(
       Number(right.isMandatory) - Number(left.isMandatory) ||
       compareText(left.key, right.key) ||
       compareText(identity(left), identity(right)),
-  );
-  return { ...selection, rows: ordered };
-}
-
-/**
- * Expert positions to show. Collapsed by title, not by role: an Environmental
- * and a Social Specialist may file under one role, and collapsing on it would
- * silently drop a seat the tender needs filled.
- */
-export function selectDisplayPositions<P extends StoredPositionRow>(
-  rows: readonly P[],
-): DisplaySelection<P> {
-  const fingerprint = (row: P): string => foldCase(row.title.trim());
-  const selection = collapse(rows, fingerprint, fingerprint);
-  const ordered = [...selection.rows].sort(
-    (left, right) =>
-      Number(right.isMandatory) - Number(left.isMandatory) ||
-      compareText(fingerprint(left), fingerprint(right)),
   );
   return { ...selection, rows: ordered };
 }

@@ -16,7 +16,7 @@ type Stated = (typeof STATED)[number];
 
 const JV_EVALUATION_ANSWERS = [...JV_EVALUATIONS, 'not_stated'] as const;
 
-const statedRule = (description: string) =>
+export const statedRule = (description: string) =>
   z.enum(STATED).describe(`${description}; not_stated when the text does not say`);
 
 /**
@@ -67,7 +67,7 @@ export const flagsRow = z
 const TRUTH: Readonly<Record<Stated, boolean | null>> = { yes: true, no: false, not_stated: null };
 
 /** The wire's yes/no/not_stated, or a boolean or null as answers before the enum wrote them. */
-const truth = z
+export const truth = z
   .union([z.enum(STATED), z.boolean()])
   .nullish()
   .transform((value) => (typeof value === 'string' ? TRUTH[value] : (value ?? null)));

@@ -1,5 +1,8 @@
-/** The expert directory and expert profiles of apps/web. */
+import { expertSearchEn } from './search.en.js';
+
+/** The expert directory, expert profiles and the expert search of apps/web. */
 export const webExpertsEn = {
+  ...expertSearchEn,
   directory: {
     title: 'Expert directory',
     lead: 'Consultants and specialists for key positions, filterable by role, experience, languages and qualifications.',

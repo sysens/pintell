@@ -4,6 +4,8 @@
  * prompt would void the cached prefix for every call after it.
  */
 
+import type { ExtractionAnswer } from './output-schema.js';
+
 export const SOURCE_KINDS = ['notice_body', 'document', 'document_chunk'] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
@@ -44,6 +46,8 @@ export interface InstructionInput {
   referenceYear: number | null;
   withScopeSummary: boolean;
   chunk: { index: number; total: number } | null;
+  /** What is asked of the text; everything when omitted. */
+  answer?: ExtractionAnswer;
 }
 
 /**
@@ -61,11 +65,19 @@ export function buildInstruction(input: InstructionInput): string {
   }
   const year = input.kind === 'notice_body' ? input.referenceYear : null;
   parts.push(year === null ? WITHOUT_YEAR : WITH_YEAR.replaceAll('{year}', String(year)));
-  if (!input.withScopeSummary) {
+  if (input.answer === 'positions') {
+    parts.push(POSITIONS_ONLY);
+  } else if (!input.withScopeSummary) {
     parts.push(NO_SUMMARY);
   }
   return parts.join('\n\n');
 }
+
+/**
+ * For a reading that wants the team alone. The answer's shape has no other
+ * list, so this says why, and what "every position" covers.
+ */
+const POSITIONS_ONLY = `Only the expert positions are wanted from this text, for someone staffing the assignment: return every position the document says the team must include, key experts and non-key staff alike, under \`expertPositions\`, each with whatever the text states of its code, team list, points, person-months, education, years and languages. The answer has no other list: requirements, evaluation criteria, required documents and the summary are not asked for here. A budget line that names no profession ("other non-key experts", "short-term experts as the need may arise") is not a position: leave it out. If the text names no position, return an empty list.`;
 
 function taskFor(input: InstructionInput): string {
   switch (input.kind) {

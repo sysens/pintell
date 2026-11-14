@@ -1,4 +1,9 @@
-import type { AmbiguityFlag, ExpressionNode, RequirementTier } from '@pintell/contracts';
+import type {
+  AmbiguityFlag,
+  ExpertOrigin,
+  ExpressionNode,
+  RequirementTier,
+} from '@pintell/contracts';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -110,6 +115,25 @@ export const expertPositions = pgTable(
     personMonths: real(),
     // Scored or pass/fail; null when the document does not say.
     assessment: positionAssessmentEnum(),
+    // What a Request for Proposals or its Terms of Reference adds (contracts
+    // `positionProfileShape`). Null wherever the document is silent.
+    // The code as printed ("K-1"); documents repeat and skip codes, so never a key.
+    code: text(),
+    // The list the position sits in when the team is split ("Design", "Supervision").
+    staffGroup: text(),
+    isKeyExpert: boolean(),
+    expertOrigin: text().$type<ExpertOrigin>(),
+    isTeamLeader: boolean().notNull().default(false),
+    // The points the evaluation gives this position (Data Sheet 21.1).
+    maxPoints: real(),
+    education: text(),
+    generalExperienceYears: smallint(),
+    specificExperienceYears: smallint(),
+    specificExperience: text(),
+    // The fewest similar assignments, and the shortest each must have lasted (years).
+    similarAssignments: smallint(),
+    similarAssignmentYears: real(),
+    languageRequirements: text(),
   },
   (t) => [
     index('expert_positions_notice_idx').on(t.noticeId),
@@ -119,6 +143,14 @@ export const expertPositions = pgTable(
     check(
       'expert_positions_person_months_range',
       sql`${t.personMonths} is null or ${t.personMonths} >= 0`,
+    ),
+    check(
+      'expert_positions_expert_origin',
+      sql`${t.expertOrigin} is null or ${t.expertOrigin} in ('international', 'national')`,
+    ),
+    check(
+      'expert_positions_profile_positive',
+      sql`(${t.maxPoints} is null or ${t.maxPoints} > 0) and (${t.generalExperienceYears} is null or ${t.generalExperienceYears} >= 1) and (${t.specificExperienceYears} is null or ${t.specificExperienceYears} >= 1) and (${t.similarAssignments} is null or ${t.similarAssignments} >= 1) and (${t.similarAssignmentYears} is null or ${t.similarAssignmentYears} > 0)`,
     ),
   ],
 );

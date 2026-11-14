@@ -1,11 +1,8 @@
 import { z } from 'zod';
 
+import { positionProfileShape } from '../../compliance/requirement.js';
 import { extractionLayerSchema } from '../../enums/compliance.js';
-import {
-  expertOriginSchema,
-  factOriginSchema,
-  positionAssessmentSchema,
-} from '../../enums/opportunity.js';
+import { factOriginSchema, positionAssessmentSchema } from '../../enums/opportunity.js';
 import { cefrLevelSchema, degreeSchema, languageProficiencySchema } from '../../enums/platform.js';
 import { pageQuerySchema, pageSchema } from '../../primitives/pagination.js';
 import {
@@ -182,10 +179,14 @@ export const tenderExpertPositionSchema = z.object({
   id: idSchema,
   title: z.string(),
   origin: factOriginSchema,
-  /** International or national; null when the tender does not say. */
-  expertOrigin: expertOriginSchema.nullable(),
+  /**
+   * Where the position sits in the team, the points its CV can earn and the
+   * minimum it asks, in parts (code, team list, key or non-key, international
+   * or national, team leader, points, education, general and specific years,
+   * similar assignments, languages). Null wherever the tender is silent.
+   */
+  ...positionProfileShape,
   personMonths: z.number().nonnegative().nullable(),
-  isTeamLeader: z.boolean(),
   /** The minimum education and experience the position requires, in the tender's words. */
   minimumQualifications: z.string().nullable(),
   /** Scored or pass/fail; null when the tender does not say. */

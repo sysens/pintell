@@ -32,6 +32,20 @@ export const extractionEnvelopeSchema = z.object({
 });
 export type ExtractionEnvelope = z.infer<typeof extractionEnvelopeSchema>;
 
+/**
+ * The outer shape of a `positions` answer, read into the full envelope with
+ * the lists it was not asked for left empty.
+ */
+export const positionsEnvelopeSchema = z
+  .object({ expertPositions: z.array(z.json()), extractionConfidence: z.number() })
+  .transform((answer): ExtractionEnvelope => ({
+    requirements: [],
+    expertPositions: answer.expertPositions,
+    evaluationCriteria: [],
+    requiredDocuments: [],
+    extractionConfidence: answer.extractionConfidence,
+  }));
+
 export const ANSWER_SECTIONS = [
   'requirements',
   'expertPositions',

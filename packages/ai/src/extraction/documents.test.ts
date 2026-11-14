@@ -136,6 +136,9 @@ describe('planning a document', () => {
       wholeDocumentChars: 1000,
       chunkChars: 2000,
       maxChunks: 2,
+      // The cap alone: the chunks read besides it are covered in positions-answer.test.ts.
+      maxPointsChunks: 0,
+      maxStaffingChunks: 0,
     });
     expect(plan.wholeDocument).toBe(false);
     expect(plan.selected).toHaveLength(2);

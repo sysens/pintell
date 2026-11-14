@@ -6,8 +6,13 @@ import { buildClaudeRequest, userText } from '../core/request.js';
 import { parseJsonAnswer } from '../core/structured-output.js';
 import { buildInstruction, buildUserTurn, type SourceKind } from './instructions.js';
 import { catalogueKeys, DEFAULT_KEY_CATALOGUE, type KeyCatalogue } from './key-catalogue.js';
-import { extractionEnvelopeSchema, type ExtractionOutput, normaliseEnvelope } from './normalise.js';
-import { extractionOutputFormat } from './output-schema.js';
+import {
+  extractionEnvelopeSchema,
+  type ExtractionOutput,
+  normaliseEnvelope,
+  positionsEnvelopeSchema,
+} from './normalise.js';
+import { type ExtractionAnswer, extractionOutputFormat } from './output-schema.js';
 import { extractionSystemPrompt, PROMPT_VERSION } from './prompt/system-prompt.js';
 
 /**
@@ -38,6 +43,8 @@ export interface ExtractionRequest {
   /** Ask for the three-language scope summary. Defaults to true except for chunks. */
   withScopeSummary?: boolean;
   chunk?: { index: number; total: number } | null;
+  /** What is asked of the text: everything (the default) or the expert positions alone. */
+  answer?: ExtractionAnswer;
 }
 
 export type ExtractionResult =
@@ -75,13 +82,16 @@ export class RequirementExtractor {
     if (request.sourceText.trim() === '') {
       throw new RangeError('Nothing to extract from: gate empty sources before calling the model.');
     }
-    const withScopeSummary = request.withScopeSummary ?? request.kind !== 'document_chunk';
+    const answer = request.answer ?? 'all';
+    const withScopeSummary =
+      answer === 'all' && (request.withScopeSummary ?? request.kind !== 'document_chunk');
     const instruction = buildInstruction({
       kind: request.kind,
       excludeKeys: new Set(request.excludeKeys ?? []),
       referenceYear: request.referenceYear ?? null,
       withScopeSummary,
       chunk: request.chunk ?? null,
+      answer,
     });
     const catalogue = request.keys ?? DEFAULT_KEY_CATALOGUE;
     return buildClaudeRequest({
@@ -92,6 +102,7 @@ export class RequirementExtractor {
         roleSlugs: request.roleSlugs,
         withScopeSummary,
         keys: catalogueKeys(catalogue),
+        answer,
       }),
     });
   }
@@ -109,7 +120,10 @@ export class RequirementExtractor {
     if (!call.ok) {
       return call;
     }
-    const envelope = parseJsonAnswer(call.text, extractionEnvelopeSchema);
+    const envelope =
+      request.answer === 'positions'
+        ? parseJsonAnswer(call.text, positionsEnvelopeSchema)
+        : parseJsonAnswer(call.text, extractionEnvelopeSchema);
     if (!envelope.ok) {
       return { ok: false, reason: envelope.reason, message: envelope.message, meta: call.meta };
     }

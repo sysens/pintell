@@ -1,3 +1,24 @@
+export {
+  compareExpertFits,
+  EXPERT_FIT_WEIGHTS,
+  type ExpertFit,
+  type ExpertProfileFacts,
+  type PositionAsk,
+  requiredDegree,
+  requiredLanguages,
+  scoreExpertFit,
+  titleAlternatives,
+  titleWords,
+} from './expert-fit.js';
+export {
+  isStaffPool,
+  RELATED_SEATS,
+  rolesForSeat,
+  RULED_SEATS,
+  SEAT_ROLES,
+  seatForPosition,
+  seatsFilling,
+} from './expert-seats.js';
 export { scoreExperience } from './experience.js';
 export { scoreFinancial } from './financial.js';
 export { MATCH_REGIONS, scoreGeography } from './geography.js';

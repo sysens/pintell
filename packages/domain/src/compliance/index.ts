@@ -170,13 +170,19 @@ export {
   RUNNING_STALE_MS,
 } from './pipeline/analysis-state.js';
 export {
-  selectDisplayPositions,
   selectDisplayRequirements,
   type DisplaySelection,
-  type StoredPositionRow,
   type StoredRequirementRow,
   type StoredRow,
 } from './pipeline/display.js';
+export {
+  joinPositionParts,
+  type PositionFacts,
+  type PositionPart,
+  seatName,
+  selectDisplayPositions,
+  type StoredPositionRow,
+} from './pipeline/display-positions.js';
 export {
   isAwaitingReview,
   selectRequirements,

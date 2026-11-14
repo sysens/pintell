@@ -104,6 +104,20 @@ export const tenderOpportunityRu = {
     qualifications: 'Минимальная квалификация',
     assessment: 'Оценка',
     basedIn: 'Место работы: {place}',
+    nonKey: 'Неключевой',
+    points: 'Баллы',
+    pointsValue: '{count} балл.',
+    experience: 'Опыт',
+    generalYears: 'общий: {count, plural, one {# год} few {# года} many {# лет} other {# года}}',
+    specificYears:
+      'по специальности: {count, plural, one {# год} few {# года} many {# лет} other {# года}}',
+    similarAssignments:
+      '{count, plural, one {# схожий проект} few {# схожих проекта} many {# схожих проектов} other {# схожего проекта}}',
+    similarEach:
+      'не менее {years, plural, one {# года} few {# лет} many {# лет} other {# года}} на каждом',
+    education: 'Образование',
+    specificExperience: 'Профильный опыт',
+    languages: 'Языки и регион',
     summary:
       '{positions, plural, one {# должность} few {# должности} many {# должностей} other {# должности}}',
     summaryMonths:

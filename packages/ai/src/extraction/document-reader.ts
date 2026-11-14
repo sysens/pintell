@@ -6,6 +6,7 @@ import type { AiFailure } from '../core/failure.js';
 import type { DocumentPlan } from './documents.js';
 import type { KeyCatalogue } from './key-catalogue.js';
 import type { ExtractionOutput } from './normalise.js';
+import type { ExtractionAnswer } from './output-schema.js';
 import type { RequirementExtractor } from './requirement-extractor.js';
 import { mergeTenderRules } from './tender-rules.js';
 
@@ -15,6 +16,8 @@ export interface DocumentReadRequest {
   excludeKeys?: readonly string[];
   /** The active requirement-key vocabulary, the same for every chunk. */
   keys?: KeyCatalogue;
+  /** What is asked of every chunk: everything (the default) or the expert positions alone. */
+  answer?: ExtractionAnswer;
 }
 
 export interface DocumentReading {
@@ -80,6 +83,7 @@ export async function readDocument(
         roleSlugs: request.roleSlugs,
         excludeKeys: request.excludeKeys ?? [],
         ...(request.keys === undefined ? {} : { keys: request.keys }),
+        ...(request.answer === undefined ? {} : { answer: request.answer }),
         chunk: plan.wholeDocument ? null : { index: chunk.index, total: chunk.total },
       },
       options,

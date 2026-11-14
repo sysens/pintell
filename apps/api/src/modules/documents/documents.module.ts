@@ -19,5 +19,7 @@ import { UploadsService } from './uploads.service.js';
     UploadsService,
     MirroredBytes,
   ],
+  // The expert search uploads a tender document of its own through the same writes.
+  exports: [UploadsRepository],
 })
 export class DocumentsModule {}

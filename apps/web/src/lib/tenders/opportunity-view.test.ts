@@ -1,4 +1,8 @@
-import { tenderPreviewSchema, type TenderExpertPosition } from '@pintell/contracts';
+import {
+  EMPTY_POSITION_PROFILE,
+  tenderPreviewSchema,
+  type TenderExpertPosition,
+} from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -10,7 +14,7 @@ import {
 
 import { evaluationView } from './evaluation-view';
 import type { MemberPanels } from './member-panels';
-import { costView, keyExpertRows } from './opportunity-rows';
+import { costView, keyExpertRows, totalPositionPoints } from './opportunity-rows';
 import { opportunityView } from './opportunity-view';
 
 const TODAY = '2026-09-25';
@@ -146,9 +150,9 @@ describe('keyExpertRows', () => {
     id: 'p1',
     title: 'procurement  expert',
     origin: 'source_form',
+    ...EMPTY_POSITION_PROFILE,
     expertOrigin: 'national',
     personMonths: 2.5,
-    isTeamLeader: false,
     minimumQualifications: null,
     assessment: 'pass_fail',
     roleSlug: null,
@@ -172,6 +176,44 @@ describe('keyExpertRows', () => {
     const rows = keyExpertRows([], [{ ...read, origin: 'extracted' }]);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.origin).toBe('extracted');
+  });
+
+  it('carries what an RFP states about a read position, and adds up the points', () => {
+    const rows = keyExpertRows(
+      [],
+      [
+        {
+          ...read,
+          origin: 'extracted',
+          id: 'k1',
+          title: 'Team Leader',
+          code: 'K-1',
+          staffGroup: 'Supervision',
+          isKeyExpert: true,
+          isTeamLeader: true,
+          maxPoints: 30,
+          generalExperienceYears: 15,
+          specificExperienceYears: 10,
+          similarAssignments: 2,
+          similarAssignmentYears: 2,
+        },
+        { ...read, origin: 'extracted', id: 'k2', title: 'Materials Engineer', maxPoints: 20 },
+        { ...read, origin: 'extracted', id: 'n1', title: 'Surveyor', isKeyExpert: false },
+      ],
+    );
+    expect(rows[0]).toMatchObject({
+      code: 'K-1',
+      staffGroup: 'Supervision',
+      isTeamLeader: true,
+      maxPoints: 30,
+      generalExperienceYears: 15,
+      specificExperienceYears: 10,
+      similarAssignments: 2,
+      similarAssignmentYears: 2,
+    });
+    // A position without points of its own adds nothing; no points at all is no total.
+    expect(totalPositionPoints(rows)).toBe(50);
+    expect(totalPositionPoints(keyExpertRows(ADB_OPPORTUNITY.positions, []))).toBeNull();
   });
 });
 

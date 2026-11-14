@@ -7,6 +7,8 @@ import {
   type Importance,
   OTHER_KEY_PREFIX,
   type PositionAssessment,
+  type PositionProfile,
+  positionProfileOf,
   type RequirementTier,
   type ReviewStatus,
 } from '@pintell/contracts';
@@ -42,7 +44,7 @@ export interface RequirementWrite extends RowBase {
   readonly ambiguityFlags: AmbiguityFlag[];
 }
 
-export interface ExpertWrite extends RowBase {
+export interface ExpertWrite extends RowBase, PositionProfile {
   readonly title: string;
   /** Null when the taxonomy has no such role (any more). */
   readonly roleSlug: string | null;
@@ -149,6 +151,7 @@ export function extractedRows(
       minimumQualifications: item.draft.minimumQualifications,
       personMonths: item.draft.personMonths,
       assessment: item.draft.assessment,
+      ...positionProfileOf(item.draft),
     })),
     criteria: outcome.evaluationCriteria.map((item, ordinal) => ({
       ...base(item),

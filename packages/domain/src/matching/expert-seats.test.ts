@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+
+import { scoreExpertFit, titleAlternatives } from './expert-fit.js';
+import {
+  isStaffPool,
+  RELATED_SEATS,
+  rolesForSeat,
+  RULED_SEATS,
+  seatForPosition,
+  seatsFilling,
+} from './expert-seats.js';
+
+// The staffing table of the Moldova C24 supervision Request for Proposals.
+
+describe('seatForPosition on a staffing table', () => {
+  it.each([
+    ['Site Supervisor / Road Inspector no. 1', 'resident-engineer-structural-engineer'],
+    ['Road Inspector', 'resident-engineer-structural-engineer'],
+    ['Bridge Inspector', 'resident-engineer-structural-engineer'],
+    ['Laboratory Assistant no.2', 'qa-qc-expert'],
+    ['Claims / Contract Specialist (CS)', 'procurement-contract-specialist-fidic'],
+    ['Project Planning/Monitoring/Reporting Expert (PMRE)', 'planning-scheduling-engineer'],
+    ['Project Scheduling/Control Expert', 'planning-scheduling-engineer'],
+    ['"Engineer" / Project Director', 'team-leader-project-manager'],
+  ])('files %s under %s', (title, seat) => {
+    expect(seatForPosition(title)).toBe(seat);
+  });
+
+  it.each(['Land Surveyor no.1', "Designer's Representative", 'Road Safety Inspector'])(
+    'gives %s no seat',
+    (title) => {
+      expect(seatForPosition(title)).toBeNull();
+    },
+  );
+});
+
+describe('isStaffPool', () => {
+  it.each([
+    'other non-key Experts',
+    'other short-term Experts',
+    'Short-term experts (as the need may arise)',
+    'Short-term specialists/experts',
+    'Support staff as required',
+    'Прочие специалисты',
+  ])('reads %s as a pool nobody is named for', (title) => {
+    expect(isStaffPool(title)).toBe(true);
+  });
+
+  it.each([
+    'Short-term Hydrologist',
+    'Environmental Expert',
+    'Site Supervisors',
+    'Team Leader',
+    'Another Structural Engineer',
+  ])('reads %s as a position', (title) => {
+    expect(isStaffPool(title)).toBe(false);
+  });
+});
+
+describe('rolesForSeat', () => {
+  it('fills a seat from the taxonomy roles filed beside it, and an engineering seat from itself', () => {
+    expect(rolesForSeat('quantity-surveyor-cost-engineer')).toEqual(['quantity-surveyor']);
+    expect(rolesForSeat('resident-engineer-structural-engineer')).toEqual([]);
+  });
+});
+
+describe('seatsFilling', () => {
+  it('fills a social development position from the environmental and social experts too', () => {
+    expect(seatsFilling('gender-social-development-specialist')).toEqual([
+      'gender-social-development-specialist',
+      'environmental-social-expert',
+    ]);
+    expect(seatsFilling('environmental-social-expert')).toEqual(['environmental-social-expert']);
+  });
+
+  it('relates only seats the rules can name', () => {
+    for (const [seat, related] of Object.entries(RELATED_SEATS)) {
+      expect(RULED_SEATS).toContain(seat);
+      expect(RULED_SEATS).toEqual(expect.arrayContaining([...related]));
+    }
+  });
+});
+
+// Titles as the Tajikistan agro-logistics Terms of Reference and the Moldova RFP print them.
+describe('a title with alternatives and brackets', () => {
+  const position = (title: string) => ({
+    title,
+    generalExperienceYears: null,
+    specificExperienceYears: null,
+    education: null,
+    minimumQualifications: null,
+    languageRequirements: null,
+  });
+  const titled = (...titles: string[]) => ({
+    titles,
+    experienceYears: null,
+    degree: null,
+    languages: [],
+  });
+  const role = (title: string, ...titles: string[]) =>
+    scoreExpertFit(position(title), titled(...titles)).factors.find(
+      (entry) => entry.factor === 'title',
+    )?.outcome;
+
+  it('reads a slash as either title and leaves a bracketed place out of it', () => {
+    expect(titleAlternatives('Structural/Civil Engineer (ALC in Balkhi district)')).toEqual([
+      ['structural'],
+      ['civil'],
+    ]);
+    expect(titleAlternatives('Site Supervisor / Road Inspector no. 1')).toEqual([
+      ['site', 'supervisor'],
+      ['road', 'inspector'],
+    ]);
+    expect(titleAlternatives('Инженер-строитель или конструктор')).toEqual([
+      ['строитель'],
+      ['конструктор'],
+    ]);
+    // Brackets that are all the title says are the title.
+    expect(titleAlternatives('Engineer (Roads)')).toEqual([['road']]);
+  });
+
+  it('finds a civil engineer for a Structural/Civil Engineer, whatever district it serves', () => {
+    const title = 'Structural/Civil Engineer (ALC in Balkhi district)';
+    expect(role(title, 'Senior Civil Engineer')).toBe('met');
+    expect(role(title, 'Structural Design Lead')).toBe('met');
+    expect(role(title, 'Chief Accountant')).toBe('unmet');
+    expect(role('Site Supervisor / Road Inspector no. 1', 'Site Supervisor')).toBe('met');
+    expect(role('Team Leader (Resident Engineer)', 'Team Leader, roads')).toBe('met');
+  });
+});

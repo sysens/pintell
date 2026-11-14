@@ -39,7 +39,7 @@ export interface OwnedUpload {
  * The uploader, when mirrored. A user whose webhook has not landed yet is
  * recorded as unknown rather than failing the upload on the foreign key.
  */
-function uploader(userId: string) {
+export function uploader(userId: string) {
   return sql<string | null>`(select ${users.id} from ${users} where ${users.id} = ${userId})`;
 }
 

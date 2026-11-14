@@ -263,9 +263,9 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # Workspaces are consumed from dist: build everything the two suites import.
+      # Workspaces are consumed from dist: build everything the suites import.
       - name: Build the packages under test
-        run: bunx turbo run build --filter=@pintell/search^...
+        run: bunx turbo run build --filter=@pintell/search^... --filter=@pintell/worker^...
       - name: Migrate, seed and run the integration suites
         run: bun run test:int
 

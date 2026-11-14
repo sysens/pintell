@@ -83,13 +83,16 @@ export class MemoryMirrorReads implements MirrorReads {
           (row.ifiId ?? null) === null,
       ],
     ];
+    // As document-resolution.ts: one local row goes to one aggregator id per call.
+    const claimed = new Set<string>();
     for (const [matchedBy, test] of tests) {
       for (const ref of refs) {
         const row = resolved.has(ref.ifiId)
           ? undefined
-          : rows.find((candidate) => test(ref, candidate));
+          : rows.find((candidate) => !claimed.has(candidate.id) && test(ref, candidate));
         if (row !== undefined) {
           resolved.set(ref.ifiId, { local: localDocument(this.data, row), matchedBy });
+          claimed.add(row.id);
         }
       }
     }

@@ -10,6 +10,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, arrayOverlaps, eq, gte, inArray, notInArray, sql } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
+import { upsertDiscrepancies } from './discrepancy-writes.js';
 import { DrizzleMirrorReads } from './drizzle-reads.js';
 import { DrizzleMirrorTx, MIRROR_FEED_ID } from './drizzle-writes.js';
 import {
@@ -113,35 +114,7 @@ export class DrizzleMirrorStore extends MirrorStore {
             ),
           );
       }
-      // One row per key, the newest observation winning, as the upsert requires.
-      const latest = new Map(
-        found.map((item) => [`${item.entity}\u0000${item.entityId}\u0000${item.field}`, item]),
-      );
-      for (const item of latest.values()) {
-        const values = {
-          localValue: item.local,
-          feedValue: item.feed,
-          seq: item.seq,
-          lastSeenAt: at,
-        };
-        await tx
-          .insert(mirrorDiscrepancies)
-          .values({
-            entity: item.entity,
-            entityId: item.entityId,
-            field: item.field,
-            firstSeenAt: at,
-            ...values,
-          })
-          .onConflictDoUpdate({
-            target: [
-              mirrorDiscrepancies.entity,
-              mirrorDiscrepancies.entityId,
-              mirrorDiscrepancies.field,
-            ],
-            set: values,
-          });
-      }
+      await upsertDiscrepancies(tx, found, at);
     });
   }
 

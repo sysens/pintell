@@ -38,6 +38,27 @@ function nextPhase(phase: SeedPhase): SeedPhase | null {
   return SEED_PHASES[SEED_PHASES.indexOf(phase) + 1] ?? null;
 }
 
+/**
+ * Detail and text reads a seed page keeps in flight. The aggregator allows a
+ * client 600 requests a minute (burst 20); the SDK backs off on a 429.
+ */
+const SEED_FETCH_CONCURRENCY = 4;
+
+/** `read` over `items`, at most SEED_FETCH_CONCURRENCY at a time, results in input order. */
+async function fetchAll<T, R>(items: readonly T[], read: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = [];
+  let next = 0;
+  const lane = async (): Promise<void> => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await read(items[index] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(SEED_FETCH_CONCURRENCY, items.length) }, lane));
+  return results;
+}
+
 function isInvalidCursor(error: Error): boolean {
   return (
     error instanceof IfiApiError && error.status === 400 && error.type.endsWith('/invalid-cursor')
@@ -76,6 +97,7 @@ export async function runSeed(
     const finishing = seed;
     const outcome = await deps.store.transaction(async (tx) => {
       const applied = await applyBatch(tx, page.changes, deps.now());
+      await tx.writeDiscrepancies([...applied.kept, ...applied.conflicts], deps.now());
       if (next === null) {
         await tx.saveCursor({
           cursor: finishing.headCursor,
@@ -92,7 +114,6 @@ export async function runSeed(
     counters.applied += outcome.applied;
     counters.kept += outcome.kept.length;
     counters.conflicts += outcome.conflicts.length;
-    await deps.store.recordDiscrepancies([...outcome.kept, ...outcome.conflicts], [], deps.now());
     await deps.afterWrite(outcome);
     seed = next;
   }
@@ -119,24 +140,30 @@ async function readPage(
         { updatedSince: since, sort: 'updatedAt' },
         options,
       );
-      for (const item of notices.items) {
+      // Each notice's upsert stays just before its documents' states.
+      const perNotice = await fetchAll(notices.items, async (item) => {
         const notice = await client.notices.get(item.id, { signal });
-        changes.push(seededUpsert({ entity: 'notice', data: notice }, notice.id));
-        changes.push(...(await documentTexts(deps, notice)));
-      }
+        return [
+          seededUpsert({ entity: 'notice', data: notice }, notice.id),
+          ...(await documentTexts(deps, notice)),
+        ];
+      });
+      changes.push(...perNotice.flat());
       return { changes, nextCursor: notices.nextCursor };
     }
     case 'projects':
       page = await client.projects.page({ updatedSince: since, sort: 'updatedAt' }, options);
-      for (const item of page.items) {
-        const project = await client.projects.get(item.id, { signal });
+      for (const project of await fetchAll(page.items, (item) =>
+        client.projects.get(item.id, { signal }),
+      )) {
         changes.push(seededUpsert({ entity: 'project', data: project }, project.id));
       }
       return { changes, nextCursor: page.nextCursor };
     case 'awards':
       page = await client.awards.page({ updatedSince: since, sort: 'updatedAt' }, options);
-      for (const item of page.items) {
-        const award = await client.awards.get(item.id, { signal });
+      for (const award of await fetchAll(page.items, (item) =>
+        client.awards.get(item.id, { signal }),
+      )) {
         changes.push(seededUpsert({ entity: 'award', data: award }, award.id));
       }
       return { changes, nextCursor: page.nextCursor };

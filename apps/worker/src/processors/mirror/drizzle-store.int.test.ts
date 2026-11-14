@@ -9,12 +9,14 @@ import {
   contractAwards,
   documents,
   documentSpans,
+  isOpportunityNotice,
+  mirrorDiscrepancies,
   noticeDocuments,
   notices,
   noticeSummaries,
   teamLeads,
 } from '@pintell/db/schema';
-import { eq, TransactionRollbackError } from 'drizzle-orm';
+import { and, eq, TransactionRollbackError } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -121,6 +123,28 @@ describe.skipIf(SERVER_URL === '')('the Drizzle mirror store (PostgreSQL)', () =
     });
   });
 
+  it('reports a new document whose URL a row kept for another id holds, in the batch', async () => {
+    await rolledBack(async (tx, db) => {
+      const other = '0199f3c2-7a3e-7cc1-9a51-2b7f3b1a4d11';
+      await db.insert(documents).values({
+        id: '11111111-1111-4111-8111-111111111111',
+        url: TOR_URL,
+        urlHash: urlKey(TOR_URL),
+        origin: 'mirrored',
+        ifiId: other,
+      });
+      // The partial unique index on the URL hash, not the id: before, this aborted the batch.
+      const outcome = await applyBatch(tx, [documentChange()], NOW);
+      expect(outcome.conflicts).toMatchObject([{ entity: 'document', entityId: TOR_ID }]);
+      await tx.writeDiscrepancies(outcome.conflicts, NOW);
+      const recorded = await db
+        .select()
+        .from(mirrorDiscrepancies)
+        .where(eq(mirrorDiscrepancies.entityId, TOR_ID));
+      expect(recorded).toHaveLength(1);
+    });
+  });
+
   it('names the product rows that keep a deleted notice', async () => {
     await rolledBack(async (tx, db) => {
       await applyBatch(tx, [noticeChange({ documents: [] })], NOW);
@@ -136,6 +160,15 @@ describe.skipIf(SERVER_URL === '')('the Drizzle mirror store (PostgreSQL)', () =
       expect(outcome.kept).toHaveLength(1);
       const [kept] = await db.select().from(notices).where(eq(notices.id, NOTICE_ID));
       expect(kept?.upstreamDeletedAt).toEqual(NOW);
+      // A withdrawn notice is no opportunity any more (open lists, digests, reminders).
+      const opportunity = () =>
+        db
+          .select({ id: notices.id })
+          .from(notices)
+          .where(and(eq(notices.id, NOTICE_ID), isOpportunityNotice()));
+      expect(await opportunity()).toEqual([]);
+      await db.update(notices).set({ upstreamDeletedAt: null }).where(eq(notices.id, NOTICE_ID));
+      expect(await opportunity()).toEqual([{ id: NOTICE_ID }]);
     });
   });
 

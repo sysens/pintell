@@ -56,6 +56,13 @@ function written(feed: NoticeDetail): WrittenNotice {
 }
 
 /**
+ * A new document whose id, URL hash or source key a stored row already holds
+ * (a row kept after the aggregator deleted it, now mapped to another id):
+ * reported for an operator instead of aborting the batch on the unique key.
+ */
+const HELD = 'a stored document already holds its id, URL or source key';
+
+/**
  * A document as a notice lists it: metadata without text. A stored row only
  * takes its identity (the aggregator id, title, file name, kind); a new one is
  * a placeholder — `pending`, no digest, no text — so the document's own change,
@@ -86,7 +93,7 @@ async function applyReferences(
       outcome.conflicts.push(conflict('document', document.id, reason, seq));
       continue;
     }
-    await tx.insertDocument({
+    const inserted = await tx.insertDocument({
       ...plan.row,
       status: 'pending',
       sha256: null,
@@ -94,6 +101,10 @@ async function applyReferences(
       hasTextLayer: null,
       fetchedAt: null,
     });
+    if (!inserted) {
+      outcome.conflicts.push(conflict('document', document.id, HELD, seq));
+      continue;
+    }
     localIds.set(document.id, plan.id);
   }
   return localIds;
@@ -162,7 +173,10 @@ export async function applyDocument(
   }
   const changed = textChanged(state, resolved?.local ?? null);
   if (plan.action === 'insert') {
-    await tx.insertDocument(plan.row);
+    if (!(await tx.insertDocument(plan.row))) {
+      outcome.conflicts.push(conflict('document', state.id, HELD, seq));
+      return;
+    }
   } else {
     await tx.updateDocument(plan.id, plan.set);
   }

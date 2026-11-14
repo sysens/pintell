@@ -240,9 +240,14 @@ export const notices = pgTable(
   ],
 );
 
-/** The notice types a vendor can still respond to, as a literal-list predicate. */
+/**
+ * The notice types a vendor can still respond to, as a literal-list predicate.
+ * A notice the bank withdrew (deleted upstream, kept by the IFI mirror because
+ * the product references it, docs/MIRROR.md "Deletes") is not one any more:
+ * it leaves open lists, recommendations, digests and reminders everywhere.
+ */
 export function isOpportunityNotice(): SQL {
-  return sql`${notices.noticeType} in ${OPPORTUNITY_TYPES_SQL}`;
+  return sql`(${notices.noticeType} in ${OPPORTUNITY_TYPES_SQL} and ${notices.upstreamDeletedAt} is null)`;
 }
 
 /**

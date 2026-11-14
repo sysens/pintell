@@ -1,6 +1,7 @@
 import type {
   AwardInsert,
   BidderInsert,
+  Discrepancy,
   DocumentInsert,
   DocumentTextWrite,
   DocumentUpdate,
@@ -17,6 +18,7 @@ import type {
   SyncRunInsert,
   TeamLeadInsert,
 } from '../store.js';
+import { discrepancyKey } from './memory-data.js';
 import { MemoryMirrorReads } from './memory-reads.js';
 
 /** The writes, over the same maps (a transaction copies them first, see memory-store.ts). */
@@ -47,12 +49,22 @@ export class MemoryMirrorTx extends MemoryMirrorReads implements MirrorTx {
     return Promise.resolve();
   }
 
-  insertDocument(row: DocumentInsert): Promise<void> {
+  insertDocument(row: DocumentInsert): Promise<boolean> {
     const id = row.id ?? crypto.randomUUID();
-    if (!this.data.documents.has(id)) {
-      this.data.documents.set(id, { status: 'pending', kind: 'other', textChars: 0, ...row, id });
+    // The unique keys of `documents`: the id, a public row's URL hash, a source key.
+    const taken = [...this.data.documents.values()].some(
+      (stored) =>
+        stored.id === id ||
+        ((row.urlHash ?? null) !== null &&
+          stored.urlHash === row.urlHash &&
+          (stored.ownerOrganizationId ?? null) === null) ||
+        ((row.sourceKey ?? null) !== null && stored.sourceKey === row.sourceKey),
+    );
+    if (taken) {
+      return Promise.resolve(false);
     }
-    return Promise.resolve();
+    this.data.documents.set(id, { status: 'pending', kind: 'other', textChars: 0, ...row, id });
+    return Promise.resolve(true);
   }
 
   updateDocument(id: string, set: DocumentUpdate): Promise<void> {
@@ -190,6 +202,13 @@ export class MemoryMirrorTx extends MemoryMirrorReads implements MirrorTx {
 
   saveSeed(seed: SeedProgress | null): Promise<void> {
     this.data.state = { ...this.data.state, seed };
+    return Promise.resolve();
+  }
+
+  writeDiscrepancies(found: readonly Discrepancy[]): Promise<void> {
+    for (const item of found) {
+      this.data.discrepancies.set(discrepancyKey(item), item);
+    }
     return Promise.resolve();
   }
 }

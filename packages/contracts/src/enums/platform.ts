@@ -54,6 +54,15 @@ export const SYNC_RUN_STATUSES = ['running', 'success', 'partial', 'failed'] as 
 export const syncRunStatusSchema = z.enum(SYNC_RUN_STATUSES);
 export type SyncRunStatus = z.infer<typeof syncRunStatusSchema>;
 
+/**
+ * How Pintell consumes the IFI Aggregator's change feed (docs/MIRROR.md): `off`
+ * does nothing, `shadow` compares the feed with the local rows without writing
+ * them, `write` applies it in place of Pintell's own ingest.
+ */
+export const MIRROR_MODES = ['off', 'shadow', 'write'] as const;
+export const mirrorModeSchema = z.enum(MIRROR_MODES);
+export type MirrorMode = z.infer<typeof mirrorModeSchema>;
+
 export const PARTITION_KINDS = ['recent', 'country', 'country_method'] as const;
 export const partitionKindSchema = z.enum(PARTITION_KINDS);
 export type PartitionKind = z.infer<typeof partitionKindSchema>;

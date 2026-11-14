@@ -1,4 +1,5 @@
 import { ingestionActionsEn } from './actions.en.js';
+import { ingestionMirrorEn } from './mirror.en.js';
 import { ingestionOperationsEn } from './operations.en.js';
 import { ingestionRunsEn } from './runs.en.js';
 
@@ -11,4 +12,5 @@ export const consoleIngestionEn = {
   ...ingestionRunsEn,
   ...ingestionActionsEn,
   ...ingestionOperationsEn,
+  ...ingestionMirrorEn,
 } as const;

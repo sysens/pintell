@@ -8,6 +8,7 @@ import { HarvestModule } from './harvest/harvest.module.js';
 import { IndexModule } from './index/index.module.js';
 import { IngestModule } from './ingest/ingest.module.js';
 import { MaintenanceModule } from './maintenance/maintenance.module.js';
+import { MirrorModule } from './mirror/mirror.module.js';
 import { NotifyModule } from './notify/notify.module.js';
 
 /** Queue → the Nest module that provides its `QueueProcessor` (see handler.ts). */
@@ -28,6 +29,7 @@ export const PROCESSOR_MODULES: ProcessorRegistry = {
   maintenance: MaintenanceModule,
   extract: ExtractModule,
   index: IndexModule,
+  mirror: MirrorModule,
 };
 
 /** Queues whose processors belong to the AI pipeline module, not to this foundation. */

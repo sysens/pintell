@@ -153,6 +153,10 @@ export const notices = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     lastSyncedAt: timestamptz().notNull().defaultNow(),
+    // The IFI Aggregator deleted this notice while product data (requirements,
+    // chats, compliance, requests…) still referenced it, so the mirror kept the
+    // row instead of cascading that data away (docs/MIRROR.md, "Deletes").
+    upstreamDeletedAt: timestamptz(),
     // When the notice's own content last changed: set on insert and on a write
     // whose content hash moved. A re-read that changed nothing moves
     // updated_at and last_synced_at but never this, so "modified since"

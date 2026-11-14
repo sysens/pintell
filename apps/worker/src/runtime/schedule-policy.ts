@@ -1,4 +1,5 @@
 import {
+  AGGREGATE_JOBS,
   type AnyRecurringSchedule,
   type QueueName,
   RECURRING_SCHEDULES,
@@ -29,6 +30,7 @@ function paidFlag(feature: ScheduleFeature, flags: FeatureFlags): boolean {
     case 'alerts':
     case 'cache':
     case 'quota':
+    case 'mirror':
       // A paid entry in an area with no spending switch stays off: turning on
       // a paid path must be a decision somebody typed, never a default.
       return false;
@@ -52,6 +54,8 @@ function areaFlag(entry: AnyRecurringSchedule, flags: FeatureFlags): boolean {
       return flags.extraction;
     case 'indexing':
       return flags.indexing;
+    case 'mirror':
+      return flags.mirror !== 'off';
     case 'enrichment':
     case 'fx':
     case 'alerts':
@@ -61,8 +65,20 @@ function areaFlag(entry: AnyRecurringSchedule, flags: FeatureFlags): boolean {
   }
 }
 
+/**
+ * Pintell's own aggregation stops as one (`INGEST_ENABLED=false`, required by
+ * the mirror's write mode), whatever the per-area switches say.
+ */
+function ingestFlag(entry: AnyRecurringSchedule, flags: FeatureFlags): boolean {
+  return flags.ingest || !AGGREGATE_JOBS.has(entry.job);
+}
+
 export function isScheduleEnabled(entry: AnyRecurringSchedule, flags: FeatureFlags): boolean {
-  return areaFlag(entry, flags) && (!entry.paid || paidFlag(entry.feature, flags));
+  return (
+    ingestFlag(entry, flags) &&
+    areaFlag(entry, flags) &&
+    (!entry.paid || paidFlag(entry.feature, flags))
+  );
 }
 
 /**

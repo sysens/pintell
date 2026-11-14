@@ -38,6 +38,12 @@ describe('bootstrapSync', () => {
     expect(lease.taken).toEqual([BOOTSTRAP_LEASE]);
   });
 
+  it('leaves an empty database to the change feed once Pintell ingests no more', async () => {
+    const { jobs, deps } = setup({ features: { ingest: false } });
+    await expect(bootstrapSync(deps)).resolves.toEqual({ status: 'disabled' });
+    expect(jobs.calls).toEqual([]);
+  });
+
   it('queues once across replicas and restarts while the lease holds', async () => {
     const { jobs, deps } = setup();
     await bootstrapSync(deps);

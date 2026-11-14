@@ -203,6 +203,57 @@ SELECT calls, round(mean_exec_time) AS mean_ms, round(total_exec_time) AS total_
 FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 15;
 ```
 
+## IFI Aggregator mirror
+
+Design and rollout: [MIRROR.md](MIRROR.md). The console card on **Ingestion → Sync runs**
+(`GET /v1/console/mirror`) shows the mode, the applied sequence, the lag (an upper bound),
+the last pull and the open differences.
+
+**Switching modes.** `off` → `shadow` → `write` is one Dokploy change each (api and
+worker-core read the same variables):
+
+- **Shadow**: `MIRROR_MODE=shadow` with `IFI_BASE_URL`, `IFI_CLIENT_ID`, `IFI_CLIENT_KEYS`
+  set. Pintell's own ingest keeps running; nothing aggregate is written by the mirror.
+- **Write**: `MIRROR_MODE=write` **and** `INGEST_ENABLED=false` in the same deploy (the
+  worker refuses to boot with write mode while ingest is on: `INGEST_ENABLED: must be
+false while MIRROR_MODE=write`). Optionally `MIRROR_SEED_SINCE=<date the aggregator
+imported Pintell's export>` to bound the first re-seed.
+- **Back**: `MIRROR_MODE=shadow` (or `off`) and `INGEST_ENABLED=true`. The bank syncs
+  resume on the rows the mirror wrote; nothing needs undoing.
+
+**Pulls failing.** The last run's error on the card says which:
+
+- `integrity check failed (…)`: the keys in `IFI_CLIENT_KEYS` are not the ones the
+  aggregator has registered, or the host clock is off by minutes (responses are fresh for
+  five minutes). Check `timedatectl` on the host; compare the key ids with the operator.
+- `aggregator answered 401 invalid_client` / `403`: the client is suspended, a key was
+  revoked or a scope is missing (`ifi-admin client show pintell`).
+- `aggregator unreachable after 4 attempts`: the aggregator (Railway) is down. Nothing to
+  do: the schedule retries every two minutes from the stored cursor, and the tables keep
+  serving what they have.
+
+**Lag growing while pulls succeed.** Each pull stops after `MIRROR_RUN_BUDGET_SECONDS`
+and queues its continuation; a backlog (a re-seed, a burst of document texts) drains at
+that rate. `mirror` jobs failing in the queue list point at the cause above.
+
+**Cursor expired (410).** Shows as `feed / cursor / gap` (shadow) or a re-seed in
+progress (write); both recover on their own. A seed that keeps restarting its list means
+pulls are more than 24 hours apart: fix the worker first.
+
+**Forcing a re-seed.** Queue `mirror-pull` with `{ "trigger": "operator", "reseed": true,
+"since": "<ISO instant>" }` on the `mirror` queue (the BullMQ admin snippet under
+"Access"). In write mode it re-reads the lists from `since`; in shadow mode it restarts at
+the head.
+
+**Webhooks not arriving.** The fallback schedule keeps the mirror within two minutes
+anyway. Check the subscription (`ifi.webhooks.list()`): one paused after 24 hours of
+failed deliveries is resumed by registering it again. `401` answers in the API log mean the
+deliveries are not sealed for Pintell's current key.
+
+**A document shows "try again".** In write mode the first read of a mirrored document
+without bytes queues `mirror-document-bytes` and answers `503`; the copy takes seconds.
+Repeated failures of that job name the reason (`too_large`, an integrity error).
+
 ## Pipeline operations from the console
 
 The legacy management commands are console actions now. Each asks for confirmation,

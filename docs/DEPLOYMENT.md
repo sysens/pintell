@@ -220,6 +220,28 @@ a standing way in.
 **Permify schema**: pushed by `migrate` on every deploy (see infra/README.md). To push by
 hand: `docker exec <api-container> node /app/packages/authz/dist/scripts/push-schema.js`.
 
+## IFI Aggregator (the change-feed mirror)
+
+Pintell consumes the IFI Aggregator (`https://api-production-9014a.up.railway.app`,
+private) as described in [MIRROR.md](MIRROR.md). Off until configured:
+
+1. Generate the client keys where only you can read them:
+   `bunx ifi-sdk keygen --out pintell.private.json` (from `apps/worker`, which depends on
+   `@ifi/sdk`). Send the aggregator's operator only the public registration it prints; they
+   run `ifi-admin client create pintell --scopes notices:read,projects:read,awards:read,documents:read,documents:content,reference:read,changes:read,webhooks:manage --sources all`.
+2. Dokploy environment of the stack (api and worker-core read it): `IFI_BASE_URL`,
+   `IFI_CLIENT_ID` (from the operator), `IFI_CLIENT_KEYS` = the file's JSON on one line.
+   Delete the local file. Rotating keys: generate a new pair, have it registered beside the
+   old one, then replace `IFI_CLIENT_KEYS` and redeploy.
+3. `MIRROR_MODE` (`off`, `shadow`, `write`) and `INGEST_ENABLED` move the rollout
+   (docs/RUNBOOK.md, "IFI Aggregator mirror"). worker-core consumes the `mirror` queue.
+4. Once in shadow mode, register the webhook `https://<API_HOST>/v1/webhooks/ifi` (MIRROR.md,
+   "Rollout"). Cloudflare must pass `POST` with `Content-Type: application/jose` to it
+   (no WAF rule challenging non-browser clients on that path).
+
+The images carry the SDK from `vendor/ifi/` (see MIRROR.md, "Updating the SDK"); no
+registry credentials are involved.
+
 ## Observability and model keys
 
 - **Sentry**: one project per app (api, worker, web, console) → `SENTRY_DSN_API`,

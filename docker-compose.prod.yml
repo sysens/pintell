@@ -68,6 +68,16 @@ x-server-env: &server-env
   POSTHOG_KEY: ${POSTHOG_KEY:-}
   POSTHOG_HOST: ${POSTHOG_HOST:-https://eu.i.posthog.com}
 
+# The IFI Aggregator client (docs/MIRROR.md), read by the API (webhook receiver, console
+# status, document copies on first read) and worker-core (the change-feed puller). Off by
+# default: blank values are "unset", and only MIRROR_MODE=shadow|write requires the rest.
+x-ifi-env: &ifi-env
+  MIRROR_MODE: ${MIRROR_MODE:-off}
+  IFI_BASE_URL: ${IFI_BASE_URL:-}
+  IFI_CLIENT_ID: ${IFI_CLIENT_ID:-}
+  IFI_CLIENT_KEYS: ${IFI_CLIENT_KEYS:-}
+  IFI_SERVICE_KEYS: ${IFI_SERVICE_KEYS:-}
+
 # ECEPP is consumed by worker-core only. Keep its credentials and proxy token
 # out of API, web, console and worker-ai containers.
 # Blank optional values are normalised to "unset" by the worker environment parser.
@@ -224,7 +234,7 @@ services:
     image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:?}/pintell-api:${IMAGE_TAG:?}
     deploy: { replicas: '${API_REPLICAS:-2}' }
     environment:
-      <<: *server-env
+      <<: [*server-env, *ifi-env]
       NODE_OPTIONS: --max-old-space-size=${API_HEAP_MB:-384}
       DATABASE_POOL_MAX: ${API_DB_POOL_MAX:-10}
       SENTRY_DSN: ${SENTRY_DSN_API:-}
@@ -254,8 +264,13 @@ services:
     <<: *worker
     deploy: { replicas: '${WORKER_CORE_REPLICAS:-1}' }
     environment:
-      <<: [*server-env, *ebrd-worker-env]
-      WORKER_QUEUES: ingest,harvest,enrich,notify,maintenance
+      <<: [*server-env, *ebrd-worker-env, *ifi-env]
+      WORKER_QUEUES: ingest,harvest,enrich,notify,maintenance,mirror
+      # Pintell's own bank syncs, backfill, harvest discovery and award parsing. Must be
+      # false before MIRROR_MODE=write (the worker refuses to boot otherwise).
+      INGEST_ENABLED: ${INGEST_ENABLED:-true}
+      MIRROR_INTERVAL_MINUTES: ${MIRROR_INTERVAL_MINUTES:-}
+      MIRROR_SEED_SINCE: ${MIRROR_SEED_SINCE:-}
       ADB_BROWSER_ENABLED: ${ADB_BROWSER_ENABLED:-true}
       NODE_OPTIONS: --max-old-space-size=${WORKER_CORE_HEAP_MB:-640}
       DATABASE_POOL_MAX: ${WORKER_CORE_DB_POOL_MAX:-10}

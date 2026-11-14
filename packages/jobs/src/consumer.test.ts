@@ -83,6 +83,7 @@ describe('job routing', () => {
         'recompute-scores',
         'screen-organizations',
       ],
+      mirror: ['mirror-pull', 'mirror-document-bytes'],
     } as const;
     for (const queue of QUEUE_NAMES) {
       expect(jobNamesOf(queue)).toEqual(expect.arrayContaining([...documented[queue]]));

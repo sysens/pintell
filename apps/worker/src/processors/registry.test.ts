@@ -36,6 +36,7 @@ describe('processorModulesFor', () => {
       'index',
       'ingest',
       'maintenance',
+      'mirror',
       'notify',
     ]);
     expect([...AI_PIPELINE_QUEUES].sort()).toEqual(['extract', 'index']);

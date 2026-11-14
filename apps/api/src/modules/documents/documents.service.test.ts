@@ -5,6 +5,7 @@ import type { FastifyRequest } from 'fastify';
 import { describe, expect, it } from 'vitest';
 
 import type { Principal } from '../../common/auth/principal.js';
+import { notFound } from '../../common/errors/app-error.js';
 import { PermissionsService } from '../../infrastructure/authz/permissions.service.js';
 import { OBJECT_STORE } from '../../infrastructure/storage/storage.module.js';
 import { NoticeCatalogRepository } from '../catalog/notice-catalog.repository.js';
@@ -12,6 +13,7 @@ import { FakePermissions } from '../catalog/testing/fixtures.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { DocumentsController, TenderDocumentsController } from './documents.controller.js';
 import { DocumentsService } from './documents.service.js';
+import { MirroredBytes } from './mirrored-bytes.js';
 import { DocumentStatesRepository, visibleDocument } from './document-states.repository.js';
 import {
   FakeStates,
@@ -61,6 +63,8 @@ async function setUp(grants: readonly string[] = [VIEW_OWN]) {
       },
       { provide: PermissionsService, useValue: permissions },
       { provide: OBJECT_STORE, useValue: store },
+      // The mirror is off here: a row without bytes is not found, as before it.
+      { provide: MirroredBytes, useValue: { missing: () => Promise.resolve(notFound()) } },
       { provide: UploadsService, useValue: {} },
     ],
   }).compile();

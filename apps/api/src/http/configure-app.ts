@@ -21,6 +21,10 @@ type AdapterOptions = NonNullable<ConstructorParameters<typeof FastifyAdapter>[0
  */
 export const JSON_BODY_LIMIT_BYTES = 1_048_576;
 
+/** A sealed webhook body (`application/jose`); the aggregator's own request cap is 64 KiB. */
+export const JOSE_MEDIA_TYPE = 'application/jose';
+export const JOSE_BODY_LIMIT_BYTES = 65_536;
+
 /**
  * A handler that has not answered in 30 s gets a 503 and its `request.signal`
  * aborts, so a stuck dependency cannot pin sockets indefinitely. Streams opt out by
@@ -109,6 +113,21 @@ export async function configureApp(app: NestFastifyApplication, config: ApiConfi
         // contract's `parse_error`; Fastify would otherwise surface a generic 400.
         done(error === null ? null : new AppError('parse_error', 400), value);
       });
+    },
+  );
+  // A sealed IFI Aggregator webhook (docs/MIRROR.md) is compact JWE text. Only a
+  // route that opts in (`@RouteConfig({ joseBody: true })`) takes it, and never
+  // more than a webhook can be: anything larger is refused before it is read.
+  app.useBodyParser<RawServerDefault>(
+    JOSE_MEDIA_TYPE,
+    { bodyLimit: JOSE_BODY_LIMIT_BYTES },
+    (request, body, done) => {
+      if (request.routeOptions.config.joseBody !== true) {
+        done(new AppError('unsupported_media_type', 415), undefined);
+        return;
+      }
+      request.rawBody = body;
+      done(null, body.toString('utf8'));
     },
   );
   // Plain-text bodies are never valid input here; refusing them (415) keeps every

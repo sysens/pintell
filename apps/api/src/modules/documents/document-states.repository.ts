@@ -31,6 +31,8 @@ export interface DocumentStateRecord {
   readonly format: DocumentFormat | null;
   readonly contentType: string | null;
   readonly storageKey: string | null;
+  /** The IFI Aggregator's id for a mirrored public document (docs/MIRROR.md). */
+  readonly ifiId: string | null;
   readonly sizeBytes: number | null;
   readonly pageCount: number | null;
   readonly textChars: number;
@@ -96,6 +98,7 @@ export class DocumentStatesRepository {
         format: documents.format,
         contentType: documents.contentType,
         storageKey: documents.storageKey,
+        ifiId: documents.ifiId,
         sizeBytes: documents.sizeBytes,
         pageCount: documents.pageCount,
         textChars: documents.textChars,

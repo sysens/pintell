@@ -83,6 +83,7 @@ describe('migrations', () => {
       '0020_sanctions',
       '0021_similarity',
       '0022_public_spend_holds',
+      '0023_ifi_mirror',
     ]);
     const files = readdirSync(MIGRATIONS).filter((file) => file.endsWith('.sql'));
     expect(files.sort()).toEqual(tags.map((tag) => `${tag}.sql`));
@@ -266,6 +267,19 @@ describe('migrations', () => {
     for (const statement of added.filter((line) => !line.startsWith('ALTER TYPE'))) {
       expect(statement).not.toMatch(/'degraded'|'value_mismatch'/);
     }
+  });
+
+  it('adds the IFI mirror beside the mirrored tables, rewriting no row', () => {
+    const added = statements('0023_ifi_mirror.sql');
+    // Nullable columns only: adding them touches no existing row.
+    expect(added).toContain('ALTER TABLE "documents" ADD COLUMN "ifi_id" uuid;');
+    expect(added).toContain(
+      'ALTER TABLE "notices" ADD COLUMN "upstream_deleted_at" timestamp with time zone;',
+    );
+    expect(added.some((line) => line.startsWith('UPDATE') || line.startsWith('DELETE'))).toBe(
+      false,
+    );
+    expect(added.some((line) => line.includes('ON DELETE cascade'))).toBe(false);
   });
 
   it('has no schema change left ungenerated', () => {

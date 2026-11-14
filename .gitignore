@@ -39,3 +39,6 @@ Webshare 10 proxies.txt
 # ECEPP pages saved from a signed-in browser: they carry session state
 HTMLS/
 __pycache__/
+
+# IFI Aggregator client keys (`ifi-sdk keygen`, docs/MIRROR.md): secrets, never committed
+*.private.json

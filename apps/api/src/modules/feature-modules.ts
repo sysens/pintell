@@ -11,6 +11,7 @@ import { ExpertsModule } from './experts/experts.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LettersModule } from './letters/letters.module.js';
 import { MeModule } from './me/me.module.js';
+import { MirrorModule } from './mirror/mirror.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { RecommendationsModule } from './recommendations/recommendations.module.js';
@@ -30,6 +31,7 @@ import { WebhooksModule } from './webhooks/webhooks.module.js';
 export const FEATURE_MODULES: readonly Type[] = [
   HealthModule,
   WebhooksModule,
+  MirrorModule,
   MeModule,
   OrganizationModule,
   ComplianceModule,

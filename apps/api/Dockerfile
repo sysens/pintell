@@ -30,6 +30,9 @@ RUN --mount=type=cache,id=bun-install,target=/root/.bun/install/cache \
 # Manifests only, so a source edit never re-runs the install.
 FROM base AS deps
 COPY --from=pruner /app/out/json/ ./
+# The vendored @ifi tarballs (vendor/ifi, pinned by the root overrides): turbo prune
+# copies only the ones a workspace names directly, and the install needs all of them.
+COPY vendor/ ./vendor/
 RUN --mount=type=cache,id=bun-install,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
@@ -59,6 +62,7 @@ RUN mkdir /release \
 # leave the isolated store half-populated; a second frozen install cannot.
 FROM base AS prod-deps
 COPY --from=pruner /app/out/json/ ./
+COPY vendor/ ./vendor/
 RUN --mount=type=cache,id=bun-install,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --production
 

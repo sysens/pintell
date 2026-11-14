@@ -34,5 +34,6 @@ export function createQueueRegistry(
     enrich: queue('enrich'),
     notify: queue('notify'),
     maintenance: queue('maintenance'),
+    mirror: queue('mirror'),
   };
 }

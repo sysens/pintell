@@ -32,6 +32,7 @@ export const queryKeys = {
   /** One queued job an operator follows until it ends. */
   job: (queue: string, id: string) => [ROOT, 'job', queue, id] as const,
   harvest: [ROOT, 'harvest'] as const,
+  mirror: [ROOT, 'mirror'] as const,
   classification: [ROOT, 'classification'] as const,
   syncRuns: {
     all: [ROOT, 'sync-runs'] as const,

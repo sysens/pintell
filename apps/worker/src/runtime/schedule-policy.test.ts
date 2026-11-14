@@ -93,6 +93,7 @@ describe('planSchedules', () => {
         enrichmentAi: true,
         extraction: true,
         indexing: true,
+        mirror: 'shadow' as const,
       };
       if (entry.paid) {
         expect(['enrichment', 'extraction', 'indexing']).toContain(entry.feature);

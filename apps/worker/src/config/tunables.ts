@@ -35,6 +35,8 @@ export const tunableEnvSchema = z.object({
   EXTRACTION_INTERVAL_MINUTES: interval,
   INDEX_INTERVAL_MINUTES: interval,
   INDEX_WARM_INTERVAL_MINUTES: interval,
+  /** The fallback pull of the IFI Aggregator's feed (webhooks trigger the rest); default 2. */
+  MIRROR_INTERVAL_MINUTES: interval,
 
   CLASSIFY_BATCH_SIZE: count(500),
   PROJECT_SYNC_BATCH_SIZE: count(200),
@@ -97,6 +99,7 @@ const INTERVALS: readonly (readonly [IntervalVariable, readonly string[]])[] = [
   ['EXTRACTION_INTERVAL_MINUTES', ['extract-pending']],
   ['INDEX_INTERVAL_MINUTES', ['index-pending']],
   ['INDEX_WARM_INTERVAL_MINUTES', ['warm-vector-indexes']],
+  ['MIRROR_INTERVAL_MINUTES', ['mirror-pull']],
 ];
 
 /** Which schedule payload field each batch size sets. */

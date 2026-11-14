@@ -40,6 +40,7 @@ function stateRecord(status: DocumentStateRecord['status']): DocumentStateRecord
     format: 'pdf',
     contentType: 'application/pdf',
     storageKey: null,
+    ifiId: null,
     sizeBytes: 2048,
     pageCount: null,
     textChars: 0,

@@ -14,6 +14,7 @@ import {
   type DocumentStateRecord,
   DocumentStatesRepository,
 } from './document-states.repository.js';
+import { MirroredBytes } from './mirrored-bytes.js';
 
 /** The contract caps URLs at 2048 characters; a long file name can push a signed URL past it. */
 const MAX_URL_CHARS = 2048;
@@ -33,6 +34,7 @@ export class DocumentsService {
     private readonly projects: ProjectsService,
     @Inject(PermissionsService) private readonly permissions: Pick<PermissionsService, 'check'>,
     @InjectObjectStore() private readonly store: Pick<ObjectStore, 'presignDownload'>,
+    @Inject(MirroredBytes) private readonly mirrored: Pick<MirroredBytes, 'missing'>,
   ) {}
 
   /** `GET /v1/tenders/:id/documents`. */
@@ -77,7 +79,7 @@ export class DocumentsService {
     const record = await this.visible(principal, documentId);
     const key = record.storageKey;
     if (key === null) {
-      throw notFound();
+      throw await this.mirrored.missing(record, undefined);
     }
     const filename = textOrNull(record.filename) ?? textOrNull(record.title) ?? 'document';
     const contentType = textOrNull(record.contentType, 200);

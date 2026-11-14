@@ -22,6 +22,7 @@ export function stateRecord(overrides: Partial<DocumentStateRecord> = {}): Docum
     format: 'pdf',
     contentType: 'application/pdf',
     storageKey: `uploads/${OWN_ORG}/${UPLOAD_ID}`,
+    ifiId: null,
     sizeBytes: 1024,
     pageCount: 3,
     textChars: 5000,

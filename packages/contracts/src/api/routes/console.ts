@@ -24,6 +24,7 @@ export const CONSOLE_ROUTES = {
   job: (queue: string, id: string): string =>
     `${CONSOLE}/jobs/${pathSegment(queue)}/${pathSegment(id)}`,
   syncRuns: `${CONSOLE}/sync-runs`,
+  mirror: `${CONSOLE}/mirror`,
   partitions: {
     list: `${CONSOLE}/partitions`,
     summary: `${CONSOLE}/partitions/summary`,

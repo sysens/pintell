@@ -45,6 +45,7 @@ import {
   savedSearchDigestPayload,
   syncProjectsPayload,
 } from './payloads/operations.js';
+import { MIRROR_JOBS } from './registry-mirror.js';
 
 const ALL = '*';
 const once: JobOverrides = { attempts: 1 };
@@ -287,4 +288,5 @@ export const JOBS = {
     payload: reclaimTokenReservationsPayload,
     dedupe: sweep,
   }),
+  ...MIRROR_JOBS,
 };

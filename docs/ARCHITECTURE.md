@@ -8,6 +8,12 @@ and what it still has to supply.
 This document is the map. Rules for writing code are in [CONVENTIONS.md](CONVENTIONS.md);
 the reasoning behind each choice is in [DECISIONS.md](DECISIONS.md).
 
+**The aggregation is moving out.** The bank syncs, backfill, document harvest and award
+parsing described below now also run in the separate IFI Aggregator service. Pintell
+consumes its change feed into the same tables (`MIRROR_MODE`: `off` → `shadow` →
+`write`), and its own aggregation is switched off with `INGEST_ENABLED=false` once the
+mirror writes: see [MIRROR.md](MIRROR.md).
+
 ## Topology
 
 ```
@@ -28,9 +34,10 @@ the reasoning behind each choice is in [DECISIONS.md](DECISIONS.md).
                         │        │  queues)│      │
                                    ▼
                      apps/worker (NestJS app context · BullMQ)  ── scale per queue
-                        ingest · harvest · extract · index · enrich · notify · maintenance
+                  ingest · harvest · extract · index · enrich · notify · maintenance · mirror
                                    │
           World Bank API · ADB CMS · EBRD ECEPP · borrower links · Anthropic · Gemini
+          IFI Aggregator (change feed, documents; webhooks → apps/api /v1/webhooks/ifi)
 ```
 
 **Rule of the request path:** the API never waits on an upstream website, a model
@@ -92,8 +99,10 @@ Grouped by module under `packages/db/src/schema/`:
   generated `search_vector`, the opportunity model below), `projects` (any bank,
   keyed by its own number), `project_documents`, `contract_awards`,
   `award_bidders` (one row per bidder × role, normalised `name_key` for company roll-ups),
-  `team_leads`, `sync_runs`, `backfill_partitions`, `fx_rates`.
-- **documents** — `documents` (content-addressed by sha256; `origin` mirrored / uploaded /
+  `team_leads`, `sync_runs`, `backfill_partitions`, `fx_rates`; `mirror_state` and
+  `mirror_discrepancies` for the IFI Aggregator mirror (MIRROR.md), and
+  `notices.upstream_deleted_at` for a notice the feed deleted that the product still uses.
+- **documents** — `documents` (content-addressed by sha256; `ifi_id` maps a row to the aggregator's id; `origin` mirrored / uploaded /
   captured, `owner_organization_id` for uploads, `source_key` + `source_version` for
   captured files, R2 `storage_key`, status + retry bookkeeping), `notice_documents`,
   `document_texts`, `document_spans` (PDF line geometry for highlights).
@@ -268,6 +277,7 @@ shows it, or the bank's abbreviation until one is stored.
 | `enrich`      | `classify`, `parse-awards`, `sync-projects` (sweep), `enrich-websites`, `enrich-team-leads`                                                                                  | 1                                                                       |
 | `notify`      | `operator-new-organization`, `saved-search-digest`, `deadline-reminder`                                                                                                      | 5                                                                       |
 | `maintenance` | `prune-out-of-scope` (operator, dry run first), `expire-answer-cache`, `recompute-scores`, `reclaim-token-reservations` (hourly, always on)                                  | 1                                                                       |
+| `mirror`      | `mirror-pull` (every 2 min and on webhook, when `MIRROR_MODE` is not `off`), `mirror-document-bytes`                                                                         | 1, one puller across replicas (lease)                                   |
 
 A worker process consumes the queues listed in `WORKER_QUEUES`, so heavy queues can be
 scaled on their own replicas. Recurring work uses BullMQ **job schedulers**

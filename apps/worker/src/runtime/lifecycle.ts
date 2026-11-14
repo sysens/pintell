@@ -23,6 +23,7 @@ import { QueueConsumer } from './consumer.js';
 import { type QueueProcessor, queueProcessorToken } from './handler.js';
 import { HealthServer, type LivenessState, livenessResponse } from './health-server.js';
 import { HeartbeatWriter, workerInstanceId } from './heartbeat.js';
+import { withIngestSwitch } from './ingest-switch.js';
 import { JobRunner } from './job-runner.js';
 import { planSchedules } from './schedule-policy.js';
 import { applySchedulePlan } from './schedules.js';
@@ -148,6 +149,6 @@ export class WorkerLifecycle {
       strict: false,
     });
     assertCompleteProcessor(queue, processor);
-    return processor;
+    return withIngestSwitch(processor, this.settings.features);
   }
 }

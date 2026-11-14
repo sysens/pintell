@@ -19,6 +19,8 @@ import {
   type HarvestReport,
   harvestReportSchema,
   jobAcceptedSchema,
+  type MirrorStatus,
+  mirrorStatusSchema,
   type neighboursActionBodySchema,
   partitionListResponseSchema,
   partitionRescanResponseSchema,
@@ -102,6 +104,9 @@ export function consoleOperationsApi(t: Transport) {
         { method: 'GET', path: routes.job(queue, jobId), signal: options?.signal },
         consoleJobSchema,
       ),
+    /** The IFI Aggregator mirror: mode, cursor, lag, last pull, open differences. */
+    mirror: (options?: CallOptions): Promise<MirrorStatus> =>
+      t.json({ method: 'GET', path: routes.mirror, signal: options?.signal }, mirrorStatusSchema),
     syncRuns: (
       query: SyncRunListParams = {},
       options?: CallOptions,

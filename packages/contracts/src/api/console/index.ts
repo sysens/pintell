@@ -8,6 +8,7 @@ export * from './extraction-health.js';
 export * from './ingestion.js';
 export * from './manual-notice-records.js';
 export * from './manual-notices.js';
+export * from './mirror.js';
 export * from './notices.js';
 export * from './organizations.js';
 export * from './overview.js';

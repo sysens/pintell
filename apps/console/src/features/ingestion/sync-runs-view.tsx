@@ -28,6 +28,7 @@ import { enumParam, pageParam, textParam } from '@/lib/url-state/params';
 import { useUrlParams } from '@/lib/url-state/use-url-params';
 
 import { LastRunBanner } from './last-run-banner';
+import { MirrorCard } from './mirror-card';
 import { useSyncRunColumns } from './sync-run-columns';
 
 const PARAMS = {
@@ -110,6 +111,7 @@ export function SyncRunsView() {
         }
       />
       {latest === undefined ? null : <LastRunBanner run={latest} format={format} />}
+      <MirrorCard format={format} />
       <FilterBar
         active={filtered}
         onClear={() => {

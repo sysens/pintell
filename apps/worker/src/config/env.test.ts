@@ -86,6 +86,8 @@ describe('worker env', () => {
       extraction: false,
       rfpInTorCompliance: true,
       indexing: false,
+      ingest: true,
+      mirror: 'off',
     });
   });
 

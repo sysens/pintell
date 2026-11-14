@@ -17,6 +17,7 @@ export const SCHEDULE_FEATURES = [
   'alerts',
   'cache',
   'quota',
+  'mirror',
 ] as const;
 export type ScheduleFeature = (typeof SCHEDULE_FEATURES)[number];
 
@@ -257,6 +258,16 @@ export const RECURRING_SCHEDULES: readonly AnyRecurringSchedule[] = [
     payload: {},
     pattern: '52 * * * *',
     feature: 'cache',
+    paid: false,
+  }),
+  // The fallback pull of the IFI Aggregator's change feed (webhooks trigger the
+  // rest); on whenever MIRROR_MODE is not off. MIRROR_INTERVAL_MINUTES retimes it.
+  schedule({
+    id: 'mirror-pull',
+    job: 'mirror-pull',
+    payload: { trigger: 'schedule' },
+    pattern: intervalPattern(2, 1),
+    feature: 'mirror',
     paid: false,
   }),
   // Always on: an orphaned reservation blocks an organization's allowance

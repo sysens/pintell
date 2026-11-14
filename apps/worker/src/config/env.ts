@@ -7,8 +7,10 @@ import {
   ebrdCredentialsSchema,
   type EbrdCredentials,
 } from '@pintell/sources/ebrd';
+import type { MirrorMode } from '@pintell/contracts';
 import {
   anthropicEnv,
+  checkMirrorEnv,
   coreEnv,
   databaseEnv,
   type EnvSource,
@@ -27,6 +29,12 @@ import {
 } from '@pintell/server-kit';
 import { z } from 'zod';
 
+import {
+  checkWriteMode,
+  type MirrorSettings,
+  mirrorSettings,
+  mirrorWorkerEnvSchema,
+} from './mirror-settings.js';
 import { tunableEnvSchema, type WorkerTunables, workerTunables } from './tunables.js';
 
 const APP_ENVS = ['development', 'staging', 'production'] as const;
@@ -116,12 +124,15 @@ export const workerEnvSchema = z
     INDEXING_ENABLED: envBoolean(false),
     /** `auto` is Gemini or nothing; Claude web search is billed and must be chosen by name. */
     AI_SEARCH_PROVIDER: z.enum(['auto', ...SEARCH_PROVIDERS]).default('auto'),
+    ...mirrorWorkerEnvSchema.shape,
     ...tunableEnvSchema.shape,
   })
   .refine((env) => (env.EBRD_EMAIL === undefined) === (env.EBRD_PASSWORD === undefined), {
     message: 'EBRD_EMAIL and EBRD_PASSWORD must be configured together',
     path: ['EBRD_EMAIL'],
-  });
+  })
+  .superRefine(checkMirrorEnv)
+  .superRefine(checkWriteMode);
 
 export type WorkerEnv = z.output<typeof workerEnvSchema>;
 
@@ -146,6 +157,9 @@ export interface FeatureFlags {
   readonly extraction: boolean;
   readonly rfpInTorCompliance: boolean;
   readonly indexing: boolean;
+  /** Pintell's own aggregation (`INGEST_ENABLED`, `AGGREGATE_JOBS`). */
+  readonly ingest: boolean;
+  readonly mirror: MirrorMode;
 }
 
 /** What the runtime and processors need to know about this process. */
@@ -162,6 +176,7 @@ export interface WorkerSettings {
   readonly ebrdCredentials?: EbrdCredentials;
   readonly features: FeatureFlags;
   readonly tunables: WorkerTunables;
+  readonly mirror: MirrorSettings;
 }
 
 export function workerSettings(env: WorkerEnv): WorkerSettings {
@@ -205,7 +220,10 @@ export function workerSettings(env: WorkerEnv): WorkerSettings {
       extraction: env.EXTRACTION_ENABLED,
       rfpInTorCompliance: env.RFP_IN_TOR_COMPLIANCE,
       indexing: env.INDEXING_ENABLED,
+      ingest: env.INGEST_ENABLED,
+      mirror: env.MIRROR_MODE,
     },
     tunables: workerTunables(env),
+    mirror: mirrorSettings(env),
   };
 }

@@ -56,6 +56,10 @@ export const documents = pgTable(
     sourceVersion: text(),
     // SHA-256 of the bytes, once fetched.
     sha256: text(),
+    // The IFI Aggregator's id for this public document (docs/MIRROR.md). Rows
+    // keep Pintell's own id; the mirror translates every feed reference
+    // through this column. Null for uploads and for rows the feed never named.
+    ifiId: uuid(),
     kind: documentKindEnum().notNull().default('other'),
     origin: documentOriginEnum().notNull(),
     ownerOrganizationId: text().references(() => organizations.id, { onDelete: 'cascade' }),
@@ -95,6 +99,9 @@ export const documents = pgTable(
       .where(sql`${t.ownerOrganizationId} is not null`),
     // Only captured rows carry a source key; NULLs never collide.
     uniqueIndex('documents_source_key_key').on(t.sourceKey),
+    // One local row per aggregator document; NULLs never collide.
+    uniqueIndex('documents_ifi_id_key').on(t.ifiId),
+    check('documents_ifi_id_public', sql`${t.ifiId} is null or ${t.ownerOrganizationId} is null`),
     // The harvest queue: mirrored rows still worth a request, never-tried rows
     // (no next_attempt_at yet) first, then retries by due time — read in index
     // order by `order by next_attempt_at nulls first` with the same predicate.

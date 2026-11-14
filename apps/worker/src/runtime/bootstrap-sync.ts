@@ -42,7 +42,8 @@ export async function mirrorIsEmpty(db: Database): Promise<boolean> {
  */
 export async function bootstrapSync(deps: BootstrapSyncDeps): Promise<BootstrapOutcome> {
   const { features } = deps;
-  if (!features.initialSync) {
+  // With the old ingest off (the mirror's write mode) the feed fills the database.
+  if (!features.initialSync || !features.ingest) {
     return { status: 'disabled' };
   }
   if (!deps.queues.includes('ingest')) {

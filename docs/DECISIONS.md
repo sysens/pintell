@@ -142,3 +142,18 @@ the system prompt, the key enum of the output schema and which returned keys are
 fallback when no catalogue is given. Deactivating a key (`requirement_keys.active`)
 stops offering it; requirements already filed under it keep it. The prompt is cached per
 catalogue, so an edit starts a new cached prefix (prompt version v6).
+
+## R18 — Pintell consumes the IFI Aggregator through a local mirror
+
+The bank aggregation moved to its own service, the IFI Aggregator (its DESIGN §2, §7).
+Pintell's product tables (16 reference `notices`, 7 reference `documents`) and its
+search and compliance joins need those rows locally. **Decision:** keep the tables and
+feed them from the aggregator's change feed, applied in `seq` order with the cursor in the
+same transaction, behind `MIRROR_MODE` (`off` → `shadow`, compare only → `write`).
+Ownership is per column, not per overlay table: every upsert names the aggregator-owned
+columns, so Pintell's own (operator and model categories, paid enrichment, manual notices,
+uploads) are never touched. Documents keep Pintell's ids; `documents.ifi_id` maps the
+aggregator's. A feed delete never cascades away product data: a referenced row is kept and
+marked. The SDK is vendored as tarballs pinned by `overrides`, since it is not published.
+**Consequence:** the switch is one variable each way, write mode cannot start while the old
+ingest runs, and `packages/sources` can be deleted once write mode has run green (MIRROR.md).

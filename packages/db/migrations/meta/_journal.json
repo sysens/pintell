@@ -162,6 +162,13 @@
       "when": 1791489482420,
       "tag": "0022_public_spend_holds",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792945510851,
+      "tag": "0023_ifi_mirror",
+      "breakpoints": true
     }
   ]
 }

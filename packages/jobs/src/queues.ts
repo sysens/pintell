@@ -2,7 +2,7 @@ import type { DefaultJobOptions } from 'bullmq';
 import { z } from 'zod';
 
 /**
- * The seven BullMQ queues (docs/ARCHITECTURE.md, "Queues"). A worker process
+ * The BullMQ queues (docs/ARCHITECTURE.md, "Queues"). A worker process
  * consumes the subset named in `WORKER_QUEUES`, so heavy queues scale on their
  * own replicas.
  */
@@ -14,6 +14,7 @@ export const QUEUE_NAMES = [
   'enrich',
   'notify',
   'maintenance',
+  'mirror',
 ] as const;
 export const queueNameSchema = z.enum(QUEUE_NAMES);
 export type QueueName = z.infer<typeof queueNameSchema>;
@@ -70,6 +71,9 @@ function retrying(attempts: number, firstDelayMs: number): DefaultJobOptions {
  *   is the retry, so a failure is recorded once instead of repeated.
  * - `notify` retries a minute, two, four later: a Telegram or e-mail outage is
  *   minutes long and a late operator notice is still useful.
+ * - `mirror` follows the IFI Aggregator's change feed one pull at a time; a
+ *   pull is retried by the next schedule tick or webhook, a document copy a
+ *   minute later (the SDK already retried the transient failures inside it).
  */
 export const QUEUE_POLICIES: Readonly<Record<QueueName, QueuePolicy>> = {
   ingest: { concurrency: 1, defaultJobOptions: retrying(3, 2 * MINUTE_MS) },
@@ -79,6 +83,7 @@ export const QUEUE_POLICIES: Readonly<Record<QueueName, QueuePolicy>> = {
   enrich: { concurrency: 1, defaultJobOptions: retrying(1, 5 * MINUTE_MS) },
   notify: { concurrency: 5, defaultJobOptions: retrying(4, MINUTE_MS) },
   maintenance: { concurrency: 1, defaultJobOptions: retrying(1, 5 * MINUTE_MS) },
+  mirror: { concurrency: 1, defaultJobOptions: retrying(3, MINUTE_MS) },
 };
 
 /**

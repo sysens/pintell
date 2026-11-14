@@ -38,4 +38,23 @@ describe('console operations', () => {
       JSON.stringify({ apply: true, keepBlobs: true, dryRunJobId: 'job 1' }),
     );
   });
+
+  it('reads the IFI Aggregator mirror status, validating it', async () => {
+    const status = {
+      mode: 'shadow',
+      cursorMode: 'shadow',
+      appliedSeq: '120',
+      announcedSeq: '121',
+      caughtUpAt: '2026-10-25T09:58:30.000Z',
+      lagSeconds: 90,
+      seeding: null,
+      lastRun: null,
+      discrepancies: { total: 0, byField: [], samples: [] },
+    };
+    const { fetch, requests } = recordingFetch(() => jsonResponse(status));
+    const client = createApiClient({ baseUrl: 'https://api.pintell.test', fetch });
+
+    await expect(client.console.mirror()).resolves.toEqual(status);
+    expect(requests[0]?.url).toBe('https://api.pintell.test/v1/console/mirror');
+  });
 });

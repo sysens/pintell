@@ -11,6 +11,7 @@ import { createLogger, type Logger } from '@pintell/server-kit';
 import { PLAIN_OPPORTUNITY, type SourceNotice } from '@pintell/sources';
 
 import type { FeatureFlags, WorkerSettings } from '../config/env.js';
+import type { MirrorSettings } from '../config/mirror-settings.js';
 import { type WorkerTunables, workerTunables } from '../config/tunables.js';
 import { type CacheTag, CacheTags } from '../infra/cache-tags.js';
 import { Clock } from '../infra/clock.js';
@@ -50,6 +51,19 @@ export const TEST_FEATURES: FeatureFlags = {
   extraction: false,
   rfpInTorCompliance: true,
   indexing: false,
+  ingest: true,
+  mirror: 'off',
+};
+
+/** The mirror as shipped: off, with the default limits. */
+export const TEST_MIRROR: MirrorSettings = {
+  mode: 'off',
+  connection: null,
+  batchLimit: 200,
+  seedPageLimit: 50,
+  runBudgetMs: 90_000,
+  eagerBytesLimit: 25,
+  seedSince: null,
 };
 
 /** The shipped values: nothing tuned. */
@@ -70,6 +84,7 @@ export function testSettings(
     adbBrowser: { enabled: false, python: 'python' },
     features: { ...TEST_FEATURES, ...features },
     tunables,
+    mirror: TEST_MIRROR,
   };
 }
 

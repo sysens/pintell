@@ -78,6 +78,7 @@ function registry(job: {
     enrich: queue,
     notify: queue,
     maintenance: queue,
+    mirror: queue,
   };
 }
 

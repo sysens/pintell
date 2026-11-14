@@ -1,6 +1,7 @@
 import type { AuthzConfig } from '@pintell/authz';
 import type { StorageConfig } from '@pintell/documents/storage';
 import {
+  checkMirrorEnv,
   clerkEnv,
   coreEnv,
   databaseEnv,
@@ -9,6 +10,9 @@ import {
   envInt,
   envList,
   type LogLevel,
+  type MirrorConnection,
+  mirrorConnection,
+  mirrorEnv,
   type NodeEnv,
   originSchema,
   parseEnv,
@@ -80,6 +84,12 @@ export const apiEnvSchema = z.object({
    * its real address.
    */
   RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS: envBoolean(true),
+  /**
+   * The IFI Aggregator (docs/MIRROR.md): the API receives its webhooks, copies a
+   * mirrored document's bytes on first read, and reports the mirror to the
+   * console. Off by default; the worker reads the same variables.
+   */
+  ...mirrorEnv.shape,
 });
 
 /**
@@ -88,7 +98,7 @@ export const apiEnvSchema = z.object({
  * rate limiting off for all anonymous traffic. One hop is safe without a proxy too,
  * because a hop is only believed when the peer itself is on a private network.
  */
-const apiEnvWithRules = apiEnvSchema.superRefine((env, context) => {
+const apiEnvWithRules = apiEnvSchema.superRefine(checkMirrorEnv).superRefine((env, context) => {
   if (env.TRUSTED_PROXY_HOPS === 0 && env.RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS) {
     context.addIssue({
       code: 'custom',
@@ -137,6 +147,7 @@ export interface ApiConfig {
   readonly storage: StorageConfig;
   readonly posthog: { readonly key: string | undefined; readonly host: string };
   readonly rateLimit: { readonly exemptPrivateNetworks: boolean };
+  readonly mirror: MirrorConnection;
 }
 
 /** Maps validated variables onto the structure the modules consume. */
@@ -186,6 +197,7 @@ export function toApiConfig(env: ApiEnv): ApiConfig {
     },
     posthog: { key: env.POSTHOG_KEY, host: env.POSTHOG_HOST },
     rateLimit: { exemptPrivateNetworks: env.RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS },
+    mirror: mirrorConnection(env),
   };
 }
 

@@ -23,14 +23,14 @@
     "@pintell/contracts": "workspace:*",
     "@pintell/db": "workspace:*",
     "@pintell/domain": "workspace:*",
-    "drizzle-orm": "^0.45.3"
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
     "@types/node": "^22.19.0",
-    "eslint": "^10.11.0",
+    "eslint": "^10.14.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.1.0"
   }
 }

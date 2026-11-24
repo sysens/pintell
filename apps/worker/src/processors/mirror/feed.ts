@@ -18,7 +18,7 @@ import {
   type TeamLead,
   teamLeadSchema,
 } from '@ifi/contracts';
-import type { ChangeEvent } from '@ifi/sdk';
+import type { ChangeEvent, SkippedItem } from '@ifi/sdk';
 import type { z } from 'zod';
 
 /**
@@ -145,6 +145,23 @@ export function parseChange(event: ChangeEvent): FeedChange {
   return state instanceof Error
     ? { kind: 'skipped', seq, id, entity, reason: 'invalid_state', detail: issuePaths(state) }
     : { kind: 'upsert', seq, id, state };
+}
+
+/**
+ * A row the SDK left out before it reached us: a feed event whose state failed
+ * its entity's contract, a list item or a detail holding a value this SDK does
+ * not know. Never applied, reported like a state that fails here; `entity` is
+ * the feed's (or, from a list, the seed phase's) and `seq` is '0' off the feed.
+ */
+export function skippedBySdk(item: SkippedItem, entity: string): FeedChange {
+  return {
+    kind: 'skipped',
+    seq: item.seq ?? '0',
+    id: item.id ?? '',
+    entity: item.entity ?? entity,
+    reason: 'invalid_state',
+    detail: `${item.reason}: ${item.issues.slice(0, 5).join('; ')}`,
+  };
 }
 
 /** A synthetic upsert, as seeding from the list endpoints produces them (no feed `seq`). */

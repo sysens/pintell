@@ -1,7 +1,15 @@
 import { healthReadySchema, type ServiceCheck } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { aggregateReadiness, DependencyNotReady, readinessSchema, runProbe } from './readiness.js';
+import {
+  aggregateReadiness,
+  DependencyNotReady,
+  readinessSchema,
+  runProbe,
+  HEARTBEAT_SCAN_COUNT,
+  type HeartbeatScanner,
+  scanHeartbeatKeys,
+} from './readiness.js';
 
 const ok: ServiceCheck = { ok: true, latencyMs: 3, detail: null };
 const down: ServiceCheck = { ok: false, latencyMs: null, detail: 'timed out after 2000 ms' };
@@ -75,5 +83,41 @@ describe('runProbe', () => {
       1000,
     );
     expect(notReady.detail).toBe('no authorization schema written');
+  });
+});
+
+describe('scanHeartbeatKeys', () => {
+  /** A cursor that walks `rounds` pages; heartbeat keys sit at the given rounds, the rest is job keys. */
+  function fakeRedis(rounds: number, heartbeats: Record<number, string[]>) {
+    const counts: number[] = [];
+    const redis: HeartbeatScanner = {
+      scan: (cursor, _match, _pattern, _count, size) => {
+        counts.push(size);
+        const round = Number(cursor);
+        const next = round + 1 >= rounds ? '0' : String(round + 1);
+        return Promise.resolve([next, heartbeats[round] ?? []]);
+      },
+    };
+    return { redis, counts };
+  }
+
+  it('reads the cursor to its end, past the old 20-round cap (2026-11-14 false rollback)', async () => {
+    const { redis, counts } = fakeRedis(60, {
+      3: ['pintell:worker:heartbeat:core:1'],
+      45: ['pintell:worker:heartbeat:ai:8'],
+    });
+    const keys = await scanHeartbeatKeys(redis);
+    expect(keys.sort()).toEqual([
+      'pintell:worker:heartbeat:ai:8',
+      'pintell:worker:heartbeat:core:1',
+    ]);
+    expect(counts).toHaveLength(60);
+    expect(counts.every((size) => size === HEARTBEAT_SCAN_COUNT)).toBe(true);
+  });
+
+  it('drops the duplicates SCAN may return', async () => {
+    const key = 'pintell:worker:heartbeat:core:1';
+    const { redis } = fakeRedis(3, { 0: [key], 2: [key] });
+    expect(await scanHeartbeatKeys(redis)).toEqual([key]);
   });
 });

@@ -17,14 +17,13 @@ import { InjectCacheRedis } from '../../../infrastructure/redis/redis.tokens.js'
 import {
   DependencyNotReady,
   runProbe,
+  scanHeartbeatKeys,
   type WorkerHeartbeat,
   workerHeartbeatSchema,
 } from '../../health/readiness.js';
 import { type ConsoleSettings, InjectConsoleSettings } from '../shared/console-settings.js';
 
 const PROBE_TIMEOUT_MS = 2000;
-const HEARTBEAT_PATTERN = 'pintell:worker:heartbeat:*';
-const MAX_SCAN_ROUNDS = 20;
 
 function parseHeartbeat(value: string | null): WorkerHeartbeat | null {
   if (value === null) {
@@ -153,22 +152,7 @@ export class SystemService {
   /** Worker heartbeats (SCAN, never KEYS). A Redis failure shows as no workers, logged. */
   private async heartbeats(): Promise<WorkerHeartbeat[]> {
     try {
-      const keys: string[] = [];
-      let cursor = '0';
-      for (let round = 0; round < MAX_SCAN_ROUNDS; round += 1) {
-        const [next, batch] = await this.redis.scan(
-          cursor,
-          'MATCH',
-          HEARTBEAT_PATTERN,
-          'COUNT',
-          100,
-        );
-        keys.push(...batch);
-        cursor = next;
-        if (cursor === '0') {
-          break;
-        }
-      }
+      const keys = await scanHeartbeatKeys(this.redis);
       if (keys.length === 0) {
         return [];
       }

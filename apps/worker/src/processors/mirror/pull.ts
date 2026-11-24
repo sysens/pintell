@@ -1,7 +1,7 @@
 import { type ChangeBatch, IfiApiError } from '@ifi/sdk';
 
 import { applyBatch } from './apply-batch.js';
-import { type FeedChange, parseChange } from './feed.js';
+import { type FeedChange, parseChange, skippedBySdk } from './feed.js';
 import { emptyCounters, type PullCounters, type PullDeps, withinBudget } from './pull-deps.js';
 import { beginSeed, runSeed } from './seed.js';
 import { compareBatch } from './shadow.js';
@@ -82,8 +82,12 @@ export async function pull(deps: PullDeps, request: PullRequest): Promise<PullRe
       }
       throw caught;
     }
-    const changes = batch.changes.map(parseChange);
-    appliedSeq = batch.changes.at(-1)?.seq ?? appliedSeq;
+    // What the SDK left out is recorded beside what fails here, never applied.
+    const changes = [
+      ...batch.changes.map(parseChange),
+      ...batch.skipped.map((item) => skippedBySdk(item, 'unknown')),
+    ];
+    appliedSeq = lastSeq([...batch.changes, ...batch.skipped]) ?? appliedSeq;
     const position: FeedPosition = {
       cursor: batch.cursor,
       mode,
@@ -101,6 +105,17 @@ export async function pull(deps: PullDeps, request: PullRequest): Promise<PullRe
     }
   }
   return report(counters, 'partial', await deps.store.state(), gone);
+}
+
+/** The highest feed `seq` among applied and skipped events: the batch ends there either way. */
+function lastSeq(events: readonly { readonly seq?: string | undefined }[]): string | undefined {
+  let last: bigint | undefined;
+  for (const { seq } of events) {
+    if (seq !== undefined && (last === undefined || BigInt(seq) > last)) {
+      last = BigInt(seq);
+    }
+  }
+  return last?.toString();
 }
 
 async function applyPage(

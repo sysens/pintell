@@ -15,11 +15,11 @@ import {
   type EnrichStep,
   harvestActionBodySchema,
   type HarvestMode,
+  type IngestedSource,
   neighboursActionBodySchema,
   reindexActionBodySchema,
   type ReindexKind,
   syncActionBodySchema,
-  type SyncedSource,
 } from '@pintell/contracts';
 
 /** A request ready to send, or the first field the contract refused. */
@@ -57,7 +57,7 @@ function optionalText(text: string): string | undefined {
 export const ADB_MAX_PAGES = 50;
 
 export interface SyncForm {
-  readonly source: SyncedSource;
+  readonly source: IngestedSource;
   readonly pages: string;
   readonly country: string;
   readonly methodCode: string;

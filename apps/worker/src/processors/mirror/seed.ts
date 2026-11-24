@@ -1,9 +1,9 @@
 import { type DocumentText, documentStateSchema, type NoticeDetail } from '@ifi/contracts';
-import { IfiApiError, type Page } from '@ifi/sdk';
+import { IfiApiError, IfiUnknownValueError, type Page } from '@ifi/sdk';
 
 import { applyBatch } from './apply-batch.js';
 import { documentRef } from './document-plan.js';
-import { type FeedChange, seededUpsert } from './feed.js';
+import { type FeedChange, seededUpsert, skippedBySdk } from './feed.js';
 import { type PullCounters, type PullDeps, withinBudget } from './pull-deps.js';
 import { SEED_PHASES, type SeedPhase, type SeedProgress } from './store.js';
 
@@ -57,6 +57,24 @@ async function fetchAll<T, R>(items: readonly T[], read: (item: T) => Promise<R>
   };
   await Promise.all(Array.from({ length: Math.min(SEED_FETCH_CONCURRENCY, items.length) }, lane));
   return results;
+}
+
+/** A detail as read, or, when it holds a value this SDK does not know, that row reported as skipped. */
+type DetailRead<D> =
+  { readonly ok: true; readonly value: D } | { readonly ok: false; readonly skipped: FeedChange };
+
+async function readDetail<D>(read: () => Promise<D>, entity: string): Promise<DetailRead<D>> {
+  try {
+    return { ok: true, value: await read() };
+  } catch (caught) {
+    // One row a newer aggregator describes with a value this SDK does not know must
+    // not stop the seed: it is reported like an invalid feed state and read again
+    // after the SDK is updated (re-seed).
+    if (caught instanceof IfiUnknownValueError) {
+      return { ok: false, skipped: skippedBySdk(caught.item, entity) };
+    }
+    throw caught;
+  }
 }
 
 function isInvalidCursor(error: Error): boolean {
@@ -142,29 +160,43 @@ async function readPage(
       );
       // Each notice's upsert stays just before its documents' states.
       const perNotice = await fetchAll(notices.items, async (item) => {
-        const notice = await client.notices.get(item.id, { signal });
+        const read = await readDetail(() => client.notices.get(item.id, { signal }), 'notice');
+        if (!read.ok) {
+          return [read.skipped];
+        }
+        const notice = read.value;
         return [
           seededUpsert({ entity: 'notice', data: notice }, notice.id),
           ...(await documentTexts(deps, notice)),
         ];
       });
-      changes.push(...perNotice.flat());
+      changes.push(...skippedFrom(notices, 'notice'), ...perNotice.flat());
       return { changes, nextCursor: notices.nextCursor };
     }
     case 'projects':
       page = await client.projects.page({ updatedSince: since, sort: 'updatedAt' }, options);
-      for (const project of await fetchAll(page.items, (item) =>
-        client.projects.get(item.id, { signal }),
+      changes.push(...skippedFrom(page, 'project'));
+      for (const read of await fetchAll(page.items, (item) =>
+        readDetail(() => client.projects.get(item.id, { signal }), 'project'),
       )) {
-        changes.push(seededUpsert({ entity: 'project', data: project }, project.id));
+        changes.push(
+          read.ok
+            ? seededUpsert({ entity: 'project', data: read.value }, read.value.id)
+            : read.skipped,
+        );
       }
       return { changes, nextCursor: page.nextCursor };
     case 'awards':
       page = await client.awards.page({ updatedSince: since, sort: 'updatedAt' }, options);
-      for (const award of await fetchAll(page.items, (item) =>
-        client.awards.get(item.id, { signal }),
+      changes.push(...skippedFrom(page, 'award'));
+      for (const read of await fetchAll(page.items, (item) =>
+        readDetail(() => client.awards.get(item.id, { signal }), 'award'),
       )) {
-        changes.push(seededUpsert({ entity: 'award', data: award }, award.id));
+        changes.push(
+          read.ok
+            ? seededUpsert({ entity: 'award', data: read.value }, read.value.id)
+            : read.skipped,
+        );
       }
       return { changes, nextCursor: page.nextCursor };
     case 'fx_rates': {
@@ -172,6 +204,7 @@ async function readPage(
         since === undefined ? {} : { from: since },
         options,
       );
+      changes.push(...skippedFrom(rates, 'fx_rate'));
       for (const rate of rates.items) {
         const id = `${rate.currency}:${rate.date}`;
         changes.push(seededUpsert({ entity: 'fx_rate', data: rate }, id));
@@ -180,12 +213,18 @@ async function readPage(
     }
     case 'sanctions': {
       const sanctions = await client.reference.sanctions.page({ updatedSince: since }, options);
+      changes.push(...skippedFrom(sanctions, 'sanction'));
       for (const sanction of sanctions.items) {
         changes.push(seededUpsert({ entity: 'sanction', data: sanction }, sanction.id));
       }
       return { changes, nextCursor: sanctions.nextCursor };
     }
   }
+}
+
+/** The items a list page left out (values this SDK does not know), reported as skipped. */
+function skippedFrom(page: Pick<Page<object>, 'skipped'>, entity: string): FeedChange[] {
+  return page.skipped.map((item) => skippedBySdk(item, entity));
 }
 
 /**

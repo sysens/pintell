@@ -52,6 +52,30 @@ describe('noticeSourceUrl', () => {
     );
   });
 
+  it('rebuilds a mirror-only notice page from the key in its id', () => {
+    expect(noticeSourceUrl('ungm', 'UNGM-254321', null)).toBe(
+      'https://www.ungm.org/Public/Notice/254321',
+    );
+    expect(noticeSourceUrl('ted', 'TED-123456-2026', 'https://evil.example')).toBe(
+      'https://ted.europa.eu/en/notice/-/detail/123456-2026',
+    );
+    expect(noticeSourceUrl('grantsgov', 'GGOV-358412', null)).toBe(
+      'https://www.grants.gov/search-results-detail/358412',
+    );
+    expect(noticeSourceUrl('afdb', 'AFDB-kenya-roads-gpn-01-2026', null)).toBe(
+      'https://www.afdb.org/en/documents/kenya-roads-gpn-01-2026',
+    );
+    expect(noticeSourceUrl('ec', 'EC-HORIZON-CL5-2026-D3-01', null)).toBe(
+      'https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/HORIZON-CL5-2026-D3-01',
+    );
+    // An id without the source's prefix carries no key to rebuild a page from.
+    expect(noticeSourceUrl('ungm', 'OP00312345', null)).toBeNull();
+    expect(noticeSourceUrl('isdb', 'ISDB-some-tender', null)).toBe(
+      'https://www.isdb.org/project-procurement/tenders',
+    );
+    expect(noticeSourceUrl('iadb', 'IADB-12345', 'https://www.iadb.org/x')).toBeNull();
+  });
+
   it('sends a hand-entered notice to the page the operator gave, or nowhere', () => {
     const page = 'https://www.undp.org/uzbekistan/procurement/notice-17';
     expect(noticeSourceUrl('other', 'MAN-7Q2K9D4XWE', page)).toBe(page);

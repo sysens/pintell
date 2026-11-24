@@ -18,6 +18,35 @@ const EBRD_NOTICE = 'https://ecepp.ebrd.com/delta/viewNotice.html?displayNoticeI
 const AIIB_LISTING = 'https://www.aiib.org/en/opportunities/business/project-procurement/list.html';
 const EBRD_PREFIX = 'EBRD-';
 
+/*
+ * The mirror-only sources (IFI Aggregator, DevAid build): the page each notice
+ * id is built from, the same templates its collectors read (DevAid
+ * `pipeline/sources`). IsDB's page path is not in the id, so an IsDB notice
+ * sends a reader to the tender listing, as ADB and AIIB do; IDB publishes no
+ * notice page at all (its notice is the document the notice lists).
+ */
+const MIRRORED_NOTICE_PAGES = {
+  ungm: { prefix: 'UNGM-', page: 'https://www.ungm.org/Public/Notice/' },
+  afdb: { prefix: 'AFDB-', page: 'https://www.afdb.org/en/documents/' },
+  ec: {
+    prefix: 'EC-',
+    page: 'https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/',
+  },
+  ted: { prefix: 'TED-', page: 'https://ted.europa.eu/en/notice/-/detail/' },
+  grantsgov: { prefix: 'GGOV-', page: 'https://www.grants.gov/search-results-detail/' },
+} as const;
+const ISDB_LISTING = 'https://www.isdb.org/project-procurement/tenders';
+
+/** The page of a mirrored notice whose id carries the source's own key; null for any other id. */
+function mirroredNoticePage(
+  source: keyof typeof MIRRORED_NOTICE_PAGES,
+  noticeId: string,
+): string | null {
+  const { prefix, page } = MIRRORED_NOTICE_PAGES[source];
+  const key = noticeId.startsWith(prefix) ? noticeId.slice(prefix.length) : '';
+  return key === '' ? null : `${page}${encodeURIComponent(key)}`;
+}
+
 /**
  * Where a reader checks a notice at its source. ADB publishes no permalink
  * per notice; its project page is the stable, shareable URL, and the listing
@@ -50,6 +79,16 @@ export function noticeSourceUrl(
     }
     case 'aiib':
       return httpUrlOrNull(contactWebUrl) ?? AIIB_LISTING;
+    case 'ungm':
+    case 'afdb':
+    case 'ec':
+    case 'ted':
+    case 'grantsgov':
+      return mirroredNoticePage(source, noticeId);
+    case 'isdb':
+      return ISDB_LISTING;
+    case 'iadb':
+      return null;
     case 'other':
       return httpUrlOrNull(contactWebUrl);
   }

@@ -1,7 +1,7 @@
 'use client';
 
 import type { SyncActionInput } from '@pintell/api-client';
-import { SYNCED_SOURCES, type SyncedSource } from '@pintell/contracts';
+import { INGESTED_SOURCES, type IngestedSource } from '@pintell/contracts';
 import { RefreshCwIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -47,7 +47,10 @@ export function SyncForm({ mutation }: { mutation: ConfirmableMutation<SyncActio
         <ChoiceField
           label={t('source')}
           value={form.source}
-          options={SYNCED_SOURCES.map((value: SyncedSource) => ({ value, label: tSource(value) }))}
+          options={INGESTED_SOURCES.map((value: IngestedSource) => ({
+            value,
+            label: tSource(value),
+          }))}
           onChange={(next) => {
             set({ source: next });
           }}

@@ -17,6 +17,7 @@ import {
   DependencyNotReady,
   type Readiness,
   runProbe,
+  scanHeartbeatKeys,
   type WorkerHeartbeat,
   workerHeartbeatSchema,
 } from './readiness.js';
@@ -27,8 +28,6 @@ const PROBE_TIMEOUT_MS = 2000;
  * callers share one result, so a flood of probes cannot become a flood of queries.
  */
 const RESULT_TTL_MS = 2000;
-const HEARTBEAT_PATTERN = 'pintell:worker:heartbeat:*';
-const MAX_SCAN_ROUNDS = 20;
 
 /** A heartbeat another release wrote in a shape we do not know is skipped, not fatal. */
 function parseHeartbeat(value: string): WorkerHeartbeat | null {
@@ -89,22 +88,7 @@ export class ReadinessService {
   /** Live workers from their heartbeat keys (SCAN, never KEYS: it blocks Redis). */
   private async workers(): Promise<WorkerHeartbeat[]> {
     try {
-      const keys: string[] = [];
-      let cursor = '0';
-      for (let round = 0; round < MAX_SCAN_ROUNDS; round += 1) {
-        const [next, batch] = await this.redis.scan(
-          cursor,
-          'MATCH',
-          HEARTBEAT_PATTERN,
-          'COUNT',
-          100,
-        );
-        keys.push(...batch);
-        cursor = next;
-        if (cursor === '0') {
-          break;
-        }
-      }
+      const keys = await scanHeartbeatKeys(this.redis);
       if (keys.length === 0) {
         return [];
       }

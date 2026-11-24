@@ -3,9 +3,25 @@ import { z } from 'zod';
 /**
  * Who funds a notice. The banks we mirror, plus `other` for a funder we do
  * not sync (a notice an operator entered by hand; its name is
- * `notices.funder_name`).
+ * `notices.funder_name`). `other` stays last: a new funder is added before
+ * it, here and in the `notice_source` enum (`ALTER TYPE … ADD VALUE … BEFORE 'other'`).
+ * `ungm` … `grantsgov` arrive only through the IFI Aggregator mirror (the
+ * DevAid build of its contracts).
  */
-export const NOTICE_SOURCES = ['worldbank', 'adb', 'ebrd', 'aiib', 'other'] as const;
+export const NOTICE_SOURCES = [
+  'worldbank',
+  'adb',
+  'ebrd',
+  'aiib',
+  'ungm',
+  'isdb',
+  'afdb',
+  'ec',
+  'ted',
+  'iadb',
+  'grantsgov',
+  'other',
+] as const;
 export const noticeSourceSchema = z.enum(NOTICE_SOURCES);
 export type NoticeSource = z.infer<typeof noticeSourceSchema>;
 
@@ -19,6 +35,13 @@ export const SYNCED_SOURCES = [
   'adb',
   'ebrd',
   'aiib',
+  'ungm',
+  'isdb',
+  'afdb',
+  'ec',
+  'ted',
+  'iadb',
+  'grantsgov',
 ] as const satisfies readonly NoticeSource[];
 export const syncedSourceSchema = z.enum(SYNCED_SOURCES);
 export type SyncedSource = z.infer<typeof syncedSourceSchema>;
@@ -26,6 +49,20 @@ export type SyncedSource = z.infer<typeof syncedSourceSchema>;
 export function isSyncedSource(source: NoticeSource): source is SyncedSource {
   return SYNCED_SOURCES.some((synced) => synced === source);
 }
+
+/**
+ * The synced banks Pintell's own ingest reads (`packages/sources` adapters:
+ * the sync jobs, the logo refresh). The others reach Pintell only through
+ * the IFI Aggregator mirror, so there is no sync of ours to trigger for them.
+ */
+export const INGESTED_SOURCES = [
+  'worldbank',
+  'adb',
+  'ebrd',
+  'aiib',
+] as const satisfies readonly SyncedSource[];
+export const ingestedSourceSchema = z.enum(INGESTED_SOURCES);
+export type IngestedSource = z.infer<typeof ingestedSourceSchema>;
 
 /**
  * How a notice reached Pintell: read from a bank's feed, or entered by an

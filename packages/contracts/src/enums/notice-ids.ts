@@ -17,6 +17,15 @@ export const BANK_NOTICE_ID_PREFIXES: Readonly<Record<SyncedSource, string>> = {
   adb: 'ADB-CSRN-',
   ebrd: 'EBRD-',
   aiib: 'AIIB-',
+  // Mirror-only sources, as the IFI Aggregator (DevAid) writes their ids. Their
+  // own keys are slugs or compound ids, not numbers, so none is in NUMBERED_SOURCES.
+  ungm: 'UNGM-',
+  isdb: 'ISDB-',
+  afdb: 'AFDB-',
+  ec: 'EC-',
+  ted: 'TED-',
+  iadb: 'IADB-',
+  grantsgov: 'GGOV-',
 };
 
 /**

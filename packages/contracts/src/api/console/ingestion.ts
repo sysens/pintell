@@ -7,7 +7,11 @@ import {
   syncRunStatusSchema,
 } from '../../enums/platform.js';
 import { enrichStepSchema } from '../../enums/product.js';
-import { noticeSourceSchema, syncedSourceSchema } from '../../enums/tenders.js';
+import {
+  ingestedSourceSchema,
+  noticeSourceSchema,
+  syncedSourceSchema,
+} from '../../enums/tenders.js';
 import { pageQuerySchema, pageSchema } from '../../primitives/pagination.js';
 import {
   countrySchema,
@@ -133,10 +137,11 @@ export type PartitionRunBody = z.infer<typeof partitionRunBodySchema>;
  * `POST /v1/console/actions/sync` (legacy `TriggerSyncSerializer`). Country,
  * method code and rows per page narrow a World Bank run; `refreshProfiles`
  * re-reads every open ADB/EBRD profile page (legacy `--refresh-profiles`);
- * AIIB is one static register and has neither option.
+ * AIIB is one static register and has neither option. Only a bank Pintell
+ * ingests itself can be synced from here; the mirror-only ones follow the feed.
  */
 export const syncActionBodySchema = z.object({
-  source: syncedSourceSchema,
+  source: ingestedSourceSchema,
   /** Cap on listing pages walked; the source's default otherwise. */
   pages: z.number().int().min(1).max(500).optional(),
   /** Upstream `project_ctry_name`, exactly as the World Bank spells it. */

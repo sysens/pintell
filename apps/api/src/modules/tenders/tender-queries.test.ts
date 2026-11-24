@@ -164,6 +164,12 @@ describe('toTenderFacets', () => {
       { value: 'adb', count: 0, label: null },
       { value: 'ebrd', count: 0, label: null },
       { value: 'aiib', count: 0, label: null },
+      // The mirror-only funders are synced banks too: listed, zeros included.
+      ...['ungm', 'isdb', 'afdb', 'ec', 'ted', 'iadb', 'grantsgov'].map((value) => ({
+        value,
+        count: 0,
+        label: null,
+      })),
     ]);
     expect(facets.categories).toEqual([{ value: 'consulting', count: 5, label: null }]);
     expect(facets.sectors.map((bucket) => bucket.value)).toEqual(['health', 'energy']);

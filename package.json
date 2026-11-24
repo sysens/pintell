@@ -42,9 +42,9 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "@ifi/contracts": "file:vendor/ifi/ifi-contracts-0.0.0-060f03d.tgz",
-    "@ifi/crypto": "file:vendor/ifi/ifi-crypto-0.1.0-060f03d.tgz",
-    "@ifi/sdk": "file:vendor/ifi/ifi-sdk-0.1.0-060f03d.tgz"
+    "@ifi/contracts": "file:vendor/ifi/ifi-contracts-0.0.1-1358c70.tgz",
+    "@ifi/crypto": "file:vendor/ifi/ifi-crypto-0.1.1-1358c70.tgz",
+    "@ifi/sdk": "file:vendor/ifi/ifi-sdk-0.1.1-1358c70.tgz"
   },
   "patchedDependencies": {
     "postgres@3.4.9": "patches/postgres@3.4.9.patch"

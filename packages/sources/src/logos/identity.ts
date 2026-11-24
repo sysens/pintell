@@ -1,4 +1,4 @@
-import type { SyncedSource } from '@pintell/contracts';
+import type { IngestedSource } from '@pintell/contracts';
 
 import type { Upstream } from '../errors.js';
 import type { HtmlDocument } from '../html/dom.js';
@@ -23,7 +23,7 @@ export interface LogoLocation {
 
 /** Who a source is, as its adapter declares it (docs/ARCHITECTURE.md, "Bank logos"). */
 export interface BankIdentity {
-  readonly source: SyncedSource;
+  readonly source: IngestedSource;
   /** The bank's own English name, for logs and records; the UI names banks from its catalogue. */
   readonly name: string;
   readonly homepageUrl: string;

@@ -43,6 +43,15 @@ export const BANK_ELIGIBILITY: Readonly<Record<NoticeSource, MembershipRule>> = 
   aiib: { kind: 'members', members: set(AIIB) },
   ebrd: { kind: 'members', members: set(EBRD) },
   worldbank: { kind: 'open', held: WORLD_BANK_HELD },
+  // Mirror-only funders: their eligibility rules are not curated here yet, so the
+  // gate stays `unknown` for the firm to check — never a false pass (see above).
+  ungm: { kind: 'unknown' },
+  isdb: { kind: 'unknown' },
+  afdb: { kind: 'unknown' },
+  ec: { kind: 'unknown' },
+  ted: { kind: 'unknown' },
+  iadb: { kind: 'unknown' },
+  grantsgov: { kind: 'unknown' },
   other: { kind: 'unknown' },
 };
 

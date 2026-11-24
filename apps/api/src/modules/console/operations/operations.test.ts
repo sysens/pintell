@@ -96,7 +96,19 @@ describe('buildSyncHealth', () => {
       [],
       24,
     );
-    expect(health.map((entry) => entry.source)).toEqual(['worldbank', 'adb', 'ebrd', 'aiib']);
+    expect(health.map((entry) => entry.source)).toEqual([
+      'worldbank',
+      'adb',
+      'ebrd',
+      'aiib',
+      'ungm',
+      'isdb',
+      'afdb',
+      'ec',
+      'ted',
+      'iadb',
+      'grantsgov',
+    ]);
     expect(health[0]).toMatchObject({ runsInWindow: 42, failuresInWindow: 2, lastRunAt: null });
     expect(health[1]).toMatchObject({
       failuresInWindow: 3,

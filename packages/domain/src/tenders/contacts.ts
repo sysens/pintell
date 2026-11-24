@@ -75,6 +75,14 @@ const BANK_ORGANIZATIONS: Readonly<Record<NoticeSource, string | null>> = {
   adb: 'Asian Development Bank',
   ebrd: 'European Bank for Reconstruction and Development',
   aiib: 'Asian Infrastructure Investment Bank',
+  isdb: 'Islamic Development Bank',
+  afdb: 'African Development Bank',
+  iadb: 'Inter-American Development Bank',
+  // A marketplace or a gazette publishes others' notices: no staff of its own.
+  ungm: null,
+  ec: null,
+  ted: null,
+  grantsgov: null,
   // A funder we do not sync publishes no staff list, so it has no name to lend a row.
   other: null,
 };

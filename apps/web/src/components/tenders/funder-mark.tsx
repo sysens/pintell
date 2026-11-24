@@ -17,6 +17,13 @@ const ABBREVIATIONS: Readonly<Record<SyncedSource, string>> = {
   adb: 'ADB',
   ebrd: 'EBRD',
   aiib: 'AIIB',
+  ungm: 'UNGM',
+  isdb: 'IsDB',
+  afdb: 'AfDB',
+  ec: 'EC',
+  ted: 'TED',
+  iadb: 'IDB',
+  grantsgov: 'GG',
 };
 
 const SIZES = {

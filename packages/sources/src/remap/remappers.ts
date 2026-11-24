@@ -19,4 +19,12 @@ export const STORED_NOTICE_REMAPPERS: Readonly<Record<SyncedSource, StoredNotice
     ebrd: null,
     // AIIB rows are already complete static records, with no derived opportunity data.
     aiib: null,
+    // Mirror-only sources: Pintell stores no raw payload of theirs to map again.
+    ungm: null,
+    isdb: null,
+    afdb: null,
+    ec: null,
+    ted: null,
+    iadb: null,
+    grantsgov: null,
   };

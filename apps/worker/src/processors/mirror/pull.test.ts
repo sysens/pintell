@@ -7,6 +7,7 @@ import type { ApplyOutcome } from './apply-batch.js';
 import {
   documentState,
   notice,
+  noticeDocument,
   NOTICE_ID,
   NOW,
   storedNotice,
@@ -214,6 +215,57 @@ describe('pull in write mode', () => {
       since: new Date(NOW.getTime() - 60 * 60_000),
       headSeq: '2',
     });
+  });
+
+  it('records a feed event the SDK left out and moves past it, applying the rest', async () => {
+    const { server, store, deps } = await setup();
+    await pull(deps('write'), NO_RESEED);
+    server.addChanges(
+      {
+        entity: 'notice',
+        id: 'BROKEN',
+        op: 'upsert',
+        data: { id: 'BROKEN', title: 'Only a title' },
+      },
+      { entity: 'notice', id: NOTICE_ID, op: 'upsert', data: notice({ documents: [] }) },
+      {
+        entity: 'notice',
+        id: 'NEWER',
+        op: 'upsert',
+        data: { ...notice({ id: 'NEWER' }), source: 'imf' },
+      },
+    );
+    const report = await pull(deps('write'), NO_RESEED);
+    expect(report).toMatchObject({ status: 'caught_up', appliedSeq: '3' });
+    expect(store.data.notices.has(NOTICE_ID)).toBe(true);
+    expect(store.data.notices.has('BROKEN')).toBe(false);
+    expect(store.data.discrepancies.get('notice|BROKEN|invalid_state')).toMatchObject({
+      seq: '1',
+      feed: expect.stringMatching(/^invalid_shape: /) as string,
+    });
+    expect(store.data.discrepancies.get('notice|NEWER|invalid_state')).toMatchObject({
+      seq: '3',
+      feed: 'unknown_value: source: invalid_value',
+    });
+  });
+
+  it('seeds past list items and details holding values this SDK does not know, reporting each', async () => {
+    const { server, store, deps } = await setup();
+    const annex = { ...noticeDocument(), kind: 'annex' as 'tor' };
+    server.data.notices.push(
+      notice({ id: 'OP1', documents: [] }),
+      { ...notice({ id: 'OP2', documents: [] }), source: 'imf' as 'worldbank' },
+      notice({ id: 'OP3', documents: [annex] }),
+    );
+    const report = await pull(deps('write'), NO_RESEED);
+    expect(report).toMatchObject({ status: 'caught_up', seeding: null });
+    expect([...store.data.notices.keys()]).toEqual(['OP1']);
+    expect(store.data.discrepancies.get('notice|OP2|invalid_state')?.feed).toBe(
+      'unknown_value: source: invalid_value',
+    );
+    expect(store.data.discrepancies.get('notice|OP3|invalid_state')?.feed).toBe(
+      'unknown_value: documents.0.kind: invalid_value',
+    );
   });
 
   it('keeps the cursor where it was when a batch does not commit', async () => {

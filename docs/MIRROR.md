@@ -222,3 +222,13 @@ The script clones the aggregator at the commit (never its working tree), install
 frozen lockfile, builds the three packages and packs them; identical input gives
 byte-identical tarballs. The API and worker images copy `vendor/` into their install stages
 (turbo prune copies only the tarballs a workspace names directly).
+
+From 0.1.1 the three packages are built from the DevAid repository's `sdk/` workspace (the
+TypeScript ifi-aggregator is retired): `bun sdk/scripts/pack.ts` there builds them from a
+commit and names them `ifi-<package>-<version>-<sha>.tgz` the same way; copy them into
+`vendor/ifi/`, replace the old file names in the root `overrides` and the three manifests
+above, then `bun install` and the checks. That build adds the mirror-only funders `ungm`,
+`isdb`, `afdb`, `ec`, `ted`, `iadb`, `grantsgov` (migration `0026_ifi_extended_sources`),
+and the SDK no longer fails a page on a value it does not know: a list item or feed event
+it cannot read is left out (`Page.skipped`, `ChangeBatch.skipped`, a single resource throws
+`IfiUnknownValueError`), and the pull records each as an `invalid_state` difference.

@@ -24,6 +24,52 @@ export const workerHeartbeatSchema = z.object({
 });
 export type WorkerHeartbeat = z.infer<typeof workerHeartbeatSchema>;
 
+/** Every worker process writes one key under this pattern (apps/worker/src/runtime/heartbeat.ts). */
+export const HEARTBEAT_PATTERN = 'pintell:worker:heartbeat:*';
+/**
+ * The keyspace also holds BullMQ's retained jobs (up to 1000 completed and 2000 failed per queue), so
+ * a fixed 20 rounds of COUNT 100 looked at only ~2000 keys and missed heartbeats that hashed later:
+ * on 2026-11-14 the deploy verification saw no worker on `extract,index` while worker-ai was healthy,
+ * and rolled the release back. SCAN never blocks Redis and both callers cache the answer; the round
+ * cap only stops a runaway cursor (1000 x 1000 keys).
+ */
+export const HEARTBEAT_SCAN_COUNT = 1000;
+export const HEARTBEAT_MAX_SCAN_ROUNDS = 1000;
+
+/** The one Redis command the heartbeat scan needs; ioredis satisfies it. */
+export interface HeartbeatScanner {
+  scan(
+    cursor: string,
+    match: 'MATCH',
+    pattern: string,
+    count: 'COUNT',
+    size: number,
+  ): Promise<[cursor: string, keys: string[]]>;
+}
+
+/** All heartbeat keys: SCAN to the end of the cursor (never KEYS), duplicates dropped (SCAN may repeat). */
+export async function scanHeartbeatKeys(redis: HeartbeatScanner): Promise<string[]> {
+  const keys = new Set<string>();
+  let cursor = '0';
+  for (let round = 0; round < HEARTBEAT_MAX_SCAN_ROUNDS; round += 1) {
+    const [next, batch] = await redis.scan(
+      cursor,
+      'MATCH',
+      HEARTBEAT_PATTERN,
+      'COUNT',
+      HEARTBEAT_SCAN_COUNT,
+    );
+    for (const key of batch) {
+      keys.add(key);
+    }
+    cursor = next;
+    if (cursor === '0') {
+      break;
+    }
+  }
+  return [...keys];
+}
+
 /** `GET /v1/health/ready`: the contracts shape plus the live workers. */
 export const readinessSchema = healthReadySchema.extend({
   workers: z.array(workerHeartbeatSchema.pick({ release: true, queues: true })),

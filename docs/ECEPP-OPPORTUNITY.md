@@ -36,6 +36,35 @@ When absent, the existing public read-only EBRD client remains in use. When
 present, the worker uses `EbrdHttpClient` for listings and notice pages. The
 credentials are rejected if only one is configured.
 
+## MFA token by email
+
+The ECEPP account has multifactor authentication: after the credentials POST,
+CAS answers with a token page and emails a six-digit code ("ECEPP - Login
+Token Requested") to the account's address. That address is a duck.com mask
+forwarding to a Gmail mailbox, so the worker reads the code over IMAP:
+
+```dotenv
+EBRD_OTP_GMAIL_USER=          # the Gmail address the mask forwards to
+EBRD_OTP_GMAIL_APP_PASSWORD=  # a Google app password, not the account password
+```
+
+Both values are configured together and require `EBRD_EMAIL`/`EBRD_PASSWORD`.
+The app password needs 2-Step Verification on the Google account (Google
+account → Security → App passwords); regular passwords cannot sign in to IMAP.
+
+CAS emails a code only on demand: a challenge raised inside the 30-minute
+validity of an earlier code sends nothing, and codes are single-use — a spent
+one is refused with a bare HTTP 401. So on every attempt the session first
+asks CAS to email a fresh token (`_eventId=resend`, which always sends), then
+reads the mailbox for the email that resend triggered (polling every 5 s, up
+to five minutes — the duck.com→Gmail forward can lag by minutes under load).
+A rejected code or a 401 starts one more resend-and-read cycle, never
+resubmitting the same code; two cycles without acceptance fail the login.
+This also covers CAS resuming directly on the MFA page, whose email predates
+the session.
+Without the mailbox configured, an MFA challenge fails the login as before.
+Neither the code nor the mailbox address is written to logs or run notes.
+
 ## Webshare
 
 Set `WEBSHARE_PROXY_FILE` to a local file containing one

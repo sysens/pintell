@@ -65,6 +65,42 @@ describe('worker env', () => {
     ).toBeUndefined();
     expect(issuesOf({ ...REQUIRED, EBRD_EMAIL: 'supplier@example.com' })).toEqual(['EBRD_EMAIL']);
   });
+  it('passes the ECEPP OTP mailbox only alongside the account credentials', () => {
+    const account = { EBRD_EMAIL: 'supplier@example.com', EBRD_PASSWORD: 'supplier-password' };
+    const settings = workerSettings(
+      loadWorkerEnv({
+        ...REQUIRED,
+        ...account,
+        EBRD_OTP_GMAIL_USER: 'mailbox@example.com',
+        EBRD_OTP_GMAIL_APP_PASSWORD: 'app-password',
+      }),
+    );
+    expect(settings.ebrdOtp).toEqual({
+      user: 'mailbox@example.com',
+      appPassword: 'app-password',
+    });
+    expect(workerSettings(loadWorkerEnv(REQUIRED)).ebrdOtp).toBeUndefined();
+    expect(
+      workerSettings(
+        loadWorkerEnv({
+          ...REQUIRED,
+          ...account,
+          EBRD_OTP_GMAIL_USER: '',
+          EBRD_OTP_GMAIL_APP_PASSWORD: '',
+        }),
+      ).ebrdOtp,
+    ).toBeUndefined();
+    expect(
+      issuesOf({ ...REQUIRED, ...account, EBRD_OTP_GMAIL_USER: 'mailbox@example.com' }),
+    ).toEqual(['EBRD_OTP_GMAIL_USER']);
+    expect(
+      issuesOf({
+        ...REQUIRED,
+        EBRD_OTP_GMAIL_USER: 'mailbox@example.com',
+        EBRD_OTP_GMAIL_APP_PASSWORD: 'app-password',
+      }),
+    ).toEqual(['EBRD_OTP_GMAIL_USER']);
+  });
   it('applies the documented defaults: paid paths off, focus on cis_plus, port 9464', () => {
     const settings = workerSettings(loadWorkerEnv(REQUIRED));
     expect(settings.queues).toEqual(['ingest', 'notify']);

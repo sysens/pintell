@@ -14,6 +14,7 @@ import {
   EbrdClient,
   EbrdProxyClient,
   EbrdHttpClient,
+  ebrdOtpFromMailbox,
   type EbrdConfig,
   resolveEbrdConfig,
 } from '@pintell/sources/ebrd';
@@ -99,6 +100,9 @@ export class Upstreams {
         ? null
         : new EbrdHttpClient(this.ebrdConfig, {
             credentials: settings.ebrdCredentials,
+            ...(settings.ebrdOtp === undefined
+              ? {}
+              : { otp: ebrdOtpFromMailbox(settings.ebrdOtp) }),
             ...(settings.webshare === undefined ? {} : { webshare: settings.webshare }),
             onSession: (event) => {
               this.ebrdSessionNotes.add(describeSessionEvent(event));

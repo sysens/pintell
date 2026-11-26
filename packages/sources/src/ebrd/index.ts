@@ -22,6 +22,12 @@ export {
   type EbrdSessionEvent,
 } from './opportunity-types.js';
 export {
+  type EbrdOtpConfig,
+  ebrdOtpConfigSchema,
+  ebrdOtpFromMailbox,
+  type EbrdOtpProvider,
+} from './otp-mailbox.js';
+export {
   type EbrdExerciseReader,
   ebrdFileKey,
   sectionAttachments,

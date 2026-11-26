@@ -2,6 +2,7 @@ import { EbrdHttpClient } from './http-client.js';
 import { DEFAULT_EBRD_CONFIG } from './config.js';
 import { eceppLocation } from './opportunity-page.js';
 import { ebrdCredentialsSchema } from './opportunity-types.js';
+import { ebrdOtpFromMailbox } from './otp-mailbox.js';
 import { loadWebshareConfig, WebshareError } from '../proxy/webshare-config.js';
 import { UpstreamHttpError, UpstreamTransportError, UpstreamParseError } from '../errors.js';
 
@@ -22,9 +23,16 @@ async function main(): Promise<void> {
   const credentials = ebrdCredentialsSchema.safeParse({ email, password });
   if ((email !== undefined || password !== undefined) && !credentials.success)
     throw new WebshareError('Set both EBRD_EMAIL and EBRD_PASSWORD in .env');
+  const otpUser = process.env.EBRD_OTP_GMAIL_USER;
+  const otpPassword = process.env.EBRD_OTP_GMAIL_APP_PASSWORD;
+  if ((otpUser === undefined) !== (otpPassword === undefined))
+    throw new WebshareError('Set both EBRD_OTP_GMAIL_USER and EBRD_OTP_GMAIL_APP_PASSWORD in .env');
   const webshare = loadWebshareConfig(process.env);
   const client = new EbrdHttpClient(DEFAULT_EBRD_CONFIG, {
     ...(credentials.success ? { credentials: credentials.data } : {}),
+    ...(otpUser === undefined || otpPassword === undefined
+      ? {}
+      : { otp: ebrdOtpFromMailbox({ user: otpUser, appPassword: otpPassword }) }),
     ...(webshare === undefined ? {} : { webshare }),
     onLogin: (phase) =>
       process.stderr.write(`Authenticated at ${phase}; HTTP cookie session retained.\n`),

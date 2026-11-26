@@ -9,7 +9,15 @@ import { RESPONSE_CAPS } from '../shared/config.js';
 import type { EbrdConfig } from './config.js';
 import { parseEbrdDetail, isEbrdNoticePage, type EbrdDetail } from './detail-parser.js';
 import { parseEbrdListing, isEbrdListingPage, type EbrdRow } from './listing-parser.js';
-import { ebrdLoginForm, hasLoginForm, portalLoginUrl, portalRedirect } from './http-login.js';
+import {
+  ebrdLoginForm,
+  hasLoginForm,
+  hasMfaForm,
+  portalLoginUrl,
+  portalRedirect,
+} from './http-login.js';
+import { completeEbrdMfa } from './http-mfa.js';
+import { systemClock } from '../http/timing.js';
 import { accessOpportunityUrl, eceppUrl, exerciseUrl } from './opportunity-page.js';
 import type {
   EbrdOpportunity,
@@ -207,18 +215,32 @@ export class EbrdHttpSession {
     )
       page = await this.follow(await this.http.getText(loginLink, { signal }), signal);
     const form = ebrdLoginForm(page.text, page.url, this.options.credentials);
-    if (form === null) {
+    if (form === null && !hasMfaForm(page.text)) {
       if (new URL(page.url).pathname.startsWith('/cas/'))
         throw new EceppPageError('login', 'additional verification required', diagnosePage(page));
       return page;
     }
-    page = await this.follow(
-      await this.http.postForm(form.action, form.fields, {
+    if (form !== null) {
+      page = await this.follow(
+        await this.http.postForm(form.action, form.fields, {
+          signal,
+          headers: { origin: new URL(form.action).origin, referer: page.url },
+        }),
         signal,
-        headers: { origin: new URL(form.action).origin, referer: page.url },
-      }),
-      signal,
-    );
+      );
+    }
+    if (hasMfaForm(page.text)) {
+      page = await completeEbrdMfa(
+        {
+          http: this.http,
+          follow: (moved: HttpResponse, aborted?: AbortSignal) => this.follow(moved, aborted),
+          now: () => (this.transport.clock ?? systemClock)(),
+        },
+        this.options.otp,
+        page,
+        signal,
+      );
+    }
     if (
       hasLoginForm(page.text) ||
       new URL(page.url).pathname.startsWith('/cas/') ||

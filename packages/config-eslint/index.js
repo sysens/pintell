@@ -39,6 +39,10 @@ const PROJECT_RULES = {
   // Promise#catch receives the rejection as `any`; code narrows it with instanceof
   // (see ensureError in @pintell/contracts) instead of annotating it `unknown`.
   '@typescript-eslint/use-unknown-in-catch-callback-variable': 'off',
+  // Nest takes its bootstrap options as plain literals typed by option classes
+  // (NestApplicationContextOptions), and abstract classes double as DI tokens whose
+  // test fakes are literals by design; neither is ever checked with instanceof.
+  '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
   eqeqeq: ['error', 'always'],
   curly: ['error', 'all'],
   'no-console': 'error',

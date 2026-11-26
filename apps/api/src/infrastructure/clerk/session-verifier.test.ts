@@ -12,6 +12,13 @@ const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 20
 const PUBLIC_PEM = publicKey.export({ type: 'spki', format: 'pem' }).toString();
 const PRIVATE_PEM = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
 
+/**
+ * Clerk stamps every session token's protected header with this category, and
+ * `verifyToken` refuses a token without it (an OIDC id_token signed by the same
+ * instance key carries none; clerk/javascript#10257). A real token always has it.
+ */
+const SESSION_TOKEN_CATEGORY = 'cl_B7d4PD111AAA';
+
 async function sessionToken(kid: string, claims: Record<string, string> = {}): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   return signJwt(
@@ -24,7 +31,7 @@ async function sessionToken(kid: string, claims: Record<string, string> = {}): P
       ...claims,
     },
     PRIVATE_PEM,
-    { algorithm: 'RS256', header: { typ: 'JWT', kid } },
+    { algorithm: 'RS256', header: { typ: 'JWT', kid, cat: SESSION_TOKEN_CATEGORY } },
   );
 }
 

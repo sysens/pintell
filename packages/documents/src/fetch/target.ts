@@ -19,7 +19,7 @@ export type Resolver = (hostname: string) => Promise<readonly ResolvedAddress[]>
 
 /** `getaddrinfo` via the OS, the same path a plain socket connect would take. */
 export const systemResolver: Resolver = async (hostname) => {
-  const answers = await lookup(hostname, { all: true, verbatim: true });
+  const answers = await lookup(hostname, { all: true, order: 'verbatim' });
   return answers.map((answer) => ({
     address: answer.address,
     family: answer.family === 6 ? 6 : 4,

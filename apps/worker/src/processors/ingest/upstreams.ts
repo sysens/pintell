@@ -28,10 +28,11 @@ import {
   WorldBankProjectsClient,
   type WorldBankProjectsConfig,
 } from '@pintell/sources/worldbank';
-import { Inject, Injectable } from '@nestjs/common';
+import type { Logger } from '@pintell/server-kit';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 
 import type { WorkerSettings } from '../../config/env.js';
-import { WORKER_SETTINGS } from '../../infra/tokens.js';
+import { LOGGER, WORKER_SETTINGS } from '../../infra/tokens.js';
 
 /**
  * Notes a portal client raises between jobs. The ingest queue runs one job at a
@@ -81,8 +82,19 @@ export class Upstreams {
   /** ECEPP session renewals and discards, until the EBRD run that saw them takes them. */
   readonly ebrdSessionNotes = new SessionNotes();
 
-  constructor(@Inject(WORKER_SETTINGS) settings: WorkerSettings) {
+  constructor(
+    @Inject(WORKER_SETTINGS) settings: WorkerSettings,
+    @Optional() @Inject(LOGGER) logger?: Pick<Logger, 'warn'>,
+  ) {
     const { userAgent, tunables } = settings;
+    // Why the pool left a proxy: without it a run that crawls from exit to exit
+    // (ECEPP refusing each one, or downloads timing out) looks only like a slow run.
+    const onRotate = (exit: string, attempt: number, reason: string): void => {
+      logger?.warn(
+        { source: 'ebrd', exit, attempt, reason },
+        'proxy exit dropped, trying the next',
+      );
+    };
     this.worldBankConfig = resolveWorldBankConfig({ ...tunables.worldBank, userAgent });
     this.worldBank = new WorldBankNoticesClient(this.worldBankConfig);
     this.adbConfig = resolveAdbConfig({ ...tunables.adb, userAgent });
@@ -104,6 +116,7 @@ export class Upstreams {
               ? {}
               : { otp: ebrdOtpFromMailbox(settings.ebrdOtp) }),
             ...(settings.webshare === undefined ? {} : { webshare: settings.webshare }),
+            onRotate,
             onSession: (event) => {
               this.ebrdSessionNotes.add(describeSessionEvent(event));
             },

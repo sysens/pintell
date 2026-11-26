@@ -42,6 +42,14 @@ export interface EbrdHttpClientOptions extends EbrdOpportunityOptions {
   readonly onRotate?: (host: string, attempt: number, reason: string) => void;
 }
 
+/**
+ * Proxies one file may be tried through. A transfer that fails is seldom the
+ * proxy's fault (ECEPP serves files slowly) and every further proxy starts the
+ * file from its first byte: the pool's ten attempts were ten downloads of one
+ * archive.
+ */
+const FILE_PROXY_ATTEMPTS = 2;
+
 /** Worker and CLI share this browser-free, sequential, authenticated HTTP adapter. */
 export class EbrdHttpClient {
   private pool: Promise<WebshareProxyPool> | undefined;
@@ -95,7 +103,11 @@ export class EbrdHttpClient {
   }
   /** `archive` raises the size and time ceilings for an archive to open on the host. */
   downloadFile(url: string, signal?: AbortSignal, archive = false): Promise<HttpDownload> {
-    return this.run((session) => session.download(url, signal, archive), signal);
+    return this.run(
+      (session) => session.download(url, signal, archive),
+      signal,
+      FILE_PROXY_ATTEMPTS,
+    );
   }
   /**
    * The steps of exercises the account already accessed: those named by id, else
@@ -137,11 +149,13 @@ export class EbrdHttpClient {
     this.connections.clear();
   }
 
+  /** `proxyAttempts` lowers the pool's own attempt limit for this operation. */
   private run<T>(
     operation: (session: EbrdHttpSession) => Promise<T>,
     signal?: AbortSignal,
+    proxyAttempts = Number.POSITIVE_INFINITY,
   ): Promise<T> {
-    const result = this.pending.then(() => this.execute(operation, signal));
+    const result = this.pending.then(() => this.execute(operation, signal, proxyAttempts));
     this.pending = result.then(
       () => undefined,
       () => undefined,
@@ -151,7 +165,8 @@ export class EbrdHttpClient {
 
   private async execute<T>(
     operation: (session: EbrdHttpSession) => Promise<T>,
-    signal?: AbortSignal,
+    signal: AbortSignal | undefined,
+    proxyAttempts: number,
   ): Promise<T> {
     if (this.closed) throw new Error('ECEPP HTTP session is closed');
     signal?.throwIfAborted();
@@ -167,7 +182,7 @@ export class EbrdHttpClient {
       await this.pool,
       (proxy) => this.safe(operation, proxy),
       {
-        maxAttempts: config.maxAttempts,
+        maxAttempts: Math.min(config.maxAttempts, proxyAttempts),
         retryDelayMs: config.retryDelayMs,
         onRotate: (proxy, attempt, reason) => this.options.onRotate?.(proxy.host, attempt, reason),
       },

@@ -276,5 +276,7 @@ function isSessionFailure(error: Error): boolean {
 }
 
 function sessionRequest(context: string): EbrdSessionEvent['request'] {
-  return context === 'listing' || context === 'notice' ? context : 'login';
+  return context === 'listing' || context === 'notice' || context === 'download'
+    ? context
+    : 'login';
 }

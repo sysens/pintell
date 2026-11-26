@@ -195,8 +195,8 @@ export class HttpClient {
         headers: this.headersFor(url, req, body !== undefined),
         body,
         signal,
-        headersTimeout: timeoutMs,
-        bodyTimeout: timeoutMs,
+        headersTimeout: req.idleTimeoutMs ?? timeoutMs,
+        bodyTimeout: req.idleTimeoutMs ?? timeoutMs,
         ...(this.options.dispatcher === undefined ? {} : { dispatcher: this.options.dispatcher }),
       });
       this.options.cookieJar?.store(url, headerValues(response.headers, 'set-cookie'));

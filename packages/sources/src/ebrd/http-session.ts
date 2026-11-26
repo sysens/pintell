@@ -26,10 +26,18 @@ import type {
 } from './opportunity-types.js';
 import { diagnosePage, EceppPageError } from './page-diagnosis.js';
 
-/** A tender file is read whole under one timeout, longer than a page's. */
-const FILE_TIMEOUT_MS = 180_000;
-/** An archive may be five times a document's ceiling, through a rotating proxy. */
-const ARCHIVE_TIMEOUT_MS = 600_000;
+/**
+ * A tender file is read whole in one request, and ECEPP serves files slowly:
+ * an 82 MB archive arrived at 120 to 180 KB/s (measured 2026-11-17), eleven
+ * minutes of steady transfer that a ten-minute budget cut off and started over
+ * on the next proxy. So silence ends a transfer, not its length: no byte for a
+ * minute is a dead connection, while a file that keeps arriving gets the time
+ * its size ceiling needs at about 100 KB/s.
+ */
+const FILE_IDLE_TIMEOUT_MS = 60_000;
+/** Budgets: a document's ceiling (60 MiB) at ~70 KB/s, an archive's (300 MiB) at ~115 KB/s. */
+const FILE_TIMEOUT_MS = 900_000;
+const ARCHIVE_TIMEOUT_MS = 2_700_000;
 
 /** One HTTP cookie session per proxy; no browser process or page scripts. */
 export class EbrdHttpSession {
@@ -138,6 +146,7 @@ export class EbrdHttpSession {
       headers: { accept: '*/*' },
       maxResponseBytes: archive ? RESPONSE_CAPS.archive : RESPONSE_CAPS.document,
       timeoutMs: archive ? ARCHIVE_TIMEOUT_MS : FILE_TIMEOUT_MS,
+      idleTimeoutMs: FILE_IDLE_TIMEOUT_MS,
       signal,
     });
     if (file.contentType.toLowerCase().startsWith('text/html') || file.bytes.byteLength === 0) {

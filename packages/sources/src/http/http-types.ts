@@ -49,6 +49,13 @@ export interface HttpRequest {
   readonly maxResponseBytes?: number;
   /** A longer budget per attempt than the client's own: a file is read whole under one timeout. */
   readonly timeoutMs?: number;
+  /**
+   * How long the answer may stay silent (no headers yet, or no further byte of
+   * the body) before the attempt is given up as a timeout. Without it only the
+   * budget above ends an attempt. For a large file from a slow server: the
+   * budget can then be generous, since a transfer that stops is caught here.
+   */
+  readonly idleTimeoutMs?: number;
   readonly signal?: AbortSignal;
 }
 

@@ -5,7 +5,6 @@ import { CookieJar } from '../http/cookie-jar.js';
 import { HttpClient } from '../http/http-client.js';
 import type { HttpDownload, HttpResponse, TransportOptions } from '../http/http-types.js';
 import { EBRD_RETRY_POLICY } from '../http/retry-policy.js';
-import { RESPONSE_CAPS } from '../shared/config.js';
 import type { EbrdConfig } from './config.js';
 import { parseEbrdDetail, isEbrdNoticePage, type EbrdDetail } from './detail-parser.js';
 import { parseEbrdListing, isEbrdListingPage, type EbrdRow } from './listing-parser.js';
@@ -25,19 +24,7 @@ import type {
   EbrdSessionEvent,
 } from './opportunity-types.js';
 import { diagnosePage, EceppPageError } from './page-diagnosis.js';
-
-/**
- * A tender file is read whole in one request, and ECEPP serves files slowly:
- * an 82 MB archive arrived at 120 to 180 KB/s (measured 2026-11-17), eleven
- * minutes of steady transfer that a ten-minute budget cut off and started over
- * on the next proxy. So silence ends a transfer, not its length: no byte for a
- * minute is a dead connection, while a file that keeps arriving gets the time
- * its size ceiling needs at about 100 KB/s.
- */
-const FILE_IDLE_TIMEOUT_MS = 60_000;
-/** Budgets: a document's ceiling (60 MiB) at ~70 KB/s, an archive's (300 MiB) at ~115 KB/s. */
-const FILE_TIMEOUT_MS = 900_000;
-const ARCHIVE_TIMEOUT_MS = 2_700_000;
+import { downloadEbrdFile } from './http-download.js';
 
 /** One HTTP cookie session per proxy; no browser process or page scripts. */
 export class EbrdHttpSession {
@@ -132,27 +119,27 @@ export class EbrdHttpSession {
   }
 
   /**
-   * One file by GET in the signed-in session. A page served in its place (a
-   * sign-in, an error) fails as a session failure, so the session is renewed.
+   * One file by GET in the signed-in session (see `downloadEbrdFile`): a dropped
+   * session is signed in again once, any other page fails as a session failure.
    * An archive gets the archive ceiling and time: its documents are taken out
    * on the host, each under the document ceiling.
    */
   async download(url: string, signal?: AbortSignal, archive = false): Promise<HttpDownload> {
     eceppUrl(url, this.config.listUrl);
     await this.initialize(signal);
-    const file = await this.http.download({
-      method: 'GET',
+    return downloadEbrdFile(
+      {
+        http: () => this.http,
+        renew: async (aborted) => {
+          this.reset();
+          await this.initialize(aborted);
+        },
+        onSession: (event) => this.options.onSession?.(event),
+      },
       url,
-      headers: { accept: '*/*' },
-      maxResponseBytes: archive ? RESPONSE_CAPS.archive : RESPONSE_CAPS.document,
-      timeoutMs: archive ? ARCHIVE_TIMEOUT_MS : FILE_TIMEOUT_MS,
-      idleTimeoutMs: FILE_IDLE_TIMEOUT_MS,
+      archive,
       signal,
-    });
-    if (file.contentType.toLowerCase().startsWith('text/html') || file.bytes.byteLength === 0) {
-      throw new UpstreamParseError('ebrd', 'download', 'answered with a page, not a file');
-    }
-    return file;
+    );
   }
 
   private createHttp(): HttpClient {

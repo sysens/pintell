@@ -25,7 +25,7 @@ export interface EbrdOpportunity {
  */
 export interface EbrdSessionEvent {
   readonly kind: 'relogin' | 'dropped';
-  readonly request: 'listing' | 'notice' | 'login';
+  readonly request: 'listing' | 'notice' | 'download' | 'login';
   readonly page: EceppPageDiagnosis;
 }
 

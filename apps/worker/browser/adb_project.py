@@ -1,8 +1,10 @@
 """Read public ADB project pages in an invisible Chromium session.
 
 The CMS and IATI readers remain plain HTTP. This helper is used only when an
-ADB project is absent from IATI or its file cannot be read. stdout is JSONL;
-browser diagnostics stay on stderr so the worker can validate every result.
+ADB project is absent from IATI or its file cannot be read, and, with
+`--cms-clearance`, when Imperva answers a CMS request with its JavaScript check:
+then it passes that check once and hands back only Imperva's cookies. stdout is
+JSONL; browser diagnostics stay on stderr so the worker can validate every result.
 """
 
 import asyncio
@@ -26,6 +28,13 @@ MAX_HTML_BYTES = 1_000_000
 PAGE_TIMEOUT_SECONDS = 45
 RESULT_PREFIX = "PINTELL_ADB_PAGE:"
 VERSION = re.compile(r"\d+\.\d+\.\d+\.\d+")
+
+# `--cms-clearance`: pass Imperva's check on the CMS (selfservice.adb.org) once.
+CMS_HOME = "https://selfservice.adb.org/OA_HTML/OA.jsp?OAFunc=XXCRS_CSRN_HOME_PAGE"
+CMS_READY = "atResults:mstProject:"  # a CSRN row link: the listing rendered
+IMPERVA_MARK = "_Incapsula_Resource"
+IMPERVA_COOKIE = re.compile(r"^(visid_incap_|incap_ses_|nlbi_|reese84$)")
+CLEARANCE_PREFIX = "PINTELL_ADB_CLEARANCE:"
 
 
 def emit(project_id: str, *, html: str | None = None, error: str | None = None) -> None:
@@ -87,11 +96,50 @@ async def read_page(page: nodriver.Tab, project_id: str) -> nodriver.Tab:
     return page
 
 
+async def cms_clearance(browser: nodriver.Browser, agent: str) -> int:
+    """Open the CMS until its listing renders, then print only Imperva's cookies.
+
+    The worker keeps its own OA Framework session: a browser's JSESSIONID and
+    form state are not valid for it, so they are never handed back.
+    """
+    page = await asyncio.wait_for(browser.get(CMS_HOME), timeout=PAGE_TIMEOUT_SECONDS)
+    deadline = time.monotonic() + 2 * PAGE_TIMEOUT_SECONDS
+    stalled = reloads = 0
+    while time.monotonic() < deadline:
+        html = await page.get_content()
+        if CMS_READY in html:
+            cookies = [
+                {"name": c.name, "value": c.value, "domain": c.domain, "path": c.path or "/"}
+                for c in await browser.cookies.get_all()
+                if IMPERVA_COOKIE.match(c.name) and c.domain.endswith("adb.org")
+            ]
+            if not cookies:
+                print("The CMS rendered without Imperva cookies", file=sys.stderr)
+                return 1
+            print(CLEARANCE_PREFIX + json.dumps({"userAgent": agent, "cookies": cookies}), flush=True)
+            return 0
+        stalled += 1
+        # A check that has not cleared after 8 s is reloaded, at most three times.
+        if IMPERVA_MARK in html and stalled >= 8 and reloads < 3:
+            reloads += 1
+            stalled = 0
+            try:
+                await asyncio.wait_for(page.reload(ignore_cache=True), timeout=20)
+            except Exception:
+                pass
+        await asyncio.sleep(1)
+    print(f"Imperva's check did not clear (reloads: {reloads})", file=sys.stderr)
+    return 1
+
+
 async def main(project_ids: list[str]) -> int:
-    if not project_ids or len(project_ids) > MAX_PROJECTS or any(
-        PROJECT_ID.fullmatch(project_id) is None for project_id in project_ids
+    clearance = project_ids == ["--cms-clearance"]
+    if not clearance and (
+        not project_ids
+        or len(project_ids) > MAX_PROJECTS
+        or any(PROJECT_ID.fullmatch(project_id) is None for project_id in project_ids)
     ):
-        print("Expected 1–20 ADB project numbers", file=sys.stderr)
+        print("Expected 1–20 ADB project numbers, or --cms-clearance", file=sys.stderr)
         return 2
 
     executable = os.getenv("ADB_CHROME_PATH") or str(find_chrome_executable())
@@ -120,6 +168,8 @@ async def main(project_ids: list[str]) -> int:
                     "--disk-cache-size=16777216",
                 ],
             )
+        if clearance:
+            return await cms_clearance(browser, agent)
         page = await browser.get("about:blank")
         for project_id in project_ids:
             page = await read_page(page, project_id)

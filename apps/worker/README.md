@@ -55,6 +55,7 @@ channel, or neither), `CONSOLE_URL`, `PERMIFY_*`, `DATABASE_POOL_MAX`, `LOG_LEVE
 | `FOCUS_COUNTRY_GROUP`        | `cis_plus`        | The focus group; unknown ⇒ ingest widens (logged), prune refuses.                                                    |
 | `ADB_SYNC_ENABLED`           | `true`            | Schedule the ADB listing sync.                                                                                       |
 | `ADB_BROWSER_ENABLED`        | `true`            | Read ADB project pages in Chromium when IATI lacks a project or its file fails.                                      |
+| `ADB_CMS_BROWSER_ENABLED`    | `true`            | Pass Imperva's check on the ADB CMS in Chromium (Imperva cookies only) when it answers instead of the CMS.           |
 | `ADB_BROWSER_PYTHON`         | `python`          | Python with `nodriver` installed; the worker image sets its own virtualenv path.                                     |
 | `EBRD_SYNC_ENABLED`          | `true`            | Schedule the EBRD listing sync.                                                                                      |
 | `AIIB_SYNC_ENABLED`          | `true`            | Schedule the AIIB static-register sync.                                                                              |

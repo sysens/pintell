@@ -106,7 +106,7 @@ describe('worker env', () => {
     expect(settings.queues).toEqual(['ingest', 'notify']);
     expect(settings.healthPort).toBe(9464);
     expect(settings.release).toBe('unknown');
-    expect(settings.adbBrowser).toEqual({ enabled: true, python: 'python' });
+    expect(settings.adbBrowser).toEqual({ enabled: true, cmsClearance: true, python: 'python' });
     expect(settings.features).toEqual({
       schedules: true,
       initialSync: true,
@@ -135,6 +135,7 @@ describe('worker env', () => {
       ENRICHMENT_AI_ENABLED: 'on',
       ADB_SYNC_ENABLED: 'false',
       ADB_BROWSER_ENABLED: 'false',
+      ADB_CMS_BROWSER_ENABLED: 'false',
       ADB_BROWSER_PYTHON: 'python3',
       FOCUS_COUNTRY_GROUP: 'CIS_PLUS',
       AI_SEARCH_PROVIDER: 'anthropic',
@@ -144,7 +145,7 @@ describe('worker env', () => {
     expect(settings.features.aiClassify).toBe(true);
     expect(settings.features.enrichmentAi).toBe(true);
     expect(settings.features.adbSync).toBe(false);
-    expect(settings.adbBrowser).toEqual({ enabled: false, python: 'python3' });
+    expect(settings.adbBrowser).toEqual({ enabled: false, cmsClearance: false, python: 'python3' });
     expect(settings.features.focusCountryGroup).toBe('cis_plus');
     expect(env.AI_SEARCH_PROVIDER).toBe('anthropic');
   });

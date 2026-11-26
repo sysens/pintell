@@ -81,7 +81,7 @@ export function testSettings(
     shutdownTimeoutMs: 1000,
     consoleUrl: 'https://console.example.test',
     userAgent: 'PintellTest/1.0',
-    adbBrowser: { enabled: false, python: 'python' },
+    adbBrowser: { enabled: false, cmsClearance: false, python: 'python' },
     features: { ...TEST_FEATURES, ...features },
     tunables,
     mirror: TEST_MIRROR,

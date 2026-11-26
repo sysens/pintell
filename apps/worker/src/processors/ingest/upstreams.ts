@@ -98,13 +98,18 @@ export class Upstreams {
     this.worldBankConfig = resolveWorldBankConfig({ ...tunables.worldBank, userAgent });
     this.worldBank = new WorldBankNoticesClient(this.worldBankConfig);
     this.adbConfig = resolveAdbConfig({ ...tunables.adb, userAgent });
-    this.adb = new AdbCmsClient(this.adbConfig);
-    const pageReader = settings.adbBrowser.enabled
-      ? new AdbBrowserReader({
-          python: settings.adbBrowser.python,
-          scriptPath: fileURLToPath(new URL('../../../browser/adb_project.py', import.meta.url)),
-        })
-      : undefined;
+    const browser = new AdbBrowserReader({
+      python: settings.adbBrowser.python,
+      scriptPath: fileURLToPath(new URL('../../../browser/adb_project.py', import.meta.url)),
+    });
+    // Two separate switches: project pages sit behind Cloudflare and are read in
+    // the browser often; the CMS needs it only when Imperva answers with its check.
+    this.adb = new AdbCmsClient(
+      this.adbConfig,
+      {},
+      settings.adbBrowser.cmsClearance ? browser : undefined,
+    );
+    const pageReader = settings.adbBrowser.enabled ? browser : undefined;
     this.adbProjects = new AdbProjectsClient(this.adbConfig, {}, pageReader);
     this.ebrdConfig = resolveEbrdConfig({ ...tunables.ebrd, userAgent });
     const signedIn =

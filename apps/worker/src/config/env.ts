@@ -105,6 +105,8 @@ export const workerEnvSchema = z
     ADB_SYNC_ENABLED: envBoolean(true),
     /** Invisible browser fallback for ADB projects missing from IATI. */
     ADB_BROWSER_ENABLED: envBoolean(true),
+    /** Pass Imperva's check on the ADB CMS in Chromium when it answers instead of the CMS. */
+    ADB_CMS_BROWSER_ENABLED: envBoolean(true),
     ADB_BROWSER_PYTHON: z.string().trim().min(1).default('python'),
     EBRD_SYNC_ENABLED: envBoolean(true),
     AIIB_SYNC_ENABLED: envBoolean(true),
@@ -187,7 +189,13 @@ export interface WorkerSettings {
   readonly shutdownTimeoutMs: number;
   readonly consoleUrl: string | null;
   readonly userAgent: string;
-  readonly adbBrowser: { readonly enabled: boolean; readonly python: string };
+  readonly adbBrowser: {
+    /** Read ADB project pages in Chromium. */
+    readonly enabled: boolean;
+    /** Pass Imperva's check on the CMS in Chromium. */
+    readonly cmsClearance: boolean;
+    readonly python: string;
+  };
   readonly webshare?: WebshareConfig;
   readonly ebrdCredentials?: EbrdCredentials;
   /** Reads the ECEPP MFA token from this Gmail mailbox; absent leaves MFA logins failing. */
@@ -206,7 +214,11 @@ export function workerSettings(env: WorkerEnv): WorkerSettings {
     shutdownTimeoutMs: env.WORKER_SHUTDOWN_TIMEOUT_MS,
     consoleUrl: env.CONSOLE_URL ?? null,
     userAgent: env.UPSTREAM_USER_AGENT,
-    adbBrowser: { enabled: env.ADB_BROWSER_ENABLED, python: env.ADB_BROWSER_PYTHON },
+    adbBrowser: {
+      enabled: env.ADB_BROWSER_ENABLED,
+      cmsClearance: env.ADB_CMS_BROWSER_ENABLED,
+      python: env.ADB_BROWSER_PYTHON,
+    },
     ...(env.EBRD_EMAIL === undefined || env.EBRD_PASSWORD === undefined
       ? {}
       : {

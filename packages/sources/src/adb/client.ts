@@ -9,6 +9,7 @@ import type { AdbConfig } from './config.js';
 import { type CsrnRead, type CsrnReadOptions, readCsrn } from './csrn-reader.js';
 import type { Facet } from './facet.js';
 import { facetAssignments } from './facet-walk.js';
+import type { ImpervaUnblocker } from './imperva.js';
 import { type CsrnRow, nextPageEvent, parseListingRows } from './listing-parser.js';
 import { type AdbPageState, CmsSession } from './session.js';
 
@@ -44,10 +45,13 @@ export type ListingPageResult =
 export class AdbCmsClient {
   private readonly session: CmsSession;
 
+  /** `unblocker` passes Imperva's check in a browser when it answers instead of the CMS. */
   constructor(
     private readonly config: AdbConfig,
     transport: TransportOptions = {},
+    unblocker?: ImpervaUnblocker,
   ) {
+    const jar = new CookieJar(transport.clock);
     const http = new HttpClient({
       upstream: 'adb',
       userAgent: config.userAgent,
@@ -55,11 +59,15 @@ export class AdbCmsClient {
       retry: ADB_RETRY_POLICY,
       maxResponseBytes: config.maxResponseBytes,
       headers: { accept: 'text/html,application/xhtml+xml', 'accept-language': 'en-US,en;q=0.9' },
-      cookieJar: new CookieJar(transport.clock),
+      cookieJar: jar,
       requestGapMs: config.requestGapMs,
       ...transport,
     });
-    this.session = new CmsSession(http, config);
+    this.session = new CmsSession(
+      http,
+      config,
+      unblocker === undefined ? undefined : { unblocker, jar },
+    );
   }
 
   /**

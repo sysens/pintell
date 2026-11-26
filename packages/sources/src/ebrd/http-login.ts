@@ -71,6 +71,45 @@ export function hasLoginForm(html: string): boolean {
   return $('form input[type="password"]').length > 0;
 }
 
+/**
+ * The CAS MFA form as a POST: `token` submits the six-digit code, `null` asks
+ * the server to email a fresh one (`_eventId=resend`). The page's current
+ * `execution` state is replayed unchanged, as for the password form.
+ */
+export function ebrdMfaForm(html: string, pageUrl: string, token: string | null): EbrdLoginForm {
+  const { $ } = parseHtml(html);
+  const forms = $('form').filter((_, form) => $(form).find('input[name="token"]').length > 0);
+  if (forms.length !== 1) throw new UpstreamParseError('ebrd', 'login', 'ambiguous MFA form');
+  const form = forms.first();
+  if ((form.attr('method') ?? 'get').toLowerCase() !== 'post')
+    throw new UpstreamParseError('ebrd', 'login', 'MFA form must use POST');
+  const action = eceppUrl(form.attr('action') ?? pageUrl, pageUrl);
+  const fields: [string, string][] = [];
+  for (const input of form.find('input').toArray()) {
+    const element = $(input);
+    const name = element.attr('name');
+    const type = (element.attr('type') ?? 'text').toLowerCase();
+    if (!name || ['submit', 'button', 'reset', 'image'].includes(type)) continue;
+    let value = element.attr('value') ?? '';
+    if (name === 'token') value = token ?? '';
+    if (name === '_eventId') value = token === null ? 'resend' : 'submit';
+    fields.push([name, value]);
+  }
+  const button = form.find(
+    token === null ? 'input[type="submit"][name="resend"]' : 'input[type="submit"][name="submit"]',
+  );
+  if (button.length !== 1)
+    throw new UpstreamParseError('ebrd', 'login', 'MFA form lacks its submit control');
+  fields.push([button.attr('name') ?? '', button.attr('value') ?? '']);
+  return { action, fields };
+}
+
+/** The CAS MFA page has a six-digit token input but no password field. */
+export function hasMfaForm(html: string): boolean {
+  const { $ } = parseHtml(html);
+  return $('form input[name="token"]').length > 0 && $('form input[type="password"]').length === 0;
+}
+
 export function portalLoginUrl(html: string, pageUrl: string): string | null {
   const { $ } = parseHtml(html);
   const links = $('a[href]')

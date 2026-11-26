@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { EceppPageOutline } from './opportunity-outline.js';
+import type { EbrdOtpProvider } from './otp-mailbox.js';
 import type { EceppPageDiagnosis } from './page-diagnosis.js';
 
 export const ebrdCredentialsSchema = z.object({
@@ -37,6 +38,8 @@ export interface EbrdOpportunityOutline {
 
 export interface EbrdOpportunityOptions {
   readonly credentials?: EbrdCredentials;
+  /** Reads the MFA token from the account's email; without it an MFA challenge fails the login. */
+  readonly otp?: EbrdOtpProvider;
   readonly timeoutMs?: number;
   readonly requestGapMs?: number;
   readonly onLogin?: (phase: 'portal' | 'opportunity') => void;

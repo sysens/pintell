@@ -2,13 +2,13 @@ import { UpstreamParseError } from '../errors.js';
 import { parseHtml, type HtmlDocument } from '../html/dom.js';
 import type { HttpResponse } from '../http/http-types.js';
 import { collapseWhitespace } from '../shared/text.js';
-import { hasLoginForm, portalLoginUrl } from './http-login.js';
+import { hasLoginForm, hasMfaForm, portalLoginUrl } from './http-login.js';
 import { isEbrdListingPage } from './listing-parser.js';
 import { eceppLocation } from './opportunity-page.js';
 import type { EbrdSessionEvent } from './opportunity-types.js';
 
 /** What kind of page ECEPP answered with, as far as the session is concerned. */
-export type EceppPageKind = 'listing' | 'login-form' | 'cas' | 'signed-out' | 'other';
+export type EceppPageKind = 'listing' | 'login-form' | 'mfa' | 'cas' | 'signed-out' | 'other';
 
 /**
  * What the portal answered, fit for logs and the console: the page's kind,
@@ -36,6 +36,7 @@ function signedOut(page: HttpResponse): boolean {
 
 function pageKind(page: HttpResponse, document: HtmlDocument): EceppPageKind {
   if (hasLoginForm(page.text)) return 'login-form';
+  if (hasMfaForm(page.text)) return 'mfa';
   if (new URL(page.url).pathname.startsWith('/cas/')) return 'cas';
   if (isEbrdListingPage(document)) return 'listing';
   return signedOut(page) ? 'signed-out' : 'other';

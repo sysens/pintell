@@ -38,6 +38,8 @@
     "@pintell/contracts": "workspace:*",
     "@pintell/domain": "workspace:*",
     "cheerio": "^1.2.0",
+    "imapflow": "2.12.1",
+    "mailparser": "3.14.5",
     "undici": "^8.11.0",
     "zod": "^4.6.5"
   },

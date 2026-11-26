@@ -6,6 +6,7 @@ import {
   type WebshareConfig,
   ebrdCredentialsSchema,
   type EbrdCredentials,
+  type EbrdOtpConfig,
 } from '@pintell/sources/ebrd';
 import type { MirrorMode } from '@pintell/contracts';
 import {
@@ -109,6 +110,9 @@ export const workerEnvSchema = z
     AIIB_SYNC_ENABLED: envBoolean(true),
     EBRD_EMAIL: ebrdCredentialsSchema.shape.email.optional(),
     EBRD_PASSWORD: ebrdCredentialsSchema.shape.password.optional(),
+    /** Gmail mailbox the ECEPP MFA token lands in (duck.com mask forwards here); IMAP app password. */
+    EBRD_OTP_GMAIL_USER: z.email().optional(),
+    EBRD_OTP_GMAIL_APP_PASSWORD: z.string().min(1).optional(),
     ...webshareEnvSchema.shape,
     BACKFILL_ENABLED: envBoolean(true),
     HARVEST_ENABLED: envBoolean(true),
@@ -130,6 +134,18 @@ export const workerEnvSchema = z
   .refine((env) => (env.EBRD_EMAIL === undefined) === (env.EBRD_PASSWORD === undefined), {
     message: 'EBRD_EMAIL and EBRD_PASSWORD must be configured together',
     path: ['EBRD_EMAIL'],
+  })
+  .refine(
+    (env) =>
+      (env.EBRD_OTP_GMAIL_USER === undefined) === (env.EBRD_OTP_GMAIL_APP_PASSWORD === undefined),
+    {
+      message: 'EBRD_OTP_GMAIL_USER and EBRD_OTP_GMAIL_APP_PASSWORD must be configured together',
+      path: ['EBRD_OTP_GMAIL_USER'],
+    },
+  )
+  .refine((env) => env.EBRD_OTP_GMAIL_USER === undefined || env.EBRD_EMAIL !== undefined, {
+    message: 'the OTP mailbox needs an ECEPP account (EBRD_EMAIL and EBRD_PASSWORD)',
+    path: ['EBRD_OTP_GMAIL_USER'],
   })
   .superRefine(checkMirrorEnv)
   .superRefine(checkWriteMode);
@@ -174,6 +190,8 @@ export interface WorkerSettings {
   readonly adbBrowser: { readonly enabled: boolean; readonly python: string };
   readonly webshare?: WebshareConfig;
   readonly ebrdCredentials?: EbrdCredentials;
+  /** Reads the ECEPP MFA token from this Gmail mailbox; absent leaves MFA logins failing. */
+  readonly ebrdOtp?: EbrdOtpConfig;
   readonly features: FeatureFlags;
   readonly tunables: WorkerTunables;
   readonly mirror: MirrorSettings;
@@ -193,6 +211,14 @@ export function workerSettings(env: WorkerEnv): WorkerSettings {
       ? {}
       : {
           ebrdCredentials: { email: env.EBRD_EMAIL, password: env.EBRD_PASSWORD },
+        }),
+    ...(env.EBRD_OTP_GMAIL_USER === undefined || env.EBRD_OTP_GMAIL_APP_PASSWORD === undefined
+      ? {}
+      : {
+          ebrdOtp: {
+            user: env.EBRD_OTP_GMAIL_USER,
+            appPassword: env.EBRD_OTP_GMAIL_APP_PASSWORD,
+          },
         }),
     ...(env.WEBSHARE_PROXY_FILE === undefined && env.WEBSHARE_API_KEY === undefined
       ? {}

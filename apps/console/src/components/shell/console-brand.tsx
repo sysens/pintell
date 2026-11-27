@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 
 /**
  * Logo with the "Operator console" line. `inverse` draws it in the surrounding text colour
- * for the near-black auth panel; `mark` keeps only the monogram for the collapsed
+ * for the near-black auth panel; `mark` keeps only the brand mark for the collapsed
  * sidebar, with the name for screen readers.
  */
 export function ConsoleBrand({

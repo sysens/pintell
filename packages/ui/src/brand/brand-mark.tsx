@@ -11,14 +11,25 @@ export interface BrandMarkProps extends Omit<ComponentProps<'svg'>, 'children'> 
 }
 
 /**
- * The Pintell monogram: a sheared `p` bowl with its counter cut out, the dot of
- * the `i` above right and its stem foot below left. Drawn with `currentColor`,
- * so one shape serves both themes and inherits whatever text colour surrounds it.
+ * The disc, which fills the 1000-unit box, with both legs of the π cut out of
+ * it: each leg runs out through the rim, so the outline is one loop from the
+ * right leg round the top to the left leg and back along the rim between them.
+ * Both legs are one stroke wide (141.2); the left one leans 1 in 3.
+ */
+const DISC =
+  'M697.6 959.3A500 500 0 1 0 162.5 868.91V854.17A120 120 0 0 1 168.66 816.23L281.4 478H430.1L274.08 946.05A500 500 0 0 0 630.05 982.79A141.2 141.2 0 0 1 556.4 858.8V478H697.6Z';
+/** The bar of the π, a hole in the disc: two opposite corners are quarter circles as tall as the bar. */
+const BAR = 'M136.5 444.5A185.5 185.5 0 0 1 322 259H863.5A185.5 185.5 0 0 1 678 444.5Z';
+
+/**
+ * The Pintell mark: a π cut out of a disc, its legs running out through the
+ * rim. Drawn with `currentColor`, so one shape serves both themes and inherits
+ * whatever text colour surrounds it; the π shows whatever lies behind the mark.
  */
 export function BrandMark({ size = 28, title, className, ...props }: BrandMarkProps) {
   return (
     <svg
-      viewBox="0 0 100 100"
+      viewBox="0 0 1000 1000"
       width={size}
       height={size}
       fill="currentColor"
@@ -30,15 +41,7 @@ export function BrandMark({ size = 28, title, className, ...props }: BrandMarkPr
       {...props}
     >
       {title ? <title>{title}</title> : null}
-      {/* The drawing spans 15.6-90.6 across and 16-80.7 down; the shift centres it in the box. */}
-      <g transform="translate(-3.1 1.65)">
-        <path d="M77.4 16 H90.6 L84.1 28.6 H70.9 Z" />
-        <path
-          fillRule="evenodd"
-          d="M40.6 32 H85.4 L73.9 54.3 C71.1 59.8 65.4 63.3 59.2 63.3 H23.2 L34.7 41 C37.5 35.5 43.2 32 49.4 32 Z M45.6 42.6 L40.1 53.2 H58.9 C61.3 53.2 63.5 51.9 64.6 49.7 L68.3 42.6 Z"
-        />
-        <path d="M22.1 68.1 H35.3 L28.8 80.7 H15.6 Z" />
-      </g>
+      <path fillRule="evenodd" d={`${DISC}${BAR}`} />
     </svg>
   );
 }

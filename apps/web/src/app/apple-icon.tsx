@@ -4,7 +4,10 @@ import { ImageResponse } from 'next/og';
 export const size = { width: 180, height: 180 };
 export const contentType = 'image/png';
 
-/** Home-screen icon for iOS: square (the system rounds it), navy with the white mark. */
+/**
+ * Home-screen icon for iOS: a white square (the system rounds it and allows no
+ * transparency) with the logo's black disc inside; the white shows through the π.
+ */
 export default function AppleIcon() {
   return new ImageResponse(
     <div
@@ -14,11 +17,10 @@ export default function AppleIcon() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#184263',
-        color: '#ffffff',
+        background: '#ffffff',
       }}
     >
-      <BrandMark size={140} style={{ color: '#ffffff' }} />
+      <BrandMark size={148} style={{ color: '#000000' }} />
     </div>,
     size,
   );

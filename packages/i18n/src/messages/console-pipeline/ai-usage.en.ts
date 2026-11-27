@@ -52,6 +52,7 @@ export const pipelineAiUsageEn = {
       classification: 'Classification',
       search: 'Web search',
       expert_evidence: 'Expert evidence check',
+      expert_lookup: 'Expert current-work lookup',
       other: 'Other',
     },
     failures: {

@@ -10,6 +10,8 @@ import { z } from 'zod';
  * - `search`: a web search for a team lead or a website (enrichment).
  * - `expert_evidence`: reading a directory profile against a position's requirements
  *   (the evidence check of an expert search).
+ * - `expert_lookup`: reading web search results for when the project an expert works on ends
+ *   (the lookup of an expert's present work).
  * - `other`: a call made without a label.
  */
 export const AI_FEATURES = [
@@ -21,6 +23,7 @@ export const AI_FEATURES = [
   'search',
   'similarity',
   'expert_evidence',
+  'expert_lookup',
   'other',
 ] as const;
 export const aiFeatureSchema = z.enum(AI_FEATURES);

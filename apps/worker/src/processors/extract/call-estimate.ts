@@ -1,4 +1,4 @@
-import { EVIDENCE_DEFAULTS, priceFor, SIMILARITY_DEFAULTS } from '@pintell/ai';
+import { EVIDENCE_DEFAULTS, PROJECT_DEFAULTS, priceFor, SIMILARITY_DEFAULTS } from '@pintell/ai';
 import { type DocumentPlan, extractionMaxTokens } from '@pintell/ai/extraction';
 import { TRANSCRIPTION_LIMITS, transcriptionMaxTokens } from '@pintell/ai/transcription';
 
@@ -91,6 +91,14 @@ export function evidenceCall(promptChars: number): CallShape {
   return {
     inputTokens: promptTokens(promptChars),
     maxOutputTokens: EVIDENCE_DEFAULTS.maxTokens,
+  };
+}
+
+/** One reading of a present position and its web-search results, `promptChars` long. */
+export function projectCall(promptChars: number): CallShape {
+  return {
+    inputTokens: promptTokens(promptChars),
+    maxOutputTokens: PROJECT_DEFAULTS.maxTokens,
   };
 }
 

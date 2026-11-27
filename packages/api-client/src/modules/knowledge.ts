@@ -25,6 +25,10 @@ import {
   type expertFacetQuerySchema,
   type ExpertFacetResponse,
   type ExpertListResponse,
+  type ExpertLookupRequestResponse,
+  expertLookupRequestResponseSchema,
+  type ExpertLookupResponse,
+  expertLookupResponseSchema,
   type ExpertTaxonomy,
   type renameConversationBodySchema,
   type searchBodySchema,
@@ -73,6 +77,18 @@ export function expertsApi(t: Transport) {
       t.json(
         { method: 'GET', path: API_ROUTES.experts.taxonomy, signal: options?.signal },
         expertTaxonomySchema,
+      ),
+    /** What a lookup found about the expert's present work and contacts, and whether one may be asked. */
+    lookup: (id: string, options?: CallOptions): Promise<ExpertLookupResponse> =>
+      t.json(
+        { method: 'GET', path: API_ROUTES.experts.lookup(id), signal: options?.signal },
+        expertLookupResponseSchema,
+      ),
+    /** Asks for the expert to be looked up; the answer says whether a lookup was queued. */
+    requestLookup: (id: string, options?: CallOptions): Promise<ExpertLookupRequestResponse> =>
+      t.json(
+        { method: 'POST', path: API_ROUTES.experts.lookup(id), signal: options?.signal },
+        expertLookupRequestResponseSchema,
       ),
   };
 }

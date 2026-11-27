@@ -3,11 +3,13 @@ import {
   type ClaudeRoute,
   EvidenceReader,
   type ModelSettings,
+  ProjectReader,
   SimilarityJudge,
 } from '@pintell/ai';
 import { Injectable, Module } from '@nestjs/common';
 
-import { CLAUDE_CLIENT, CLAUDE_ROUTE } from '../../infra/tokens.js';
+import type { WorkerSettings } from '../../config/env.js';
+import { CLAUDE_CLIENT, CLAUDE_ROUTE, WORKER_SETTINGS } from '../../infra/tokens.js';
 import {
   type BoundHandler,
   type QueueProcessor,
@@ -33,6 +35,9 @@ import { ExtractUploadHandler } from './extract-upload.handler.js';
 import { ExtractionStore } from './extraction-store.js';
 import { FollowUpQueue } from './follow-ups.js';
 import { JudgeSimilarityHandler, SIMILARITY_JUDGE } from './judge-similarity.handler.js';
+import { LookupExpertHandler, PEOPLE_DATA, PROJECT_READER } from './lookup-expert.handler.js';
+import { DrizzleExpertLookupStore, ExpertLookupStore } from './lookup-store.js';
+import { TregClient } from './people-data.js';
 import { ReadExpertSearchHandler } from './read-expert-search.handler.js';
 import { ScanQuoteCheck } from './scan-quote-check.js';
 import { DrizzleScanStore, ScanStore } from './scan-store.js';
@@ -54,6 +59,7 @@ export class ExtractProcessor implements QueueProcessor {
     upload: ExtractUploadHandler,
     expertSearch: ReadExpertSearchHandler,
     evidence: CheckExpertEvidenceHandler,
+    lookup: LookupExpertHandler,
     summary: SummariseNoticeHandler,
     similarity: JudgeSimilarityHandler,
     transcription: TranscribeDocumentHandler,
@@ -65,6 +71,7 @@ export class ExtractProcessor implements QueueProcessor {
       'read-expert-search': (payload, context) => expertSearch.handle(payload, context),
       'transcribe-document': (payload, context) => transcription.handle(payload, context),
       'check-expert-evidence': (payload, context) => evidence.handle(payload, context),
+      'lookup-expert': (payload, context) => lookup.handle(payload, context),
       'summarise-notice': (payload, context) => summary.handle(payload, context),
       'judge-similarity': (payload, context) => similarity.handle(payload, context),
     }).handlers;
@@ -86,6 +93,7 @@ export class ExtractProcessor implements QueueProcessor {
     { provide: SpendLedger, useClass: DrizzleSpendLedger },
     { provide: ScanStore, useClass: DrizzleScanStore },
     { provide: EvidenceStore, useClass: DrizzleEvidenceStore },
+    { provide: ExpertLookupStore, useClass: DrizzleExpertLookupStore },
     // Parsed once, at boot: a model without a price stops the worker here.
     { provide: EXTRACTION_MODEL_SETTINGS, useFactory: () => extractionModelSettings() },
     {
@@ -104,6 +112,19 @@ export class ExtractProcessor implements QueueProcessor {
       useFactory: (client: ClaudeClient | null, settings: Partial<ModelSettings>) =>
         client === null ? null : new EvidenceReader(client, settings),
       inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS],
+    },
+    {
+      provide: PROJECT_READER,
+      useFactory: (client: ClaudeClient | null, settings: Partial<ModelSettings>) =>
+        client === null ? null : new ProjectReader(client, settings),
+      inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS],
+    },
+    {
+      // The people-data gateway: absent without a token, and lookups then fail as disabled.
+      provide: PEOPLE_DATA,
+      useFactory: (settings: WorkerSettings) =>
+        settings.tregToken === undefined ? null : new TregClient(settings.tregToken),
+      inject: [WORKER_SETTINGS],
     },
     {
       provide: REQUIREMENT_EXTRACTOR,
@@ -129,6 +150,7 @@ export class ExtractProcessor implements QueueProcessor {
     ExtractUploadHandler,
     ReadExpertSearchHandler,
     CheckExpertEvidenceHandler,
+    LookupExpertHandler,
     TranscribeDocumentHandler,
     SummariseNoticeHandler,
     JudgeSimilarityHandler,

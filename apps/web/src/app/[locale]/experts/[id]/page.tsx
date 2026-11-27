@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { ExpertAvatar } from '@/components/experts/expert-avatar';
+import { ExpertLookupPanel } from '@/components/experts/expert-lookup';
 import {
   CredentialsSection,
   EducationSection,
@@ -39,7 +40,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** One person from the directory: roles, experience, education, languages, certificates. */
+/**
+ * One person from the directory: roles, experience, education, languages, certificates,
+ * and what a lookup found about their present work and contacts.
+ */
 export default async function ExpertPage({ params }: Props) {
   const locale = await resolveLocale(params);
   const { id } = await params;
@@ -57,6 +61,9 @@ export default async function ExpertPage({ params }: Props) {
     }
     throw failure;
   }
+  // What a lookup found about the present work and contacts: an addition to the
+  // profile, so a page whose lookup cannot be read is shown without it.
+  const lookup = await api.experts.lookup(id).catch(() => null);
   const t = await getTranslations({ locale, namespace: 'webExperts.profile' });
   const common = await getTranslations({ locale, namespace: 'common.a11y' });
   const directory = await getTranslations({ locale, namespace: 'webExperts.directory' });
@@ -134,6 +141,7 @@ export default async function ExpertPage({ params }: Props) {
               <CredentialsSection expert={expert} />
             </div>
             <aside className="flex flex-col gap-5 lg:sticky lg:top-20">
+              {lookup === null ? null : <ExpertLookupPanel expertId={expert.id} lookup={lookup} />}
               <DetailSection title={t('contact')}>
                 <div className="flex flex-col gap-4 text-sm">
                   {expert.category === null ? null : (

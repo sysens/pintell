@@ -8,6 +8,7 @@ import type { KeyCatalogue } from './key-catalogue.js';
 import type { ExtractionOutput } from './normalise.js';
 import type { ExtractionAnswer } from './output-schema.js';
 import type { RequirementExtractor } from './requirement-extractor.js';
+import { emptyOutput } from './source-reading.js';
 import { mergeTenderRules } from './tender-rules.js';
 
 export interface DocumentReadRequest {
@@ -16,49 +17,38 @@ export interface DocumentReadRequest {
   excludeKeys?: readonly string[];
   /** The active requirement-key vocabulary, the same for every chunk. */
   keys?: KeyCatalogue;
-  /** What is asked of every chunk: everything (the default) or the expert positions alone. */
+  /** What is asked of every chunk: everything (the default) or one part of it. */
   answer?: ExtractionAnswer;
 }
 
 export interface DocumentReading {
   /** Everything read, merged across chunks; empty when nothing was selected. */
   output: ExtractionOutput;
-  /** The failure that stopped reading; what earlier chunks produced is kept. */
+  /** The failure that stopped reading; what was read before it, and beside it, is kept. */
   failure: AiFailure | null;
   usage: TokenUsage;
   costUsd: number;
   /** One entry per model call made, in order. */
   calls: CallMeta[];
+  /** Chunks every request of which was answered. */
   chunksRead: number;
   /** Selected chunks never requested because an earlier one failed. */
   chunksAborted: number;
-}
-
-export function emptyOutput(): ExtractionOutput {
-  return {
-    requirements: [],
-    expertPositions: [],
-    evaluationCriteria: [],
-    requiredDocuments: [],
-    scopeSummary: null,
-    tenderRules: null,
-    extractionConfidence: 1,
-    needsReview: false,
-    rejected: [],
-    excludedKeysReturned: 0,
-    duplicatesDropped: 0,
-  };
+  /** Requests that gave a usable answer, over all chunks: zero means nothing was read at all. */
+  answered: number;
 }
 
 /**
- * Reads the chunks a plan selected, in document order, and merges them.
+ * Reads the chunks a plan selected, in document order, and merges them. Each
+ * chunk is read by every request its answer takes (`RequirementExtractor.read`).
  *
- * Reading stops at the first failure and keeps what earlier chunks produced: a
- * failure here is almost always a condition of the run (a rate limit, an
- * outage) rather than of one chunk's text, and continuing would multiply one
- * systemic failure by the chunk cap. The overlap between chunks, and summary
- * tables restating the body, produce the same criterion twice; the first
- * occurrence wins, because it is the chunk the reader is sent to.
+ * Reading stops at the first chunk with a failed request and keeps what was
+ * read up to it, the answered requests of that chunk included: a failure here
+ * is almost always a condition of the run (a rate limit, an outage) rather
+ * than of one chunk's text, and continuing would multiply one systemic
+ * failure by the chunk cap. The overlap between chunks, and summary tables
+ * restating the body, produce the same criterion twice; the first occurrence
+ * wins, because it is the chunk the reader is sent to.
  */
 export async function readDocument(
   extractor: RequirementExtractor,
@@ -73,10 +63,11 @@ export async function readDocument(
     calls: [],
     chunksRead: 0,
     chunksAborted: 0,
+    answered: 0,
   };
   const { plan } = request;
   for (const [position, chunk] of plan.selected.entries()) {
-    const result = await extractor.extract(
+    const source = await extractor.read(
       {
         sourceText: chunk.text,
         kind: plan.wholeDocument ? 'document' : 'document_chunk',
@@ -88,18 +79,21 @@ export async function readDocument(
       },
       options,
     );
-    if (result.meta !== null) {
-      reading.calls.push(result.meta);
-      reading.usage = addUsage(reading.usage, result.meta.usage);
-      reading.costUsd = Math.round((reading.costUsd + result.meta.costUsd) * 1e6) / 1e6;
+    for (const call of source.calls) {
+      reading.calls.push(call);
+      reading.usage = addUsage(reading.usage, call.usage);
+      reading.costUsd = Math.round((reading.costUsd + call.costUsd) * 1e6) / 1e6;
     }
-    if (!result.ok) {
-      reading.failure = { reason: result.reason, message: result.message };
+    if (source.answered > 0) {
+      mergeInto(reading.output, source.output, reading.answered === 0, chunk.index);
+      reading.answered += source.answered;
+    }
+    if (source.failure !== null) {
+      reading.failure = source.failure;
       reading.chunksAborted = plan.selected.length - position - 1;
       break;
     }
     reading.chunksRead += 1;
-    mergeInto(reading.output, result.value, reading.chunksRead === 1, chunk.index);
   }
   return reading;
 }

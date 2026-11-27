@@ -2,11 +2,11 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createConfiguredClaudeClient, DEFAULT_CLAUDE_MODEL } from '@pintell/ai';
+import { claudeRoute, createConfiguredClaudeClient, DEFAULT_CLAUDE_MODEL } from '@pintell/ai';
 import {
   DEFAULT_KEY_CATALOGUE,
   PROMPT_VERSION,
-  RequirementExtractor,
+  type RequirementExtractor,
 } from '@pintell/ai/extraction';
 import { ensureError, type ExtractionLayer } from '@pintell/contracts';
 import { sourceVerifier } from '@pintell/domain/compliance';
@@ -14,7 +14,7 @@ import { canonical } from '@pintell/domain/text';
 import { anthropicEnv, type EnvSource, parseEnv } from '@pintell/server-kit';
 import { z } from 'zod';
 
-import { extractEnvSchema } from './extract-config.js';
+import { createExtractor, extractEnvSchema } from './extract-config.js';
 import { type GoldsetNotice, parseGoldset } from './goldset.js';
 import { runPipeline } from './pipeline.js';
 
@@ -147,13 +147,18 @@ export async function runGroundingReport(
   const directory =
     config.GOLDSET_DIR ?? resolve(import.meta.dirname, '../../../../../evaluation/goldset');
   const files = (await readdir(directory)).filter((name) => name.endsWith('.txt')).sort();
-  const client = createConfiguredClaudeClient({
+  const access = {
     anthropicApiKey: config.ANTHROPIC_API_KEY,
     gatewayUrl: config.LLM_GATEWAY_URL,
     gatewayApiKey: config.LLM_GATEWAY_API_KEY,
-  });
+  };
   const model = config.EXTRACTION_MODEL ?? DEFAULT_CLAUDE_MODEL;
-  const extractor = client === null ? null : new RequirementExtractor(client, { model });
+  // Read as the worker reads: in parts on Anthropic's API, in one request through a gateway.
+  const extractor = createExtractor(
+    createConfiguredClaudeClient(access),
+    { model },
+    claudeRoute(access),
+  );
   const layers: ExtractionLayer[] = extractor === null ? ['L1'] : ['L1', 'L2', 'L3'];
   const notices: NoticeGrounding[] = [];
   for (const file of files) {

@@ -60,8 +60,14 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * languages. The points sit in the Data Sheet and the requirements in the
  * Terms of Reference, so each part returns what it states and the read path
  * joins them (domain `selectDisplayPositions`).
+ *
+ * v16: on Anthropic's API the full answer is asked in three requests over the
+ * same text (requirements, positions, selection), each told what the others
+ * read, because the API refuses the one schema that held them all
+ * (`EXTRACTION_ANSWERS`). The system prompt is unchanged; in the tree's
+ * schema `all` and `any` are one object, and the model writes what it wrote.
  */
-export const PROMPT_VERSION = 'v15';
+export const PROMPT_VERSION = 'v16';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

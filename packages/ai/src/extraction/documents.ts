@@ -20,13 +20,17 @@ import {
  */
 export const DOCUMENT_DEFAULTS = {
   /**
-   * Below this many canonical characters (~62k tokens, about $0.31 on Opus 5)
-   * the document is sent whole in one request. It covers 46 of the 47 mirrored
-   * documents. The chunk prefilter it replaced chose at most six chunks by
-   * counting keyword families, which made any criterion phrased outside that
-   * vocabulary invisible rather than wrong.
+   * Up to this many canonical characters (~100k tokens, about $0.50 on Opus 5)
+   * the document is sent whole in one request. It is the text extractor's own
+   * cap (`DEFAULT_MAX_TEXT_CHARS` in @pintell/documents), so a document the
+   * harvester stored is read whole; chunking is left for a longer text. The
+   * limit stood at 250,000 until a 180-page Request for Proposals was read at
+   * a fifth of its text: twelve chunks of sixty-four, and a position stated in
+   * any other was never seen. The chunk prefilter chooses by counting keyword
+   * families, which makes a criterion phrased outside that vocabulary
+   * invisible rather than wrong.
    */
-  wholeDocumentChars: 250_000,
+  wholeDocumentChars: 400_000,
   /** Target chunk size (~1,500 tokens): resolution for the prefilter, but big enough to keep a table's heading. */
   chunkChars: 6_000,
   overlapUnits: 2,

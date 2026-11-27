@@ -1,4 +1,5 @@
 import {
+  awaitsTranscription,
   type DocumentError,
   type DocumentExtraction,
   type DocumentStage,
@@ -21,7 +22,8 @@ import type { DocumentStateRecord, NoticeContactRecord } from './document-states
  * - `pending` → `queued` (processing or fetching is queued);
  * - `access_denied` / `unreachable` / `rejected` → `failed` (a mirrored
  *   document is still retried by the harvester; the stage settles polling);
- * - `no_text` → `ready` (a scan is a normal outcome, not an error);
+ * - `no_text` → `ready` (a scan is a normal outcome, not an error), unless the
+ *   scan is queued for transcription, which is `queued` until it has a text;
  * - `fetched` → `extracting` for an upload whose private extraction has not
  *   finished, otherwise `ready`.
  *
@@ -42,7 +44,7 @@ export function documentStage(record: DocumentStateRecord): DocumentStage {
     case 'rejected':
       return 'failed';
     case 'no_text':
-      return 'ready';
+      return awaitsTranscription(record) ? 'queued' : 'ready';
     case 'fetched':
       return record.origin === 'uploaded' &&
         (record.runStatus === null || record.runStatus === 'running')
@@ -116,6 +118,7 @@ export function toDocumentState(record: DocumentStateRecord): DocumentState {
     textChars: holdsText ? count(record.textChars) : null,
     hasTextLayer: record.hasTextLayer,
     noTextReason: noTextReason(record),
+    textSource: record.textSource,
     attempts: Math.max(0, record.attempts),
     error: documentError(record),
     extraction: extraction(record),

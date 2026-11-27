@@ -55,6 +55,16 @@ export function clerkLocalization(locale: Locale): ClerkLocalization {
         formTitle: label.verificationCode,
         resendButton: label.resendCode,
       },
+      // The code asked after the password on a device Clerk has not seen
+      // before: its own screen, with its own keys and a notice saying why.
+      emailCodeMfa: {
+        ...base.signIn?.emailCodeMfa,
+        title: label.emailCodeTitle,
+        subtitle: label.emailCodeSubtitle,
+        formTitle: label.verificationCode,
+        resendButton: label.resendCode,
+      },
+      newDeviceVerificationNotice: label.newDeviceNotice,
     },
     signUp: {
       ...base.signUp,

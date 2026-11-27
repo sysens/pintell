@@ -14,7 +14,9 @@ export const clerkAppearance = {
     colorInput: 'var(--background)',
     colorInputForeground: 'var(--foreground)',
     colorNeutral: 'var(--foreground)',
-    colorBorder: 'var(--border)',
+    // A base colour: Clerk draws borders at 11–28% of it, so a pale token here
+    // leaves the verification-code boxes invisible (see the public site's theme).
+    colorBorder: 'var(--foreground)',
     colorDanger: 'var(--destructive)',
     colorSuccess: 'var(--success)',
     colorWarning: 'var(--warning)',

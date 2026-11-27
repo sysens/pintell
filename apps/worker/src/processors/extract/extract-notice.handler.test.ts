@@ -4,6 +4,7 @@ import { testContext } from '../../testing/fakes.js';
 import {
   answer,
   EXPERIENCE_QUOTE,
+  PARTS,
   requirementRow,
   ScriptedClaude,
   SUMMARY,
@@ -103,7 +104,9 @@ describe('ExtractNoticeHandler', () => {
     const { handler, store } = setup({}, claude);
     await handler.handle(job, context);
     await expect(handler.handle(job, context)).resolves.toMatchObject({ skipped: 'settled' });
-    expect(claude.requests).toHaveLength(1);
+    // The body was read once, by the three requests the full answer takes.
+    expect(claude.readings).toBe(1);
+    expect(claude.requests).toHaveLength(PARTS);
     expect(store.runs).toHaveLength(1);
   });
 

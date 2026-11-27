@@ -24,6 +24,7 @@ import {
   ANALYTICS,
   AUTHZ,
   CLAUDE_CLIENT,
+  CLAUDE_ROUTE,
   DATABASE,
   DATABASE_HANDLE,
   LIVENESS_FETCHER,
@@ -130,6 +131,7 @@ function clientProviders(env: WorkerEnv, settings: WorkerSettings): Provider[] {
       },
       inject: [DATABASE, LOGGER],
     },
+    { provide: CLAUDE_ROUTE, useValue: claudeRoute(claudeAccess(env)) },
     {
       provide: SEARCH_PROVIDER,
       useFactory: (claude: ClaudeClient | null) =>

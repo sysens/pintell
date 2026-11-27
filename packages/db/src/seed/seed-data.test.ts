@@ -84,10 +84,10 @@ describe('expert taxonomy', () => {
 describe('expert categories', () => {
   const rows = expertCategoryRows();
 
-  it('seeds the 15 legacy categories with unique slugs', () => {
-    expect(rows).toHaveLength(15);
+  it('seeds the 15 legacy categories and the 66 role seats with unique slugs', () => {
+    expect(rows).toHaveLength(81);
     const slugs = rows.map((row) => row.slug);
-    expect(new Set(slugs).size).toBe(15);
+    expect(new Set(slugs).size).toBe(81);
     for (const slug of slugs) {
       expect(slug).toMatch(SLUG);
     }
@@ -96,7 +96,9 @@ describe('expert categories', () => {
   it('keeps the legacy order with positions stepping by ten', () => {
     expect(rows.map((row) => row.position)).toEqual(rows.map((_, index) => (index + 1) * 10));
     expect(rows[0]?.nameEn).toBe('Team Leader / Project Manager');
-    expect(rows.at(-1)?.nameEn).toBe('Fire & Life Safety Engineer');
+    expect(rows[14]?.nameEn).toBe('Fire & Life Safety Engineer');
+    expect(rows[15]?.nameEn).toBe('Deputy / Alternate Team Leader');
+    expect(rows.at(-1)?.nameEn).toBe('Independent E&S Panel Expert');
   });
 
   it('names every category in all three languages', () => {

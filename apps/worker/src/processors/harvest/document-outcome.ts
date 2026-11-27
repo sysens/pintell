@@ -1,4 +1,8 @@
-import type { DocumentFormat, DocumentStatus } from '@pintell/contracts';
+import {
+  type DocumentFormat,
+  type DocumentStatus,
+  TRANSCRIPTION_QUEUED_PREFIX,
+} from '@pintell/contracts';
 import { type ExtractionOutcome, MIN_USEFUL_CHARS, type PdfSpan } from '@pintell/documents/extract';
 import {
   DEFAULT_RETRY_POLICY,
@@ -103,6 +107,34 @@ function empty(format: DocumentFormat | null, problem: string): ExtractedContent
     truncated: false,
     spans: [],
     problem: problem.slice(0, 1000),
+  };
+}
+
+/**
+ * Whether a file without text is a scan the model can transcribe: a PDF that
+ * opened, has pages and no text layer, and is no longer than `maxPages`. A
+ * damaged or encrypted file is not one (its page count was never read), and a
+ * longer scan is left as it is rather than read in part.
+ */
+export function isTranscribableScan(content: ExtractedContent, maxPages: number): boolean {
+  return (
+    content.status === 'no_text' &&
+    content.format === 'pdf' &&
+    content.hasTextLayer === false &&
+    content.pageCount !== null &&
+    content.pageCount >= 1 &&
+    content.pageCount <= maxPages
+  );
+}
+
+/**
+ * The same scan, recorded as queued for transcription: still `no_text`, with
+ * the note that tells the API it is being read (`awaitsTranscription`).
+ */
+export function queuedForTranscription(content: ExtractedContent): ExtractedContent {
+  return {
+    ...content,
+    problem: `${TRANSCRIPTION_QUEUED_PREFIX}a scan of ${String(content.pageCount ?? 0)} pages`,
   };
 }
 

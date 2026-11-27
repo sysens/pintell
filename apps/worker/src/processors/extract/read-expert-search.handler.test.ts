@@ -1,5 +1,5 @@
 import { RequirementExtractor } from '@pintell/ai/extraction';
-import type { ErrorCode } from '@pintell/contracts';
+import type { ErrorCode, ScanCheck } from '@pintell/contracts';
 import { UnrecoverableError } from 'bullmq';
 import { describe, expect, it } from 'vitest';
 
@@ -14,6 +14,7 @@ import {
 } from './expert-search-store.js';
 import type { UploadedDocument } from './extraction-store.js';
 import { ReadExpertSearchHandler } from './read-expert-search.handler.js';
+import type { QuoteChecks } from './scan-quote-check.js';
 
 const now = new Date('2026-11-14T10:00:00.000Z');
 const context = testContext({ queue: 'extract', name: 'read-expert-search' });
@@ -104,6 +105,8 @@ function setup(
     search?: PendingSearch | null;
     document?: UploadedDocument | null;
     quota?: MemoryQuota;
+    /** What the second reading of a scan answers; null (no scan) unless a test says. */
+    scanCheck?: (quotes: readonly string[]) => QuoteChecks | null;
   } = {},
 ) {
   const store = new MemoryExtractionStore();
@@ -113,15 +116,25 @@ function setup(
   }
   const searches = new MemorySearches(options.search === undefined ? pending : options.search);
   const quota = options.quota ?? new MemoryQuota(1_000_000);
+  const reporter = new RecordingReporter();
   const handler = new ReadExpertSearchHandler(
     searches,
     store,
     new FixedClock(now),
     claude === null ? null : new RequirementExtractor(claude),
     quota,
-    new RecordingReporter(),
+    reporter,
+    { check: (_target, quotes) => Promise.resolve(options.scanCheck?.(quotes) ?? null) },
   );
-  return { handler, store, searches, quota };
+  return { handler, store, searches, quota, reporter };
+}
+
+/** A second reading that gives each quote the verdict at its place. */
+function secondReading(...checks: ScanCheck[]) {
+  return (quotes: readonly string[]): QuoteChecks => {
+    expect(quotes).toHaveLength(checks.length);
+    return { checks, pagesRead: 1, inputTokens: 1700, outputTokens: 900, costUsd: 0.03 };
+  };
 }
 
 const job = { searchId: SEARCH_ID, documentId: DOCUMENT_ID, organizationId: 'org-1' };
@@ -219,5 +232,44 @@ describe('ReadExpertSearchHandler', () => {
     expect(without.searches.failed).toBe('service_unavailable');
     const gone = setup(new ScriptedClaude(), { search: null });
     await expect(gone.handler.handle(job, context)).resolves.toEqual({ skipped: 'missing' });
+  });
+
+  it('marks the quotes of a scan with what a second reading of their pages says', async () => {
+    const claude = new ScriptedClaude(
+      answer({
+        expertPositions: [
+          position(),
+          position({ title: 'Ghost Engineer', evidenceQuote: 'A sentence the document lacks.' }),
+        ],
+      }),
+    );
+    // Only the quote that will be shown is read a second time.
+    const { handler, searches } = setup(claude, { scanCheck: secondReading('differs') });
+    const result = await handler.handle(job, context);
+    expect(result).toMatchObject({
+      verified: 1,
+      scanCheck: { pagesRead: 1, confirmed: 0, differs: 1 },
+    });
+    expect(searches.finished?.positions.map((stored) => stored.scanCheck)).toEqual([
+      'differs',
+      undefined,
+    ]);
+    // What the second reading used is part of what the search cost.
+    expect(searches.finished).toMatchObject({ inputTokens: 1450 + 1700, outputTokens: 200 + 900 });
+  });
+
+  it('keeps the reading when the second reading breaks, and reports the break', async () => {
+    const claude = new ScriptedClaude(answer({ expertPositions: [position()] }));
+    const { handler, searches, reporter } = setup(claude, {
+      scanCheck: () => {
+        throw new Error('the page could not be cut out');
+      },
+    });
+    await expect(handler.handle(job, context)).resolves.toMatchObject({
+      status: 'ok',
+      verified: 1,
+    });
+    expect(searches.finished?.positions[0]?.scanCheck).toBeUndefined();
+    expect(reporter.errors[0]?.tags).toEqual({ check: 'scan-quote', searchId: SEARCH_ID });
   });
 });

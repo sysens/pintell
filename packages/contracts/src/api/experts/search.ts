@@ -2,10 +2,13 @@ import { z } from 'zod';
 
 import { positionProfileShape } from '../../compliance/requirement.js';
 import { groundingSchema } from '../../enums/compliance.js';
+import { scanCheckSchema, textSourceSchema } from '../../enums/documents.js';
 import { positionAssessmentSchema } from '../../enums/opportunity.js';
 import { errorCodeSchema } from '../../primitives/errors.js';
 import { idSchema, isoDateTimeSchema, localizedTextSchema, slugSchema } from '../common.js';
 import { uploadTicketSchema } from '../documents/uploads.js';
+import { evidenceCheckSchema, expertEvidenceSchema } from './evidence.js';
+import { matchOutcomeSchema } from './match-outcome.js';
 import { expertDirectoryCardSchema } from './profile.js';
 
 /*
@@ -87,28 +90,68 @@ export const storedSearchPositionSchema = z.object({
   /** A role of the directory taxonomy the reading filed it under, or null. */
   roleSlug: slugSchema.nullable(),
   grounding: groundingSchema,
+  /** For a quote read from a transcribed scan: what a second reading of its page says. */
+  scanCheck: scanCheckSchema.optional(),
 });
 export type StoredSearchPosition = z.infer<typeof storedSearchPositionSchema>;
 
-/** What a position asks that a profile can be held against. */
-export const MATCH_FACTORS = ['seat', 'title', 'experience', 'education', 'languages'] as const;
+/**
+ * What a position asks that a profile can be held against: the seat it is
+ * filled from, the role its title names (`title`), years in that specialty
+ * (`specific`) and assignments held in it (`similar`), years of work overall
+ * (`experience`), the degree (`education`) and what it is in (`field`), the
+ * languages and the countries worked in (`region`).
+ */
+export const MATCH_FACTORS = [
+  'seat',
+  'title',
+  'specific',
+  'similar',
+  'experience',
+  'education',
+  'field',
+  'languages',
+  'region',
+] as const;
 export const matchFactorSchema = z.enum(MATCH_FACTORS);
 export type MatchFactor = z.infer<typeof matchFactorSchema>;
 
-/** `unknown`: the profile does not say — never counted as a miss. */
-export const MATCH_OUTCOMES = ['met', 'unmet', 'unknown'] as const;
-export const matchOutcomeSchema = z.enum(MATCH_OUTCOMES);
-export type MatchOutcome = z.infer<typeof matchOutcomeSchema>;
+/** One thing a position asks, held against one profile. */
+export const matchFactorResultSchema = z.object({
+  factor: matchFactorSchema,
+  outcome: matchOutcomeSchema,
+  /** Welcome rather than required ("an advantage", "preferred"): it weighs half and never caps the score. */
+  preferred: z.boolean().default(false),
+  /** What the position asks, where it is a number: years, or assignments. */
+  asked: z.number().nonnegative().nullable().default(null),
+  /** What the profile shows of it, in the same unit. */
+  held: z.number().nonnegative().nullable().default(null),
+  /** The profile's own words the outcome rests on: a job title, a field of study, the languages listed. */
+  evidence: z.string().nullable().default(null),
+});
+export type MatchFactorResult = z.infer<typeof matchFactorResultSchema>;
+
+/** The highest score an expert shown to miss a required factor is given. */
+export const MAX_SCORE_WITH_GAP = 59;
 
 /** One directory expert held against one position. */
 export const expertMatchSchema = z.object({
   expert: expertDirectoryCardSchema,
-  /** 0 to 100: the share of what could be checked that the profile meets. */
+  /**
+   * 0 to 100: the share of what could be checked that the profile meets, at
+   * most `MAX_SCORE_WITH_GAP` when a required factor is shown unmet.
+   */
   score: z.number().int().min(0).max(100),
   /** How much of what the position asks the profile says anything about, 0 to 1. */
   coverage: z.number().min(0).max(1),
   /** Only the factors the position states; a silent position asks nothing of them. */
-  factors: z.array(z.object({ factor: matchFactorSchema, outcome: matchOutcomeSchema })),
+  factors: z.array(matchFactorResultSchema),
+  /**
+   * What a model found in the profile for each requirement, once the
+   * organization asked for the position's candidates to be checked; null
+   * until then. Checked candidates stand first, by this evidence.
+   */
+  evidence: expertEvidenceSchema.nullable().default(null),
 });
 export type ExpertMatch = z.infer<typeof expertMatchSchema>;
 
@@ -125,6 +168,14 @@ export const expertSearchPositionSchema = z.object({
   matches: z.array(expertMatchSchema),
   /** How many experts the seat holds; `matches` is the first few. */
   candidates: countSchema,
+  /** Where the evidence check of these candidates stands. */
+  evidenceCheck: evidenceCheckSchema.default({ state: 'idle', failureCode: null }),
+  /**
+   * For a search read from a transcribed scan: whether a second reading of
+   * the page gives the quote the same words. Null when the document has a
+   * text layer of its own, where the quote is the file's.
+   */
+  scanCheck: scanCheckSchema.nullable().default(null),
 });
 export type ExpertSearchPosition = z.infer<typeof expertSearchPositionSchema>;
 
@@ -149,5 +200,13 @@ export const expertSearchDetailSchema = expertSearchSchema.extend({
   positions: z.array(expertSearchPositionSchema),
   /** Positions read whose quote was not found in the document: counted, never shown. */
   withheld: countSchema,
+  /**
+   * Where the text that was read comes from. For a scan it is `transcribed`:
+   * every quote shown was found in the model's transcription of the pages,
+   * not in a text layer of the file, and the page says so.
+   */
+  textSource: textSourceSchema.nullable().default(null),
+  /** Some pages of a transcribed scan were not read: a position stated there is not shown. */
+  textIncomplete: z.boolean().default(false),
 });
 export type ExpertSearchDetail = z.infer<typeof expertSearchDetailSchema>;

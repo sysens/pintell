@@ -1,5 +1,6 @@
-import { priceFor, SIMILARITY_DEFAULTS } from '@pintell/ai';
-import { type DocumentPlan, EXTRACTION_DEFAULTS } from '@pintell/ai/extraction';
+import { EVIDENCE_DEFAULTS, priceFor, SIMILARITY_DEFAULTS } from '@pintell/ai';
+import { type DocumentPlan, extractionMaxTokens } from '@pintell/ai/extraction';
+import { TRANSCRIPTION_LIMITS, transcriptionMaxTokens } from '@pintell/ai/transcription';
 
 /**
  * Conservative characters per token for a reservation. Legal English runs
@@ -20,9 +21,15 @@ function promptTokens(sourceChars: number): number {
   return Math.ceil(Math.max(0, sourceChars) / CHARS_PER_TOKEN) + PROMPT_OVERHEAD_TOKENS;
 }
 
-/** One extraction request over `sourceChars` of text: its prompt and its whole output budget. */
+/**
+ * One extraction request over `sourceChars` of text: its prompt and its whole
+ * output budget, which is larger for a long document read whole.
+ */
 export function extractionCall(sourceChars: number): CallShape {
-  return { inputTokens: promptTokens(sourceChars), maxOutputTokens: EXTRACTION_DEFAULTS.maxTokens };
+  return {
+    inputTokens: promptTokens(sourceChars),
+    maxOutputTokens: extractionMaxTokens(sourceChars),
+  };
 }
 
 /** Tokens one extraction request may count against an organization's quota. */
@@ -31,9 +38,44 @@ export function extractionCallTokens(sourceChars: number): number {
   return call.inputTokens + call.maxOutputTokens;
 }
 
-/** The requests `readDocument` makes for a plan: one per selected chunk, the whole document being one. */
-export function planCalls(plan: DocumentPlan): CallShape[] {
-  return plan.selected.map((chunk) => extractionCall(chunk.text.length));
+/**
+ * The requests one reading of a source makes: `requests` of them
+ * (`RequirementExtractor.requests`), each showing the model the whole text
+ * and each free to fill its whole output budget.
+ */
+export function sourceCalls(sourceChars: number, requests: number): CallShape[] {
+  return Array.from({ length: requests }, () => extractionCall(sourceChars));
+}
+
+/**
+ * The requests `readDocument` makes for a plan: every selected chunk, the
+ * whole document being one, read by `requests` requests.
+ */
+export function planCalls(plan: DocumentPlan, requests: number): CallShape[] {
+  return plan.selected.flatMap((chunk) => sourceCalls(chunk.text.length, requests));
+}
+
+/**
+ * One transcription request over `pages` pages of a scan: every page reaches
+ * the model as an image, and the answer may fill its whole output budget.
+ */
+export function transcriptionCall(pages: number): CallShape {
+  return {
+    inputTokens:
+      TRANSCRIPTION_LIMITS.promptTokens + pages * TRANSCRIPTION_LIMITS.inputTokensPerPage,
+    maxOutputTokens: transcriptionMaxTokens(pages),
+  };
+}
+
+/**
+ * Tokens the transcription of one scan may count against an organization's
+ * quota: one request per batch of pages, each asked once (`ScanTranscriber`
+ * repeats only a request that was never answered, which bills nothing).
+ */
+export function transcriptionTokens(batchPages: readonly number[]): number {
+  return batchPages
+    .map(transcriptionCall)
+    .reduce((sum, call) => sum + call.inputTokens + call.maxOutputTokens, 0);
 }
 
 /** One similarity judgement over `promptChars` of criterion and records. */
@@ -41,6 +83,14 @@ export function similarityCall(promptChars: number): CallShape {
   return {
     inputTokens: promptTokens(promptChars),
     maxOutputTokens: SIMILARITY_DEFAULTS.maxTokens,
+  };
+}
+
+/** One evidence check of one profile over `promptChars` of requirements and profile. */
+export function evidenceCall(promptChars: number): CallShape {
+  return {
+    inputTokens: promptTokens(promptChars),
+    maxOutputTokens: EVIDENCE_DEFAULTS.maxTokens,
   };
 }
 

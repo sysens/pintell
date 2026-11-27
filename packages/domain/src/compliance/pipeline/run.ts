@@ -91,6 +91,8 @@ export interface ExtractionOutcome {
   readonly requiredDocuments: readonly AcceptedItem<RequiredDocumentDraft>[];
   readonly rejections: readonly Rejection[];
   readonly superseded: number;
+  /** Positions kept under a shortened quote: the part of it their source holds. */
+  readonly requoted: number;
   /** One line per problem, "L2: no API key configured". */
   readonly problems: readonly string[];
   /** The problems joined, capped for the run's error column; null when there were none. */
@@ -257,6 +259,7 @@ export async function runExtraction(request: ExtractionRequest): Promise<Extract
     requiredDocuments: ledger.requiredDocuments,
     rejections: ledger.rejections,
     superseded: ledger.superseded,
+    requoted: ledger.requoted,
     problems,
     error,
     layers: reports,

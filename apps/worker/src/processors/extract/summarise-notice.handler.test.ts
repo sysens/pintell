@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FixedClock, testContext, testSettings } from '../../testing/fakes.js';
 import {
   answer,
+  askedOf,
   emptyReply,
   EXPERIENCE_QUOTE,
   NOTICE_BODY,
@@ -86,6 +87,7 @@ describe('SummariseNoticeHandler', () => {
     const claude = new ScriptedClaude(
       answer({
         requirements: [requirementRow('general_experience_years', EXPERIENCE_QUOTE)],
+        requiredDocuments: [{ evidenceQuote: EXPERIENCE_QUOTE, name: 'Company profile' }],
         scopeSummary: SUMMARY,
         extractionConfidence: 0.55,
       }),
@@ -93,7 +95,13 @@ describe('SummariseNoticeHandler', () => {
     const { handler, store } = setup(claude);
     const result = await handler.handle({ noticeId: 'OP-1' }, context);
     expect(result).toMatchObject({ status: 'ok', summarised: true, error: null });
-    expect(userText(claude.requests[0])).toContain('annual_turnover_avg');
+    // One request, for the part of the answer that carries the summary: it
+    // returns no requirement, so none is asked for and no key is excluded.
+    expect(claude.requests).toHaveLength(1);
+    expect(askedOf(claude.requests[0])).toContain('scopeSummary');
+    expect(askedOf(claude.requests[0])).not.toContain('requirements');
+    expect(userText(claude.requests[0])).toContain('Only how the selection is run is wanted');
+    expect(userText(claude.requests[0])).not.toContain('annual_turnover_avg');
     expect(store.summaries.get('OP-1')).toEqual({
       scopeSummary: SUMMARY.en,
       scopeSummaryUz: SUMMARY.uz,

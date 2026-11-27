@@ -1,4 +1,4 @@
-import { RETRYABLE_DOCUMENT_STATUSES } from '@pintell/contracts';
+import { RETRYABLE_DOCUMENT_STATUSES, type TextTranscription } from '@pintell/contracts';
 import { type SQL, sql } from 'drizzle-orm';
 import {
   bigint,
@@ -6,6 +6,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -23,6 +24,7 @@ import {
   documentKindEnum,
   documentOriginEnum,
   documentStatusEnum,
+  documentTextSourceEnum,
 } from './enums.js';
 import { notices } from './tenders.js';
 
@@ -164,16 +166,42 @@ export const noticeDocuments = pgTable(
   ],
 );
 
-/** Extracted plain text, kept apart from `documents` so list queries never load it. */
-export const documentTexts = pgTable('document_texts', {
-  documentId: uuid()
-    .primaryKey()
-    .references(() => documents.id, { onDelete: 'cascade' }),
-  text: text().notNull(),
-  // The extractor stopped at the text cap.
-  truncated: boolean().notNull().default(false),
-  extractedAt: timestamptz().notNull().defaultNow(),
-});
+/**
+ * A document's plain text, kept apart from `documents` so list queries never
+ * load it. It is the text every quote is checked against, so the row also
+ * says where it comes from: a parser read it out of the file (`extracted`),
+ * or the model transcribed the pages of a scan (`transcribed`). What a match
+ * against it proves differs, and nothing downstream should have to guess.
+ */
+export const documentTexts = pgTable(
+  'document_texts',
+  {
+    documentId: uuid()
+      .primaryKey()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    text: text().notNull(),
+    // The extractor stopped at the text cap.
+    truncated: boolean().notNull().default(false),
+    source: documentTextSourceEnum().notNull().default('extracted'),
+    // What a transcription was made with and which pages it left out.
+    transcription: jsonb().$type<TextTranscription>(),
+    extractedAt: timestamptz().notNull().defaultNow(),
+  },
+  (t) => [
+    // A transcribed text carries its record; an extracted one has none to carry.
+    check(
+      'document_texts_transcription_iff_transcribed',
+      sql`(${t.source} = 'transcribed') = (${t.transcription} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * What marks a text as a parser's. A write that replaces a document's text
+ * with an extracted one sets these too, so a transcription it overwrites does
+ * not leave its mark or its record behind.
+ */
+export const EXTRACTED_TEXT = { source: 'extracted', transcription: null } as const;
 
 /**
  * One line of one PDF page and the rectangle it occupies — the index that lets

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { buffer } from 'node:stream/consumers';
 
 import type { ClaudeClient } from '@pintell/ai';
+import { TRANSCRIPTION_LIMITS } from '@pintell/ai/transcription';
 import type { ErrorCode } from '@pintell/contracts';
 import { extractDocument } from '@pintell/documents/extract';
 import { sniffFormat } from '@pintell/documents/fetch';
@@ -17,7 +18,12 @@ import { JobProducer } from '../../infra/job-producer.js';
 import { ANALYTICS, CLAUDE_CLIENT, WORKER_SETTINGS } from '../../infra/tokens.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
 import { notificationRow } from '../shared/notifications.js';
-import { extractedContent } from './document-outcome.js';
+import { queuePrivateFollowUps } from '../shared/upload-follow-ups.js';
+import {
+  extractedContent,
+  isTranscribableScan,
+  queuedForTranscription,
+} from './document-outcome.js';
 import { DocumentStore, type StoredDocument } from './document-store.js';
 import { PublicDocumentFollowUps } from './public-document-follow-ups.js';
 import { type UploadOwner, uploadObjectKey, uploadOwner } from './upload-owner.js';
@@ -67,6 +73,9 @@ export function declarationProblem(document: StoredDocument): UploadRejection | 
  * on. An organization's upload goes to private extraction and indexing for
  * that organization; an operator's file for a notice they entered is public
  * and goes where a fetched public document goes (`PublicDocumentFollowUps`).
+ * An organization's scan, a PDF without a text layer, is not refused: it is
+ * queued for transcription (`transcribe-document`), which gives it a text and
+ * hands it on in turn.
  *
  * The object is never trusted before `verifyUpload`, and a document is only
  * ever processed for its owner: a job naming another organization, or an
@@ -88,7 +97,7 @@ export class ProcessUploadHandler {
     private readonly clock: Clock,
     @Inject(ANALYTICS) private readonly analytics: Analytics,
     @Inject(WORKER_SETTINGS) settings: WorkerSettings,
-    @Inject(CLAUDE_CLIENT) claude: ClaudeClient | null,
+    @Inject(CLAUDE_CLIENT) private readonly claude: ClaudeClient | null,
   ) {
     this.#public = new PublicDocumentFollowUps(store, jobs, settings, claude);
   }
@@ -150,7 +159,7 @@ export class ProcessUploadHandler {
     // Measured before the parser takes the bytes over (they move, not copied).
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const sizeBytes = bytes.byteLength;
-    const content = extractedContent(
+    const extracted = extractedContent(
       await extractDocument(bytes, {
         format,
         contentType: document.contentType,
@@ -158,6 +167,13 @@ export class ProcessUploadHandler {
         transfer: true,
       }),
     );
+    // Paid model work is done for an organization on its own budget; an
+    // operator's public scan has no such budget and stays unread.
+    const scan =
+      this.claude !== null &&
+      owner.kind === 'organization' &&
+      isTranscribableScan(extracted, TRANSCRIPTION_LIMITS.maxDocumentPages);
+    const content = scan ? queuedForTranscription(extracted) : extracted;
     const now = this.clock.now();
     await this.store.saveContent(
       document.id,
@@ -174,44 +190,23 @@ export class ProcessUploadHandler {
       now,
     );
     let followUps: string[] = [];
-    if (content.status === 'fetched') {
-      followUps =
-        owner.kind === 'organization'
-          ? await this.#privateFollowUps(document.id, owner.organizationId, payload, context)
-          : await this.#public.queue(document.id, now, context);
+    if (owner.kind === 'organization' && (scan || content.status === 'fetched')) {
+      const upload = { ...payload, documentId: document.id, organizationId: owner.organizationId };
+      if (scan) {
+        await this.jobs.enqueue('extract', 'transcribe-document', upload, {
+          requestId: context.requestId,
+        });
+        followUps = ['transcribe-document'];
+      } else {
+        followUps = await queuePrivateFollowUps(this.jobs, upload, context.requestId);
+      }
+    } else if (content.status === 'fetched') {
+      followUps = await this.#public.queue(document.id, now, context);
     } else {
       await this.#notifyFailure(document, owner, payload, 'unsupported_document', now);
     }
     this.#capture(document, owner, 'upload_processed', { status: content.status, format });
     return { status: content.status, format, chars: content.text.length, followUps };
-  }
-
-  /** A readable organization upload goes to private extraction and indexing for its owner only. */
-  async #privateFollowUps(
-    documentId: string,
-    organizationId: string,
-    payload: JobPayload<'process-upload'>,
-    context: JobContext,
-  ): Promise<string[]> {
-    const options = { requestId: context.requestId };
-    if (payload.expertSearchId !== undefined) {
-      // A tender document of the organization's own: read for its positions,
-      // and indexed nowhere — it belongs to no notice a search could lead to.
-      await this.jobs.enqueue(
-        'extract',
-        'read-expert-search',
-        { searchId: payload.expertSearchId, documentId, organizationId },
-        options,
-      );
-      return ['read-expert-search'];
-    }
-    if (payload.noticeId === undefined) {
-      return [];
-    }
-    const upload = { documentId, organizationId, noticeId: payload.noticeId };
-    await this.jobs.enqueue('extract', 'extract-upload', upload, options);
-    await this.jobs.enqueue('index', 'index-document', { documentId }, options);
-    return ['extract-upload', 'index-document'];
   }
 
   async #reject(

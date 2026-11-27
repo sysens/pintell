@@ -1,0 +1,120 @@
+import { rule, type SeatRule } from './expert-seat-rule.js';
+
+/**
+ * The disciplines a broader rule further down would swallow: the spatial and
+ * transport planners before the project planner, the energy and digital seats
+ * before the building-services engineer and the architect.
+ */
+export const TECHNICAL_SEAT_RULES: readonly SeatRule[] = [
+  // Spatial and transport planners stand before the project planner, who is the one who schedules.
+  ['landscape-architect', rule(String.raw`landscap|ландшафт`)],
+  [
+    'urban-planner',
+    rule(
+      String.raw`(?:urban|town|city|spatial|master)\s*plann|urban\s+design|градостроит|генеральн\w+\s+план|генплан`,
+    ),
+  ],
+  [
+    'urban-transport-mass-transit-engineer',
+    rule(
+      String.raw`urban\s+transport|mass\s+transit|\bmetro\b|\bbrt\b|public\s+transport|light\s+rail|городск\w+\s+транспорт|общественн\w+\s+транспорт|метрополитен`,
+    ),
+  ],
+  [
+    'traffic-engineer-transport-planner',
+    rule(
+      String.raw`traffic|transport(?:ation)?\s+(?:planner|planning|engineer|specialist|expert|modell?\w*)|транспортн\w+\s+(?:планировани|инженер|моделировани)|дорожн\w+\s+движени`,
+    ),
+  ],
+  ['airport-engineer', rule(String.raw`airport|airfield|aviation|аэропорт|аэродром`)],
+  [
+    'development-project-planning-expert',
+    rule(
+      String.raw`development\s+(?:project\s+)?planning|project\s+preparation|investment\s+planning|feasibility\s+stud|технико-экономическ\w+\s+обосновани|\bтэо\b`,
+    ),
+  ],
+  [
+    'planning-scheduling-engineer',
+    rule(
+      String.raw`\bplanner\b|schedul|project\s+planning|project\s+controls?|planning\s+(?:and\s+scheduling|engineer|manager)|инженер\W+планировщик`,
+    ),
+  ],
+  [
+    'qa-qc-expert',
+    rule(
+      String.raw`\bqa\b|\bqc\b|quality\s+(?:assurance|control|management|manager|engineer|and\s+material)|контрол\w+\s+качеств`,
+    ),
+  ],
+  ['geotechnical-engineer', rule(String.raw`\bgeotechn|soil\s+engineer|\bгеотехн`)],
+  [
+    'commissioning-specialist',
+    rule(String.raw`commissioning|пусконаладк|ввод\w*\s+в\s+эксплуатаци`),
+  ],
+  [
+    'scada-instrumentation-control-engineer',
+    rule(
+      String.raw`\bscada\b|instrumentation|\bi&c\b|automation|telemetr|control\s+systems?|\bасу\b|автоматизаци|\bкип\b`,
+    ),
+  ],
+  [
+    'energy-efficiency-specialist',
+    rule(String.raw`energy\s+efficien|energy\s+audit|энергоэффективн|энергоаудит|энергосбережени`),
+  ],
+  [
+    'renewable-energy-engineer',
+    rule(
+      String.raw`renewable|\bsolar\b|\bwind\b|photovoltaic|\bpv\b|возобновляем|солнечн|ветроэнерг|\bвиэ\b`,
+    ),
+  ],
+  [
+    'hydropower-engineer',
+    rule(String.raw`hydro\s*power|\bhpp\b|hydro\s+engineer|hydro\s*electric|гидроэнерг|\bгэс\b`),
+  ],
+  [
+    'transmission-distribution-engineer',
+    rule(
+      String.raw`transmission|(?<!water\s)distribution\s+(?:engineer|network|system|line)|substation|\bgrid\b|\bлэп\b|подстанци|электрическ\w+\s+сет|электросет`,
+    ),
+  ],
+  [
+    'power-systems-engineer',
+    rule(
+      String.raw`power\s+(?:systems?|plants?|generation|engineer\w*|sector)|thermal\s+power|\bccgt\b|energy\s+(?:engineer|specialist|expert|sector)|энергетик|электростанци|\bтэс\b|\bтэц\b`,
+    ),
+  ],
+  [
+    'bim-manager-digital-engineering-specialist',
+    rule(String.raw`\bbim\b|digital\s+(?:engineering|construction)|информационн\w+\s+моделировани`),
+  ],
+  [
+    'smart-city-digital-twin-specialist',
+    rule(
+      String.raw`smart\s+cit|digital\s+twin|urban\s+technology|intelligent\s+transport|\biot\b|умн\w+\s+город`,
+    ),
+  ],
+  [
+    'cybersecurity-specialist',
+    rule(
+      String.raw`cyber|information\s+security|security\s+architect|\bcissp\b|кибербезопасност|информационн\w+\s+безопасност`,
+    ),
+  ],
+  [
+    'mis-specialist',
+    rule(
+      String.raw`\bmis\b|management\s+information\s+system|information\s+systems?\s+(?:specialist|expert)|database\s+(?:specialist|administrator|developer|expert)|информационн\w+\s+систем`,
+    ),
+  ],
+  [
+    'ict-telecom-engineer',
+    rule(
+      String.raw`\bict\b|\bit\s+(?:specialist|expert|engineer|manager|consultant)|telecom|fib(?:er|re)\s+optic|network\s+engineer|software|(?:solutions?|enterprise|cloud|data|network|systems?)\s+architect|информационн\w+\s+технологи|телекоммуникаци|\bикт\b`,
+    ),
+  ],
+  [
+    'mep-engineer',
+    rule(
+      String.raw`\bmep\b|mechanical|electrical|\bhvac\b|plumbing|heating|ventilation|building\s+services|электр|механик|отоплен|вентиляц`,
+    ),
+  ],
+  ['architect-design-architect', rule(String.raw`architect|архитект`)],
+];

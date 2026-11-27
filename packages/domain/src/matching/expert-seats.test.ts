@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { scoreExpertFit, titleAlternatives } from './expert-fit.js';
+import { scoreExpertFit } from './expert-fit.js';
+import { titleAlternatives } from './expert-fit-titles.js';
 import {
   isStaffPool,
   RELATED_SEATS,
@@ -17,7 +18,9 @@ describe('seatForPosition on a staffing table', () => {
     ['Site Supervisor / Road Inspector no. 1', 'resident-engineer-structural-engineer'],
     ['Road Inspector', 'resident-engineer-structural-engineer'],
     ['Bridge Inspector', 'resident-engineer-structural-engineer'],
-    ['Laboratory Assistant no.2', 'qa-qc-expert'],
+    ['Laboratory Assistant no.2', 'materials-laboratory-engineer'],
+    ['Land Surveyor no.1', 'land-surveyor'],
+    ['Road Safety Inspector', 'road-safety-specialist'],
     ['Claims / Contract Specialist (CS)', 'procurement-contract-specialist-fidic'],
     ['Project Planning/Monitoring/Reporting Expert (PMRE)', 'planning-scheduling-engineer'],
     ['Project Scheduling/Control Expert', 'planning-scheduling-engineer'],
@@ -26,12 +29,9 @@ describe('seatForPosition on a staffing table', () => {
     expect(seatForPosition(title)).toBe(seat);
   });
 
-  it.each(['Land Surveyor no.1', "Designer's Representative", 'Road Safety Inspector'])(
-    'gives %s no seat',
-    (title) => {
-      expect(seatForPosition(title)).toBeNull();
-    },
-  );
+  it.each(["Designer's Representative", 'Driver'])('gives %s no seat', (title) => {
+    expect(seatForPosition(title)).toBeNull();
+  });
 });
 
 describe('isStaffPool', () => {
@@ -73,6 +73,18 @@ describe('seatsFilling', () => {
     expect(seatsFilling('environmental-social-expert')).toEqual(['environmental-social-expert']);
   });
 
+  it('fills a bridge or a highway position from the structural engineers too', () => {
+    expect(seatsFilling('bridge-engineer')).toEqual([
+      'bridge-engineer',
+      'resident-engineer-structural-engineer',
+    ]);
+    expect(seatsFilling('resident-engineer-structural-engineer')).toEqual([
+      'resident-engineer-structural-engineer',
+      'highway-pavement-engineer',
+      'bridge-engineer',
+    ]);
+  });
+
   it('relates only seats the rules can name', () => {
     for (const [seat, related] of Object.entries(RELATED_SEATS)) {
       expect(RULED_SEATS).toContain(seat);
@@ -87,6 +99,7 @@ describe('a title with alternatives and brackets', () => {
     title,
     generalExperienceYears: null,
     specificExperienceYears: null,
+    similarAssignments: null,
     education: null,
     minimumQualifications: null,
     languageRequirements: null,
@@ -95,16 +108,18 @@ describe('a title with alternatives and brackets', () => {
     titles,
     experienceYears: null,
     degree: null,
+    fieldsOfStudy: [],
     languages: [],
+    engagements: [],
   });
   const role = (title: string, ...titles: string[]) =>
-    scoreExpertFit(position(title), titled(...titles)).factors.find(
+    scoreExpertFit(position(title), titled(...titles), '2026-11-27').factors.find(
       (entry) => entry.factor === 'title',
     )?.outcome;
 
   it('reads a slash as either title and leaves a bracketed place out of it', () => {
     expect(titleAlternatives('Structural/Civil Engineer (ALC in Balkhi district)')).toEqual([
-      ['structural'],
+      ['structur'],
       ['civil'],
     ]);
     expect(titleAlternatives('Site Supervisor / Road Inspector no. 1')).toEqual([

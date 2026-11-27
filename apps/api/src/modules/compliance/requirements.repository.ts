@@ -13,6 +13,7 @@ import type {
   NoticeSource,
   RequirementTier,
   ReviewStatus,
+  ScanCheck,
   TenderCategory,
   TenderRulesDraft,
 } from '@pintell/contracts';
@@ -98,6 +99,8 @@ export interface StoredRequirement {
   readonly grounding: Grounding;
   readonly evidenceQuote: string;
   readonly sourceDocumentId: string | null;
+  /** What a second reading of a scan says of the quote; null when it is no scan's. */
+  readonly scanCheck: ScanCheck | null;
   /** The kind of that document as the notice links it; null for the notice body. */
   readonly sourceKind: DocumentKind | null;
   readonly ownerOrganizationId: string | null;
@@ -184,6 +187,7 @@ export class RequirementsRepository {
         grounding: requirements.grounding,
         evidenceQuote: requirements.evidenceQuote,
         sourceDocumentId: requirements.sourceDocumentId,
+        scanCheck: requirements.scanCheck,
         sourceKind: requirementSourceKind,
         ownerOrganizationId: requirements.ownerOrganizationId,
         runCreatedAt,

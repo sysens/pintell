@@ -7,7 +7,7 @@ chat stream (docs/ARCHITECTURE.md, "Queues").
 ```bash
 bun run dev        # nest start --watch, loads the repository-root .env
 bun run build      # tsc -p tsconfig.build.json into dist/
-bun run start      # node --enable-source-maps dist/main.js
+bun run start      # node dist/main.js with source maps, loads the repository-root .env
 bun run typecheck && bun run lint && bun run test
 ```
 
@@ -24,7 +24,7 @@ same. `dev` still uses the CLI, so run it on the pinned Node.
 | `enrich`      | `classify`, `parse-awards`, `sync-projects`, `enrich-websites`, `enrich-team-leads`                                                     | `src/processors/enrich`      |
 | `notify`      | `operator-new-organization`, `saved-search-digest`, `deadline-reminder`                                                                 | `src/processors/notify`      |
 | `maintenance` | `prune-out-of-scope`, `expire-answer-cache`, `recompute-scores`                                                                         | `src/processors/maintenance` |
-| `extract`     | `extract-notice`, `extract-upload`, `summarise-notice`, `extract-pending`                                                               | `src/processors/extract`     |
+| `extract`     | `extract-notice`, `extract-upload`, `transcribe-document`, `summarise-notice`, `extract-pending`                                        | `src/processors/extract`     |
 | `index`       | `index-notice`, `index-document`, `compute-neighbours`, `index-pending`, `warm-vector-indexes`, `reindex-scope`, `recompute-neighbours` | `src/processors/index`       |
 | `mirror`      | `mirror-pull`, `mirror-document-bytes` (the IFI Aggregator change feed, docs/MIRROR.md)                                                 | `src/processors/mirror`      |
 
@@ -89,7 +89,8 @@ retry schedule. The CMS tender walk and IATI XML reads continue to use HTTP.
 
 A paid schedule is registered only when its own flag is on; a flag present for one feature is
 never consent to spend on another. Uploads (`process-upload` → `extract-upload`,
-`index-document`) are user-initiated and quota-governed, so they are not gated by these flags.
+`index-document`, with `transcribe-document` in between for a scan) are user-initiated and
+quota-governed, so they are not gated by these flags.
 
 ## Runtime contracts
 
@@ -145,6 +146,22 @@ list shows. Semantics are documented on the builder in `packages/db/src/queries/
 Parity L-21, L-24..L-26, L-30, L-31, L-34, L-39, L-67. Both modules are registered in
 `src/processors/registry.ts`; their own variables are parsed when the module is built.
 
+**A source is read by three requests on Anthropic's API.** The API compiles the output schema
+into a grammar and refuses the one that holds the whole Module 1 answer ("The compiled grammar
+is too large"; measured in `@pintell/ai` `grammarWeight`: the API accepts a weight of 72, the
+whole answer weighs twice that). So a notice body, a document read whole and every chunk of a
+long one are each read by the answer's three parts, sent together over the same text
+(`RequirementExtractor.requests`): `requirements`, `positions` and `selection` (evaluation
+criteria, required documents, the selection's rules, the scope summary). Their answers are
+merged into one; a part that fails leaves the others' rows in place and its error on the layer.
+Spend holds and quota reservations count every request (`sourceCalls`, `planCalls`): a full
+reading holds three prompts and three output budgets where it held one, and bills the text
+three times (each schema has its own prompt cache). An expert search asks `positions` alone,
+`summarise-notice` asks `selection` alone: one request each. Through a model gateway
+(`LLM_GATEWAY_URL`) the schema travels as an instruction, nothing is compiled, and the whole
+answer stays one request. A test in `@pintell/ai` (`answer-schemas.test.ts`) holds each part's
+schema under the measured limit, so a field added to one fails there and not in production.
+
 - **`extract-notice`** `{ noticeId, layers, force, reason }`: the model layers (L2, L3) run
   when `EXTRACTION_ENABLED` is on, `reason` is `operator` or `requested`, or an organization has
   asked for the tender's analysis (`analysis_requests`); otherwise only L1 runs. `pendingDecision` (unless `force`) over the public
@@ -164,11 +181,31 @@ Parity L-21, L-24..L-26, L-30, L-31, L-34, L-39, L-67. Both modules are register
   rows carry `owner_organization_id`; members of the organization get `document_ready`
   (`requirementsFound` = verified rows) or `document_failed` (`unsupported_document` when nothing
   is readable — no run then; `service_unavailable` when the run failed). A retry after a
-  successful run is a no-op. Not gated by `EXTRACTION_ENABLED` (user-initiated).
+  successful run is a no-op. Not gated by `EXTRACTION_ENABLED` (user-initiated). When the upload
+  is a transcribed scan, the pages its shown quotes come from are read a second time and every
+  row (requirement, position, criterion, required document) is stored with what that reading
+  says in `scan_check`; the run's `stats.scanCheck` counts them.
+- **`transcribe-document`**: gives an organization's scanned upload (a PDF without a text layer,
+  at most 150 pages) a text. The file is cut into batches of ten pages, the model transcribes
+  each through its PDF input, and the pages become `document_texts.text` with
+  `source = 'transcribed'` and the record of what made them (`transcription`: model, pages,
+  missing pages, tokens, cost); the document turns `fetched` and `has_text_layer` stays false.
+  Charged to the organization's monthly tokens: the worst case is reserved before the first
+  request, the real usage settled after the last; the calls are logged as `transcription`. A page
+  no answer gave is marked in the text, listed in the record and named in `last_error`
+  (`transcription_gaps: …`), never filled in. Then it queues what `process-upload` queues for a
+  readable file. Needs Anthropic's own API (a gateway carries text only). Public documents are
+  not transcribed. The record also keeps where each page stands in the text (`pageSpans`): when
+  `read-expert-search` has read a transcribed scan, the pages its quotes come from are read a
+  second time, each alone (`ScanQuoteCheck`, charged the same way), and every position stores
+  whether that reading holds its quote too (`scanCheck`: `confirmed`, `differs` or `unchecked`).
+  A transcription can put a plausible word where the page prints another; two readings made
+  apart rarely do it alike.
 - **`summarise-notice`**: only for a notice with requirements and no summary, with
-  `EXTRACTION_ENABLED` and a key. The extractor has no summary-only mode: the same Module 1 call
-  is made (established keys excluded) and only the summary and confidence are kept; drafts are
-  counted in `stats.draftsDiscarded` and discarded (they would bypass the pass's ledger).
+  `EXTRACTION_ENABLED` and a key. The extractor has no summary-only mode: the one Module 1
+  request that carries the summary is made (the `selection` answer) and only the summary and
+  confidence are kept; the drafts beside it are counted in `stats.draftsDiscarded` and discarded
+  (they would bypass the pass's ledger).
 - **`extract-pending`**: open focus opportunities (known focus group only), `pendingDecision`
   per notice (a document newer than the last successful run makes it due when L3 is asked for),
   at most `limit` `extract-notice` jobs at the deepest layer set the deployment can pay for.

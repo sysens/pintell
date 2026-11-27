@@ -1,26 +1,33 @@
 import {
+  awaitsTranscription,
   type ErrorCode,
   errorCodeSchema,
   type ExpertDirectoryCard,
   type ExpertSearch,
+  type ExpertSearchDetail,
   type ExpertSearchPosition,
   type ExpertSearchState,
   type LocalizedText,
   positionProfileOf,
   type StoredSearchPosition,
+  type TextSource,
 } from '@pintell/contracts';
 import { joinPositionParts } from '@pintell/domain/compliance';
 import {
   compareExpertFits,
+  type ExpertEngagement,
+  expertFitScorer,
   type ExpertProfileFacts,
   isStaffPool,
-  scoreExpertFit,
 } from '@pintell/domain/matching';
 
+import type { CardParts } from '../expert-view.js';
+import type { PositionChecks } from './expert-evidence.repository.js';
+import { withEvidence } from './expert-evidence-view.js';
 import type { SearchRecord } from './expert-searches.repository.js';
 
 /** Experts shown per position: the best fits, not the whole seat. */
-export const MATCHES_PER_POSITION = 5;
+export const MATCHES_PER_POSITION = 10;
 
 /** The error code a refused document's `last_error` opens with, if it is one. */
 function refusalCode(lastError: string | null): ErrorCode | null {
@@ -50,11 +57,29 @@ export function searchState(
     case 'rejected':
       return { state: 'failed', failureCode: refusalCode(record.lastError) ?? 'document_rejected' };
     case 'no_text':
+      // A scan queued for transcription is being read, page by page; any other
+      // file without text is one no extractor could open.
+      return awaitsTranscription(record)
+        ? { state: 'reading', failureCode: null }
+        : { state: 'failed', failureCode: 'unsupported_document' };
     case 'access_denied':
     case 'unreachable':
-      // A scan without a text layer, or a file no extractor could open.
       return { state: 'failed', failureCode: 'unsupported_document' };
   }
+}
+
+/**
+ * Where the text a search was read from comes from. For a scan the quotes
+ * were matched against the model's transcription of its pages, which the
+ * page has to say; a transcription with pages missing may lack positions.
+ */
+export function searchText(
+  record: Pick<SearchRecord, 'textSource' | 'textIncomplete'>,
+): Pick<ExpertSearchDetail, 'textSource' | 'textIncomplete'> {
+  return {
+    textSource: record.textSource,
+    textIncomplete: record.textSource === 'transcribed' && record.textIncomplete,
+  };
 }
 
 /** A position of a search as it is shown: joined from its parts, with an id. */
@@ -70,10 +95,16 @@ const keyRank = (position: StoredSearchPosition): number =>
  * Key experts first — they are scored by name and decide the proposal — and
  * otherwise in the document's own order.
  */
-export function shownPositions(stored: readonly StoredSearchPosition[]): {
+export function shownPositions(
+  stored: readonly StoredSearchPosition[],
+  textSource: TextSource | null = null,
+): {
   readonly positions: ShownPosition[];
   readonly withheld: number;
 } {
+  // A scan read before quotes were checked a second time, or whose check broke:
+  // its quotes are shown as not checked, never passed off as the file's own words.
+  const unchecked = textSource === 'transcribed' ? { scanCheck: 'unchecked' as const } : {};
   const verified = stored.filter(
     (position) => position.grounding === 'verified' && position.evidenceQuote.trim() !== '',
   );
@@ -84,7 +115,11 @@ export function shownPositions(stored: readonly StoredSearchPosition[]): {
       (left, right) => keyRank(left.position) - keyRank(right.position) || left.place - right.place,
     );
   return {
-    positions: seats.map(({ position }, index) => ({ ...position, id: `p${index + 1}` })),
+    positions: seats.map(({ position }, index) => ({
+      ...unchecked,
+      ...position,
+      id: `p${index + 1}`,
+    })),
     withheld: stored.length - verified.length,
   };
 }
@@ -108,10 +143,53 @@ export interface SeatPool {
   /** Everyone the seat holds; `cards` may be the most recently updated of them. */
   readonly total: number;
   readonly cards: readonly ExpertDirectoryCard[];
+  /** What each card sums up, row by row; an expert absent from it is known by the card alone. */
+  readonly histories?: ReadonlyMap<string, ExpertHistory>;
 }
 
-/** What a card shows that a position can be held against. */
-export function profileOf(card: ExpertDirectoryCard): ExpertProfileFacts {
+/** What a card only sums up: every engagement, and what each degree is in. */
+export interface ExpertHistory {
+  readonly engagements: readonly ExpertEngagement[];
+  readonly fieldsOfStudy: readonly string[];
+}
+
+const NO_HISTORY: ExpertHistory = { engagements: [], fieldsOfStudy: [] };
+
+/** The history of every expert the rows of `parts` belong to. */
+export function historiesOf(
+  parts: Pick<CardParts, 'periods' | 'degrees'>,
+): Map<string, ExpertHistory> {
+  const histories = new Map<string, { engagements: ExpertEngagement[]; fieldsOfStudy: string[] }>();
+  const of = (expertId: string) => {
+    const known = histories.get(expertId);
+    if (known !== undefined) {
+      return known;
+    }
+    const opened = { engagements: [], fieldsOfStudy: [] };
+    histories.set(expertId, opened);
+    return opened;
+  };
+  for (const period of parts.periods) {
+    of(period.expertId).engagements.push({
+      title: period.jobName,
+      region: period.regionName,
+      startDate: period.startDate,
+      endDate: period.endDate,
+    });
+  }
+  for (const degree of parts.degrees) {
+    if (degree.fieldOfStudy !== null && degree.fieldOfStudy.trim() !== '') {
+      of(degree.expertId).fieldsOfStudy.push(degree.fieldOfStudy);
+    }
+  }
+  return histories;
+}
+
+/** What a profile shows that a position can be held against. */
+export function profileOf(
+  card: ExpertDirectoryCard,
+  history: ExpertHistory = NO_HISTORY,
+): ExpertProfileFacts {
   const titles = [
     card.briefInfo,
     card.latestJob?.jobTitle?.name ?? null,
@@ -121,19 +199,30 @@ export function profileOf(card: ExpertDirectoryCard): ExpertProfileFacts {
     titles: titles.filter((title) => title !== null),
     experienceYears: card.experienceYears,
     degree: card.degree?.degree ?? null,
-    languages: card.languages.map((entry) => entry.language.name),
+    fieldsOfStudy: [
+      ...new Set([card.degree?.fieldOfStudy ?? null, ...history.fieldsOfStudy]),
+    ].filter((field) => field !== null),
+    languages: card.languages.map((entry) => ({
+      name: entry.language.name,
+      proficiency: entry.proficiency,
+    })),
+    engagements: history.engagements,
   };
 }
 
 /**
  * A position with the experts of its seat who fit it best. Every candidate of
- * the pool is scored (domain `scoreExpertFit`); ties go to the name, so the
- * same search shows the same people in the same order.
+ * the pool is scored (domain `expertFitScorer`); ties go to the name, so the
+ * same search shows the same people in the same order. `today` is where an
+ * ongoing engagement's years are counted to; `checks` is what an evidence
+ * check found for these candidates (`withEvidence`).
  */
 export function matchPosition(
   position: ShownPosition,
   pool: SeatPool | undefined,
+  options: { readonly today?: string; readonly checks?: PositionChecks } = {},
 ): ExpertSearchPosition {
+  const today = options.today ?? new Date().toISOString().slice(0, 10);
   const shown = {
     id: position.id,
     title: position.title,
@@ -144,12 +233,14 @@ export function matchPosition(
     assessment: position.assessment,
     ...positionProfileOf(position),
     evidenceQuote: position.evidenceQuote,
+    scanCheck: position.scanCheck ?? null,
   };
   if (pool === undefined) {
-    return { ...shown, seat: null, matches: [], candidates: 0 };
+    return { ...shown, seat: null, candidates: 0, ...withEvidence(position, [], options.checks) };
   }
+  const fitOf = expertFitScorer(position, today);
   const matches = pool.cards
-    .map((expert) => ({ expert, fit: scoreExpertFit(position, profileOf(expert)) }))
+    .map((expert) => ({ expert, fit: fitOf(profileOf(expert, pool.histories?.get(expert.id))) }))
     .sort(
       (left, right) =>
         compareExpertFits(left.fit, right.fit) ||
@@ -162,6 +253,12 @@ export function matchPosition(
       score: fit.score,
       coverage: fit.coverage,
       factors: [...fit.factors],
+      evidence: null,
     }));
-  return { ...shown, seat: pool.seat, matches, candidates: pool.total };
+  return {
+    ...shown,
+    seat: pool.seat,
+    candidates: pool.total,
+    ...withEvidence(position, matches, options.checks),
+  };
 }

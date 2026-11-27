@@ -1,13 +1,14 @@
 import type { Grounding } from '@pintell/contracts';
 
-import { containsQuote, QuoteMatcher } from '../text/quote.js';
+import { containsQuote, QuoteMatcher, quoteNeedle } from '../text/quote.js';
 
 /**
  * Does the quote an extraction claims actually appear in what it read?
  *
  * The output is a published number: the grounding rate backs the product's
  * headline claim — no assertion without a verifiable quote — so this is the
- * one place that decides it, and it decides by exact canonical match only.
+ * one place that decides it, and it decides by exact canonical match only
+ * (`positionRequoter` shortens a quote to what matches; it never loosens the match).
  *
  * A failed check is data, not an error. The row is stored `not_found` and
  * withheld from every verdict; discarding it instead would leave the model's
@@ -45,6 +46,45 @@ export function sourceVerifier(
 ): (quote: string | null | undefined) => QuoteVerdict {
   const matcher = new QuoteMatcher(source);
   return (quote) => (matcher.contains(quote) ? 'verified' : 'not_found');
+}
+
+/** The stretch must be most of what was quoted… */
+const HELD_SHARE = 0.6;
+/** …and say more than the title: a name printed somewhere is not a position asked for. */
+const MIN_CONTEXT_CHARS = 12;
+
+/** A position's quote as its source holds it, or null when the source holds too little of it. */
+export type PositionRequoter = (quote: string, title: string) => string | null;
+
+/**
+ * For a position whose quote was not found: the stretch of that quote around
+ * the position's title that the source does hold, in the source's own words.
+ *
+ * A staffing table comes out of a PDF with its cells interleaved ("…, стаж |
+ * дней | работы не менее 10 лет"), and a model copying a row can skip the
+ * stray fragment. Its quote then fails the check although the row is real,
+ * and a position the document asks for was withheld from the bidder — a miss
+ * that costs more than the quote was wrong. Requirements get no such second
+ * reading: their quotes carry the figures a verdict rests on.
+ *
+ * The rule stays exact. What is returned is copied from the source, replaces
+ * the quote, and is itself found by `verifyQuote`; a paraphrase or an
+ * invented row holds no such stretch. The caller counts every use, so the
+ * share of positions that needed it stays a published number.
+ */
+export function positionRequoter(source: string | null | undefined): PositionRequoter {
+  const matcher = new QuoteMatcher(source);
+  return (quote, title) => {
+    const range = matcher.findAround(quote, title);
+    if (range === null) {
+      return null;
+    }
+    const held = matcher.text.slice(range.start, range.end);
+    const enough =
+      held.length >= quoteNeedle(quote).length * HELD_SHARE &&
+      held.length >= quoteNeedle(title).length + MIN_CONTEXT_CHARS;
+    return enough ? held : null;
+  };
 }
 
 /**

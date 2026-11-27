@@ -36,6 +36,8 @@ export interface PositionFacts extends PositionProfile {
 /** One statement of a position, with whichever of its facts the caller holds. */
 export interface PositionPart extends Partial<PositionFacts> {
   readonly title: string;
+  /** The document's own words the part was read from, when the caller holds them. */
+  readonly evidenceQuote?: string | null;
 }
 
 /** A stored position, with whichever of its facts the caller selected. */
@@ -112,6 +114,25 @@ export function seatName(title: string): string {
   return label(plain).split(' ').map(singular).join(' ');
 }
 
+/** A seat's number, "no. 1" or "#2": what tells two seats of one name apart. */
+const SEAT_NUMBER = /\s+(?:no\.?\s*|#)?\d+$/u;
+
+/** A title or a quote as bare words, so that one name can be found inside the other. */
+const words = (text: string): string =>
+  seatName(text)
+    .replace(/[^\p{L}\p{N}/' ]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim();
+
+/** Whether a quote prints two names side by side, in either order. */
+function printsTogether(quote: string | null | undefined, one: string, other: string): boolean {
+  if (quote === null || quote === undefined) {
+    return false;
+  }
+  const text = ` ${words(quote)} `;
+  return text.includes(` ${one} ${other} `) || text.includes(` ${other} ${one} `);
+}
+
 interface Seat<P> {
   readonly name: string;
   /** The team list the seat stands in; null until a part names one. */
@@ -134,7 +155,8 @@ interface Seat<P> {
  * contradict. Where it could belong to several it joins none: it is kept as a
  * seat of its own if it states anything, and left out if it only repeats the
  * name — a third "Quantity Surveyor" nobody asked for would be a seat the
- * tender does not have.
+ * tender does not have. Nor is a name the document gives to a seat it describes
+ * elsewhere a seat of its own (`restates`).
  */
 export function joinPositionParts<P extends PositionPart>(
   parts: readonly P[],
@@ -172,11 +194,45 @@ export function joinPositionParts<P extends PositionPart>(
       dropped += 1;
     }
   }
+  const restated = new Set(seats.filter((seat) => restates(seat, seats)));
+  for (const seat of restated) {
+    dropped += seat.parts.length;
+  }
   const rows = seats
+    .filter((seat) => !restated.has(seat))
     .map((seat) => seat.parts.toSorted((left, right) => left.place - right.place))
     .sort((left, right) => (left[0]?.place ?? 0) - (right[0]?.place ?? 0))
     .map((members) => members.map((member) => member.part).reduce(completed));
   return { rows, dropped };
+}
+
+/**
+ * Whether a seat nothing is said about only names, a second time, a seat the
+ * document does describe. Two signs, both the document's own: its name is one
+ * of those a longer title joins or numbers (a footnote's "Road Inspector"
+ * beside "Site Supervisor / Road Inspector no. 1"), or the document prints it
+ * next to the other name where that seat's requirements are stated ("… for the
+ * Project Scheduling/Control Expert Project Planning/Monitoring/Reporting
+ * Expert (PMRE)"). A name merely mentioned in another seat's sentence is not
+ * one: "a Hydrologist and a Geologist" are two seats.
+ */
+function restates<P extends PositionPart>(bare: Seat<P>, seats: readonly Seat<P>[]): boolean {
+  if (bare.parts.some(({ part }) => statesAnything(part))) {
+    return false;
+  }
+  const name = words(bare.name);
+  return seats.some((seat) => {
+    const other = words(seat.name);
+    if (seat === bare || other === name) {
+      return false;
+    }
+    return (
+      other.split('/').some((one) => one.replace(SEAT_NUMBER, '') === name) ||
+      seat.parts.some(
+        ({ part }) => statesAnything(part) && printsTogether(part.evidenceQuote, name, other),
+      )
+    );
+  });
 }
 
 function statesAnything(part: PositionPart): boolean {

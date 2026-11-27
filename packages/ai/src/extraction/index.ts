@@ -1,9 +1,4 @@
-export {
-  type DocumentReading,
-  type DocumentReadRequest,
-  emptyOutput,
-  readDocument,
-} from './document-reader.js';
+export { type DocumentReading, type DocumentReadRequest, readDocument } from './document-reader.js';
 export {
   chunkDocument,
   type ChunkingOptions,
@@ -37,13 +32,7 @@ export {
   keyCatalogue,
   type VocabularyEntry,
 } from './key-catalogue.js';
-export {
-  ANSWER_SECTIONS,
-  type AnswerSection,
-  type ExtractionOutput,
-  namespaceKey,
-  type RejectedRow,
-} from './normalise.js';
+export { type ExtractionOutput, namespaceKey, type RejectedRow } from './normalise.js';
 export {
   boundSource,
   type BoundedSource,
@@ -57,6 +46,11 @@ export {
   worthAsking,
 } from './notice-body.js';
 export {
+  ANSWER_CONTENTS,
+  ANSWER_PARTS,
+  ANSWER_SECTIONS,
+  answerCarries,
+  type AnswerSection,
   EXTRACTION_ANSWERS,
   type ExtractionAnswer,
   extractionOutputFormat,
@@ -71,10 +65,18 @@ export {
 } from './prompt/system-prompt.js';
 export {
   EXTRACTION_DEFAULTS,
+  extractionMaxTokens,
   type ExtractionRequest,
   type ExtractionResult,
   type ExtractorDependencies,
+  LONG_DOCUMENT,
   RequirementExtractor,
 } from './requirement-extractor.js';
 export { sentences, sentenceSpans, type Span } from './sentences.js';
+export {
+  type AnswerResult,
+  emptyOutput,
+  mergeAnswers,
+  type SourceReading,
+} from './source-reading.js';
 export { mergeTenderRules, readTenderRules, type TenderRulesReading } from './tender-rules.js';

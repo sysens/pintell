@@ -11,7 +11,7 @@ import type {
   Locale,
 } from '@pintell/contracts';
 import type { ObjectStore } from '@pintell/documents/storage';
-import { rolesForSeat, seatForPosition, seatsFilling } from '@pintell/domain/matching';
+import { seatForPosition } from '@pintell/domain/matching';
 
 import type { Principal } from '../../../common/auth/principal.js';
 import { AppError, notFound } from '../../../common/errors/app-error.js';
@@ -25,27 +25,15 @@ import { requireLandedUpload } from '../../documents/upload-verification.js';
 import { UploadsRepository } from '../../documents/uploads.repository.js';
 import type { UploadActor } from '../../documents/uploads.service.js';
 import { isUuid, organizationOf } from '../../member/active-organization.js';
-import { DirectoryRepository } from '../directory.repository.js';
-import { localized } from '../expert-view.js';
-import { ExpertsService } from '../experts.service.js';
-import { matchPosition, type SeatPool, shownPositions, toSearch } from './expert-search-view.js';
-import {
-  ExpertSearchesRepository,
-  seatCandidates,
-  type SearchRecord,
-} from './expert-searches.repository.js';
+import { ExpertEvidenceRepository } from './expert-evidence.repository.js';
+import { matchPosition, searchText, shownPositions, toSearch } from './expert-search-view.js';
+import { ExpertSearchesRepository, type SearchRecord } from './expert-searches.repository.js';
+import { SeatPools } from './seat-pools.js';
 
 /** Presigned PUTs live ten minutes, as a tender's uploads do. */
 const UPLOAD_URL_TTL_SECONDS = 600;
 /** The searches a list shows: the organization's most recent. */
 const LIST_LIMIT = 50;
-/**
- * The candidates of one seat that are scored, most recently updated first. A
- * seat holds a few hundred experts; the ceiling keeps one request bounded if
- * the directory grows past that.
- */
-export const CANDIDATE_POOL = 500;
-
 /** The name a search goes by: its file's, without the extension. */
 function titleOf(filename: string): string {
   const name = filename.replace(/\.[^.]+$/u, '').trim();
@@ -68,8 +56,9 @@ export class ExpertSearchesService {
   constructor(
     private readonly searches: ExpertSearchesRepository,
     private readonly uploads: UploadsRepository,
-    private readonly directory: DirectoryRepository,
-    private readonly experts: ExpertsService,
+    private readonly pools: SeatPools,
+    @Inject(ExpertEvidenceRepository)
+    private readonly evidence: Pick<ExpertEvidenceRepository, 'read'>,
     @InjectObjectStore()
     private readonly store: Pick<ObjectStore, 'presignUpload' | 'verifyUpload' | 'deleteObject'>,
     @InjectAuthz() private readonly authz: Pick<Authz, 'writeRelationships'>,
@@ -192,79 +181,33 @@ export class ExpertSearchesService {
     const record = await this.owned(principal, searchId);
     const summary = toSearch(record);
     if (summary.state !== 'ready') {
-      return { ...summary, positions: [], withheld: 0 };
+      return { ...summary, ...searchText(record), positions: [], withheld: 0 };
     }
-    const { positions, withheld } = shownPositions(record.positions);
+    const { positions, withheld } = shownPositions(record.positions, record.textSource);
     const seated = positions.map((position) => ({
       position,
       seat: seatForPosition(position.title),
     }));
-    const pools = await this.pools(
-      seated.flatMap(({ seat }) => (seat === null ? [] : [seat])),
-      locale,
-    );
+    const [pools, checks] = await Promise.all([
+      this.pools.load(
+        seated.flatMap(({ seat }) => (seat === null ? [] : [seat])),
+        locale,
+      ),
+      this.evidence.read(
+        searchId,
+        positions.map((position) => position.id),
+      ),
+    ]);
     return {
       ...summary,
       positions: seated.map(({ position, seat }) =>
-        matchPosition(position, seat === null ? undefined : pools.get(seat)),
+        matchPosition(position, seat === null ? undefined : pools.get(seat), {
+          checks: checks.get(position.id),
+        }),
       ),
       withheld,
+      ...searchText(record),
     };
-  }
-
-  /** The candidates of each seat, read once however many positions share it. */
-  private async pools(slugs: readonly string[], locale: Locale): Promise<Map<string, SeatPool>> {
-    const wanted = [...new Set(slugs)];
-    const known = new Map(
-      (await this.searches.seats([...new Set(wanted.flatMap(seatsFilling))])).map((seat) => [
-        seat.slug,
-        seat,
-      ]),
-    );
-    const loaded = await Promise.all(
-      wanted
-        .flatMap((slug) => {
-          const seat = known.get(slug);
-          return seat === undefined ? [] : [seat];
-        })
-        .map(async (seat) => {
-          const filling = seatsFilling(seat.slug);
-          const candidates = [
-            seatCandidates(
-              filling.flatMap((slug) => known.get(slug)?.id ?? []),
-              filling.flatMap(rolesForSeat),
-            ),
-          ];
-          const [bases, total] = await Promise.all([
-            this.directory.page(candidates, {
-              sort: 'updated',
-              limit: CANDIDATE_POOL,
-              offset: 0,
-              locale,
-            }),
-            this.directory.count(candidates),
-          ]);
-          return { seat, bases, total };
-        }),
-    );
-    // An expert may sit in one seat and be found for another by a role: one card each.
-    const bases = new Map(loaded.flatMap((entry) => entry.bases).map((base) => [base.id, base]));
-    const cards = new Map(
-      (await this.experts.cards([...bases.values()])).map((card) => [card.id, card]),
-    );
-    return new Map(
-      loaded.map(({ seat, bases: seatBases, total }) => [
-        seat.slug,
-        {
-          seat: { id: seat.id, slug: seat.slug, name: localized(seat) },
-          total,
-          cards: seatBases.flatMap((base) => {
-            const card = cards.get(base.id);
-            return card === undefined ? [] : [card];
-          }),
-        },
-      ]),
-    );
   }
 
   /** The caller's organization's search, or 404 — another organization's does not exist. */

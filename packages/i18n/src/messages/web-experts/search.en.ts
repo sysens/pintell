@@ -71,6 +71,10 @@ export const expertSearchEn = {
         'The document may not list the experts it needs: a Request for Expressions of Interest often does not. Upload the Terms of Reference or the Request for Proposals.',
       disclaimer:
         'Suggestions from the directory, ranked by what each profile shows. A fact a profile does not state is never counted against the expert.',
+      transcribed:
+        'This document is a scan. AI transcribed its pages, and every quote below was checked against that transcription, not against a text layer of the file. Compare the figures that matter with the scan itself.',
+      transcribedIncomplete:
+        'Some pages of the scan could not be transcribed. Positions stated on those pages are not shown.',
     },
     position: {
       key: 'Key expert',
@@ -94,6 +98,10 @@ export const expertSearchEn = {
       languages: 'Languages',
       qualifications: 'Qualifications',
       quote: 'Source text',
+      scanConfirmed: 'A second reading of the scan gives the same text.',
+      scanDiffers:
+        'A second reading of the scan gives different words here. Check this passage against the scan before relying on it.',
+      scanUnchecked: 'Not checked by a second reading of the scan.',
       matches: 'Best-fitting experts',
       seat: 'Searched in the category “{seat}”',
       candidates: '{count, plural, one {# expert considered} other {# experts considered}}',
@@ -101,21 +109,64 @@ export const expertSearchEn = {
       noSeat: 'The directory has no category for this position yet, so no experts are suggested.',
       noMatches: 'The directory has no experts in this category yet.',
     },
+    evidence: {
+      how: 'A model reads each profile shown here and quotes what it says of every requirement of the position. The check uses your organization’s AI allowance.',
+      start: 'Check {count, plural, one {# profile} other {# profiles}} with AI',
+      running: 'Reading the profiles…',
+      nothingToCheck: 'Every candidate shown here was already checked.',
+      limitReached: 'Today’s allowance of AI checks is used up. Try again tomorrow.',
+      allChecked: 'Every candidate shown here was checked with AI.',
+      failed: {
+        quota: 'The organization’s monthly AI allowance is used up: the profiles were not read.',
+        other: 'The profiles could not be read. Try again later.',
+      },
+      score: 'AI {score}%',
+      scoreHint:
+        'From what a model found in the profile, quoted from it, by the same weights as the fit.',
+      details: 'What the AI found in the profile',
+      requirement: {
+        role: 'Role',
+        specific: 'Experience in the specialty',
+        similar: 'Similar assignments',
+        experience: 'Experience overall',
+        education: 'Education',
+        languages: 'Languages and region',
+        qualifications: 'Qualifications',
+      },
+      outcome: {
+        met: 'meets',
+        partial: 'in part',
+        unmet: 'does not meet',
+        unknown: 'not stated',
+      },
+    },
     match: {
       score: 'Fit {score}%',
       unconfirmed: 'By category only',
       unconfirmedHint: 'The profile states nothing this position can be checked against.',
+      gapHint: 'The profile shows less than the position requires: the fit is held at 59% at most.',
+      coverage: 'The profile speaks to {percent}% of what the position asks.',
       factor: {
         seat: 'Category',
         title: 'Role',
+        specific: 'In the specialty',
+        similar: 'Similar assignments',
         experience: 'Experience',
-        education: 'Education',
+        education: 'Degree',
+        field: 'Field of study',
         languages: 'Languages',
+        region: 'Countries worked in',
       },
+      preferred: '{factor} (preferred)',
       outcome: {
         met: '{factor}: meets',
+        partial: '{factor}: in part',
         unmet: '{factor}: does not meet',
         unknown: '{factor}: not stated',
+      },
+      measure: {
+        years: '{factor}: {held, plural, one {# year} other {# years}} of {asked} asked',
+        count: '{factor}: {held} of {asked} asked',
       },
       years: '{count, plural, one {# year} other {# years}}',
     },

@@ -45,11 +45,13 @@ export const pipelineAiUsageEn = {
     },
     features: {
       extraction: 'Requirement extraction',
+      transcription: 'Scan transcription',
       chat: 'Assistant chat',
       tor_letter: 'ToR request letter',
       similarity: 'Similar-work check',
       classification: 'Classification',
       search: 'Web search',
+      expert_evidence: 'Expert evidence check',
       other: 'Other',
     },
     failures: {

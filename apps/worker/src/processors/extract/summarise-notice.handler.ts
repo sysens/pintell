@@ -1,12 +1,12 @@
 import {
   boundSource,
+  type ExtractionAnswer,
   type ExtractionResult,
   keyCatalogue,
   planDocument,
   type RequirementExtractor,
 } from '@pintell/ai/extraction';
 import { ensureError, type ExtractionLayer, type JsonObject } from '@pintell/contracts';
-import { establishedKeys } from '@pintell/domain/compliance';
 import { canonical } from '@pintell/domain/text';
 import type { JobPayload } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
@@ -22,6 +22,9 @@ import { chooseDocuments } from './notice-sources.js';
 import { cacheTokensOf, summaryWrite, usageOfCalls } from './readings.js';
 import { microToUsd, NO_ROWS, type RunWrite } from './run-write.js';
 import { SpendGuard, type SpendHold } from './spend-cap.js';
+
+/** The one answer that carries the scope summary; it returns no requirement, so no key is excluded. */
+const ANSWER = 'selection' satisfies ExtractionAnswer;
 
 /** The source a summary is written from, and the layer its run is recorded under. */
 interface SummarySource {
@@ -57,14 +60,15 @@ async function summarySource(
  * call wrote one.
  *
  * Decision: `RequirementExtractor` has no summary-only mode, so this makes
- * the same Module 1 call extraction makes (same prompt version and output
- * path, `withScopeSummary`), with every established key excluded so the model
- * does not restate them, and keeps **only** the summary and the answer's
- * confidence. The drafts it returns are counted in the run's stats and
- * discarded: rows persisted outside `extract-notice` would bypass the pass's
- * grounding ledger, supersession and replacement rules. The call is recorded
- * as a run of purpose `summary`, so its cost is visible and counted against
- * the spend ceilings, while it never passes for the notice's latest extraction.
+ * the one Module 1 request that carries the summary (the `selection` answer:
+ * same prompt version and output path, `withScopeSummary`) and keeps **only**
+ * the summary and the answer's confidence. The drafts it returns beside it
+ * (evaluation criteria, required documents) are counted in the run's stats
+ * and discarded: rows persisted outside `extract-notice` would bypass the
+ * pass's grounding ledger, supersession and replacement rules. The call is
+ * recorded as a run of purpose `summary`, so its cost is visible and counted
+ * against the spend ceilings, while it never passes for the notice's latest
+ * extraction.
  *
  * Paid: runs only with EXTRACTION_ENABLED, a model key and room under the ceilings.
  */
@@ -100,11 +104,11 @@ export class SummariseNoticeHandler {
     if (source === null) {
       return { skipped: 'no_source' };
     }
-    const excludeKeys = [...establishedKeys(await this.store.publicKeys(notice.id))];
     const roleSlugs = await this.store.roleSlugs();
     const keys = keyCatalogue(await this.store.keyVocabulary());
     // The call's worst case is held before it is made; the run's booking drops it.
     const hold = this.spend.open('extraction');
+    // One request: the summary travels in the selection answer (`ANSWER`).
     const cap = await hold.cover([extractionCall(source.text.length)]);
     if (cap !== null) {
       return { skipped: 'spend_cap', cap };
@@ -119,8 +123,8 @@ export class SummariseNoticeHandler {
           kind: source.kind,
           roleSlugs,
           keys,
-          excludeKeys,
           withScopeSummary: true,
+          answer: ANSWER,
         },
         { signal: context.signal },
       );

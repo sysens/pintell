@@ -30,6 +30,7 @@ function held(
     textChars: 6761,
     hasTextLayer: true,
     noTextReason: null,
+    textSource: null,
     attempts: 1,
     error: null,
     extraction: null,

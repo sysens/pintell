@@ -115,6 +115,8 @@ function outcomeStats(result: PipelineResult, rows: ExtractedRows): JsonObject {
     otherKeys: rows.otherKeys.length,
     experts: rows.experts.length,
     expertsUnmapped: rows.experts.filter((row) => row.roleSlug === null).length,
+    // Positions whose quote was cut to what the document holds; beside the grounding counts on purpose.
+    expertsRequoted: outcome.requoted,
     evaluationCriteria: rows.criteria.length,
     requiredDocuments: rows.requiredDocuments.length,
     rejections: outcome.rejections.length,

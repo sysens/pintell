@@ -1,5 +1,7 @@
 import {
   API_ROUTES,
+  evidenceRequestResponseSchema,
+  type EvidenceRequestResponse,
   expertSearchDetailSchema,
   expertSearchListSchema,
   expertSearchSchema,
@@ -61,6 +63,24 @@ export function expertSearchesApi(t: Transport) {
           signal: options?.signal,
         },
         expertSearchDetailSchema,
+      ),
+    /**
+     * Asks for the candidates shown under one position to be checked by a
+     * model against its requirements. Paid from the organization's token
+     * budget; `get` shows `evidenceCheck.state` `running` until it is done.
+     */
+    checkEvidence: (
+      searchId: string,
+      positionId: string,
+      options?: CallOptions,
+    ): Promise<EvidenceRequestResponse> =>
+      t.json(
+        {
+          method: 'POST',
+          path: API_ROUTES.organization.expertSearchEvidence(searchId, positionId),
+          signal: options?.signal,
+        },
+        evidenceRequestResponseSchema,
       ),
   };
 }

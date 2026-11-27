@@ -6,6 +6,7 @@ import {
   documentOriginSchema,
   documentStatusSchema,
   noTextReasonSchema,
+  textSourceSchema,
 } from '../../enums/documents.js';
 import { documentStageSchema, extractionStateSchema } from '../../enums/product.js';
 import { errorCodeSchema } from '../../primitives/errors.js';
@@ -65,6 +66,12 @@ export const documentStateSchema = z.object({
   hasTextLayer: z.boolean().nullable(),
   /** Why no text came out, for `no_text` (a scan, an unopened archive…); null otherwise. */
   noTextReason: noTextReasonSchema.nullable().default(null),
+  /**
+   * Where the stored text comes from: `transcribed` for a scan whose pages the
+   * model transcribed, `extracted` for a file read through its own text layer;
+   * null while the document holds no text.
+   */
+  textSource: textSourceSchema.nullable().default(null),
   attempts: countSchema,
   error: documentErrorSchema.nullable(),
   extraction: documentExtractionSchema.nullable(),

@@ -191,6 +191,7 @@ export class RecommendationsRepository {
         grounding: requirements.grounding,
         evidenceQuote: requirements.evidenceQuote,
         sourceDocumentId: requirements.sourceDocumentId,
+        scanCheck: requirements.scanCheck,
         sourceKind: requirementSourceKind,
         ownerOrganizationId: requirements.ownerOrganizationId,
         runCreatedAt:

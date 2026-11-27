@@ -9,6 +9,7 @@ import { AwardRow } from '@/components/awards/award-row';
 import { ListPagination } from '@/components/common/list-pagination';
 import { MembersOnly } from '@/components/common/members-only';
 import { Container } from '@/components/layout/container';
+import { FilterSidebar } from '@/components/market/filter-sidebar';
 import { ListSearch } from '@/components/market/list-search';
 import { ResultsBar } from '@/components/market/list-toolbar';
 import { MarketStats, type MarketFigure } from '@/components/market/market-stats';
@@ -109,7 +110,7 @@ export default async function AwardsPage({ params, searchParams }: PageProps<'/[
               }}
             />
             <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-              <aside aria-label={t('filters.title')}>
+              <FilterSidebar label={t('filters.title')}>
                 <div className="lg:hidden">
                   <MobileFilters
                     title={t('filters.title')}
@@ -120,7 +121,7 @@ export default async function AwardsPage({ params, searchParams }: PageProps<'/[
                   </MobileFilters>
                 </div>
                 <div className="hidden lg:block">{filters}</div>
-              </aside>
+              </FilterSidebar>
               <section aria-labelledby="awards-results" className="flex min-w-0 flex-col gap-3">
                 <ResultsBar
                   id="awards-results"

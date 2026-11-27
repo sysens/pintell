@@ -1,8 +1,14 @@
-import { documentRefusal, keyCatalogue, type RequirementExtractor } from '@pintell/ai/extraction';
+import {
+  documentRefusal,
+  type ExtractionAnswer,
+  keyCatalogue,
+  type RequirementExtractor,
+} from '@pintell/ai/extraction';
 import {
   ensureError,
   type ErrorCode,
   positionProfileOf,
+  type ScanCheck,
   type StoredSearchPosition,
 } from '@pintell/contracts';
 import { canonical } from '@pintell/domain/text';
@@ -13,17 +19,27 @@ import { UnrecoverableError } from 'bullmq';
 import { Clock } from '../../infra/clock.js';
 import { ErrorReporter } from '../../infra/error-reporter.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
-import { ExpertSearchStore } from './expert-search-store.js';
+import { ExpertSearchStore, type PendingSearch } from './expert-search-store.js';
 import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
 import type { ExpertWrite } from './extracted-rows.js';
 import { ExtractionStore } from './extraction-store.js';
 import { layerAlerts } from './pass-report.js';
 import { runPipeline } from './pipeline.js';
 import { buildRunWrite, type RunWrite } from './run-write.js';
+import {
+  checkQuotedRows,
+  checkSummary,
+  type RowChecks,
+  ScanQuoteCheck,
+} from './scan-quote-check.js';
 import { UploadQuota, uploadReservationTokens } from './upload-quota.js';
 
-function storedPosition(row: ExpertWrite): StoredSearchPosition {
+/** The positions alone: all an expert search needs of a tender document, in one request per source. */
+const ANSWER = 'positions' satisfies ExtractionAnswer;
+
+function storedPosition(row: ExpertWrite, scanCheck?: ScanCheck): StoredSearchPosition {
   return {
+    ...(scanCheck === undefined ? {} : { scanCheck }),
     title: row.title,
     roleSlug: row.roleSlug,
     count: row.count,
@@ -45,6 +61,10 @@ function storedPosition(row: ExpertWrite): StoredSearchPosition {
  * its text), without a notice: nothing is seeded, and only the positions are
  * kept, on the search itself.
  *
+ * A scan's positions are quoted from its transcription, so the pages they
+ * come from are read a second time and each quote is marked with what that
+ * reading says (`ScanQuoteCheck`).
+ *
  * The reading is charged to the organization's monthly token budget, like
  * any model work done on its behalf. Either ending is written once: a retry
  * after it finds the search read and neither pays nor writes again.
@@ -58,6 +78,7 @@ export class ReadExpertSearchHandler {
     @Inject(REQUIREMENT_EXTRACTOR) private readonly extractor: RequirementExtractor | null,
     private readonly quota: UploadQuota,
     private readonly reporter: ErrorReporter,
+    @Inject(ScanQuoteCheck) private readonly scanCheck: Pick<ScanQuoteCheck, 'check'>,
   ) {}
 
   async handle(payload: JobPayload<'read-expert-search'>, context: JobContext): Promise<JobResult> {
@@ -95,7 +116,7 @@ export class ReadExpertSearchHandler {
     }
     const reservation = await this.quota.reserve(
       search.organizationId,
-      uploadReservationTokens(text),
+      uploadReservationTokens(text, this.extractor.requests(ANSWER).length),
       this.clock.now(),
     );
     if (reservation === null) {
@@ -114,9 +135,7 @@ export class ReadExpertSearchHandler {
         roleSlugs,
         keys: keyCatalogue(await this.store.keyVocabulary()),
         extractor: this.extractor,
-        // The positions alone: all an expert search needs, and the one answer
-        // whose schema the API compiles (output-schema.ts, `EXTRACTION_ANSWERS`).
-        answer: 'positions',
+        answer: ANSWER,
         signal: context.signal,
         onLayerFailure: layerAlerts(this.reporter, `expert-search:${search.id}`, context),
       });
@@ -144,19 +163,44 @@ export class ReadExpertSearchHandler {
     if (write.run.status === 'failed') {
       return this.#fail(search.id, 'service_unavailable', { error: write.run.error });
     }
-    const positions = write.rows.experts.map(storedPosition);
+    const rows = write.rows.experts;
+    const second = await this.#secondReading(search, rows, context);
+    const positions = rows.map((row, index) => storedPosition(row, second?.verdicts[index]));
+    const usage = {
+      inputTokens: billedInput + (second?.inputTokens ?? 0),
+      outputTokens: outputTokens + (second?.outputTokens ?? 0),
+    };
     await this.searches.finish(
       search.id,
-      { positions, model: write.run.model, inputTokens: billedInput, outputTokens },
+      { positions, model: write.run.model, ...usage },
       this.clock.now(),
     );
     return {
       status: write.run.status,
       positions: positions.length,
       verified: positions.filter((position) => position.grounding === 'verified').length,
-      inputTokens: billedInput,
-      outputTokens,
+      ...usage,
+      ...(second === null ? {} : { scanCheck: checkSummary(second) }),
     };
+  }
+
+  /**
+   * What a second reading of the scan says about the quotes to be shown; null
+   * when the document is no scan or the check itself broke. The reading that
+   * was just paid for stands either way: a broken check is reported, and its
+   * positions are stored without a verdict.
+   */
+  async #secondReading(
+    search: PendingSearch,
+    rows: readonly ExpertWrite[],
+    context: JobContext,
+  ): Promise<RowChecks | null> {
+    try {
+      return await checkQuotedRows(this.scanCheck, search, rows, context.signal);
+    } catch (caught) {
+      this.reporter.captureError(ensureError(caught), { check: 'scan-quote', searchId: search.id });
+      return null;
+    }
   }
 
   async #fail(

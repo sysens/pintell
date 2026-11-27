@@ -16,7 +16,12 @@ import { z } from 'zod';
 
 import { summariseIssues } from '../core/structured-output.js';
 import { clamp, criterionRow, documentRow, expertRow, requirementRow } from './answer-rows.js';
-import { type ScopeSummary, scopeSummarySchema } from './output-schema.js';
+import {
+  type AnswerSection,
+  type ExtractionAnswer,
+  type ScopeSummary,
+  scopeSummarySchema,
+} from './output-schema.js';
 import { readTenderRules } from './tender-rules.js';
 import { settleValueBasis } from './value-basis.js';
 
@@ -32,29 +37,39 @@ export const extractionEnvelopeSchema = z.object({
 });
 export type ExtractionEnvelope = z.infer<typeof extractionEnvelopeSchema>;
 
-/**
- * The outer shape of a `positions` answer, read into the full envelope with
- * the lists it was not asked for left empty.
- */
-export const positionsEnvelopeSchema = z
-  .object({ expertPositions: z.array(z.json()), extractionConfidence: z.number() })
-  .transform((answer): ExtractionEnvelope => ({
-    requirements: [],
-    expertPositions: answer.expertPositions,
-    evaluationCriteria: [],
-    requiredDocuments: [],
-    extractionConfidence: answer.extractionConfidence,
-  }));
+const NO_ROWS: Pick<
+  ExtractionEnvelope,
+  'requirements' | 'expertPositions' | 'evaluationCriteria' | 'requiredDocuments'
+> = { requirements: [], expertPositions: [], evaluationCriteria: [], requiredDocuments: [] };
+const rows = z.array(z.json());
 
-export const ANSWER_SECTIONS = [
-  'requirements',
-  'expertPositions',
-  'evaluationCriteria',
-  'requiredDocuments',
-  'scopeSummary',
-  'tenderRules',
-] as const;
-export type AnswerSection = (typeof ANSWER_SECTIONS)[number];
+/**
+ * The outer shape of each answer, read into the full envelope with the lists
+ * it was not asked for left empty. An answer must carry its own lists; what
+ * another answer would carry is not read from it.
+ */
+const ENVELOPES: Readonly<Record<ExtractionAnswer, z.ZodType<ExtractionEnvelope>>> = {
+  all: extractionEnvelopeSchema,
+  requirements: z
+    .object({ requirements: rows, extractionConfidence: z.number() })
+    .transform((answer) => ({ ...NO_ROWS, ...answer })),
+  positions: z
+    .object({ expertPositions: rows, extractionConfidence: z.number() })
+    .transform((answer) => ({ ...NO_ROWS, ...answer })),
+  selection: z
+    .object({
+      evaluationCriteria: rows,
+      requiredDocuments: rows,
+      scopeSummary: z.json().optional(),
+      tenderRules: z.json().optional(),
+      extractionConfidence: z.number(),
+    })
+    .transform((answer) => ({ ...NO_ROWS, ...answer })),
+};
+
+export function answerEnvelopeSchema(answer: ExtractionAnswer): z.ZodType<ExtractionEnvelope> {
+  return ENVELOPES[answer];
+}
 
 /** A row dropped at the boundary, kept as data so a prompt regression is visible. */
 export interface RejectedRow {

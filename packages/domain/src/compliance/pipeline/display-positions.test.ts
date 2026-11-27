@@ -209,4 +209,67 @@ describe('joinPositionParts', () => {
         .sort();
     expect(seats([...moldova].reverse())).toEqual(seats(moldova));
   });
+
+  it('leaves out a name the document gives to a seat it describes under a longer one', () => {
+    const staff = [
+      { ...part, title: 'Site Supervisor / Road Inspector no. 1', personMonths: 21 },
+      { ...part, title: 'Site Supervisor/ Road Inspector no. 2', personMonths: 21 },
+      // The staffing table's footnote: "The Road Inspector has the responsibility of the Site Supervisor …".
+      { ...part, title: 'Road Inspector' },
+      { ...part, title: 'Land Surveyor no.1', personMonths: 18 },
+      { ...part, title: 'Land Surveyor' },
+      { ...part, title: 'Bridge Inspector' },
+    ];
+    const { rows, dropped } = joinPositionParts(staff);
+    expect(rows.map((seat) => seat.title)).toEqual([
+      'Site Supervisor / Road Inspector no. 1',
+      'Site Supervisor/ Road Inspector no. 2',
+      'Land Surveyor no.1',
+      'Bridge Inspector',
+    ]);
+    expect(dropped).toBe(2);
+    expect(joinPositionParts([...staff].reverse()).rows).toHaveLength(4);
+  });
+
+  it('leaves out the second name a document prints beside the first where the seat is described', () => {
+    const { rows, dropped } = joinPositionParts([
+      {
+        ...part,
+        title: 'Project Planning/Monitoring/Reporting Expert (PMRE)',
+        code: 'PMRE',
+        generalExperienceYears: 7,
+        evidenceQuote:
+          'Specific Credentials and Job Description for the Project Scheduling/Control Expert Project Planning/Monitoring/Reporting Expert (PMRE) Section 7.',
+      },
+      {
+        ...part,
+        title: 'Project Scheduling/Control Expert',
+        evidenceQuote:
+          'Job Description: The Project Scheduling/Control Expert shall: - Monitor the timely submission by the Contractor of the Programme;',
+      },
+    ]);
+    expect(rows.map((seat) => seat.code)).toEqual(['PMRE']);
+    expect(dropped).toBe(1);
+  });
+
+  it("keeps a seat that another seat's sentence only mentions, and one named nowhere else", () => {
+    const sentence =
+      'The team shall include a Hydrologist with ten years of experience and a Geologist.';
+    const { rows, dropped } = joinPositionParts([
+      { ...part, title: 'Hydrologist', generalExperienceYears: 10, evidenceQuote: sentence },
+      { ...part, title: 'Geologist', evidenceQuote: sentence },
+      { ...part, title: 'Economist' },
+      // Two team lists that each name the seat and say nothing more stay two seats.
+      { ...part, title: 'Surveyor', staffGroup: 'Design' },
+      { ...part, title: 'Surveyor', staffGroup: 'Supervision' },
+    ]);
+    expect(rows.map((seat) => seat.title)).toEqual([
+      'Hydrologist',
+      'Geologist',
+      'Economist',
+      'Surveyor',
+      'Surveyor',
+    ]);
+    expect(dropped).toBe(0);
+  });
 });

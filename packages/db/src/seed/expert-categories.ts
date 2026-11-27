@@ -1,4 +1,6 @@
 import type { expertCategories } from '../schema/experts.js';
+import { ADVISORY_ROLE_SEATS } from './expert-role-seats-advisory.js';
+import { WORKS_ROLE_SEATS } from './expert-role-seats-works.js';
 import type { LocalizedName } from './types.js';
 
 interface CategorySeed {
@@ -7,8 +9,11 @@ interface CategorySeed {
 }
 
 /**
- * The seats an expert is added under, as the business listed them (legacy
- * migration experts/0011_seed_expert_categories), in their listed order.
+ * The seats an expert is added under: the fifteen the business listed first
+ * (legacy migration experts/0011_seed_expert_categories), in their listed
+ * order, then the roles of its key-expert list that had no seat. Every seat
+ * the matching rules can name (domain `RULED_SEATS`) is seeded here, and a
+ * seed never touches a category an operator already has.
  */
 export const EXPERT_CATEGORIES: readonly CategorySeed[] = [
   {
@@ -131,6 +136,8 @@ export const EXPERT_CATEGORIES: readonly CategorySeed[] = [
       ru: 'Инженер по пожарной безопасности и безопасности людей',
     },
   },
+  ...WORKS_ROLE_SEATS,
+  ...ADVISORY_ROLE_SEATS,
 ];
 
 export type ExpertCategoryRow = typeof expertCategories.$inferInsert;

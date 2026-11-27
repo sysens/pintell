@@ -11,7 +11,6 @@ import {
   indexNoticePayload,
   indexPendingPayload,
   processUploadPayload,
-  readExpertSearchPayload,
   recomputeNeighboursPayload,
   reindexScopePayload,
   summariseNoticePayload,
@@ -47,6 +46,7 @@ import {
   syncProjectsPayload,
 } from './payloads/operations.js';
 import { MIRROR_JOBS } from './registry-mirror.js';
+import { UPLOAD_READING_JOBS } from './registry-uploads.js';
 
 const ALL = '*';
 const once: JobOverrides = { attempts: 1 };
@@ -157,11 +157,7 @@ export const JOBS = {
     payload: extractUploadPayload,
     dedupe: (p) => [p.documentId],
   }),
-  'read-expert-search': defineJob({
-    queue: 'extract',
-    payload: readExpertSearchPayload,
-    dedupe: (p) => [p.searchId],
-  }),
+  ...UPLOAD_READING_JOBS,
   'summarise-notice': defineJob({
     queue: 'extract',
     payload: summariseNoticePayload,

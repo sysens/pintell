@@ -7,7 +7,13 @@ import { Clock } from '../../infra/clock.js';
 import { ErrorReporter } from '../../infra/error-reporter.js';
 import { JobProducer } from '../../infra/job-producer.js';
 import { LeaseStore } from '../../infra/lease.js';
-import { CLAUDE_CLIENT, DATABASE, WORKER_SETTINGS } from '../../infra/tokens.js';
+import {
+  CLAUDE_CLIENT,
+  CLAUDE_ROUTE,
+  DATABASE,
+  REDIS_CACHE,
+  WORKER_SETTINGS,
+} from '../../infra/tokens.js';
 import { type QueueProcessor, queueProcessorToken } from '../../runtime/handler.js';
 import {
   FixedClock,
@@ -27,7 +33,9 @@ import { ExtractModule } from './extract.module.js';
 @Module({
   providers: [
     { provide: DATABASE, useValue: {} },
+    { provide: REDIS_CACHE, useValue: {} },
     { provide: CLAUDE_CLIENT, useValue: null },
+    { provide: CLAUDE_ROUTE, useValue: 'none' },
     { provide: WORKER_SETTINGS, useValue: testSettings() },
     { provide: Clock, useValue: new FixedClock(new Date('2026-09-24T08:00:00.000Z')) },
     { provide: JobProducer, useValue: new RecordingJobProducer() },
@@ -37,7 +45,9 @@ import { ExtractModule } from './extract.module.js';
   ],
   exports: [
     DATABASE,
+    REDIS_CACHE,
     CLAUDE_CLIENT,
+    CLAUDE_ROUTE,
     WORKER_SETTINGS,
     Clock,
     JobProducer,

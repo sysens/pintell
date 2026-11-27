@@ -1,21 +1,31 @@
-import { type ClaudeClient, type ModelSettings, SimilarityJudge } from '@pintell/ai';
+import {
+  type ClaudeClient,
+  type ClaudeRoute,
+  EvidenceReader,
+  type ModelSettings,
+  SimilarityJudge,
+} from '@pintell/ai';
 import { Injectable, Module } from '@nestjs/common';
 
-import { CLAUDE_CLIENT } from '../../infra/tokens.js';
+import { CLAUDE_CLIENT, CLAUDE_ROUTE } from '../../infra/tokens.js';
 import {
   type BoundHandler,
   type QueueProcessor,
   queueProcessor,
   queueProcessorToken,
 } from '../../runtime/handler.js';
+import { CheckExpertEvidenceHandler, EVIDENCE_READER } from './check-expert-evidence.handler.js';
 import { DrizzleExtractionStore } from './drizzle-extraction-store.js';
+import { DrizzleEvidenceStore, EvidenceStore } from './evidence-store.js';
 import { DrizzleExpertSearchStore, ExpertSearchStore } from './expert-search-store.js';
 import {
   createExtractor,
+  createTranscriber,
   EXTRACTION_MODEL_SETTINGS,
   extractionModel,
   extractionModelSettings,
   REQUIREMENT_EXTRACTOR,
+  SCAN_TRANSCRIBER,
 } from './extract-config.js';
 import { ExtractNoticeHandler } from './extract-notice.handler.js';
 import { ExtractPendingHandler } from './extract-pending.handler.js';
@@ -24,10 +34,13 @@ import { ExtractionStore } from './extraction-store.js';
 import { FollowUpQueue } from './follow-ups.js';
 import { JudgeSimilarityHandler, SIMILARITY_JUDGE } from './judge-similarity.handler.js';
 import { ReadExpertSearchHandler } from './read-expert-search.handler.js';
+import { ScanQuoteCheck } from './scan-quote-check.js';
+import { DrizzleScanStore, ScanStore } from './scan-store.js';
 import { DrizzleSimilarityStore, SimilarityStore } from './similarity-store.js';
 import { EXTRACTION_MODEL, EXTRACTION_SPEND_CAPS, SpendGuard, spendCaps } from './spend-cap.js';
 import { DrizzleSpendLedger, SpendLedger } from './spend-ledger.js';
 import { SummariseNoticeHandler } from './summarise-notice.handler.js';
+import { TranscribeDocumentHandler } from './transcribe-document.handler.js';
 import { DrizzleUploadQuota, UploadQuota } from './upload-quota.js';
 
 @Injectable()
@@ -40,14 +53,18 @@ export class ExtractProcessor implements QueueProcessor {
     pending: ExtractPendingHandler,
     upload: ExtractUploadHandler,
     expertSearch: ReadExpertSearchHandler,
+    evidence: CheckExpertEvidenceHandler,
     summary: SummariseNoticeHandler,
     similarity: JudgeSimilarityHandler,
+    transcription: TranscribeDocumentHandler,
   ) {
     this.handlers = queueProcessor('extract', {
       'extract-notice': (payload, context) => notice.handle(payload, context),
       'extract-pending': (payload, context) => pending.handle(payload, context),
       'extract-upload': (payload, context) => upload.handle(payload, context),
       'read-expert-search': (payload, context) => expertSearch.handle(payload, context),
+      'transcribe-document': (payload, context) => transcription.handle(payload, context),
+      'check-expert-evidence': (payload, context) => evidence.handle(payload, context),
       'summarise-notice': (payload, context) => summary.handle(payload, context),
       'judge-similarity': (payload, context) => similarity.handle(payload, context),
     }).handlers;
@@ -56,8 +73,9 @@ export class ExtractProcessor implements QueueProcessor {
 
 /**
  * Requirement extraction — the AI pipeline's `extract` queue (L-21..L-31):
- * notice passes, private uploads, summaries, the sweep and the similarity
- * check an organization asks for (M3 §4.3).
+ * notice passes, private uploads and the transcription of their scans,
+ * summaries, the sweep and the similarity check an organization asks for
+ * (M3 §4.3).
  */
 @Module({
   providers: [
@@ -66,6 +84,8 @@ export class ExtractProcessor implements QueueProcessor {
     { provide: ExpertSearchStore, useClass: DrizzleExpertSearchStore },
     { provide: SimilarityStore, useClass: DrizzleSimilarityStore },
     { provide: SpendLedger, useClass: DrizzleSpendLedger },
+    { provide: ScanStore, useClass: DrizzleScanStore },
+    { provide: EvidenceStore, useClass: DrizzleEvidenceStore },
     // Parsed once, at boot: a model without a price stops the worker here.
     { provide: EXTRACTION_MODEL_SETTINGS, useFactory: () => extractionModelSettings() },
     {
@@ -80,18 +100,36 @@ export class ExtractProcessor implements QueueProcessor {
       inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS],
     },
     {
-      provide: REQUIREMENT_EXTRACTOR,
+      provide: EVIDENCE_READER,
       useFactory: (client: ClaudeClient | null, settings: Partial<ModelSettings>) =>
-        createExtractor(client, settings),
+        client === null ? null : new EvidenceReader(client, settings),
+      inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS],
+    },
+    {
+      provide: REQUIREMENT_EXTRACTOR,
+      useFactory: (
+        client: ClaudeClient | null,
+        settings: Partial<ModelSettings>,
+        route: ClaudeRoute,
+      ) => createExtractor(client, settings, route),
+      inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS, CLAUDE_ROUTE],
+    },
+    {
+      provide: SCAN_TRANSCRIBER,
+      useFactory: (client: ClaudeClient | null, settings: Partial<ModelSettings>) =>
+        createTranscriber(client, settings),
       inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS],
     },
     { provide: EXTRACTION_SPEND_CAPS, useFactory: () => spendCaps() },
     SpendGuard,
     FollowUpQueue,
+    ScanQuoteCheck,
     ExtractNoticeHandler,
     ExtractPendingHandler,
     ExtractUploadHandler,
     ReadExpertSearchHandler,
+    CheckExpertEvidenceHandler,
+    TranscribeDocumentHandler,
     SummariseNoticeHandler,
     JudgeSimilarityHandler,
     ExtractProcessor,

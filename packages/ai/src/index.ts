@@ -2,7 +2,8 @@
  * Model access for the worker and the API: the Claude client seam, request
  * assembly, cost accounting and failure reasons shared by every feature, plus
  * the ToR request letter. Feature areas have their own entry points:
- * `@pintell/ai/extraction`, `/chat`, `/embeddings`, `/enrichment`, `/rerank`.
+ * `@pintell/ai/extraction`, `/chat`, `/embeddings`, `/enrichment`, `/rerank`,
+ * `/transcription`.
  */
 export {
   callClaude,
@@ -67,6 +68,11 @@ export {
   supportsEffort,
   supportsRefusalFallback,
 } from './core/models.js';
+export {
+  GRAMMAR_WEIGHT_BUDGET,
+  GRAMMAR_WEIGHT_LIMIT,
+  grammarWeight,
+} from './core/grammar-weight.js';
 export { buildClaudeRequest, type RequestParts } from './core/request.js';
 export { parseJsonAnswer, type ParseResult } from './core/structured-output.js';
 export { type StructuredSchema, toStructuredSchema } from './core/structured-schema.js';
@@ -88,6 +94,23 @@ export {
   TOR_LETTER_PROMPT_VERSION,
   TOR_LETTER_SYSTEM_PROMPT,
 } from './letters/tor-letter-prompt.js';
+export {
+  cleanLines,
+  type EvidenceProfile,
+  quoteFound,
+  renderProfile,
+} from './evidence/profile-text.js';
+export {
+  EVIDENCE_DEFAULTS,
+  EVIDENCE_PROMPT_VERSION,
+  EVIDENCE_SYSTEM_PROMPT,
+  type EvidenceFinding,
+  EvidenceReader,
+  type EvidenceRequest,
+  type EvidenceRequirement,
+  type EvidenceResult,
+  verifiedFindings,
+} from './evidence/reader.js';
 export {
   SIMILARITY_DEFAULTS,
   SIMILARITY_PROMPT_VERSION,

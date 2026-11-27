@@ -11,6 +11,8 @@ import {
 import {
   type CreateExpertSearchBody,
   createExpertSearchBodySchema,
+  type EvidenceRequestResponse,
+  evidenceRequestResponseSchema,
   type ExpertSearch,
   type ExpertSearchDetail,
   expertSearchDetailSchema,
@@ -21,6 +23,7 @@ import {
   expertSearchTicketSchema,
   idSchema,
   type Locale,
+  searchPositionIdSchema,
 } from '@pintell/contracts';
 import type { FastifyRequest } from 'fastify';
 
@@ -31,6 +34,7 @@ import { RequestLocale } from '../../../common/http/locale.js';
 import { RateLimit } from '../../../common/rate-limit/rate-limit.policies.js';
 import { clientInfo } from '../../../infrastructure/audit/audit.service.js';
 import type { UploadActor } from '../../documents/uploads.service.js';
+import { ExpertEvidenceService } from './expert-evidence.service.js';
 import { ExpertSearchesService } from './expert-searches.service.js';
 
 function actorOf(principal: Principal, request: FastifyRequest): UploadActor {
@@ -44,7 +48,10 @@ function actorOf(principal: Principal, request: FastifyRequest): UploadActor {
 @Controller('organization/expert-searches')
 @RequireOrganization()
 export class ExpertSearchesController {
-  constructor(private readonly searches: ExpertSearchesService) {}
+  constructor(
+    private readonly searches: ExpertSearchesService,
+    private readonly evidence: ExpertEvidenceService,
+  ) {}
 
   @Post()
   @RateLimit('uploads')
@@ -83,5 +90,19 @@ export class ExpertSearchesController {
     @Req() request: FastifyRequest,
   ): Promise<ExpertSearch> {
     return this.searches.complete(actorOf(principal, request), id);
+  }
+
+  /** Asks for the candidates shown under one position to be checked against its requirements. */
+  @Post(':id/positions/:positionId/evidence')
+  @HttpCode(200)
+  @RateLimit('chat')
+  @SerializeOptions({ schema: evidenceRequestResponseSchema })
+  checkEvidence(
+    @Param('id', { schema: idSchema }) id: string,
+    @Param('positionId', { schema: searchPositionIdSchema }) positionId: string,
+    @CurrentPrincipal() principal: Principal,
+    @RequestLocale() locale: Locale,
+  ): Promise<EvidenceRequestResponse> {
+    return this.evidence.request(principal, id, positionId, locale);
   }
 }

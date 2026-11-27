@@ -5,6 +5,7 @@ import {
   documents,
   documentSpans,
   documentTexts,
+  EXTRACTED_TEXT,
   fxRates,
   mirrorState,
   noticeDocuments,
@@ -103,13 +104,12 @@ export class DrizzleMirrorTx extends DrizzleMirrorReads implements MirrorWrites 
       await this.db.delete(documentTexts).where(eq(documentTexts.documentId, id));
       return;
     }
+    // The feed's text is a parser's: it replaces a transcription, mark and record.
+    const row = { text: text.text, truncated: text.truncated, extractedAt: at, ...EXTRACTED_TEXT };
     await this.db
       .insert(documentTexts)
-      .values({ documentId: id, text: text.text, truncated: text.truncated, extractedAt: at })
-      .onConflictDoUpdate({
-        target: documentTexts.documentId,
-        set: { text: text.text, truncated: text.truncated, extractedAt: at },
-      });
+      .values({ documentId: id, ...row })
+      .onConflictDoUpdate({ target: documentTexts.documentId, set: row });
     for (const part of chunks(text.spans)) {
       await this.db.insert(documentSpans).values(part.map((span) => ({ ...span, documentId: id })));
     }

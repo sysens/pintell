@@ -1,11 +1,49 @@
-import type { Degree, MatchFactor, MatchOutcome } from '@pintell/contracts';
+import type { Degree, LanguageProficiency } from '@pintell/contracts';
+
+import { coveredYears } from './engagement-years.js';
+import {
+  clauses,
+  countriesIn,
+  isIn,
+  NOT_A_FIELD,
+  requiredDegree,
+  requiredFields,
+  requiredLanguages,
+  welcomedLanguages,
+} from './expert-fit-asks.js';
+import {
+  assess,
+  type Assessed,
+  type ExpertFit,
+  type FitFactor,
+  grade,
+  yearsShown,
+} from './expert-fit-grade.js';
+import {
+  distinctWords,
+  fits,
+  inSpecialty,
+  readTitle,
+  specialtyOf,
+  titleAlternatives,
+} from './expert-fit-titles.js';
+import { seatForPosition } from './expert-seats.js';
 
 /**
  * How well one directory expert fits one position a tender names, on what the
- * position states and the profile shows. Same rules as the organization
- * match beside it: a profile that says nothing of a factor is `unknown`,
- * never a miss, and `coverage` says how much of the ask could be checked at
- * all — most directory profiles list a headline and no dates.
+ * position states and the profile shows, one requirement at a time: the role
+ * the title names, years in that specialty (counted from the dated
+ * engagements, overlaps merged), assignments held in it, years overall, the
+ * degree and its field, the languages and the countries worked in.
+ *
+ * Same rules as the organization match beside it: a profile that says nothing
+ * of a factor is `unknown`, never a miss, and `coverage` says how much of the
+ * ask could be checked at all. A factor is `unmet` only where the profile
+ * shows the contrary (a career too short, a lower degree, other titles), and
+ * an expert whose career or degree is shown short of what is required scores
+ * `MAX_SCORE_WITH_GAP` at most. Rules read titles, dates and lists; they do
+ * not read prose, so what only a CV's text can show (a contract form, a
+ * certificate, a financier) stays unassessed here.
  */
 
 /** What a position asks, as its reading stated it. */
@@ -13,9 +51,19 @@ export interface PositionAsk {
   readonly title: string;
   readonly generalExperienceYears: number | null;
   readonly specificExperienceYears: number | null;
+  readonly similarAssignments: number | null;
   readonly education: string | null;
   readonly minimumQualifications: string | null;
   readonly languageRequirements: string | null;
+}
+
+/** One engagement of a profile: what the person was, where and when. */
+export interface ExpertEngagement {
+  readonly title: string | null;
+  /** The country or region it was held in, as the profile names it. */
+  readonly region: string | null;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
 }
 
 /** What a directory profile shows. */
@@ -23,222 +71,204 @@ export interface ExpertProfileFacts {
   /** The headline and the job titles: whatever names what the person does. */
   readonly titles: readonly string[];
   readonly experienceYears: number | null;
+  /** The highest degree held. */
   readonly degree: Degree | null;
-  /** Language names as the profile lists them. */
-  readonly languages: readonly string[];
+  /** What the degrees are in, as the profile words them. */
+  readonly fieldsOfStudy: readonly string[];
+  readonly languages: readonly {
+    readonly name: string;
+    readonly proficiency: LanguageProficiency | null;
+  }[];
+  readonly engagements: readonly ExpertEngagement[];
 }
 
-export interface ExpertFit {
-  /** 0 to 100: the share of what could be checked that the profile meets. */
-  readonly score: number;
-  /** 0 to 1: how much of what the position asks the profile says anything about. */
-  readonly coverage: number;
-  readonly factors: readonly { readonly factor: MatchFactor; readonly outcome: MatchOutcome }[];
-}
-
-/** The title says who the person is; years, degree and languages say whether they qualify. */
-export const EXPERT_FIT_WEIGHTS: Readonly<Record<Exclude<MatchFactor, 'seat'>, number>> = {
-  title: 30,
-  experience: 30,
-  education: 20,
-  languages: 20,
-};
-
-/** Words every title carries and none distinguishes. */
-const GENERIC = new Set([
-  'engineer',
-  'specialist',
-  'expert',
-  'senior',
-  'junior',
-  'international',
-  'national',
-  'key',
-  'consultant',
-  'officer',
-  'and',
-  'or',
-  'of',
-  'the',
-  'for',
-  'in',
-  'no',
-  'инженер',
-  'специалист',
-  'эксперт',
-  'по',
-  'и',
-]);
-
-/** The distinguishing words of a title, singular and lower-case. */
-export function titleWords(title: string): string[] {
-  const words = title
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length > 1 && !GENERIC.has(word) && !/^k?e?\d+$/u.test(word))
-    .map((word) => (word.length > 4 && word.endsWith('s') ? word.slice(0, -1) : word));
-  return [...new Set(words)];
-}
-
-/**
- * The titles a position accepts, each as its distinguishing words. A slash or
- * an "or" names alternatives ("Structural/Civil Engineer", "Site Supervisor /
- * Road Inspector"): either fills the seat. What stands in brackets says where
- * or for what ("(ALC in Balkhi district)"), not who — unless the brackets are
- * all the title has.
- */
-export function titleAlternatives(title: string): string[][] {
-  const plain = title.replace(/\([^)]*\)/gu, ' ');
-  return (titleWords(plain).length === 0 ? title : plain)
-    .split(/\/|(?<!\p{L})(?:or|или)(?!\p{L})/iu)
-    .map(titleWords)
-    .filter((words) => words.length > 0);
-}
-
-function titleOutcome(ask: PositionAsk, profile: ExpertProfileFacts): MatchOutcome {
-  const wanted = titleAlternatives(ask.title);
-  const shown = new Set(profile.titles.flatMap(titleWords));
-  if (wanted.length === 0 || shown.size === 0) {
-    return 'unknown';
-  }
-  // Half of a title's words: "Senior Bridge Design Engineer" fits a "Bridge Engineer".
-  const fits = (words: readonly string[]): boolean =>
-    words.filter((word) => shown.has(word)).length * 2 >= words.length;
-  return wanted.some(fits) ? 'met' : 'unmet';
-}
-
+/** A career this close to the years asked is short of them, not a miss. */
+const NEAR_MISS_SHARE = 0.75;
 const DEGREE_RANK: Readonly<Record<Degree, number>> = { bachelor: 1, master: 2, phd: 3 };
 
-const DEGREE_MARKS: readonly (readonly [Degree, RegExp])[] = [
-  ['phd', /\bph\.?\s?d\b|doctora|кандидат\p{L}*\s+наук|доктор\p{L}*\s+наук/iu],
-  ['master', /master|\bm\.?\s?sc\b|\bmba\b|postgraduate|advanced\s+degree|магистр/iu],
-  [
-    'bachelor',
-    /bachelor|\bb\.?\s?sc\b|\bb\.?\s?eng\b|\bbs\b|\bbe\b|university\s+degree|degree\s+in|graduate|высш\p{L}+\s+(?:техническ\p{L}+\s+)?образовани|диплом/iu,
-  ],
-];
+function latestTitle(engagements: readonly ExpertEngagement[]): string | null {
+  const [latest] = engagements.toSorted(
+    (left, right) =>
+      (right.endDate ?? '9999').localeCompare(left.endDate ?? '9999') ||
+      (right.startDate ?? '').localeCompare(left.startDate ?? ''),
+  );
+  return latest?.title ?? null;
+}
 
 /**
- * The lowest degree a requirement accepts: the level it names first. "A
- * degree in civil engineering, preferably a Master's" asks for a degree;
- * "MSc or PhD" asks for a Master's.
+ * A list the position asks of. `each`: every entry of it counts (the
+ * languages required); otherwise any one of it answers (a welcome language,
+ * a country of the region).
  */
-export function requiredDegree(text: string | null): Degree | null {
-  if (text === null) {
-    return null;
-  }
-  let first: { readonly degree: Degree; readonly at: number } | null = null;
-  for (const [degree, pattern] of DEGREE_MARKS) {
-    const at = text.search(pattern);
-    if (at >= 0 && (first === null || at < first.at)) {
-      first = { degree, at };
-    }
-  }
-  return first?.degree ?? null;
-}
-
-const LANGUAGES = [
-  'english',
-  'russian',
-  'arabic',
-  'french',
-  'spanish',
-  'german',
-  'portuguese',
-  'turkish',
-  'chinese',
-  'tajik',
-  'uzbek',
-  'kazakh',
-  'kyrgyz',
-  'romanian',
-] as const;
-
-/** A clause that names a language as welcome rather than required. */
-const OPTIONAL = /advantage|prefer|desir|asset|\bplus\b|beneficial|желательн|преимуществ/iu;
-
-/** The languages a requirement makes mandatory, lower-case English names. */
-export function requiredLanguages(text: string | null): string[] {
-  if (text === null) {
+function listed(
+  factor: FitFactor,
+  wanted: readonly string[],
+  shown: readonly string[],
+  options: { readonly preferred: boolean; readonly each: boolean },
+): Assessed[] {
+  if (wanted.length === 0) {
     return [];
   }
-  const clauses = text.split(/[;.\n]+/u).filter((clause) => !OPTIONAL.test(clause));
-  const body = clauses.join(' ').toLowerCase();
-  return LANGUAGES.filter((language) => new RegExp(`\\b${language}\\b`, 'u').test(body));
-}
-
-/** The factors the position asks about, each with what the profile shows. */
-function outcomes(
-  ask: PositionAsk,
-  profile: ExpertProfileFacts,
-): { readonly factor: Exclude<MatchFactor, 'seat'>; readonly outcome: MatchOutcome }[] {
-  const asked: { factor: Exclude<MatchFactor, 'seat'>; outcome: MatchOutcome }[] = [
-    { factor: 'title', outcome: titleOutcome(ask, profile) },
+  // A profile lists what its owner chose to list: what is absent is not shown missing.
+  if (shown.length === 0) {
+    return [assess(factor, 'unknown', { preferred: options.preferred })];
+  }
+  const share = options.each ? Math.min(1, shown.length / wanted.length) : 1;
+  return [
+    assess(factor, share === 1 ? 'met' : 'partial', {
+      preferred: options.preferred,
+      evidence: shown.join(', '),
+      credit: share,
+    }),
   ];
-  const years = ask.generalExperienceYears ?? ask.specificExperienceYears;
-  if (years !== null) {
-    const held = profile.experienceYears;
-    asked.push({
-      factor: 'experience',
-      outcome: held === null ? 'unknown' : held >= years ? 'met' : 'unmet',
-    });
-  }
-  const degree = requiredDegree(ask.education ?? ask.minimumQualifications);
-  if (degree !== null) {
-    asked.push({
-      factor: 'education',
-      outcome:
-        profile.degree === null
-          ? 'unknown'
-          : DEGREE_RANK[profile.degree] >= DEGREE_RANK[degree]
-            ? 'met'
-            : 'unmet',
-    });
-  }
-  const languages = requiredLanguages(ask.languageRequirements ?? ask.minimumQualifications);
-  if (languages.length > 0) {
-    const spoken = new Set(profile.languages.map((language) => language.toLowerCase().trim()));
-    asked.push({
-      factor: 'languages',
-      outcome:
-        spoken.size === 0
-          ? 'unknown'
-          : languages.every((language) => spoken.has(language))
-            ? 'met'
-            : 'unmet',
-    });
-  }
-  return asked;
 }
 
-export function scoreExpertFit(ask: PositionAsk, profile: ExpertProfileFacts): ExpertFit {
-  const factors = outcomes(ask, profile);
-  const weightOf = (wanted: readonly MatchOutcome[]): number =>
-    factors
-      .filter((entry) => wanted.includes(entry.outcome))
-      .reduce((sum, entry) => sum + EXPERT_FIT_WEIGHTS[entry.factor], 0);
-  const asked = weightOf(['met', 'unmet', 'unknown']);
-  const known = weightOf(['met', 'unmet']);
-  return {
-    score: known === 0 ? 0 : Math.round((100 * weightOf(['met'])) / known),
-    coverage: asked === 0 ? 0 : Math.round((100 * known) / asked) / 100,
-    factors: [{ factor: 'seat', outcome: 'met' }, ...factors],
+/**
+ * One position, read once, held against every candidate of its seat:
+ * `expertFitScorer(ask, today)(profile)`. `today` is where an ongoing
+ * engagement is counted to.
+ */
+export function expertFitScorer(
+  ask: PositionAsk,
+  today: string,
+): (profile: ExpertProfileFacts) => ExpertFit {
+  const alternatives = titleAlternatives(ask.title);
+  const seat = seatForPosition(ask.title);
+  const specialty = specialtyOf(ask.title);
+  const yearsOverall = ask.generalExperienceYears ?? ask.specificExperienceYears;
+  // A document that gives one figure gives it for the work the position does.
+  const yearsInSpecialty = ask.specificExperienceYears ?? ask.generalExperienceYears;
+  const degree = requiredDegree(ask.education ?? ask.minimumQualifications);
+  const fields = requiredFields(ask.education);
+  const languageText = ask.languageRequirements ?? ask.minimumQualifications;
+  const languages = {
+    required: requiredLanguages(languageText),
+    welcomed: welcomedLanguages(languageText),
+  };
+  const places = clauses(ask.languageRequirements);
+  const regions = {
+    required: countriesIn(places.required),
+    welcomed: countriesIn(places.welcomed),
+  };
+
+  function title(profile: ExpertProfileFacts): Assessed {
+    const shown = profile.titles.filter((entry) => entry.trim() !== '');
+    if (alternatives.length === 0 || shown.length === 0) {
+      return assess('title', 'unknown');
+    }
+    const fitting = shown.find((entry) => {
+      const reading = readTitle(entry);
+      return (
+        alternatives.some((wanted) => fits(wanted, reading.words)) ||
+        (seat !== null && reading.seat === seat)
+      );
+    });
+    return fitting === undefined
+      ? assess('title', 'unmet')
+      : assess('title', 'met', { evidence: fitting });
+  }
+
+  function inField(engagements: readonly ExpertEngagement[], years: number): Assessed[] {
+    const asked: Assessed[] = [];
+    if (yearsInSpecialty !== null) {
+      asked.push(
+        years === 0
+          ? assess('specific', 'unknown', { asked: yearsInSpecialty })
+          : yearsShown('specific', yearsInSpecialty, years, latestTitle(engagements)),
+      );
+    }
+    if (ask.similarAssignments !== null) {
+      // An engagement may cover several assignments: fewer of them than asked proves nothing.
+      asked.push(
+        engagements.length >= ask.similarAssignments
+          ? assess('similar', 'met', { asked: ask.similarAssignments, held: engagements.length })
+          : assess('similar', 'unknown', { asked: ask.similarAssignments }),
+      );
+    }
+    return asked;
+  }
+
+  function overall(profile: ExpertProfileFacts): Assessed[] {
+    const held = profile.experienceYears;
+    if (yearsOverall === null) {
+      return [];
+    }
+    if (held === null) {
+      return [assess('experience', 'unknown', { asked: yearsOverall })];
+    }
+    return [
+      held >= yearsOverall * NEAR_MISS_SHARE
+        ? yearsShown('experience', yearsOverall, held, null)
+        : assess('experience', 'unmet', { asked: yearsOverall, held }),
+    ];
+  }
+
+  function education(profile: ExpertProfileFacts): Assessed[] {
+    const asked: Assessed[] = [];
+    if (degree !== null && profile.degree === null) {
+      asked.push(assess('education', 'unknown'));
+    } else if (degree !== null && profile.degree !== null) {
+      const held = DEGREE_RANK[profile.degree] >= DEGREE_RANK[degree];
+      asked.push(assess('education', held ? 'met' : 'unmet'));
+    }
+    if (fields.length > 0) {
+      // A field that names none of them may still be "a related discipline": not a miss.
+      const named = profile.fieldsOfStudy.find((field) => {
+        const shown = new Set(distinctWords(field, NOT_A_FIELD));
+        return fields.some((wanted) => shown.has(wanted));
+      });
+      asked.push(
+        named === undefined
+          ? assess('field', 'unknown')
+          : assess('field', 'met', { evidence: named }),
+      );
+    }
+    return asked;
+  }
+
+  return (profile) => {
+    const held = profile.engagements.filter(
+      (entry) => entry.title !== null && inSpecialty(entry.title, specialty),
+    );
+    const specialtyYears = coveredYears(held, today) ?? 0;
+    const spoken = new Map(
+      profile.languages.map((entry) => [entry.name.toLowerCase().trim(), entry.name]),
+    );
+    const speaks = (wanted: readonly string[]): string[] =>
+      wanted.flatMap((language) => spoken.get(language) ?? []);
+    const places = [...new Set(profile.engagements.flatMap((entry) => entry.region ?? []))];
+    const worked = (wanted: readonly string[]): string[] =>
+      places.filter((place) => isIn(place, wanted));
+    const assessed = [
+      title(profile),
+      ...inField(held, specialtyYears),
+      ...overall(profile),
+      ...education(profile),
+      ...listed('languages', languages.required, speaks(languages.required), {
+        preferred: false,
+        each: true,
+      }),
+      ...listed('languages', languages.welcomed, speaks(languages.welcomed), {
+        preferred: true,
+        each: false,
+      }),
+      ...listed('region', regions.required, worked(regions.required), {
+        preferred: false,
+        each: false,
+      }),
+      ...listed('region', regions.welcomed, worked(regions.welcomed), {
+        preferred: true,
+        each: false,
+      }),
+    ];
+    return { ...grade(assessed), specialtyYears };
   };
 }
 
-/** What is shown met, less what is shown missed; what is unknown counts for nothing either way. */
-function evidence(fit: ExpertFit): number {
-  return fit.factors.reduce((sum, { factor, outcome }) => {
-    const weight = factor === 'seat' ? 0 : EXPERT_FIT_WEIGHTS[factor];
-    return sum + (outcome === 'met' ? weight : outcome === 'unmet' ? -weight : 0);
-  }, 0);
-}
-
-/**
- * Best fit first, by the evidence for it: an expert shown to meet three
- * things stands before one whose headline is all that is known, who stands
- * before one shown to lack the experience. Ties go to the higher score.
- */
-export function compareExpertFits(left: ExpertFit, right: ExpertFit): number {
-  return evidence(right) - evidence(left) || right.score - left.score;
+export function scoreExpertFit(
+  ask: PositionAsk,
+  profile: ExpertProfileFacts,
+  today: string,
+): ExpertFit {
+  return expertFitScorer(ask, today)(profile);
 }

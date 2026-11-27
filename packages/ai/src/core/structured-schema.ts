@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { inlineLeaves } from './schema-leaves.js';
+
 type JsonPrimitive = string | number | boolean | null;
 type SchemaType = 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
 
@@ -96,7 +98,7 @@ const KNOWN_KEYS = new Set<string>([
  */
 export function toStructuredSchema(schema: z.ZodType): StructuredSchema {
   const json = z.toJSONSchema(schema, { io: 'input', reused: 'ref', unrepresentable: 'throw' });
-  const converted = convert(json, '$');
+  const converted = inlineLeaves(convert(json, '$'));
   assertAcyclic(converted);
   return converted;
 }

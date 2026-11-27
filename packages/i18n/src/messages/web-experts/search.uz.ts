@@ -71,6 +71,10 @@ export const expertSearchUz = {
         'Hujjatda kerakli ekspertlar roʻyxati boʻlmasligi mumkin: qiziqish bildirish soʻrovida u koʻpincha boʻlmaydi. Texnik topshiriq yoki takliflar soʻrovini yuklang.',
       disclaimer:
         'Bular bazadan tavsiyalar boʻlib, profilda koʻrsatilgan maʼlumot boʻyicha tartiblangan. Profilda yozilmagan fakt hech qachon ekspert zarariga hisoblanmaydi.',
+      transcribed:
+        'Bu hujjat skan. Uning sahifalarini sunʼiy intellekt matnga oʻgirgan va quyidagi har bir iqtibos faylning matn qatlami bilan emas, shu matn bilan solishtirilgan. Muhim raqamlarni skanning oʻzi bilan solishtiring.',
+      transcribedIncomplete:
+        'Skanning ayrim sahifalarini matnga oʻgirib boʻlmadi. Oʻsha sahifalarda koʻrsatilgan lavozimlar bu yerda yoʻq.',
     },
     position: {
       key: 'Asosiy ekspert',
@@ -93,6 +97,10 @@ export const expertSearchUz = {
       languages: 'Tillar',
       qualifications: 'Malaka',
       quote: 'Manba matni',
+      scanConfirmed: 'Skan ikkinchi marta oʻqilganda ham shu matn chiqdi.',
+      scanDiffers:
+        'Skan ikkinchi marta oʻqilganda bu joyda boshqa soʻzlar chiqdi. Tayanishdan oldin bu parchani skan bilan solishtiring.',
+      scanUnchecked: 'Skanni ikkinchi marta oʻqish bilan tekshirilmagan.',
       matches: 'Eng mos ekspertlar',
       seat: '«{seat}» toifasida qidirildi',
       candidates: '{count, plural, other {# ta ekspert koʻrib chiqildi}}',
@@ -100,21 +108,64 @@ export const expertSearchUz = {
       noSeat: 'Bazada bu lavozim uchun hali toifa yoʻq, shuning uchun ekspert tavsiya qilinmadi.',
       noMatches: 'Bu toifada hali ekspert yoʻq.',
     },
+    evidence: {
+      how: 'Model shu yerda koʻrsatilgan har bir profilni oʻqiydi va lavozimning har bir talabi boʻyicha profildan iqtibos keltiradi. Tekshiruv tashkilotingizning AI limitidan foydalanadi.',
+      start: '{count, plural, other {# ta profilni}} AI bilan tekshirish',
+      running: 'Profillar oʻqilmoqda…',
+      nothingToCheck: 'Bu yerda koʻrsatilgan nomzodlarning hammasi allaqachon tekshirilgan.',
+      limitReached: 'Bugungi AI tekshiruvlari limiti tugadi. Ertaga urinib koʻring.',
+      allChecked: 'Bu yerda koʻrsatilgan nomzodlarning hammasi AI bilan tekshirilgan.',
+      failed: {
+        quota: 'Tashkilotning oylik AI limiti tugagan: profillar oʻqilmadi.',
+        other: 'Profillarni oʻqib boʻlmadi. Keyinroq urinib koʻring.',
+      },
+      score: 'AI {score}%',
+      scoreHint:
+        'Model profildan topgan va undan iqtibos keltirgan narsalar asosida, moslik bilan bir xil vaznlarda.',
+      details: 'AI profildan nimani topdi',
+      requirement: {
+        role: 'Rol',
+        specific: 'Ixtisoslikdagi tajriba',
+        similar: 'Oʻxshash topshiriqlar',
+        experience: 'Umumiy tajriba',
+        education: 'Maʼlumoti',
+        languages: 'Tillar va mintaqa',
+        qualifications: 'Malaka talablari',
+      },
+      outcome: {
+        met: 'mos',
+        partial: 'qisman',
+        unmet: 'mos emas',
+        unknown: 'koʻrsatilmagan',
+      },
+    },
     match: {
       score: 'Moslik {score}%',
       unconfirmed: 'Faqat toifa boʻyicha',
       unconfirmedHint: 'Profilda bu lavozim talablarini tekshirish uchun maʼlumot yoʻq.',
+      gapHint: 'Profil lavozim talabidan kamini koʻrsatadi: moslik 59% dan oshmaydi.',
+      coverage: 'Profil lavozim talablarining {percent}% boʻyicha maʼlumot beradi.',
       factor: {
         seat: 'Toifa',
         title: 'Rol',
+        specific: 'Ixtisoslikda',
+        similar: 'Oʻxshash topshiriqlar',
         experience: 'Tajriba',
-        education: 'Maʼlumoti',
+        education: 'Daraja',
+        field: 'Yoʻnalish',
         languages: 'Tillar',
+        region: 'Ishlagan mamlakatlari',
       },
+      preferred: '{factor} (afzal)',
       outcome: {
         met: '{factor}: mos',
+        partial: '{factor}: qisman',
         unmet: '{factor}: mos emas',
         unknown: '{factor}: koʻrsatilmagan',
+      },
+      measure: {
+        years: '{factor}: {held, plural, other {# yil}} (talab: {asked})',
+        count: '{factor}: {held} ta (talab: {asked})',
       },
       years: '{count, plural, other {# yil}}',
     },

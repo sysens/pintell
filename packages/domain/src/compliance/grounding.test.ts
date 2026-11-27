@@ -1,7 +1,13 @@
 import { GROUNDING_STATES, type Grounding } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { groundingRate, isUsable, sourceVerifier, verifyQuote } from './grounding.js';
+import {
+  groundingRate,
+  isUsable,
+  positionRequoter,
+  sourceVerifier,
+  verifyQuote,
+} from './grounding.js';
 
 /** One paragraph of a real notice body, as the column holds it: HTML with entities. */
 const SOURCE =
@@ -90,5 +96,38 @@ describe('groundingRate', () => {
       isUsable('not_found'),
       isUsable('value_mismatch'),
     ]).toEqual([true, true, false, false]);
+  });
+});
+
+describe('positionRequoter', () => {
+  /** One row of a staffing table as a PDF text layer hands it over: cells interleaved. */
+  const TABLE =
+    'Высшее техническое образование\n35 рабочих\n16 Инженер сметчик 1 (экономика в строительстве), стаж\n' +
+    'дней\nработы не менее 10 лет.\nThe Road Safety Specialist of the Employer chairs the meeting. ' +
+    'Team Leader with a minimum of 15 years of experience.';
+  const requote = positionRequoter(TABLE);
+
+  it('keeps a row whose quote skipped a stray cell, under words the source holds', () => {
+    const quote =
+      'Высшее техническое образование 35 рабочих 16 Инженер сметчик 1 (экономика в строительстве), стаж работы не менее 10 лет.';
+    expect(verifyQuote(quote, TABLE)).toBe('not_found');
+    const held = requote(quote, 'Инженер сметчик');
+    expect(held).toBe(
+      'Высшее техническое образование 35 рабочих 16 Инженер сметчик 1 (экономика в строительстве), стаж',
+    );
+    expect(verifyQuote(held, TABLE)).toBe('verified');
+  });
+
+  it('does not take a title printed elsewhere for a position asked for', () => {
+    expect(
+      requote(
+        'The team shall include a Road Safety Specialist with 10 years of experience',
+        'Road Safety Specialist',
+      ),
+    ).toBeNull();
+  });
+
+  it('does not ground a paraphrase by its opening words', () => {
+    expect(requote('Team Leader with at least 15 years of experience', 'Team Leader')).toBeNull();
   });
 });

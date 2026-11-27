@@ -73,10 +73,18 @@ describe('decideMemberAccess (requireMember)', () => {
     ).toEqual({ kind: 'review', state: 'rejected' });
   });
 
-  it('treats an expired session as signed out', () => {
+  it('sends a pending session to sign-in, which forwards it to its task', () => {
+    expect(decideMemberAccess({ signedIn: true, me: null, error: 'not_authenticated' })).toEqual({
+      kind: 'sign-in',
+    });
+  });
+
+  it('surfaces a token the API refuses instead of looping through sign-in', () => {
+    // Clerk still honours the session, so the sign-in page would send the
+    // visitor straight back to the access check, and that back to sign-in.
     expect(
-      decideMemberAccess({ signedIn: true, me: null, error: 'authentication_failed' }).kind,
-    ).toBe('sign-in');
+      decideMemberAccess({ signedIn: true, me: null, error: 'authentication_failed' }),
+    ).toEqual({ kind: 'error', code: 'authentication_failed' });
   });
 
   it('never grants access when the API fails', () => {

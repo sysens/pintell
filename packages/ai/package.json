@@ -29,6 +29,10 @@
     "./rerank": {
       "types": "./dist/rerank/index.d.ts",
       "default": "./dist/rerank/index.js"
+    },
+    "./transcription": {
+      "types": "./dist/transcription/index.d.ts",
+      "default": "./dist/transcription/index.js"
     }
   },
   "scripts": {

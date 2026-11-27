@@ -50,6 +50,13 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'enrich-team-leads': {},
   'sync-projects': {},
   'operator-new-organization': { organizationId: 'org-1' },
+  'contact-request': {
+    name: 'Jane Doe',
+    email: 'jane@pearl.test',
+    message: 'We bid on ADB roads.',
+    locale: 'en',
+    receivedAt: '2026-11-27T09:00:00.000Z',
+  },
   'saved-search-digest': { frequency: 'daily' },
   'deadline-reminder': {},
   'profile-freshness': {},

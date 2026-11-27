@@ -119,4 +119,6 @@ export const PRODUCT_ROUTES = {
   webhooks: {
     clerk: `${API_PREFIX}/webhooks/clerk`,
   },
+  /** The public contact form of the closed site's welcome page. */
+  contactRequests: `${API_PREFIX}/contact-requests`,
 } as const;

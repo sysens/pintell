@@ -145,6 +145,18 @@ export const telegramEnv = z.object({
     .string()
     .regex(/^(-?\d+|@[A-Za-z][\w]{4,31})$/, 'must be a chat id or @channel')
     .optional(),
+  /**
+   * The bot and chat messages from the public contact form go to (a chat id may
+   * be a person's: they must have started the bot). Unset, the pair above is used.
+   */
+  CONTACT_TELEGRAM_BOT_TOKEN: z
+    .string()
+    .regex(/^\d+:[\w-]{30,}$/, 'must be a bot token (<id>:<secret>)')
+    .optional(),
+  CONTACT_TELEGRAM_CHAT_ID: z
+    .string()
+    .regex(/^(-?\d+|@[A-Za-z][\w]{4,31})$/, 'must be a chat id or @channel')
+    .optional(),
   TELEGRAM_API_URL: envUrl(['https']).default('https://api.telegram.org'),
   /** Console page linked from operator notices. */
   CONSOLE_URL: envUrl(['http', 'https']).optional(),

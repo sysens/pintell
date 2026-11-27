@@ -6,6 +6,7 @@ import {
   queueProcessor,
   queueProcessorToken,
 } from '../../runtime/handler.js';
+import { ContactRequestHandler } from './contact-request.handler.js';
 import {
   DeadlineReminderHandler,
   DrizzleReminderStore,
@@ -31,12 +32,14 @@ export class NotifyProcessor implements QueueProcessor {
 
   constructor(
     operators: OperatorNewOrganizationHandler,
+    contact: ContactRequestHandler,
     digests: SavedSearchDigestHandler,
     reminders: DeadlineReminderHandler,
     freshness: ProfileFreshnessHandler,
   ) {
     this.handlers = queueProcessor('notify', {
       'operator-new-organization': (payload, context) => operators.handle(payload, context),
+      'contact-request': (payload, context) => contact.handle(payload, context),
       'saved-search-digest': (payload, context) => digests.handle(payload, context),
       'deadline-reminder': () => reminders.handle(),
       'profile-freshness': () => freshness.handle(),
@@ -44,7 +47,7 @@ export class NotifyProcessor implements QueueProcessor {
   }
 }
 
-/** Operator notices, saved-search alerts, deadline and profile reminders (L-42, L-63, M3 §2). */
+/** Operator notices, contact-form messages, saved-search alerts, deadline and profile reminders (L-42, L-63, M3 §2). */
 @Module({
   providers: [
     { provide: OrganizationStore, useClass: DrizzleOrganizationStore },
@@ -52,6 +55,7 @@ export class NotifyProcessor implements QueueProcessor {
     { provide: ReminderStore, useClass: DrizzleReminderStore },
     { provide: FreshnessStore, useClass: DrizzleFreshnessStore },
     OperatorNewOrganizationHandler,
+    ContactRequestHandler,
     SavedSearchDigestHandler,
     DeadlineReminderHandler,
     ProfileFreshnessHandler,

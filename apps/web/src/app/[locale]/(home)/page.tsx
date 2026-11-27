@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 import { Capabilities } from '@/components/home/capabilities';
+import { ClosedWelcome } from '@/components/home/closed-welcome';
 import { CtaBand } from '@/components/home/cta-band';
 import { FocusCountries } from '@/components/home/focus-countries';
 import { Hero } from '@/components/home/hero';
@@ -10,6 +11,7 @@ import { LatestOpportunities } from '@/components/home/latest-opportunities';
 import { SourcesBand } from '@/components/home/sources-band';
 import { resolveLocale } from '@/i18n/params';
 import { createServerApi } from '@/lib/api/server';
+import { closedToViewer } from '@/lib/auth/closed-site';
 import { settle } from '@/lib/observability';
 import { routes } from '@/lib/routes';
 import { pageMetadata } from '@/lib/seo/metadata';
@@ -18,6 +20,15 @@ const LATEST_COUNT = 5;
 
 export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
   const locale = await resolveLocale(params);
+  if (await closedToViewer()) {
+    const gate = await getTranslations({ locale, namespace: 'webHome.gate' });
+    return pageMetadata({
+      locale,
+      path: routes.home,
+      title: gate('metaTitle'),
+      description: gate('intro'),
+    });
+  }
   const t = await getTranslations({ locale, namespace: 'webHome.meta' });
   return pageMetadata({
     locale,
@@ -29,6 +40,10 @@ export async function generateMetadata({ params }: PageProps<'/[locale]'>): Prom
 
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const locale = await resolveLocale(params);
+  // A closed site (SITE_CLOSED) shows a visitor without a session the welcome page instead.
+  if (await closedToViewer()) {
+    return <ClosedWelcome locale={locale} />;
+  }
   const api = await createServerApi({ tags: ['home'] });
   const [stats, jobs, tenders, facets] = await Promise.all([
     settle('home.stats', api.tenders.stats()),

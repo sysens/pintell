@@ -2,6 +2,7 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from '@pintell/i18n';
 import type { MetadataRoute } from 'next';
 
 import { clientEnv } from '@/env/client';
+import { siteClosed } from '@/env/site-gate';
 import { withLocale } from '@/i18n/locale-path';
 import { createServerApi } from '@/lib/api/server';
 import { settle } from '@/lib/observability';
@@ -51,6 +52,10 @@ function entry(
  * failure is reported), so crawlers never get an error.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (siteClosed()) {
+    // A closed site has one page a crawler can open; tender addresses would only redirect to it.
+    return [entry(routes.home, undefined, 1)];
+  }
   const api = await createServerApi({ locale: DEFAULT_LOCALE, tags: ['sitemap'] });
   const pages = await Promise.all(
     Array.from({ length: TENDER_PAGES }, (_, index) =>

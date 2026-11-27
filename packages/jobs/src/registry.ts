@@ -45,6 +45,7 @@ import {
   savedSearchDigestPayload,
   syncProjectsPayload,
 } from './payloads/operations.js';
+import { CONTACT_JOBS } from './registry-contact.js';
 import { MIRROR_JOBS } from './registry-mirror.js';
 import { UPLOAD_READING_JOBS } from './registry-uploads.js';
 
@@ -290,5 +291,6 @@ export const JOBS = {
     payload: reclaimTokenReservationsPayload,
     dedupe: sweep,
   }),
+  ...CONTACT_JOBS,
   ...MIRROR_JOBS,
 };

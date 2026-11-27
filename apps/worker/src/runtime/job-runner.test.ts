@@ -21,6 +21,7 @@ function job(overrides: Partial<RunnableJob> = {}): RunnableJob {
 function notifyProcessor(seen: JobContext[], failure: Error | null = null): QueueProcessor {
   return queueProcessor('notify', {
     'operator-new-organization': () => Promise.resolve({}),
+    'contact-request': () => Promise.resolve({}),
     'deadline-reminder': () => Promise.resolve({}),
     'profile-freshness': () => Promise.resolve({}),
     'saved-search-digest': (payload, context) => {

@@ -112,6 +112,37 @@ export function formatNewOrganizationMessage(notice: NewOrganizationNotice): str
   return lines.join('\n');
 }
 
+export interface ContactRequestNotice {
+  readonly name: string;
+  readonly email: string;
+  /** What the visitor wrote; empty when they left only their address. */
+  readonly message: string;
+  /** The language they read the site in. */
+  readonly locale: string;
+  readonly receivedAt: Date;
+}
+
+/**
+ * A message from the public contact form, as plain text for `sendText`: a
+ * stranger typed every field, so nothing here is markup and nothing is
+ * escaped. The fields arrive capped by the form's schema, which keeps the
+ * whole message well inside Telegram's limit.
+ */
+export function formatContactRequestMessage(notice: ContactRequestNotice): string {
+  const lines = [
+    'New contact request',
+    `Name: ${notice.name.trim()}`,
+    `E-mail: ${notice.email.trim()}`,
+    `Language: ${notice.locale}`,
+    `Received: ${formatUtc(notice.receivedAt)}`,
+  ];
+  const message = notice.message.trim();
+  if (message !== '') {
+    lines.push('', 'Message:', message);
+  }
+  return lines.join('\n').slice(0, MAX_MESSAGE_CHARS);
+}
+
 export class TelegramNotifier {
   private readonly botToken: string;
   private readonly channelId: string;
@@ -143,11 +174,23 @@ export class TelegramNotifier {
    * Telegram is not configured; throws `TelegramDeliveryError` when Telegram
    * refuses or does not answer in time, so a queued job retries it.
    */
-  async sendMessage(html: string): Promise<TelegramResult> {
+  sendMessage(html: string): Promise<TelegramResult> {
+    return this.post(html, 'HTML');
+  }
+
+  /**
+   * Posts one message exactly as written: no parse mode, so text typed by a
+   * stranger is never read as markup. Same outcomes as `sendMessage`.
+   */
+  sendText(text: string): Promise<TelegramResult> {
+    return this.post(text, null);
+  }
+
+  private async post(text: string, parseMode: 'HTML' | null): Promise<TelegramResult> {
     if (!this.configured) {
       return { sent: false, reason: 'not_configured' };
     }
-    if (html.trim() === '' || html.length > MAX_MESSAGE_CHARS) {
+    if (text.trim() === '' || text.length > MAX_MESSAGE_CHARS) {
       throw new RangeError(`A Telegram message has 1 to ${MAX_MESSAGE_CHARS} characters.`);
     }
     let response: Response;
@@ -157,8 +200,8 @@ export class TelegramNotifier {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           chat_id: this.channelId,
-          text: html,
-          parse_mode: 'HTML',
+          text,
+          ...(parseMode === null ? {} : { parse_mode: parseMode }),
           link_preview_options: { is_disabled: true },
         }),
         signal: AbortSignal.timeout(this.timeoutMs),

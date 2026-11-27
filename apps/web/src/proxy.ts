@@ -5,8 +5,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { buildContentSecurityPolicy, createNonce } from '@/config/csp';
 import { clientEnv } from '@/env/client';
 import { clerkFrontendApiHost, sentryIngestOrigin } from '@/env/shared';
+import { siteClosed } from '@/env/site-gate';
 import { routing } from '@/i18n/routing';
-import { signInRedirectFor } from '@/lib/auth/member-routes';
+import { anonymousRedirectFor } from '@/lib/auth/member-routes';
 
 const handleI18nRouting = createIntlMiddleware(routing);
 
@@ -50,9 +51,11 @@ const cspSources = {
 
 /**
  * Runs before every page: Clerk authenticates the request, anonymous visitors
- * of member pages are sent to sign-in, next-intl resolves the `/<locale>`
- * prefix (redirecting unprefixed paths), and the response gets a CSP with a
- * fresh nonce. API routes pass through with Clerk only.
+ * of member pages are sent to sign-in (on a closed site, `SITE_CLOSED`, every
+ * page but the welcome page and sign-in sends them to the welcome page),
+ * next-intl resolves the `/<locale>` prefix (redirecting unprefixed paths),
+ * and the response gets a CSP with a fresh nonce. API routes pass through with
+ * Clerk only.
  */
 export default clerkMiddleware(async (auth, request) => {
   const { pathname, search } = request.nextUrl;
@@ -60,11 +63,11 @@ export default clerkMiddleware(async (auth, request) => {
     return NextResponse.next();
   }
 
-  const signIn = signInRedirectFor(pathname, search);
-  if (signIn !== null) {
+  const anonymous = anonymousRedirectFor(pathname, search, siteClosed());
+  if (anonymous !== null) {
     const session = await auth({ treatPendingAsSignedOut: false });
     if (!session.isAuthenticated) {
-      return NextResponse.redirect(new URL(signIn, request.url));
+      return NextResponse.redirect(new URL(anonymous, request.url));
     }
   }
 

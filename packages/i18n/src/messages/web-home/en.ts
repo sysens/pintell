@@ -103,4 +103,37 @@ export const webHomeEn = {
     register: 'Register',
     pricing: 'See pricing',
   },
+  /** What a visitor without a session sees instead of the site while it is closed (`SITE_CLOSED`). */
+  gate: {
+    metaTitle: 'Procurement intelligence for IFI-funded projects',
+    title: 'Welcome to Pintell',
+    intro:
+      'Pintell is a procurement intelligence platform for companies pursuing IFI-funded projects — in the CIS region, or from the CIS into overseas markets.',
+    solveTitle: 'What we solve:',
+    opportunitiesTitle: 'More opportunities',
+    opportunitiesBody: 'broader coverage than DevelopmentAid and similar aggregators',
+    bidsTitle: 'Smarter bids',
+    bidsBody: 'in-depth project intelligence before you send an LOI',
+    peopleTitle: 'The right people',
+    peopleBody: 'key experts matched to your RFP requirements',
+    status:
+      'We’re currently in build phase, working with a limited group of pilot companies. Pilot partners get locked-in pricing and priority expert matching after launch.',
+    interested: 'Interested? Leave your email below and we’ll be in touch.',
+    form: {
+      label: 'Contact form',
+      name: 'Name',
+      email: 'Email',
+      message: 'Description',
+      messageHint: 'Optional: your company and what you are looking for.',
+      trap: 'Leave this field empty',
+      submit: 'Send',
+      sending: 'Sending…',
+      nameRequired: 'Enter your name.',
+      emailInvalid: 'Enter a valid email address.',
+      failed: 'The message could not be sent. Please try again.',
+      throttled: 'Too many messages were sent from your network. Please try again later.',
+      sentTitle: 'Thank you, your message has been sent.',
+      sentBody: 'We’ll be in touch at the address you left.',
+    },
+  },
 } as const;

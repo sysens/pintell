@@ -9,6 +9,7 @@ export {
 export * from './modules/account.js';
 export * from './modules/compliance.js';
 export * from './modules/console/index.js';
+export * from './modules/contact.js';
 export * from './modules/documents.js';
 export * from './modules/evidence.js';
 export * from './modules/expert-searches.js';

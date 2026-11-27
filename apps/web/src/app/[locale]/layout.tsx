@@ -11,6 +11,7 @@ import '../globals.css';
 import { fontVariables } from '../fonts';
 
 import { ChatWidgetMount } from '@/components/chat/chat-widget-mount';
+import { ClosedFooter, ClosedHeader } from '@/components/layout/closed-chrome';
 import { ConsentBanner } from '@/components/layout/consent-banner';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -22,6 +23,7 @@ import { serverEnv } from '@/env/server';
 import { resolveLocale } from '@/i18n/params';
 import { routing } from '@/i18n/routing';
 import { CONSENT_COOKIE, parseConsent, signalsDoNotTrack } from '@/lib/analytics/consent';
+import { closedToViewer } from '@/lib/auth/closed-site';
 import { siteMetadata } from '@/lib/seo/metadata';
 
 /** Namespaces client components translate with `useTranslations`; the rest stay on the server. */
@@ -45,10 +47,12 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
 
 export default async function LocaleLayout({ children, params }: LayoutProps<'/[locale]'>) {
   const locale = await resolveLocale(params);
-  const [requestHeaders, cookieStore, common] = await Promise.all([
+  const [requestHeaders, cookieStore, common, closed] = await Promise.all([
     headers(),
     cookies(),
     getTranslations({ locale, namespace: 'common' }),
+    // A closed site shows a visitor without a session no navigation and no account controls.
+    closedToViewer(),
   ]);
   const nonce = requestHeaders.get('x-nonce') ?? undefined;
   return (
@@ -63,11 +67,11 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
               consent={parseConsent(cookieStore.get(CONSENT_COOKIE)?.value)}
             >
               <SkipLink label={common('a11y.skipToContent')} />
-              <SiteHeader locale={locale} />
+              {closed ? <ClosedHeader /> : <SiteHeader locale={locale} />}
               <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
                 {children}
               </main>
-              <SiteFooter contactEmail={serverEnv().CONTACT_EMAIL} />
+              {closed ? <ClosedFooter /> : <SiteFooter contactEmail={serverEnv().CONTACT_EMAIL} />}
               <ConsentBanner />
               {/* Outside `main`: it floats over the page rather than joining its reading order. */}
               <ChatWidgetMount locale={locale} />

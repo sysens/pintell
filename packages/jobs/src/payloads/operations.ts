@@ -1,4 +1,4 @@
-import { alertFrequencySchema } from '@pintell/contracts';
+import { alertFrequencySchema, contactRequestBodySchema } from '@pintell/contracts';
 import { z } from 'zod';
 
 import { batchChain, batchLimit, entityIdSchema, jobPayload } from './common.js';
@@ -64,6 +64,17 @@ export const syncProjectsPayload = jobPayload({
 /** Tell the operators a new organization waits for review (L-42). */
 export const operatorNewOrganizationPayload = jobPayload({
   organizationId: entityIdSchema,
+});
+
+/**
+ * A message left on the closed site's welcome page, for the team's Telegram
+ * chat. The payload is the message itself: nothing else stores it, and the
+ * finished job leaves Redis with the queue's retention.
+ */
+export const contactRequestPayload = jobPayload({
+  ...contactRequestBodySchema.pick({ name: true, email: true, message: true, locale: true }).shape,
+  /** When the API accepted the form. */
+  receivedAt: z.iso.datetime({ offset: true }),
 });
 
 /** Saved-search alerts of one cadence (L-63). `off` searches never get a digest. */

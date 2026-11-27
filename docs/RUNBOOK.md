@@ -59,6 +59,27 @@ JS
 **Do not** re-run a failed production deploy without reading why it failed; a migration
 that ran is not undone by the rollback.
 
+## Closing the site to visitors
+
+`SITE_CLOSED=true` (web) shows a visitor without a session only the welcome page with its
+contact form, in every language; every other page redirects there. Signed-in visitors see the
+site unchanged. Sign-in stays reachable by its address (`/<locale>/sign-in`) but nothing links
+to it; registration (`/<locale>/sign-up`, where Clerk invitation links land) is closed with the
+rest. The privacy notice stays open because the consent banner and the footer link to it.
+
+- **Close or reopen:** set `SITE_CLOSED` in the Dokploy environment to `true` or `false` and
+  redeploy the stack. The web container reads it at request time, so no image is built.
+- **The form** posts to `POST /v1/contact-requests` (public, five messages per ten minutes per
+  address, a hidden trap field for bots). The API queues a `notify` / `contact-request` job;
+  worker-core sends it as plain text to `CONTACT_TELEGRAM_BOT_TOKEN` /
+  `CONTACT_TELEGRAM_CHAT_ID` (unset: the operator pair `TELEGRAM_BOT_TOKEN` /
+  `TELEGRAM_CHANNEL_ID`). A person's chat id works only after they have started the bot.
+- **A message did not arrive:** the job retries for about two hours, then stays among the
+  failed `notify` jobs for two weeks; the message is the job's data in Redis and is stored
+  nowhere else. "No Telegram bot is configured" means the variables are missing on worker-core;
+  "chat not found" or "bot was blocked" means the recipient has to start the bot.
+- The API's own public routes (`/v1/tenders`, …) are not closed by this flag.
+
 ## A container runs a stale release
 
 **See**: verify-release reports `workers on another release` or a replica with an old SHA.

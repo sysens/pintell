@@ -13,6 +13,7 @@ import { ObjectStore } from '@pintell/documents/storage';
 import { createPostHog, createRedis, type Logger, TelegramNotifier } from '@pintell/server-kit';
 import { type DynamicModule, Global, Module, type Provider } from '@nestjs/common';
 
+import { contactTelegramConfig } from '../config/contact-telegram.js';
 import type { WorkerEnv, WorkerSettings } from '../config/env.js';
 import { CacheTags, RedisCacheTags } from './cache-tags.js';
 import { Clock, SystemClock } from './clock.js';
@@ -25,6 +26,7 @@ import {
   AUTHZ,
   CLAUDE_CLIENT,
   CLAUDE_ROUTE,
+  CONTACT_TELEGRAM,
   DATABASE,
   DATABASE_HANDLE,
   LIVENESS_FETCHER,
@@ -114,6 +116,11 @@ function clientProviders(env: WorkerEnv, settings: WorkerSettings): Provider[] {
           channelId: env.TELEGRAM_CHANNEL_ID,
           apiUrl: env.TELEGRAM_API_URL,
         }),
+    },
+    {
+      provide: CONTACT_TELEGRAM,
+      // Throws on half of the contact pair, failing the boot.
+      useFactory: () => new TelegramNotifier(contactTelegramConfig(env)),
     },
     {
       provide: CLAUDE_CLIENT,

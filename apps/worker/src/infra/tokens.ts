@@ -35,6 +35,12 @@ export const REDIS_CACHE = Symbol('RedisCache');
 /** `Authz` (Permify) client. */
 export const AUTHZ = Symbol('Authz');
 
+/**
+ * The `TelegramNotifier` of the public contact form: its own bot and chat, or
+ * the operators' when none is named. The class token stays the operators' one.
+ */
+export const CONTACT_TELEGRAM = Symbol('ContactTelegram');
+
 /** Server-side product analytics (`Analytics`, a no-op without POSTHOG_KEY). */
 export const ANALYTICS = Symbol('Analytics');
 

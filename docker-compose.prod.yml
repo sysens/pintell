@@ -287,6 +287,9 @@ services:
       SENTRY_DSN: ${SENTRY_DSN_WORKER:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHANNEL_ID: ${TELEGRAM_CHANNEL_ID:-}
+      # Where the public contact form's messages go; unset, the operator pair above is used.
+      CONTACT_TELEGRAM_BOT_TOKEN: ${CONTACT_TELEGRAM_BOT_TOKEN:-}
+      CONTACT_TELEGRAM_CHAT_ID: ${CONTACT_TELEGRAM_CHAT_ID:-}
       # Drain time after SIGTERM, inside stop_grace_period with room left to close
       # Redis, the pool and Sentry before Docker's SIGKILL.
       WORKER_SHUTDOWN_TIMEOUT_MS: '45000'
@@ -326,6 +329,9 @@ services:
       API_INTERNAL_URL: http://pintell-api:4000
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?}
       SENTRY_DSN: ${SENTRY_DSN_WEB:-}
+      # true: visitors without a session see only the welcome page and its contact form.
+      # Read at request time, so changing it needs a restart of this service, not a build.
+      SITE_CLOSED: ${SITE_CLOSED:-false}
       # Optional edge rate limiting (R13); never the queue backend.
       UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:-}
       UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:-}

@@ -1,5 +1,6 @@
 export * from './alerts/alerts.js';
 export * from './common.js';
+export * from './contact.js';
 export * from './compliance/index.js';
 export * from './console/index.js';
 export * from './documents/index.js';

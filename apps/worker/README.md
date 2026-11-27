@@ -22,7 +22,7 @@ same. `dev` still uses the CLI, so run it on the pinned Node.
 | `ingest`      | `sync-worldbank`, `sync-adb`, `sync-ebrd`, `sync-aiib`, `backfill-slice`, `sync-project`, `refresh-fx`                                  | `src/processors/ingest`      |
 | `harvest`     | `discover-links`, `fetch-document`, `process-upload`                                                                                    | `src/processors/harvest`     |
 | `enrich`      | `classify`, `parse-awards`, `sync-projects`, `enrich-websites`, `enrich-team-leads`                                                     | `src/processors/enrich`      |
-| `notify`      | `operator-new-organization`, `saved-search-digest`, `deadline-reminder`                                                                 | `src/processors/notify`      |
+| `notify`      | `operator-new-organization`, `contact-request`, `saved-search-digest`, `deadline-reminder`                                              | `src/processors/notify`      |
 | `maintenance` | `prune-out-of-scope`, `expire-answer-cache`, `recompute-scores`                                                                         | `src/processors/maintenance` |
 | `extract`     | `extract-notice`, `extract-upload`, `transcribe-document`, `summarise-notice`, `extract-pending`                                        | `src/processors/extract`     |
 | `index`       | `index-notice`, `index-document`, `compute-neighbours`, `index-pending`, `warm-vector-indexes`, `reindex-scope`, `recompute-neighbours` | `src/processors/index`       |

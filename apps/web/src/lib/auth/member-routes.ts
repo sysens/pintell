@@ -59,6 +59,39 @@ export function signInRedirectFor(pathname: string, search: string): string | nu
   return signInPath(locale, `${pathname}${search}`);
 }
 
+/**
+ * The pages a visitor without a session may still open while the site is
+ * closed (`SITE_CLOSED`), as locale-free paths: home, which then shows the
+ * welcome page instead of the landing page; sign-in, which nothing links to
+ * but members reach by its address; and the privacy notice, which the consent
+ * banner and the contact form point at. Registration is not among them.
+ */
+const OPEN_WHEN_CLOSED = [routes.signIn, routes.privacy] as const;
+
+/** True for a locale-free path an anonymous visitor may open on a closed site. */
+export function isOpenWhenClosed(path: string): boolean {
+  return path === routes.home || OPEN_WHEN_CLOSED.some((prefix) => hasPrefix(path, prefix));
+}
+
+/**
+ * Where the proxy sends a visitor without a session, or null to let the
+ * request through. On a closed site that is the welcome page (`/uz`) for every
+ * page but the few above, member pages included: they would otherwise show a
+ * sign-in form. On an open site it is sign-in, for member pages only. A path
+ * without a locale passes: the i18n routing gives it one and it is asked again.
+ */
+export function anonymousRedirectFor(
+  pathname: string,
+  search: string,
+  siteClosed: boolean,
+): string | null {
+  if (!siteClosed) {
+    return signInRedirectFor(pathname, search);
+  }
+  const { locale, path } = splitLocale(pathname);
+  return locale === null || isOpenWhenClosed(path) ? null : withLocale(routes.home, locale);
+}
+
 /** `/uz/sign-in?redirect_url=…`; the sign-in returns to `redirect_url` through the access check. */
 export function signInPath(locale: Locale, returnTo: string): string {
   const query = new URLSearchParams({ redirect_url: returnTo });

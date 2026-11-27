@@ -15,7 +15,9 @@ import { routeMetadata } from '../route-metadata.js';
  * - `member`   signed-in callers, per user (every authenticated route by default);
  * - `chat`     model answers (chat, TOR letters, the AI similarity check), per user;
  * - `uploads`  upload intents and completions, per user;
- * - `console-actions` operator mutations (triggers, reviews, role changes), per user.
+ * - `console-actions` operator mutations (triggers, reviews, role changes), per user;
+ * - `contact`  the public contact form, per client IP: a person sends one message,
+ *   so five in ten minutes is already generous and a flood stops there.
  *
  * Feature modules choose with `@RateLimit('chat')`; health and webhooks opt out with
  * `@SkipRateLimit()`.
@@ -26,6 +28,7 @@ export const RATE_LIMIT_POLICIES = [
   'chat',
   'uploads',
   'console-actions',
+  'contact',
 ] as const;
 export type RateLimitPolicy = (typeof RATE_LIMIT_POLICIES)[number];
 
@@ -43,6 +46,7 @@ export const RATE_LIMITS: Readonly<
   chat: { limit: 20, ttlMs: MINUTE_MS, blockMs: MINUTE_MS },
   uploads: { limit: 30, ttlMs: MINUTE_MS, blockMs: MINUTE_MS },
   'console-actions': { limit: 60, ttlMs: MINUTE_MS, blockMs: MINUTE_MS },
+  contact: { limit: 5, ttlMs: 10 * MINUTE_MS, blockMs: 10 * MINUTE_MS },
 };
 
 export function throttlerDefinitions(): ThrottlerOptions[] {

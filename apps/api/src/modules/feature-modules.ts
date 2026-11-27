@@ -6,6 +6,7 @@ import { ChatModule } from './chat/chat.module.js';
 import { CompaniesModule } from './companies/companies.module.js';
 import { ComplianceModule } from './compliance/compliance.module.js';
 import { ConsoleModule } from './console/console.module.js';
+import { ContactModule } from './contact/contact.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
 import { ExpertsModule } from './experts/experts.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -49,5 +50,6 @@ export const FEATURE_MODULES: readonly Type[] = [
   DocumentsModule,
   SourceViewerModule,
   SourcesModule,
+  ContactModule,
   ConsoleModule,
 ];

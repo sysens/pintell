@@ -1,6 +1,7 @@
 import { alertsApi, healthApi, organizationApi } from './modules/account.js';
 import { complianceApi } from './modules/compliance.js';
 import { consoleApi } from './modules/console/index.js';
+import { contactApi } from './modules/contact.js';
 import { documentsApi } from './modules/documents.js';
 import { chatApi, expertsApi, searchApi } from './modules/knowledge.js';
 import { marketApi, tendersApi } from './modules/tenders.js';
@@ -39,6 +40,7 @@ export function createApiClient(options: ApiClientOptions) {
     search: searchApi(transport),
     chat,
     console: consoleApi(transport),
+    contact: contactApi(transport),
     /** Same as `chat.stream`: validated chat events as an async iterator. */
     streamChat: chat.stream,
     /** Same as `documents.torLetter`: validated letter events as an async iterator. */

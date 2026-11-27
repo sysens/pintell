@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   escapeTelegramHtml,
   type FetchLike,
+  formatContactRequestMessage,
   formatNewOrganizationMessage,
   MAX_MESSAGE_CHARS,
   TelegramDeliveryError,
@@ -113,6 +114,48 @@ describe('TelegramNotifier', () => {
       RangeError,
     );
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe('contact requests', () => {
+  const notice = {
+    name: ' Aziz <b>Karimov</b> ',
+    email: 'aziz@example.uz',
+    message: 'We bid on ADB roads.\n_Call_ me: https://example.uz/?a=1&b=2',
+    locale: 'ru',
+    receivedAt: new Date('2026-11-27T09:05:00Z'),
+  };
+
+  it('writes the form as plain lines, exactly as typed', () => {
+    expect(formatContactRequestMessage(notice).split('\n')).toEqual([
+      'New contact request',
+      'Name: Aziz <b>Karimov</b>',
+      'E-mail: aziz@example.uz',
+      'Language: ru',
+      'Received: 2026-11-27 09:05 UTC',
+      '',
+      'Message:',
+      'We bid on ADB roads.',
+      '_Call_ me: https://example.uz/?a=1&b=2',
+    ]);
+  });
+
+  it('leaves the message block out when only an address was left', () => {
+    const text = formatContactRequestMessage({ ...notice, message: '  ' });
+    expect(text).not.toContain('Message:');
+    expect(text.endsWith('UTC')).toBe(true);
+  });
+
+  it('sends text without a parse mode, so nothing typed is read as markup', async () => {
+    const { fetch, sent } = stubFetch(200, '{"ok":true,"result":{}}');
+    const text = formatContactRequestMessage(notice);
+    await expect(notifier(fetch).sendText(text)).resolves.toEqual({ sent: true });
+
+    const body = sent[0]?.init.body;
+    const payload = z
+      .object({ chat_id: z.string(), text: z.string(), parse_mode: z.string().optional() })
+      .parse(JSON.parse(typeof body === 'string' ? body : 'null'));
+    expect(payload).toEqual({ chat_id: '-1001234567890', text });
   });
 });
 

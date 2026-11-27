@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { ReviewNotice } from '@/components/auth/review-notice';
 import { serverEnv } from '@/env/server';
+import { siteClosed } from '@/env/site-gate';
 import { withLocale } from '@/i18n/locale-path';
 import { resolveLocale } from '@/i18n/params';
 import {
@@ -59,6 +60,10 @@ export default async function SignInPage({
           path={withLocale(routes.signIn, locale)}
           signUpUrl={withLocale(routes.signUp, locale)}
           forceRedirectUrl={accessCheckPath(locale, safeReturnTo(query.redirect_url, locale))}
+          // Registration is shut while the site is closed: its link would only lead to the welcome page.
+          {...(siteClosed()
+            ? { appearance: { elements: { footerAction: { display: 'none' } } } }
+            : {})}
         />
       </div>
     </AuthShell>

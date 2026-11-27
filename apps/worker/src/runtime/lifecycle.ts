@@ -1,6 +1,7 @@
 import type { DatabaseHandle } from '@pintell/db';
 import type { QueueName } from '@pintell/jobs';
 import { type Analytics, closeRedis, type Logger } from '@pintell/server-kit';
+import { proxyTransport } from '@pintell/sources/ebrd';
 import { Inject, Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import type { Redis } from 'ioredis';
@@ -100,7 +101,7 @@ export class WorkerLifecycle {
         healthPort: this.settings.healthPort,
         ebrd: {
           authentication: this.settings.ebrdCredentials === undefined ? 'public' : 'configured',
-          transport: this.settings.webshare === undefined ? 'direct' : 'webshare',
+          transport: proxyTransport(this.settings.proxy),
         },
       },
       'worker started',

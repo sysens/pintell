@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { WebshareProxyPool } from './proxy-pool.js';
-import { loadWebshareConfig, parseWebshareProxyFile } from './webshare-config.js';
+import { loadProxyConfig } from './proxy-config.js';
+import { ProxyPool } from './proxy-pool.js';
+import { type WebshareConfig, parseWebshareProxyFile } from './webshare-config.js';
 import { loadWebshareProxies, webshareApiUrl } from './webshare-list.js';
 
 const LIST = '31.59.20.176:6754:test-user:test-password\n45.38.107.97:6014:test-user:test-password';
 const proxies = parseWebshareProxyFile(LIST);
-const config = loadWebshareConfig({ WEBSHARE_API_KEY: 'test-api-key' });
-if (config === undefined) {
-  throw new Error('Test requires proxy configuration');
-}
+const config: WebshareConfig = { filePath: undefined, apiKey: 'test-api-key' };
 const page = (next: string | null = null): string =>
   JSON.stringify({
     next,
@@ -49,11 +47,15 @@ describe('Webshare proxy configuration', () => {
   });
 
   it('keeps configuration optional and validates retry bounds', () => {
-    expect(loadWebshareConfig({})).toBeUndefined();
-    expect(() =>
-      loadWebshareConfig({ WEBSHARE_API_KEY: 'key', WEBSHARE_MAX_ATTEMPTS: '0' }),
-    ).toThrow(/configuration/u);
-    expect(config.maxAttempts).toBe(10);
+    expect(loadProxyConfig({})).toBeUndefined();
+    expect(() => loadProxyConfig({ WEBSHARE_API_KEY: 'key', WEBSHARE_MAX_ATTEMPTS: '0' })).toThrow(
+      /configuration: WEBSHARE_MAX_ATTEMPTS/u,
+    );
+    expect(loadProxyConfig({ WEBSHARE_API_KEY: 'key' })).toMatchObject({
+      webshare: { apiKey: 'key', filePath: undefined },
+      decodo: undefined,
+      maxAttempts: 10,
+    });
   });
 });
 
@@ -98,7 +100,7 @@ describe('Webshare API list', () => {
 describe('Webshare IP pool', () => {
   it('keeps a successful IP and skips a blocked one until cooldown expires', () => {
     let time = 1000;
-    const pool = new WebshareProxyPool(proxies, 5000, () => new Date(time));
+    const pool = new ProxyPool(proxies, 5000, () => new Date(time));
     const first = pool.select();
     expect(pool.select()).toBe(first);
     pool.block(first);
@@ -110,7 +112,7 @@ describe('Webshare IP pool', () => {
   });
 
   it('does not select an IP already attempted in the operation', () => {
-    const pool = new WebshareProxyPool(proxies);
+    const pool = new ProxyPool(proxies);
     expect(pool.select(new Set(['31.59.20.176'])).host).toBe('45.38.107.97');
   });
 });

@@ -3,7 +3,7 @@ import type * as Undici from 'undici';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { WebshareConfig } from '../proxy/webshare-config.js';
+import type { ProxyConfig } from '../proxy/proxy-config.js';
 import { resolveEbrdConfig } from './config.js';
 import { EbrdProxyClient } from './proxy-client.js';
 
@@ -29,17 +29,19 @@ vi.mock('undici', async (original) => {
   return { ...undici, ProxyAgent: FakeProxyAgent };
 });
 
-const webshare: WebshareConfig = {
-  filePath: undefined,
-  apiKey: 'test-token',
+const proxies: ProxyConfig = {
+  webshare: { filePath: undefined, apiKey: 'test-token' },
+  decodo: undefined,
   maxAttempts: 10,
   cooldownMs: 300000,
   retryDelayMs: 0,
 };
 let client: EbrdProxyClient;
+const rotations: [exit: string, attempt: number, reason: string][] = [];
 
 beforeEach(() => {
   state.connections.length = 0;
+  rotations.length = 0;
   vi.stubGlobal('fetch', (): Promise<Response> =>
     Promise.resolve(
       new Response(
@@ -56,7 +58,11 @@ beforeEach(() => {
       ),
     ),
   );
-  client = new EbrdProxyClient(resolveEbrdConfig({ requestGapMs: 0 }), webshare);
+  client = new EbrdProxyClient(resolveEbrdConfig({ requestGapMs: 0 }), proxies, {
+    onRotate: (exit, attempt, reason) => {
+      rotations.push([exit, attempt, reason]);
+    },
+  });
 });
 afterEach(async () => {
   await client.close();
@@ -75,6 +81,11 @@ describe('worker EBRD proxy transport', () => {
     );
     await client.fetchListing();
     expect(state.connections).toHaveLength(2);
+  });
+
+  it('reports the exit it left and why', async () => {
+    await client.fetchListing();
+    expect(rotations).toEqual([['31.59.20.176', 1, 'HTTP 403']]);
   });
 
   it('refuses a request after shutdown', async () => {

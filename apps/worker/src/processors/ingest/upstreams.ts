@@ -120,7 +120,7 @@ export class Upstreams {
             ...(settings.ebrdOtp === undefined
               ? {}
               : { otp: ebrdOtpFromMailbox(settings.ebrdOtp) }),
-            ...(settings.webshare === undefined ? {} : { webshare: settings.webshare }),
+            ...(settings.proxy === undefined ? {} : { proxy: settings.proxy }),
             onRotate,
             onSession: (event) => {
               this.ebrdSessionNotes.add(describeSessionEvent(event));
@@ -129,9 +129,9 @@ export class Upstreams {
     this.ebrdExercises = signedIn;
     this.ebrd =
       signedIn ??
-      (settings.webshare === undefined
+      (settings.proxy === undefined
         ? new EbrdClient(this.ebrdConfig)
-        : new EbrdProxyClient(this.ebrdConfig, settings.webshare));
+        : new EbrdProxyClient(this.ebrdConfig, settings.proxy, { onRotate }));
     this.aiibConfig = resolveAiibConfig({ ...tunables.aiib, userAgent });
     this.aiib = new AiibClient(this.aiibConfig);
     this.projectsConfig = resolveWorldBankProjectsConfig({ ...tunables.projects, userAgent });

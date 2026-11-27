@@ -30,17 +30,39 @@ function issuesOf(source: Record<string, string>): string[] {
 
 describe('worker env', () => {
   it('enables Webshare only when configured and validates rotation limits', () => {
-    expect(workerSettings(loadWorkerEnv(REQUIRED)).webshare).toBeUndefined();
+    expect(workerSettings(loadWorkerEnv(REQUIRED)).proxy).toBeUndefined();
     const settings = workerSettings(
       loadWorkerEnv({ ...REQUIRED, WEBSHARE_API_KEY: 'test-token', WEBSHARE_MAX_ATTEMPTS: '3' }),
     );
-    expect(settings.webshare).toMatchObject({
-      apiKey: 'test-token',
+    expect(settings.proxy).toMatchObject({
+      webshare: { apiKey: 'test-token' },
+      decodo: undefined,
       maxAttempts: 3,
       cooldownMs: 300000,
     });
     expect(issuesOf({ ...REQUIRED, WEBSHARE_MAX_ATTEMPTS: '0' })).toEqual([
       'WEBSHARE_MAX_ATTEMPTS',
+    ]);
+  });
+
+  it('adds the Decodo gateway to the pool, alone or beside Webshare', () => {
+    const decodo = { DECODO_USERNAME: 'user', DECODO_PASSWORD: 'secret', DECODO_IP_COUNT: '100' };
+    expect(workerSettings(loadWorkerEnv({ ...REQUIRED, ...decodo })).proxy).toMatchObject({
+      webshare: undefined,
+      decodo: { host: 'dc.decodo.com', firstPort: 10001, count: 100, username: 'user' },
+      maxAttempts: 10,
+    });
+    const both = workerSettings(
+      loadWorkerEnv({ ...REQUIRED, ...decodo, WEBSHARE_API_KEY: 'test-token' }),
+    ).proxy;
+    expect(both?.webshare).toEqual({ apiKey: 'test-token', filePath: undefined });
+    expect(both?.decodo?.count).toBe(100);
+    expect(issuesOf({ ...REQUIRED, DECODO_USERNAME: 'user', DECODO_PASSWORD: 'secret' })).toEqual([
+      'DECODO_IP_COUNT',
+    ]);
+    expect(issuesOf({ ...REQUIRED, DECODO_IP_COUNT: '100' })).toEqual([
+      'DECODO_USERNAME',
+      'DECODO_PASSWORD',
     ]);
   });
 
@@ -58,7 +80,10 @@ describe('worker env', () => {
       email: 'supplier@example.com',
       password: 'supplier-password',
     });
-    expect(settings.webshare).toMatchObject({ apiKey: 'webshare-api-token', maxAttempts: 4 });
+    expect(settings.proxy).toMatchObject({
+      webshare: { apiKey: 'webshare-api-token' },
+      maxAttempts: 4,
+    });
     expect(
       workerSettings(loadWorkerEnv({ ...REQUIRED, EBRD_EMAIL: ' ', EBRD_PASSWORD: '' }))
         .ebrdCredentials,

@@ -6,13 +6,16 @@ export {
   resolveEbrdConfig,
 } from './config.js';
 export { EbrdClient } from './client.js';
-export { EbrdProxyClient } from './proxy-client.js';
+export { EbrdProxyClient, type EbrdProxyClientOptions } from './proxy-client.js';
 export { EbrdHttpClient, type EbrdHttpClientOptions } from './http-client.js';
 export {
-  loadWebshareConfig,
-  webshareEnvSchema,
-  type WebshareConfig,
-} from '../proxy/webshare-config.js';
+  checkProxyEnv,
+  loadProxyConfig,
+  proxyConfigFrom,
+  proxyEnvSchema,
+  proxyTransport,
+  type ProxyConfig,
+} from '../proxy/proxy-config.js';
 export {
   type EbrdCredentials,
   ebrdCredentialsSchema,

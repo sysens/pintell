@@ -65,13 +65,33 @@ the session.
 Without the mailbox configured, an MFA challenge fails the login as before.
 Neither the code nor the mailbox address is written to logs or run notes.
 
-## Webshare
+## Proxy pool
 
-Set `WEBSHARE_PROXY_FILE` to a local file containing one
+ECEPP requests leave through a pool of proxies filled by Webshare, Decodo, or
+both. The authenticated HTTP session uses one IP until a 403, 429, timeout, or
+network failure. Such an IP is cooled down and the request continues through
+the next proxy; each proxy maintains its own cookie session.
+
+**Webshare.** Set `WEBSHARE_PROXY_FILE` to a local file containing one
 `ip:port:username:password` record per line, or set `WEBSHARE_API_KEY` to load
-valid proxies from Webshare. The authenticated HTTP session uses one IP until a
-403, 429, timeout, or network failure. Such an IP is cooled down and the request
-continues through the next proxy; each proxy maintains its own cookie session.
+valid proxies from Webshare.
+
+**Decodo.** Set `DECODO_USERNAME`, `DECODO_PASSWORD` and `DECODO_IP_COUNT`
+together. The datacenter gateway `dc.decodo.com` binds one static IP of the
+plan to each port from 10001 up, so the pool is that many ports of one host and
+no list is downloaded; a port past the plan's count wraps around to the first
+IP, which is why the count must be the plan's. Port 10000, which changes IP on
+every request, is never used: a cookie session has to stay on one IP.
+`DECODO_HOST` and `DECODO_FIRST_PORT` override the defaults.
+
+With both configured the two lists alternate in one pool, so a provider that
+stops answering costs every other attempt rather than a run of them. A
+configured provider that cannot list its proxies fails the run with its own
+name in the error (`Webshare: proxy API answered HTTP 403`); it is never
+dropped silently. `WEBSHARE_MAX_ATTEMPTS`, `WEBSHARE_COOLDOWN_MS` and
+`WEBSHARE_RETRY_DELAY_MS` govern the rotation of the whole pool, whichever
+provider filled it. The worker's startup log reports the providers as
+`ebrd.transport`: `direct`, `webshare`, `decodo` or `webshare+decodo`.
 
 All ECEPP requests stay on `https://ecepp.ebrd.com`. If the portal emits its
 known first-party HTTP redirect after CAS login, the client upgrades that one
@@ -82,4 +102,5 @@ The client uses the worker's Node.js runtime because its HTTP proxy dispatcher
 is not implemented by Bun's Undici compatibility layer.
 
 Sources: [Webshare connection modes](https://apidocs.webshare.io/proxy-connection),
-[Webshare list API](https://apidocs.webshare.io/proxy-list/list).
+[Webshare list API](https://apidocs.webshare.io/proxy-list/list),
+[Decodo datacenter session ports](https://help.decodo.com/docs/datacenter-pay-per-ip-proxy-quick-start).

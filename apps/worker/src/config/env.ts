@@ -2,8 +2,10 @@ import { SEARCH_PROVIDERS } from '@pintell/ai/enrichment';
 import { type QueueName, queueNameSchema } from '@pintell/jobs';
 import { DEFAULT_USER_AGENT } from '@pintell/sources';
 import {
-  webshareEnvSchema,
-  type WebshareConfig,
+  checkProxyEnv,
+  proxyConfigFrom,
+  proxyEnvSchema,
+  type ProxyConfig,
   ebrdCredentialsSchema,
   type EbrdCredentials,
   type EbrdOtpConfig,
@@ -115,7 +117,8 @@ export const workerEnvSchema = z
     /** Gmail mailbox the ECEPP MFA token lands in (duck.com mask forwards here); IMAP app password. */
     EBRD_OTP_GMAIL_USER: z.email().optional(),
     EBRD_OTP_GMAIL_APP_PASSWORD: z.string().min(1).optional(),
-    ...webshareEnvSchema.shape,
+    /** The proxy pool ECEPP requests leave through: Webshare, Decodo, or both as one pool. */
+    ...proxyEnvSchema.shape,
     BACKFILL_ENABLED: envBoolean(true),
     HARVEST_ENABLED: envBoolean(true),
     /** Escalate unsure rule classifications to Claude (paid). */
@@ -149,6 +152,7 @@ export const workerEnvSchema = z
     message: 'the OTP mailbox needs an ECEPP account (EBRD_EMAIL and EBRD_PASSWORD)',
     path: ['EBRD_OTP_GMAIL_USER'],
   })
+  .superRefine(checkProxyEnv)
   .superRefine(checkMirrorEnv)
   .superRefine(checkWriteMode);
 
@@ -196,7 +200,8 @@ export interface WorkerSettings {
     readonly cmsClearance: boolean;
     readonly python: string;
   };
-  readonly webshare?: WebshareConfig;
+  /** Absent connects to ECEPP directly. */
+  readonly proxy?: ProxyConfig;
   readonly ebrdCredentials?: EbrdCredentials;
   /** Reads the ECEPP MFA token from this Gmail mailbox; absent leaves MFA logins failing. */
   readonly ebrdOtp?: EbrdOtpConfig;
@@ -206,6 +211,7 @@ export interface WorkerSettings {
 }
 
 export function workerSettings(env: WorkerEnv): WorkerSettings {
+  const proxy = proxyConfigFrom(env);
   return {
     release: env.RELEASE ?? 'unknown',
     environment: env.SENTRY_ENVIRONMENT ?? env.APP_ENV ?? env.NODE_ENV,
@@ -232,17 +238,7 @@ export function workerSettings(env: WorkerEnv): WorkerSettings {
             appPassword: env.EBRD_OTP_GMAIL_APP_PASSWORD,
           },
         }),
-    ...(env.WEBSHARE_PROXY_FILE === undefined && env.WEBSHARE_API_KEY === undefined
-      ? {}
-      : {
-          webshare: {
-            filePath: env.WEBSHARE_PROXY_FILE,
-            apiKey: env.WEBSHARE_API_KEY,
-            maxAttempts: env.WEBSHARE_MAX_ATTEMPTS,
-            cooldownMs: env.WEBSHARE_COOLDOWN_MS,
-            retryDelayMs: env.WEBSHARE_RETRY_DELAY_MS,
-          },
-        }),
+    ...(proxy === undefined ? {} : { proxy }),
     features: {
       schedules: env.SCHEDULES_ENABLED,
       initialSync: env.INITIAL_SYNC_ENABLED,

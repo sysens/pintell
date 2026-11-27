@@ -112,6 +112,17 @@ export {
   verifiedFindings,
 } from './evidence/reader.js';
 export {
+  PROJECT_DEFAULTS,
+  PROJECT_PROMPT_VERSION,
+  PROJECT_SYSTEM_PROMPT,
+  type ProjectFinding,
+  ProjectReader,
+  type ProjectRequest,
+  type ProjectResult,
+  type ProjectSearchResult,
+  verifiedProject,
+} from './lookup/project-reader.js';
+export {
   SIMILARITY_DEFAULTS,
   SIMILARITY_PROMPT_VERSION,
   SIMILARITY_SYSTEM_PROMPT,

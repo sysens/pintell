@@ -117,6 +117,11 @@ export const workerEnvSchema = z
     /** Gmail mailbox the ECEPP MFA token lands in (duck.com mask forwards here); IMAP app password. */
     EBRD_OTP_GMAIL_USER: z.email().optional(),
     EBRD_OTP_GMAIL_APP_PASSWORD: z.string().min(1).optional(),
+    /**
+     * Token of the people-data gateway (treg) an expert lookup asks for the present
+     * position and the emails; without it lookups are refused as disabled. Paid per call.
+     */
+    TREG_TOKEN: z.string().min(1).optional(),
     /** The proxy pool ECEPP requests leave through: Webshare, Decodo, or both as one pool. */
     ...proxyEnvSchema.shape,
     BACKFILL_ENABLED: envBoolean(true),
@@ -202,6 +207,8 @@ export interface WorkerSettings {
   };
   /** Absent connects to ECEPP directly. */
   readonly proxy?: ProxyConfig;
+  /** Absent leaves expert lookups disabled. */
+  readonly tregToken?: string;
   readonly ebrdCredentials?: EbrdCredentials;
   /** Reads the ECEPP MFA token from this Gmail mailbox; absent leaves MFA logins failing. */
   readonly ebrdOtp?: EbrdOtpConfig;
@@ -239,6 +246,7 @@ export function workerSettings(env: WorkerEnv): WorkerSettings {
           },
         }),
     ...(proxy === undefined ? {} : { proxy }),
+    ...(env.TREG_TOKEN === undefined ? {} : { tregToken: env.TREG_TOKEN }),
     features: {
       schedules: env.SCHEDULES_ENABLED,
       initialSync: env.INITIAL_SYNC_ENABLED,

@@ -66,6 +66,17 @@ describe('worker env', () => {
     ]);
   });
 
+  it('passes the people-data gateway token to the settings only when one is set', () => {
+    expect(workerSettings(loadWorkerEnv(REQUIRED)).tregToken).toBeUndefined();
+    expect(workerSettings(loadWorkerEnv({ ...REQUIRED, TREG_TOKEN: 'team-token' })).tregToken).toBe(
+      'team-token',
+    );
+    // A compose file passes an unset variable as a blank one.
+    expect(
+      workerSettings(loadWorkerEnv({ ...REQUIRED, TREG_TOKEN: '' })).tregToken,
+    ).toBeUndefined();
+  });
+
   it('passes ECEPP credentials and Webshare settings from a compose environment', () => {
     const settings = workerSettings(
       loadWorkerEnv({

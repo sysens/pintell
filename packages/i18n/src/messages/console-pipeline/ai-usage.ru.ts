@@ -54,6 +54,7 @@ export const pipelineAiUsageRu = {
       classification: 'Классификация',
       search: 'Веб-поиск',
       expert_evidence: 'Проверка подтверждений эксперта',
+      expert_lookup: 'Поиск текущей работы эксперта',
       other: 'Другое',
     },
     failures: {

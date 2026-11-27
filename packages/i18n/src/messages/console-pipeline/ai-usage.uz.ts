@@ -55,6 +55,7 @@ export const pipelineAiUsageUz = {
       classification: 'Tasniflash',
       search: 'Veb qidiruv',
       expert_evidence: 'Ekspert dalillarini tekshirish',
+      expert_lookup: 'Ekspertning hozirgi ishini aniqlash',
       other: 'Boshqa',
     },
     failures: {

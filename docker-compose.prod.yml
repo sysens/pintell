@@ -67,6 +67,8 @@ x-server-env: &server-env
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   POSTHOG_KEY: ${POSTHOG_KEY:-}
   POSTHOG_HOST: ${POSTHOG_HOST:-https://eu.i.posthog.com}
+  # The API offers the expert lookup button only when true; worker-ai then needs TREG_TOKEN.
+  EXPERT_LOOKUP_ENABLED: ${EXPERT_LOOKUP_ENABLED:-false}
 
 # The IFI Aggregator client (docs/MIRROR.md), read by the API (webhook receiver, console
 # status, document copies on first read) and worker-core (the change-feed puller). Off by
@@ -300,6 +302,8 @@ services:
     environment:
       <<: *server-env
       WORKER_QUEUES: extract,index
+      # The people-data gateway of the expert lookup (paid per call); only this worker calls it.
+      TREG_TOKEN: ${TREG_TOKEN:-}
       ADB_BROWSER_ENABLED: 'false'
       NODE_OPTIONS: --max-old-space-size=${WORKER_AI_HEAP_MB:-448}
       DATABASE_POOL_MAX: ${WORKER_AI_DB_POOL_MAX:-6}

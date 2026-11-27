@@ -1,6 +1,7 @@
 import { defineJob } from './job-definition.js';
 import {
   checkExpertEvidencePayload,
+  lookupExpertPayload,
   readExpertSearchPayload,
   transcribeDocumentPayload,
 } from './payloads/documents.js';
@@ -29,5 +30,11 @@ export const UPLOAD_READING_JOBS = {
     queue: 'extract',
     payload: checkExpertEvidencePayload,
     dedupe: (p) => [p.searchId, p.positionId],
+  }),
+  // One lookup of an expert at a time, whoever asks: a second click joins it.
+  'lookup-expert': defineJob({
+    queue: 'extract',
+    payload: lookupExpertPayload,
+    dedupe: (p) => [p.expertId],
   }),
 };

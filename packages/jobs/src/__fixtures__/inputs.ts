@@ -34,6 +34,7 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
     expertIds: ['expert-1'],
     locale: 'en',
   },
+  'lookup-expert': { expertId: 'expert-1', organizationId: 'org-1', userId: 'user-1', locale: 'en' },
   'summarise-notice': { noticeId: 'OP00312345' },
   'judge-similarity': { organizationId: 'org_1', noticeId: 'OP00312345' },
   'index-notice': { noticeId: 'OP00312345' },

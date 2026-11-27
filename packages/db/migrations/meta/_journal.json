@@ -211,6 +211,13 @@
       "when": 1795736751791,
       "tag": "0029_expert_search_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795744051963,
+      "tag": "0030_expert_lookups",
+      "breakpoints": true
     }
   ]
 }

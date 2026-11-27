@@ -26,7 +26,7 @@ describe('migration 0029: the evidence checks of an expert search', () => {
   it('adds the evidence feature without using it in the transaction that adds it', () => {
     const feature = `ALTER TYPE "public"."ai_feature" ADD VALUE 'expert_evidence' BEFORE 'other';`;
     expect(added).toContain(feature);
-    expect(AI_FEATURES.slice(-2)).toEqual(['expert_evidence', 'other']);
+    expect(AI_FEATURES.indexOf('expert_evidence')).toBeLessThan(AI_FEATURES.indexOf('other'));
     // The migrator applies every pending file in one transaction, where a value
     // just added to an enum cannot be used yet.
     for (const statement of added.filter((line) => line !== feature)) {

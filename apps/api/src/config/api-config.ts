@@ -85,6 +85,12 @@ export const apiEnvSchema = z.object({
    */
   RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS: envBoolean(true),
   /**
+   * Offers the lookup of an expert's present work and contacts (paid per lookup at a
+   * people-data provider). The worker makes the calls and needs `TREG_TOKEN`; turn this
+   * on only where the worker has it.
+   */
+  EXPERT_LOOKUP_ENABLED: envBoolean(false),
+  /**
    * The IFI Aggregator (docs/MIRROR.md): the API receives its webhooks, copies a
    * mirrored document's bytes on first read, and reports the mirror to the
    * console. Off by default; the worker reads the same variables.
@@ -147,6 +153,8 @@ export interface ApiConfig {
   readonly storage: StorageConfig;
   readonly posthog: { readonly key: string | undefined; readonly host: string };
   readonly rateLimit: { readonly exemptPrivateNetworks: boolean };
+  /** Whether members may ask for an expert's present work and contacts to be looked up. */
+  readonly expertLookupEnabled: boolean;
   readonly mirror: MirrorConnection;
 }
 
@@ -197,6 +205,7 @@ export function toApiConfig(env: ApiEnv): ApiConfig {
     },
     posthog: { key: env.POSTHOG_KEY, host: env.POSTHOG_HOST },
     rateLimit: { exemptPrivateNetworks: env.RATE_LIMIT_EXEMPT_PRIVATE_NETWORKS },
+    expertLookupEnabled: env.EXPERT_LOOKUP_ENABLED,
     mirror: mirrorConnection(env),
   };
 }

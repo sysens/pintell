@@ -94,6 +94,7 @@ export const PRODUCT_ROUTES = {
     taxonomy: `${API_PREFIX}/experts/taxonomy`,
     facet: (facet: ExpertFacet): string => `${API_PREFIX}/experts/facets/${pathSegment(facet)}`,
     detail: (id: string): string => `${API_PREFIX}/experts/${pathSegment(id)}`,
+    lookup: (id: string): string => `${API_PREFIX}/experts/${pathSegment(id)}/lookup`,
   },
   search: {
     query: `${API_PREFIX}/search`,

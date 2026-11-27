@@ -141,6 +141,20 @@ export const checkExpertEvidencePayload = jobPayload({
 });
 
 /**
+ * Looks one directory expert up at the people-data gateway: the position held
+ * now, the project of that work and when it ends, a work and a personal
+ * email. Asked for by a member on the expert's page; `organizationId` is whose
+ * daily allowance it counts against and whose token budget pays the reading.
+ */
+export const lookupExpertPayload = jobPayload({
+  expertId: entityIdSchema,
+  organizationId: entityIdSchema,
+  userId: entityIdSchema,
+  /** The language the project summary is written in: the asking member's. */
+  locale: localeSchema,
+});
+
+/**
  * Transcribes an organization's scanned upload, a PDF without a text layer,
  * page by page with the model, then hands it on as `process-upload` hands on
  * a readable file: to the reading of its expert search, or to the private

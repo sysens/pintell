@@ -61,13 +61,16 @@ export function titleWords(title: string): string[] {
   return distinctWords(title, GENERIC_TITLE_WORDS);
 }
 
-/** The titles a position accepts, as written: see `titleAlternatives`. */
-function alternativeParts(title: string): string[] {
+/**
+ * The titles a position accepts, as the document wrote them: see
+ * `titleAlternatives`. A part that names no job ("Expert") is left out.
+ */
+export function writtenAlternatives(title: string): string[] {
   const plain = title.replace(/\([^)]*\)/gu, ' ');
   return (titleWords(plain).length === 0 ? title : plain)
     .split(/[/;]|(?<!\p{L})(?:or|или)(?!\p{L})/iu)
     .map((part) => part.trim())
-    .filter((part) => part !== '');
+    .filter((part) => titleWords(part).length > 0);
 }
 
 /**
@@ -78,9 +81,7 @@ function alternativeParts(title: string): string[] {
  * unless the brackets are all the title has.
  */
 export function titleAlternatives(title: string): string[][] {
-  return alternativeParts(title)
-    .map(titleWords)
-    .filter((found) => found.length > 0);
+  return writtenAlternatives(title).map(titleWords);
 }
 
 /** Half of a title's words: "Senior Bridge Design Engineer" fits a "Bridge Engineer". */
@@ -139,9 +140,10 @@ export interface Specialty {
 }
 
 export function specialtyOf(title: string): Specialty {
-  const parts = alternativeParts(title)
-    .map((part) => ({ words: titleWords(part), seat: seatForPosition(part) }))
-    .filter((part) => part.words.length > 0);
+  const parts = writtenAlternatives(title).map((part) => ({
+    words: titleWords(part),
+    seat: seatForPosition(part),
+  }));
   const disciplines = parts.filter((part) => part.seat === null || !LEAD_SEATS.has(part.seat));
   const chosen = disciplines.length > 0 ? disciplines : parts;
   return {

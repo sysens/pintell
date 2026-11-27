@@ -42,7 +42,10 @@ describe('evidenceRequirements', () => {
         id: 'specific',
         text: 'At least 10 years in the specialty: design and/or supervision of rigid pavement construction',
       },
-      { id: 'similar', text: 'At least 4 similar assignments held in this role.' },
+      {
+        id: 'similar',
+        text: 'At least 4 similar assignments held under any one of these titles or another title for the same job (Team Leader; Senior Highway Engineer).',
+      },
       { id: 'experience', text: 'At least 20 years of professional experience overall.' },
       { id: 'education', text: 'Education: Degree in Civil Engineering, preferably a Master’s' },
       {
@@ -50,6 +53,24 @@ describe('evidenceRequirements', () => {
         text: 'Languages and regional experience: Excellent English; Russian and experience in CIS countries preferred',
       },
     ]);
+  });
+
+  it('names the titles an assignment counts under only where the position names several', () => {
+    const similar = (title: string, eachOfYears: number | null = null): string | undefined =>
+      evidenceRequirements({
+        ...SILENT,
+        title,
+        similarAssignments: 3,
+        similarAssignmentYears: eachOfYears,
+      }).find((entry) => entry.id === 'similar')?.text;
+    expect(similar('Bridge Engineer')).toBe('At least 3 similar assignments held in this role.');
+    // What stands in brackets says where, and a part that names no job is no title.
+    expect(similar('Bridge Engineer (Lot 2) / Expert')).toBe(
+      'At least 3 similar assignments held in this role.',
+    );
+    expect(similar('Team Leader/ Project Manager or Senior Highway Engineer', 2)).toBe(
+      'At least 3 similar assignments held under any one of these titles or another title for the same job (Team Leader; Project Manager; Senior Highway Engineer), each of at least 2 years.',
+    );
   });
 
   it('asks about the role alone of a position that states nothing', () => {

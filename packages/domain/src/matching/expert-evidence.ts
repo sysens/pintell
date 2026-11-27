@@ -1,6 +1,7 @@
 import type { EvidenceRequirementId, MatchOutcome } from '@pintell/contracts';
 
 import { assess, type ExpertFit, type FitFactor, grade } from './expert-fit-grade.js';
+import { writtenAlternatives } from './expert-fit-titles.js';
 
 /**
  * The evidence check of a position's candidates: what is put to the model as
@@ -46,9 +47,18 @@ function similar(position: EvidencePosition): string | null {
     position.similarAssignments === 1
       ? 'At least one similar assignment'
       : `At least ${position.similarAssignments} similar assignments`;
+  // A title that names several ("Team Leader / Senior Highway Engineer") leaves
+  // "this role" open: read one way an engagement under any of them counts, read
+  // another only one under the first does, and two profiles of one position get
+  // two measures. The fit's own reading is said outright: either fills the seat.
+  const titles = writtenAlternatives(position.title);
+  const held =
+    titles.length > 1
+      ? `held under any one of these titles or another title for the same job (${titles.join('; ')})`
+      : 'held in this role';
   return position.similarAssignmentYears === null
-    ? `${count} held in this role.`
-    : `${count} held in this role, each of at least ${years(position.similarAssignmentYears)}.`;
+    ? `${count} ${held}.`
+    : `${count} ${held}, each of at least ${years(position.similarAssignmentYears)}.`;
 }
 
 /**

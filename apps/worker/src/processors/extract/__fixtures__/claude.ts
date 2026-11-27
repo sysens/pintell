@@ -90,24 +90,69 @@ export function emptyReply(): ClaudeMessage {
   return { ...answer(), content: [] };
 }
 
-/** Answers from a script, in order; an `Error` entry is thrown by `send`. */
+/** What the model says of a source: one reply, or one per request by the lists it asks for. */
+type Reply = ClaudeMessage | Error | ((asked: readonly string[]) => ClaudeMessage | Error);
+
+/** The lists a request asks for: what tells one part of an answer from another. */
+export function askedOf(request: ClaudeRequest | undefined): string[] {
+  return Object.keys(request?.output_config?.format?.schema.properties ?? {});
+}
+
+/** The text a request shows the model as its source; null for a request that reads none. */
+function sourceOf(request: ClaudeRequest): string | null {
+  return /<source>\n([\s\S]*)\n<\/source>/u.exec(userText(request))?.[1] ?? null;
+}
+
+/**
+ * Replies from a script, in order; an `Error` entry is thrown by `send`.
+ *
+ * One entry is what the model says of one source. On Anthropic's API a source
+ * is read for everything by three requests, each asking a part of the answer
+ * (`RequirementExtractor.requests`), and each of them is given the entry of
+ * its source and reads its own lists out of it. So a script says what the
+ * model reads, not how many requests that takes: `requests` holds every
+ * request, `readings` counts the entries served. A source read a second time
+ * takes the next entry, and a request that shows no source takes one of its
+ * own. An entry that is a function answers each request of its source by the
+ * lists that request asks for: the way to fail one part and not the others.
+ */
 export class ScriptedClaude implements ClaudeClient {
   readonly requests: ClaudeRequest[] = [];
-  readonly #replies: (ClaudeMessage | Error)[];
+  readings = 0;
+  readonly #replies: Reply[];
+  readonly #open = new Map<string, { reply: Reply; asked: Set<string> }>();
 
-  constructor(...replies: (ClaudeMessage | Error)[]) {
+  constructor(...replies: Reply[]) {
     this.#replies = replies;
   }
 
   send(request: ClaudeRequest): Promise<ClaudeMessage> {
     this.requests.push(request);
-    const next = this.#replies.shift();
-    if (next === undefined) {
-      return Promise.reject(new Error('the script has no reply left: the model was called too often'));
+    const source = sourceOf(request);
+    const asked = askedOf(request).join(',');
+    let reading = source === null ? undefined : this.#open.get(source);
+    if (reading === undefined || reading.asked.has(asked)) {
+      const reply = this.#replies.shift();
+      if (reply === undefined) {
+        return Promise.reject(
+          new Error('the script has no reply left: the model was called too often'),
+        );
+      }
+      reading = { reply, asked: new Set() };
+      this.readings += 1;
+      if (source !== null) {
+        this.#open.set(source, reading);
+      }
     }
-    return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+    reading.asked.add(asked);
+    const reply =
+      typeof reading.reply === 'function' ? reading.reply(askedOf(request)) : reading.reply;
+    return reply instanceof Error ? Promise.reject(reply) : Promise.resolve(reply);
   }
 }
+
+/** The requests one full reading of a source takes on Anthropic's API: its three parts. */
+export const PARTS = 3;
 
 /** The user-turn text of a request, to assert what the model was shown. */
 export function userText(request: ClaudeRequest | undefined): string {

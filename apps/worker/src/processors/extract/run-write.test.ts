@@ -7,6 +7,7 @@ import {
   answer,
   EXPERIENCE_QUOTE,
   NOTICE_BODY,
+  PARTS,
   requirementRow,
   ScriptedClaude,
   SUMMARY,
@@ -117,10 +118,11 @@ describe('buildRunWrite', () => {
       layers: ['L1', 'L2'],
       model: 'claude-opus-5',
       status: 'ok',
-      inputTokens: 1000,
-      outputTokens: 200,
-      cacheReadTokens: 400,
-      cacheWriteTokens: 50,
+      // The notice body was read by the three requests of the full answer.
+      inputTokens: PARTS * 1000,
+      outputTokens: PARTS * 200,
+      cacheReadTokens: PARTS * 400,
+      cacheWriteTokens: PARTS * 50,
       finishedAt: now,
     });
     expect(Number(write.run.costUsd)).toBeGreaterThan(0);

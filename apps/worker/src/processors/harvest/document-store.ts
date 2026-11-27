@@ -5,6 +5,7 @@ import {
   documents,
   documentSpans,
   documentTexts,
+  EXTRACTED_TEXT,
   isOpportunityNotice,
   noticeDocuments,
   notices,
@@ -152,18 +153,17 @@ export class DrizzleDocumentStore extends DocumentStore {
       if (content.text === '') {
         await tx.delete(documentTexts).where(eq(documentTexts.documentId, documentId));
       } else {
+        // A parser's text replaces whatever stood there, a transcription included.
+        const row = {
+          text: content.text,
+          truncated: content.truncated,
+          extractedAt: now,
+          ...EXTRACTED_TEXT,
+        };
         await tx
           .insert(documentTexts)
-          .values({
-            documentId,
-            text: content.text,
-            truncated: content.truncated,
-            extractedAt: now,
-          })
-          .onConflictDoUpdate({
-            target: documentTexts.documentId,
-            set: { text: content.text, truncated: content.truncated, extractedAt: now },
-          });
+          .values({ documentId, ...row })
+          .onConflictDoUpdate({ target: documentTexts.documentId, set: row });
       }
       await tx.delete(documentSpans).where(eq(documentSpans.documentId, documentId));
       for (let start = 0; start < content.spans.length; start += SPAN_CHUNK) {

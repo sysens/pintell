@@ -23,17 +23,20 @@ import {
   type NewSearch,
   type SearchRecord,
 } from '../expert-searches.repository.js';
+import { ExpertEvidenceRepository, type PositionChecks } from '../expert-evidence.repository.js';
 import { ExpertSearchesService } from '../expert-searches.service.js';
+import { SeatPools } from '../seat-pools.js';
 import {
   card,
   DOCUMENT_ID,
   ENVIRONMENT_SEAT,
   ORG,
   SOCIAL_SEAT,
+  DEPUTY_SEAT,
   TEAM_LEADER_SEAT,
 } from './search-fakes.js';
 
-const SEATS = [TEAM_LEADER_SEAT, SOCIAL_SEAT, ENVIRONMENT_SEAT];
+const SEATS = [TEAM_LEADER_SEAT, DEPUTY_SEAT, SOCIAL_SEAT, ENVIRONMENT_SEAT];
 const dialect = new PgDialect({ casing: 'snake_case' });
 
 export const principal: Principal = {
@@ -72,11 +75,23 @@ export async function setUp(
     card({ fullName: 'Zoe Leader', briefInfo: 'Team Leader', experienceYears: 20 }),
     card({ fullName: 'Adam Other', briefInfo: 'Site Engineer' }),
   ];
+  /** What an evidence check left for a position, by position id; none unless a test puts it there. */
+  const checks = new Map<string, PositionChecks>();
   /** The values each candidate query was asked with: seat ids, then role slugs. */
   const conditions: (readonly string[])[] = [];
   const moduleRef = await Test.createTestingModule({
     providers: [
       ExpertSearchesService,
+      SeatPools,
+      {
+        provide: ExpertEvidenceRepository,
+        useValue: {
+          read: (_searchId: string, positionIds: readonly string[]) =>
+            Promise.resolve(
+              new Map(positionIds.flatMap((id) => (checks.has(id) ? [[id, checks.get(id)]] : []))),
+            ),
+        },
+      },
       {
         provide: ExpertSearchesRepository,
         useValue: {
@@ -127,8 +142,11 @@ export async function setUp(
       {
         provide: ExpertsService,
         useValue: {
-          cards: (bases: readonly CardBase[]) =>
-            Promise.resolve(pooled.filter((entry) => bases.some((base) => base.id === entry.id))),
+          cardsWithParts: (bases: readonly CardBase[]) =>
+            Promise.resolve({
+              cards: pooled.filter((entry) => bases.some((base) => base.id === entry.id)),
+              parts: { roles: [], terms: [], languages: [], periods: [], degrees: [] },
+            }),
         },
       },
       {
@@ -181,6 +199,7 @@ export async function setUp(
   }).compile();
   return {
     service: moduleRef.get(ExpertSearchesService),
+    checks,
     created,
     tuples,
     audits,

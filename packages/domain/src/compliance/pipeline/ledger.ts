@@ -19,6 +19,7 @@ import {
 import { ungroundedNumbers } from '../value-grounding.js';
 import { offVocabularyNames } from '../vocabulary.js';
 import type { ExtractionDocument, LayerProposal } from './contract.js';
+import { requotePositions } from './position-quotes.js';
 
 /** A proposal that passed the boundary, with the grounding it earned. */
 export interface AcceptedItem<T> {
@@ -86,6 +87,8 @@ export class ExtractionLedger {
   readonly rejections: Rejection[] = [];
   /** Proposals a settled reading already covers — two layers agreeing, the expected case. */
   superseded = 0;
+  /** Positions kept under the stretch of their quote the source holds (`requotePositions`). */
+  requoted = 0;
 
   private readonly established = new Map<string, Established>();
   private readonly seen = new Set<string>();
@@ -217,7 +220,11 @@ export class ExtractionLedger {
     layer: ExtractionLayer,
     proposals: readonly LayerProposal<ExpertPositionDraft>[],
   ): void {
-    this.acceptPlain(layer, 'expert', proposals, validateExpertPosition, this.experts);
+    const sourceOf = (id: string | null) =>
+      (id === null ? null : this.texts.get(id)) ?? this.noticeBody;
+    const read = requotePositions(proposals, sourceOf);
+    this.requoted += read.requoted;
+    this.acceptPlain(layer, 'expert', read.proposals, validateExpertPosition, this.experts);
   }
 
   acceptEvaluationCriteria(

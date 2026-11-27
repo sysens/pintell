@@ -40,6 +40,7 @@ function documentState(id: string): DocumentState {
     textChars: null,
     hasTextLayer: null,
     noTextReason: null,
+    textSource: null,
     attempts: 0,
     error: null,
     extraction: null,

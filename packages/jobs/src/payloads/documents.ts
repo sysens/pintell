@@ -1,7 +1,9 @@
 import {
+  evidenceRequirementSchema,
   EXTRACTION_LAYERS,
   extractionLayerSchema,
   harvestModeSchema,
+  localeSchema,
   reindexKindSchema,
 } from '@pintell/contracts';
 import { z } from 'zod';
@@ -112,6 +114,49 @@ export const readExpertSearchPayload = jobPayload({
   documentId: entityIdSchema,
   organizationId: entityIdSchema,
 });
+
+/** The most candidates one evidence check reads: the ones a position shows, with room to spare. */
+export const MAX_EVIDENCE_CANDIDATES = 20;
+
+/**
+ * Checks the candidates shown under one position of an expert search: a
+ * model reads each profile for what it shows of the position's requirements.
+ * The requirements travel with the job, worded as the API showed them, so the
+ * check answers exactly what the member saw (`requirementsKey` names that
+ * wording). Asked for by the organization: it spends AI, from its token budget.
+ */
+export const checkExpertEvidencePayload = jobPayload({
+  searchId: entityIdSchema,
+  organizationId: entityIdSchema,
+  positionId: z.string().trim().min(1).max(32),
+  title: z.string().trim().min(1).max(300),
+  requirements: z
+    .array(z.object({ id: evidenceRequirementSchema, text: z.string().trim().min(1).max(4000) }))
+    .min(1)
+    .max(10),
+  requirementsKey: z.string().trim().min(1).max(64),
+  expertIds: z.array(entityIdSchema).min(1).max(MAX_EVIDENCE_CANDIDATES),
+  /** The language the reasons are written in: the asking member's. */
+  locale: localeSchema,
+});
+
+/**
+ * Transcribes an organization's scanned upload, a PDF without a text layer,
+ * page by page with the model, then hands it on as `process-upload` hands on
+ * a readable file: to the reading of its expert search, or to the private
+ * extraction of its notice. Paid from the organization's token budget.
+ */
+export const transcribeDocumentPayload = jobPayload({
+  documentId: entityIdSchema,
+  organizationId: entityIdSchema,
+  noticeId: entityIdSchema.optional(),
+  expertSearchId: entityIdSchema.optional(),
+}).refine(
+  (payload) => (payload.noticeId === undefined) !== (payload.expertSearchId === undefined),
+  {
+    message: 'A scan belongs to a notice or to an expert search, exactly one.',
+  },
+);
 
 /** Scope-of-work summary for one notice (technical task Module 1). */
 export const summariseNoticePayload = jobPayload({

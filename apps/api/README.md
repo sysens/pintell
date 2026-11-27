@@ -6,7 +6,7 @@ retryable is a BullMQ job for `apps/worker`.
 ```
 bun run dev        # nest start --watch, loads ../../.env if present (Node ≥ 22.23, see .node-version)
 bun run build      # tsc → dist/
-bun run start      # node --enable-source-maps dist/main.js
+bun run start      # node dist/main.js with source maps, loads ../../.env if present
 bun run test       # vitest (no network; see src/testing/)
 ```
 

@@ -1,4 +1,5 @@
 import { DEFAULT_CLAUDE_MODEL } from '@pintell/ai';
+import { PROMPT_VERSION } from '@pintell/ai/extraction';
 import {
   complianceStatusSchema,
   consoleIndexStatusSchema,
@@ -180,7 +181,8 @@ describe('PipelineStatusService.compliance health', () => {
       groundingRate: 0.75,
       evaluableShare: 0.5,
       valueMismatch: 4,
-      currentPromptVersion: 'v15',
+      // The version the extraction prompt is at now, whatever that is.
+      currentPromptVersion: PROMPT_VERSION,
       outdatedRequirements: 9,
     });
     expect(status.spending).toEqual({

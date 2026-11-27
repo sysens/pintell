@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises';
 
 import { z } from 'zod';
 
+import type { ProxyEndpoint } from './proxy-endpoint.js';
 import {
   type WebshareConfig,
   WebshareError,
-  type WebshareProxy,
   parseWebshareProxyFile,
   webshareProxySchema,
 } from './webshare-config.js';
@@ -42,7 +42,7 @@ export async function loadWebshareProxies(
   config: WebshareConfig,
   signal?: AbortSignal,
   fetcher: typeof fetch = fetch,
-): Promise<WebshareProxy[]> {
+): Promise<ProxyEndpoint[]> {
   if (config.filePath !== undefined) {
     let text: string;
     try {
@@ -57,7 +57,7 @@ export async function loadWebshareProxies(
     throw new WebshareError('a proxy file or API key is required');
   }
   let next: string | null = `${API_ORIGIN}${API_PATH}?mode=direct&valid=true&page=1&page_size=100`;
-  const proxies: WebshareProxy[] = [];
+  const proxies: ProxyEndpoint[] = [];
   const seenPages = new Set<string>();
   for (let page = 0; next !== null && page < 10; page += 1) {
     const url = webshareApiUrl(next);

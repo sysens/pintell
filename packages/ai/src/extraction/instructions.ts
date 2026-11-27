@@ -4,7 +4,7 @@
  * prompt would void the cached prefix for every call after it.
  */
 
-import type { ExtractionAnswer } from './output-schema.js';
+import { answerCarries, type ExtractionAnswer } from './output-schema.js';
 
 export const SOURCE_KINDS = ['notice_body', 'document', 'document_chunk'] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
@@ -55,19 +55,26 @@ export interface InstructionInput {
  * a prompt version identifies, so the same inputs must produce the same bytes.
  */
 export function buildInstruction(input: InstructionInput): string {
+  const answer = input.answer ?? 'all';
   const parts = [taskFor(input)];
-  if (input.excludeKeys.size > 0) {
+  // Only an answer that returns requirements can return one again.
+  if (input.excludeKeys.size > 0 && answerCarries(answer, 'requirements')) {
     const keys = [...input.excludeKeys]
       .sort()
       .map((key) => `  - ${key}`)
       .join('\n');
     parts.push(ALREADY_KNOWN.replace('{keys}', keys));
   }
-  const year = input.kind === 'notice_body' ? input.referenceYear : null;
-  parts.push(year === null ? WITHOUT_YEAR : WITH_YEAR.replaceAll('{year}', String(year)));
-  if (input.answer === 'positions') {
-    parts.push(POSITIONS_ONLY);
-  } else if (!input.withScopeSummary) {
+  // The periods are a requirement tree's arithmetic; the selection answer writes no tree.
+  if (answer !== 'selection') {
+    const year = input.kind === 'notice_body' ? input.referenceYear : null;
+    parts.push(year === null ? WITHOUT_YEAR : WITH_YEAR.replaceAll('{year}', String(year)));
+  }
+  const only = ONLY[answer];
+  if (only !== null) {
+    parts.push(only);
+  }
+  if (answerCarries(answer, 'scopeSummary') && !input.withScopeSummary) {
     parts.push(NO_SUMMARY);
   }
   return parts.join('\n\n');
@@ -78,6 +85,26 @@ export function buildInstruction(input: InstructionInput): string {
  * list, so this says why, and what "every position" covers.
  */
 const POSITIONS_ONLY = `Only the expert positions are wanted from this text, for someone staffing the assignment: return every position the document says the team must include, key experts and non-key staff alike, under \`expertPositions\`, each with whatever the text states of its code, team list, points, person-months, education, years and languages. The answer has no other list: requirements, evaluation criteria, required documents and the summary are not asked for here. A budget line that names no profession ("other non-key experts", "short-term experts as the need may arise") is not a position: leave it out. If the text names no position, return an empty list.`;
+
+/**
+ * For the request that reads the criteria while two others read the rest of
+ * the same text. The system prompt's lines between the lists stand (a
+ * position's qualifications and the selection's rules are not requirements;
+ * a scored criterion can be both a graded requirement and an evaluation
+ * criterion), so this only says that a list missing from the answer is no
+ * reason to move its rows into the one that is there.
+ */
+const REQUIREMENTS_ONLY = `Only the qualification criteria are wanted from this text: return every criterion it states under \`requirements\`. The answer has no other list: the expert positions, the evaluation criteria, the documents to submit, the selection's own rules and the summary are read from this same text in separate calls. What counts as a requirement is unchanged: nothing becomes one because its own list is absent here. If the text states no criterion, return an empty list.`;
+
+/** For the request that reads how the selection is run, beside the two that read the criteria and the team. */
+const SELECTION_ONLY = `Only how the selection is run is wanted from this text: the evaluation criteria under \`evaluationCriteria\`, the documents a bidder must submit under \`requiredDocuments\`, the selection's own rules under \`tenderRules\`, and the scope summary where this call asks for one. The answer has no other list: the qualification criteria and the expert positions are read from this same text in separate calls. What belongs in each list is unchanged: nothing moves into one because its own list is absent here. Where the text states none of these, return empty lists and null.`;
+
+const ONLY: Readonly<Record<ExtractionAnswer, string | null>> = {
+  all: null,
+  requirements: REQUIREMENTS_ONLY,
+  positions: POSITIONS_ONLY,
+  selection: SELECTION_ONLY,
+};
 
 function taskFor(input: InstructionInput): string {
   switch (input.kind) {

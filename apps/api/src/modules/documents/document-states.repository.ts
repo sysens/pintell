@@ -5,10 +5,12 @@ import type {
   DocumentOrigin,
   DocumentStatus,
   ExtractionRunStatus,
+  TextSource,
 } from '@pintell/contracts';
 import type { DatabaseHandle, Executor } from '@pintell/db';
 import {
   documents,
+  documentTexts,
   extractionRuns,
   noticeDocuments,
   notices,
@@ -37,6 +39,8 @@ export interface DocumentStateRecord {
   readonly pageCount: number | null;
   readonly textChars: number;
   readonly hasTextLayer: boolean | null;
+  /** Where the stored text comes from (`document_texts.source`); null while there is none. */
+  readonly textSource: TextSource | null;
   readonly attempts: number;
   readonly lastError: string | null;
   readonly createdAt: Date;
@@ -103,6 +107,7 @@ export class DocumentStatesRepository {
         pageCount: documents.pageCount,
         textChars: documents.textChars,
         hasTextLayer: documents.hasTextLayer,
+        textSource: sql<TextSource | null>`(select ${documentTexts.source} from ${documentTexts} where ${documentTexts.documentId} = ${documents.id})`,
         attempts: documents.attempts,
         lastError: documents.lastError,
         createdAt: documents.createdAt,

@@ -81,14 +81,15 @@ export function ComplianceWorkspace({
   const main = (
     <div className="max-w-page mx-auto flex w-full flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6">
       <div className="bg-card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border px-3 py-2 shadow-xs">
-        <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+        {/* A div, not a p: while loading it holds the Skeleton, itself a div. */}
+        <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
           <UserRoundCheckIcon aria-hidden="true" className="size-4 shrink-0" />
           {data === undefined ? (
             <Skeleton className="h-3.5 w-40" />
           ) : (
             <span className="truncate">{t('footer.assessedAs', { name: data.profileName })}</span>
           )}
-        </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <TorLetterDialog tenderId={tenderId} />
           <Button

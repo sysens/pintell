@@ -11,6 +11,7 @@ import { ExpertFilterChips } from '@/components/experts/expert-filter-chips';
 import { ExpertFilters } from '@/components/experts/expert-filters';
 import { ExpertSort } from '@/components/experts/expert-sort';
 import { FacetPanel } from '@/components/market/facet-links';
+import { FilterSidebar } from '@/components/market/filter-sidebar';
 import { ResultsBar } from '@/components/market/list-toolbar';
 import { MobileFilters } from '@/components/tenders/mobile-filters';
 import { Link } from '@/i18n/navigation';
@@ -76,7 +77,7 @@ export default async function ExpertsPage({ params, searchParams }: Props) {
             }
           />
           <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            <aside aria-label={t('filters')}>
+            <FilterSidebar label={t('filters')}>
               <div className="lg:hidden">
                 <MobileFilters
                   title={t('filters')}
@@ -87,7 +88,7 @@ export default async function ExpertsPage({ params, searchParams }: Props) {
                 </MobileFilters>
               </div>
               <div className="hidden lg:block">{filters}</div>
-            </aside>
+            </FilterSidebar>
             <section aria-labelledby="experts-results" className="flex min-w-0 flex-col gap-3">
               <ResultsBar
                 id="experts-results"

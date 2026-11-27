@@ -18,7 +18,9 @@ async function read(
   options = {},
   excludeKeys: string[] = [],
 ) {
-  const extractor = new RequirementExtractor(client, {}, { now: () => 0 });
+  // One request per chunk, as where the schema is not compiled: these are
+  // about chunks. Reading in parts is in source-reading.test.ts.
+  const extractor = new RequirementExtractor(client, {}, { now: () => 0, schemaCompiled: false });
   return readDocument(extractor, {
     plan: planDocument(text, options),
     roleSlugs: ROLES,

@@ -1,14 +1,14 @@
 import { ensureError } from '@pintell/contracts';
 
 import { UpstreamHttpError, UpstreamTransportError } from '../errors.js';
-import type { WebshareProxyPool } from '../proxy/proxy-pool.js';
-import type { WebshareProxy } from '../proxy/webshare-config.js';
+import { type ProxyEndpoint, exitKey } from '../proxy/proxy-endpoint.js';
+import type { ProxyPool } from '../proxy/proxy-pool.js';
 import { type Sleep, realSleep } from '../http/timing.js';
 
 export interface EbrdProxyRetryOptions {
   readonly maxAttempts: number;
   readonly retryDelayMs: number;
-  readonly onRotate?: (proxy: WebshareProxy, attempt: number, reason: string) => void;
+  readonly onRotate?: (proxy: ProxyEndpoint, attempt: number, reason: string) => void;
   readonly sleep?: Sleep;
 }
 
@@ -27,8 +27,8 @@ export function ebrdProxyFailureReason(error: Error): string | null {
 }
 
 export async function withEbrdProxyRotation<T>(
-  pool: WebshareProxyPool,
-  operation: (proxy: WebshareProxy, attempt: number) => Promise<T>,
+  pool: ProxyPool,
+  operation: (proxy: ProxyEndpoint, attempt: number) => Promise<T>,
   options: EbrdProxyRetryOptions,
   signal?: AbortSignal,
 ): Promise<T> {
@@ -38,16 +38,16 @@ export async function withEbrdProxyRotation<T>(
   let lastError: Error | undefined;
   for (let attempt = 1; attempt <= limit; attempt += 1) {
     signal?.throwIfAborted();
-    let proxy: WebshareProxy;
+    let proxy: ProxyEndpoint;
     try {
       proxy = pool.select(attempted);
     } catch {
       if (lastError !== undefined) {
         throw lastError;
       }
-      throw new Error('No Webshare proxy IP is currently available');
+      throw new Error('No proxy exit is currently available');
     }
-    attempted.add(proxy.host);
+    attempted.add(exitKey(proxy));
     try {
       return await operation(proxy, attempt);
     } catch (caught) {
@@ -65,5 +65,5 @@ export async function withEbrdProxyRotation<T>(
       }
     }
   }
-  throw lastError ?? new Error('Webshare proxy attempt limit must be positive');
+  throw lastError ?? new Error('Proxy attempt limit must be positive');
 }

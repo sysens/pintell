@@ -1,4 +1,4 @@
-import { documentStateSchema } from '@pintell/contracts';
+import { documentStateSchema, TRANSCRIPTION_QUEUED_PREFIX } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { toDocumentState } from './document-state.mapper.js';
@@ -38,5 +38,30 @@ describe('toDocumentState for what a source adapter records', () => {
       }),
     );
     expect(reference).toMatchObject({ kind: 'reference_link', stage: 'ready', filename: null });
+  });
+});
+
+describe('toDocumentState for a scanned upload', () => {
+  const scan = { status: 'no_text', hasTextLayer: false, textChars: 0, textSource: null } as const;
+
+  it('keeps a scan queued for transcription in progress, so its page keeps polling', () => {
+    const queued = toDocumentState(
+      stateRecord({ ...scan, lastError: `${TRANSCRIPTION_QUEUED_PREFIX}a scan of 9 pages` }),
+    );
+    expect(documentStateSchema.parse(queued)).toEqual(queued);
+    expect(queued).toMatchObject({ stage: 'queued', noTextReason: 'scan', textSource: null });
+  });
+
+  it('settles a scan nobody transcribes as before', () => {
+    const unread = toDocumentState(stateRecord({ ...scan, lastError: 'no usable text layer' }));
+    expect(unread).toMatchObject({ stage: 'ready', noTextReason: 'scan', textSource: null });
+  });
+
+  it('says that the text of a transcribed scan is a transcription', () => {
+    const transcribed = toDocumentState(
+      stateRecord({ hasTextLayer: false, textChars: 27_680, textSource: 'transcribed' }),
+    );
+    expect(transcribed).toMatchObject({ textSource: 'transcribed', noTextReason: null });
+    expect(toDocumentState(stateRecord())).toMatchObject({ textSource: 'extracted' });
   });
 });

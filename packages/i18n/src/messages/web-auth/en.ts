@@ -127,6 +127,8 @@ export const webAuthEn = {
     emailCodeSubtitle: 'Enter the code we sent to continue.',
     verificationCode: 'Verification code',
     resendCode: 'Didn’t receive a code? Resend',
+    newDeviceNotice:
+      'You’re signing in from a new device. We ask for a code to keep your account secure.',
     continue: 'Continue',
     or: 'or',
     back: 'Back',

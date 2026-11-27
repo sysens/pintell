@@ -38,7 +38,7 @@ implementation must not repeat.
 
 - [x] L-22 Expression engine: scalar/count/exists/all/any/not, Kleene logic, JV modes, Decimal math — **Fix: currency-aware**
 - [x] L-23 L1 deterministic rules (turnover, liquid assets, similar contracts, bid security)
-- [x] L-24 L2 notice-body extraction with worth-asking gate; L3 document extraction (whole doc < 250k chars, else scored chunks, EN+RU markers, ≤3 docs)
+- [x] L-24 L2 notice-body extraction with worth-asking gate; L3 document extraction (whole doc ≤ 400k chars, else scored chunks, EN+RU markers, ≤3 docs)
 - [x] L-25 Grounding by exact canonical match; `not_found` never reaches a vendor
 - [x] L-26 Expert positions (role enum from taxonomy) extracted in the same call
 - [x] L-27 Importance levels, uz/ru labels, weighted readiness score + ceiling, statuses unrated/blocked/incomplete/eligible

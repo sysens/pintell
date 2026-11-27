@@ -21,6 +21,7 @@ import {
 import { FollowUpQueue } from './follow-ups.js';
 import { referenceYearOf, runPipeline } from './pipeline.js';
 import { buildRunWrite, type RunWrite } from './run-write.js';
+import { checkQuotedRows, checkSummary, ScanQuoteCheck } from './scan-quote-check.js';
 import { type QuotaReservation, UploadQuota, uploadReservationTokens } from './upload-quota.js';
 
 type UploadOutcome =
@@ -33,6 +34,10 @@ type UploadOutcome =
  * established so the vendor is not billed for the turnover figure the notice
  * body stated. Rows are stored with the owner organization and are visible to
  * it alone (R6). The organization's members are told when it is done.
+ *
+ * When the upload is a transcribed scan, the pages its quotes come from are
+ * read a second time and each row is stored with what that reading says
+ * (`ScanQuoteCheck`), as an expert search's positions are.
  *
  * Uploads are user-initiated and quota-governed, so EXTRACTION_ENABLED does
  * not gate this job; without a model key the run is recorded as failed and
@@ -48,6 +53,7 @@ export class ExtractUploadHandler {
     @Inject(REQUIREMENT_EXTRACTOR) private readonly extractor: RequirementExtractor | null,
     private readonly quota: UploadQuota,
     private readonly reporter: ErrorReporter,
+    @Inject(ScanQuoteCheck) private readonly scanCheck: Pick<ScanQuoteCheck, 'check'>,
   ) {}
 
   async handle(payload: JobPayload<'extract-upload'>, context: JobContext): Promise<JobResult> {
@@ -90,7 +96,8 @@ export class ExtractUploadHandler {
         ? null
         : await this.quota.reserve(
             payload.organizationId,
-            uploadReservationTokens(text),
+            // Everything is asked of an upload: every request that takes is reserved for.
+            uploadReservationTokens(text, this.extractor.requests().length),
             this.clock.now(),
           );
     if (this.extractor !== null && reservation === null) {
@@ -200,8 +207,54 @@ export class ExtractUploadHandler {
         outputTokens,
       );
     }
-    await this.store.finishRun(runId, write);
-    return { runId, write };
+    const checked = await this.#secondReading(write, payload, context);
+    await this.store.finishRun(runId, checked);
+    return { runId, write: checked };
+  }
+
+  /**
+   * The run with every shown quote of a scan marked by a second reading of
+   * its page; the run as it is for any other document, or when the check
+   * itself broke: the reading that was just paid for is stored either way.
+   */
+  async #secondReading(
+    write: RunWrite,
+    payload: JobPayload<'extract-upload'>,
+    context: JobContext,
+  ): Promise<RunWrite> {
+    const { requirements, experts, criteria, requiredDocuments } = write.rows;
+    const all = [...requirements, ...experts, ...criteria, ...requiredDocuments];
+    try {
+      const second = await checkQuotedRows(this.scanCheck, payload, all, context.signal);
+      if (second === null) {
+        return write;
+      }
+      // Laid back in the order the rows were gathered in.
+      let at = 0;
+      const marked = <Row extends object>(rows: readonly Row[]): Row[] =>
+        rows.map((row) => {
+          const scanCheck = second.verdicts[at];
+          at += 1;
+          return scanCheck === undefined ? row : { ...row, scanCheck };
+        });
+      return {
+        ...write,
+        run: { ...write.run, stats: { ...write.run.stats, scanCheck: checkSummary(second) } },
+        rows: {
+          otherKeys: write.rows.otherKeys,
+          requirements: marked(requirements),
+          experts: marked(experts),
+          criteria: marked(criteria),
+          requiredDocuments: marked(requiredDocuments),
+        },
+      };
+    } catch (caught) {
+      this.reporter.captureError(ensureError(caught), {
+        check: 'scan-quote',
+        noticeId: payload.noticeId,
+      });
+      return write;
+    }
   }
 
   /** Every member of the uploading organization; the uploader alone if none is mirrored yet. */

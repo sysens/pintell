@@ -105,7 +105,7 @@ async function main(pages: number): Promise<void> {
     const captured = new DrizzleCapturedDocumentStore(db);
     const documents = new DrizzleDocumentStore(db);
     const handler = new SyncListingHandlers(
-      new Upstreams(settings),
+      new Upstreams(settings, logger),
       notices,
       new NoticeWriter(notices, clock),
       new DrizzleSyncRunStore(db, clock),

@@ -130,6 +130,8 @@ export const webAuthUz = {
     emailCodeSubtitle: 'Davom etish uchun yuborilgan kodni kiriting.',
     verificationCode: 'Tasdiqlash kodi',
     resendCode: 'Kod kelmadimi? Qayta yuborish',
+    newDeviceNotice:
+      'Siz yangi qurilmadan kiryapsiz. Hisobingizni himoya qilish uchun kirishni kod bilan tasdiqlashingizni soʻraymiz.',
     continue: 'Davom etish',
     or: 'yoki',
     back: 'Orqaga',

@@ -81,6 +81,7 @@ export function requirement(overrides: Partial<StoredRequirement> = {}): StoredR
     evidenceQuote: 'minimum average annual turnover of USD 1,000,000',
     sourceDocumentId: null,
     sourceKind: null,
+    scanCheck: null,
     ownerOrganizationId: null,
     runCreatedAt: new Date('2026-09-01T00:00:00Z'),
     ...overrides,

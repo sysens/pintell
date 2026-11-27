@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { SaveSearchButton } from '@/components/alerts/save-search-button';
 import { Container } from '@/components/layout/container';
+import { FilterSidebar } from '@/components/market/filter-sidebar';
 import { ClientMessages } from '@/components/member/client-messages';
 import { AdvancedFilters } from '@/components/tenders/advanced-filters';
 import { advancedFilterOptions } from '@/components/tenders/advanced-options';
@@ -133,9 +134,9 @@ export default async function TendersPage({
             />
           </div>
           <div className="grid items-start gap-5 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-            <aside aria-label={t('facets.title')} className="hidden lg:block">
+            <FilterSidebar label={t('facets.title')} className="hidden lg:block">
               <TenderFacetsPanel facets={facets} query={query} locale={locale} variant="sidebar" />
-            </aside>
+            </FilterSidebar>
             <section aria-label={t('list.resultsHeading')} className="min-w-0">
               <TenderResults
                 result={result}

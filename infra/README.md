@@ -44,9 +44,10 @@ incident playbooks are in [docs/RUNBOOK.md](../docs/RUNBOOK.md).
    matters: the file bind-mounts scripts from `./infra`, which a pasted "Raw" compose lacks.
 4. **Environment tab.** Fill in `dokploy/stack.env.example`. `STACK` must differ between
    environments (it names the Traefik routers); `IMAGE_TAG` is the environment name. For EBRD
-   scraping, set `EBRD_EMAIL`, `EBRD_PASSWORD` and `WEBSHARE_API_KEY` there: only `worker-core`
+   scraping, set `EBRD_EMAIL`, `EBRD_PASSWORD` and a proxy provider there (`WEBSHARE_API_KEY`,
+   or `DECODO_USERNAME`, `DECODO_PASSWORD` and `DECODO_IP_COUNT`, or both): only `worker-core`
    receives them, and its startup log reports `ebrd.authentication: configured` and
-   `ebrd.transport: webshare` without disclosing values.
+   `ebrd.transport: webshare`, `decodo` or `webshare+decodo` without disclosing values.
 5. **Domains tab: leave empty.** Routing is declared by labels in the compose file; a
    domain added in the UI would create a second, conflicting router.
 6. **Leave "Isolated Deployment" and "Autodeploy" off.** The file joins `dokploy-network`

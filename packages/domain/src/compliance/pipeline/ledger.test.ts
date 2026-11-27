@@ -1,4 +1,8 @@
-import type { ExpressionNode } from '@pintell/contracts';
+import {
+  EMPTY_POSITION_PROFILE,
+  type ExpertPositionDraft,
+  type ExpressionNode,
+} from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { draft } from '../__fixtures__/bids.js';
@@ -155,5 +159,52 @@ describe('several criteria under one key', () => {
       runners: { L3: scripted(layerResult({ requirements: fromDocument(siteVisit) })).run },
     });
     expect(outcome.requirements[0]?.offVocabulary).toEqual(['site_visit_attended']);
+  });
+});
+
+describe('a position read from a flattened table', () => {
+  /** A staffing row as the text layer hands it over: a neighbouring cell's "дней" inside it. */
+  const STAFFING: ExtractionDocument = {
+    id: 'doc-staff',
+    kind: 'tor',
+    url: 'https://example.org/staff.pdf',
+    text:
+      'Высшее техническое образование\n35 рабочих\n16 Инженер сметчик 1 (экономика в строительстве), стаж\n' +
+      'дней\nработы не менее 10 лет.\nИтого 596 дней. ' +
+      'Filler describing the works. '.repeat(10),
+  };
+  const position = (title: string, evidenceQuote: string): LayerProposal<ExpertPositionDraft> => ({
+    draft: {
+      title,
+      roleSlug: null,
+      count: 1,
+      isMandatory: true,
+      minimumQualifications: null,
+      personMonths: null,
+      assessment: null,
+      ...EMPTY_POSITION_PROFILE,
+      evidenceQuote,
+    },
+    sourceDocumentId: STAFFING.id,
+  });
+
+  it('is kept under the part of its quote the document holds, and counted', async () => {
+    const skipped =
+      'Высшее техническое образование 35 рабочих 16 Инженер сметчик 1 (экономика в строительстве), стаж работы не менее 10 лет.';
+    const experts = [
+      position('Инженер сметчик', skipped),
+      position('Геодезист', '6 Геодезист 1 топографии, стаж работы не менее 5 лет.'),
+    ];
+    const outcome = await runExtraction({
+      layers: ['L3'],
+      noticeBody: NOTICE_BODY,
+      documents: [STAFFING],
+      runners: { L3: scripted(layerResult({ experts })).run },
+    });
+    expect(outcome.experts.map((item) => item.grounding)).toEqual(['verified', 'not_found']);
+    expect(outcome.experts[0]?.draft.evidenceQuote).toBe(
+      'Высшее техническое образование 35 рабочих 16 Инженер сметчик 1 (экономика в строительстве), стаж',
+    );
+    expect(outcome.requoted).toBe(1);
   });
 });

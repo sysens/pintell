@@ -15,6 +15,19 @@ describe('clerkLocalization', () => {
     }
   });
 
+  it('words the code asked on a new device like the first code, and says why', () => {
+    for (const locale of LOCALES) {
+      const label = getMessages(locale).webAuth.clerk;
+      const signIn = clerkLocalization(locale).signIn;
+      expect(signIn?.emailCodeMfa?.title).toBe(label.emailCodeTitle);
+      expect(signIn?.emailCodeMfa?.subtitle).toBe(label.emailCodeSubtitle);
+      expect(signIn?.emailCodeMfa?.resendButton).toBe(label.resendCode);
+      expect(signIn?.newDeviceVerificationNotice).toBe(label.newDeviceNotice);
+    }
+    // Uzbek starts from Clerk's English: left alone, this screen stayed English.
+    expect(clerkLocalization('uz').signIn?.newDeviceVerificationNotice).toContain('yangi qurilma');
+  });
+
   it('tags Uzbek as uz-UZ and keeps Clerk’s own tag elsewhere', () => {
     expect(clerkLocalization('uz').locale).toBe('uz-UZ');
     expect(clerkLocalization('ru').locale).toBe('ru-RU');

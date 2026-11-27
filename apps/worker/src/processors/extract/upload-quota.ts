@@ -27,13 +27,15 @@ const FALLBACK_MONTHLY_TOKENS = 500_000;
 /**
  * The worst case one L3 pass over a private upload can bill: the requests the
  * document's own plan makes (`planDocument`, the plan the pass follows) — the
- * whole document in one, or one per chunk it selects — each with its whole
+ * whole document, or each chunk it selects, read by `requests` requests
+ * (`RequirementExtractor.requests`: three for the full answer on Anthropic's
+ * API, one for the positions of an expert search) — each with its whole
  * output budget. Reserving for the plan rather than for the most chunks any
  * document could have keeps a short Terms of Reference from being refused for
  * what a 150-page Request for Proposals would cost.
  */
-export function uploadReservationTokens(canonicalText: string): number {
-  const tokens = planCalls(planDocument(canonicalText)).reduce(
+export function uploadReservationTokens(canonicalText: string, requests: number): number {
+  const tokens = planCalls(planDocument(canonicalText), requests).reduce(
     (sum, call) => sum + call.inputTokens + call.maxOutputTokens,
     0,
   );

@@ -47,11 +47,13 @@ export const pipelineAiUsageRu = {
     },
     features: {
       extraction: 'Извлечение требований',
+      transcription: 'Распознавание сканов',
       chat: 'Чат ассистента',
       tor_letter: 'Письмо-запрос ТЗ',
       similarity: 'Проверка аналогичного опыта',
       classification: 'Классификация',
       search: 'Веб-поиск',
+      expert_evidence: 'Проверка подтверждений эксперта',
       other: 'Другое',
     },
     failures: {

@@ -12,51 +12,16 @@ import {
   type NamedRef,
   type TermKind,
 } from '@pintell/contracts';
+import { coveredYears, type DatedPeriod } from '@pintell/domain/matching';
 
-const DAY_MS = 86_400_000;
-const DAYS_PER_YEAR = 365.25;
-
-export interface DatedPeriod {
-  readonly startDate: string | null;
-  readonly endDate: string | null;
-}
+export type { DatedPeriod };
 
 /**
- * Whole years covered by dated experience, overlapping engagements merged (a
- * consultant on two contracts at once did not work two years in one). An
- * ongoing engagement counts to `today`; a row without a start says nothing
- * about time. Null when nothing is dated.
+ * Whole years covered by dated experience, overlapping engagements merged
+ * (domain `coveredYears`, which the expert match counts a specialty's years
+ * with as well). Null when nothing is dated.
  */
-export function experienceYears(periods: readonly DatedPeriod[], today: string): number | null {
-  const todayMs = Date.parse(today);
-  const spans = periods
-    .flatMap((period): [number, number][] => {
-      if (period.startDate === null) {
-        return [];
-      }
-      const start = Date.parse(period.startDate);
-      const end = period.endDate === null ? todayMs : Date.parse(period.endDate);
-      return Number.isFinite(start) && Number.isFinite(end) && end >= start ? [[start, end]] : [];
-    })
-    .sort((left, right) => left[0] - right[0]);
-  const first = spans[0];
-  if (first === undefined) {
-    return null;
-  }
-  let covered = 0;
-  let [currentStart, currentEnd] = first;
-  for (const [start, end] of spans.slice(1)) {
-    if (start <= currentEnd) {
-      currentEnd = Math.max(currentEnd, end);
-    } else {
-      covered += currentEnd - currentStart;
-      currentStart = start;
-      currentEnd = end;
-    }
-  }
-  covered += currentEnd - currentStart;
-  return Math.floor(covered / DAY_MS / DAYS_PER_YEAR);
-}
+export const experienceYears = coveredYears;
 
 /** A three-language name row (`name_en`, `name_uz`, `name_ru`). */
 export interface NamedRow {

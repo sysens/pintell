@@ -3,6 +3,8 @@ export { docxToHtml, extractDocx, MAX_OFFICE_UNZIPPED_BYTES } from './docx.js';
 export { extractDocument } from './extract.js';
 export { documentText, htmlBytesToText, htmlToText } from './html.js';
 export { extractPdf } from './pdf/pdf.js';
+export { splitPdfIsolated } from './pdf/split-isolated.js';
+export { type PdfPart, type PdfSplitOptions, type PdfSplitOutcome, splitPdf } from './pdf/split.js';
 export { finaliseText, TextCollector, type CappedText } from './text-cap.js';
 export type { IsolationOptions } from './thread-runner.js';
 export { DEFAULT_ISOLATED_PARSES, setIsolatedParseLimit } from './thread-slots.js';

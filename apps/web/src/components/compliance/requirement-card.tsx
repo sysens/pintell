@@ -1,6 +1,6 @@
 'use client';
 
-import type { AssessedRequirement } from '@pintell/contracts';
+import type { AssessedRequirement, ScanCheck } from '@pintell/contracts';
 import { Badge, Button, cn, type BadgeVariant } from '@pintell/ui';
 import { ChevronDownIcon, CircleMinusIcon, LockIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -20,6 +20,13 @@ const IMPORTANCE_BADGES: Record<AssessedRequirement['importance'], BadgeVariant>
   medium: 'outline',
   low: 'secondary',
 };
+
+/** What a criterion says of the second reading of the scan its quote comes from. */
+const SCAN_CHECK_MESSAGE = {
+  confirmed: 'scanConfirmed',
+  differs: 'scanDiffers',
+  unchecked: 'scanUnchecked',
+} as const satisfies Record<ScanCheck, string>;
 
 export interface RequirementCardProps {
   requirement: AssessedRequirement;
@@ -48,6 +55,7 @@ function RequirementCardView({
   onAnswer,
 }: RequirementCardProps) {
   const t = useTranslations('webCompliance.requirement');
+  const scanCheck = requirement.scanCheck ?? null;
   const enums = useTranslations('enums');
   const trace = useTranslations('webCompliance.trace');
   const locale = useLocale();
@@ -151,6 +159,17 @@ function RequirementCardView({
         }}
         showing={active}
       />
+      {scanCheck === null ? null : (
+        <p
+          className={
+            scanCheck === 'differs'
+              ? 'text-destructive text-xs font-medium'
+              : 'text-muted-foreground text-xs'
+          }
+        >
+          {t(SCAN_CHECK_MESSAGE[scanCheck])}
+        </p>
+      )}
       {requirement.verdict === 'unknown' && !notApplicable ? (
         <MissingInputs reason={requirement.unknownReason} missing={requirement.missing} />
       ) : null}

@@ -26,6 +26,7 @@ services:
     image: redis:7.4.11-alpine
     # BullMQ requires noeviction: an evicted job key is a lost job.
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    restart: unless-stopped
     ports:
       - '127.0.0.1:6380:6379'
     volumes:

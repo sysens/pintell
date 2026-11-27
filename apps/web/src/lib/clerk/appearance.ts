@@ -19,7 +19,11 @@ export const clerkAppearance = {
     colorInput: 'var(--background)',
     colorInputForeground: 'var(--foreground)',
     colorNeutral: 'var(--foreground)',
-    colorBorder: 'var(--border-strong)',
+    // A base colour, not a finished one: Clerk draws every border at 11–28% of
+    // it. Given the pale `--border-strong`, field outlines came out at a
+    // quarter of an already light grey, and the six boxes of a verification
+    // code, which have no shadow of their own, were invisible until focused.
+    colorBorder: 'var(--foreground)',
     colorDanger: 'var(--destructive)',
     colorSuccess: 'var(--success)',
     colorWarning: 'var(--warning)',

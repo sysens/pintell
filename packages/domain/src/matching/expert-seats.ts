@@ -1,106 +1,35 @@
+import { rule, type SeatRule } from './expert-seat-rule.js';
+import { DISCIPLINE_SEAT_RULES } from './expert-seat-rules-discipline.js';
+import { SPECIALIST_SEAT_RULES } from './expert-seat-rules-specialist.js';
+import { TECHNICAL_SEAT_RULES } from './expert-seat-rules-technical.js';
+
 /**
  * Which seat of the expert directory (`expert_categories.slug`) fills a
  * position a tender names. The directory files every expert under one seat,
  * and the taxonomy of roles has no engineering roles at all, so the seat is
  * how a "Materials Engineer" or a "Resident Engineer" finds candidates.
  *
- * Rules, not a model: the seats are fifteen and fixed by the business, a
+ * Rules, not a model: the seats are the roles the business recruits for (the
+ * fifteen it listed first and the rest of its 86-role key-expert list), a
  * position's title is a few words, and a wrong seat sends a vendor after the
  * wrong people — so a title no rule knows gets no seat rather than a guess.
  * Written against the positions of the sample Requests for Proposals and
  * Terms of Reference (Moldova, Lebanon, Kazakhstan, Kyrgyzstan, Tajikistan,
- * Uzbekistan), Russian titles included.
+ * Uzbekistan), Russian titles included, and against the titles the role list
+ * names for each role.
  */
-
-const WORD = String.raw`[\p{L}\p{N}_]`;
-const BOUNDARY = `(?:(?<=${WORD})(?!${WORD})|(?<!${WORD})(?=${WORD}))`;
 
 /**
- * A pattern whose `\b` and `\w` know Cyrillic: in a JavaScript regular
- * expression both are ASCII-only even with the `u` flag, and the Russian half
- * of every rule would silently match nothing.
+ * First match wins, so the narrower seat stands before the broader one. Three
+ * bands: seats a title names beside anything else (a panel, a safeguard, a
+ * contract or finance specialism, the disciplines a broader rule would
+ * swallow), then the team's lead, then the disciplines a team leader may also
+ * hold — "Team Leader / Highway Engineer" is the team leader.
  */
-const rule = (source: string): RegExp =>
-  new RegExp(
-    source
-      .replaceAll(String.raw`\b`, BOUNDARY)
-      .replaceAll(String.raw`\W`, `(?!${WORD}).`)
-      .replaceAll(String.raw`\w`, WORD),
-    'iu',
-  );
-
-/**
- * A title that looks like a seat's but is another profession: a road safety
- * auditor is not an occupational safety officer, and a land surveyor measures
- * ground, not quantities.
- */
-const NO_SEAT = rule(
-  String.raw`road\s+safety|traffic\s+safety|land\s+survey|безопасност\w+\s+(?:дорожн|движени)`,
-);
-
-/** First match wins, so the narrower seat stands before the broader one. */
-const SEAT_RULES: readonly (readonly [slug: string, pattern: RegExp])[] = [
-  ['fire-life-safety-engineer', rule(String.raw`\bfire\b|life\s+safety|пожарн`)],
-  ['edge-expert-green-building', rule(String.raw`\bedge\b|green\s+building|\bleed\b|\bbreeam\b`)],
-  ['climate-resilience-specialist', rule(String.raw`climate|resilien|климат`)],
-  [
-    'gender-social-development-specialist',
-    rule(String.raw`gender|social\s+development|гендер|социальн\w+\s+развити`),
-  ],
-  [
-    'hse-specialist',
-    rule(
-      String.raw`\bhse\b|\bohs\b|\behs\b|health\s*(?:and|&|,)\s*safety|occupational|\bsafety\b|охран\w+\s+труда|техник\w+\s+безопасност`,
-    ),
-  ],
-  [
-    'environmental-social-expert',
-    rule(
-      String.raw`environment|ecolog|\bsocial\b|safeguard|resettlement|\besia\b|biodiversity|air\s+quality|эколог|социальн|переселени`,
-    ),
-  ],
-  [
-    'procurement-contract-specialist-fidic',
-    rule(String.raw`procurement|contract|\bfidic\b|claims|закупк|контракт`),
-  ],
-  [
-    'quantity-surveyor-cost-engineer',
-    rule(String.raw`quantity\s+survey|\bcost\b|estimator|сметчик|смет\w*\b`),
-  ],
-  [
-    // A project planner, not a spatial or urban one.
-    'planning-scheduling-engineer',
-    rule(
-      String.raw`\bplanner\b|schedul|project\s+planning|planning\s+(?:and\s+scheduling|engineer|manager)|инженер\W+планировщик`,
-    ),
-  ],
-  [
-    'qa-qc-expert',
-    rule(
-      String.raw`\bqa\b|\bqc\b|quality\s+(?:assurance|control|management|manager|engineer|and\s+material)|materials?\s+engineer|laborator|контрол\w+\s+качеств|лаборатор|материаловед`,
-    ),
-  ],
-  // At a word's start: a hydrogeologist studies water, not foundations.
-  ['geotechnical-engineer', rule(String.raw`\bgeotechn|\bgeolog|\bгеотехн|\bгеолог`)],
-  [
-    'mep-engineer',
-    rule(
-      String.raw`\bmep\b|mechanical|electrical|\bhvac\b|plumbing|heating|ventilation|sewerage|электр|механик|отоплен|вентиляц|водоснабжен|канализаци`,
-    ),
-  ],
-  ['architect-design-architect', rule(String.raw`architect|архитект`)],
-  [
-    'team-leader-project-manager',
-    rule(
-      String.raw`team\s+leader|project\s+(?:manager|director)|chief\s+project\s+engineer|руководител\w+\s+(?:группы|проекта)|главн\w+\s+инженер\w*\s+проекта|\bгип\b`,
-    ),
-  ],
-  [
-    'resident-engineer-structural-engineer',
-    rule(
-      String.raw`resident\s+engineer|structur|civil\s+engineer|bridge|highway|road\s+(?:engineer|design|inspector)|site\s+(?:engineer|supervisor|inspector)|pavement|chief\s+engineer|конструктор|инженер\W+строител|главн\w+\s+инженер|технадзор`,
-    ),
-  ],
+const SEAT_RULES: readonly SeatRule[] = [
+  ...SPECIALIST_SEAT_RULES,
+  ...TECHNICAL_SEAT_RULES,
+  ...DISCIPLINE_SEAT_RULES,
 ];
 
 /**
@@ -120,7 +49,7 @@ export function isStaffPool(title: string): boolean {
 /** The seat for a position title, or null when no rule knows it. */
 export function seatForPosition(title: string): string | null {
   const name = title.replace(/\s+/gu, ' ').trim();
-  if (name === '' || NO_SEAT.test(name)) {
+  if (name === '') {
     return null;
   }
   return SEAT_RULES.find(([, pattern]) => pattern.test(name))?.[0] ?? null;
@@ -139,6 +68,7 @@ export const RULED_SEATS: readonly string[] = SEAT_RULES.map(([slug]) => slug);
  */
 export const SEAT_ROLES: Readonly<Record<string, readonly string[]>> = {
   'team-leader-project-manager': ['team-leader', 'deputy-team-leader', 'project-manager'],
+  'deputy-team-leader': ['deputy-team-leader'],
   'quantity-surveyor-cost-engineer': ['quantity-surveyor'],
   'hse-specialist': ['ohs-hse-specialist'],
   'procurement-contract-specialist-fidic': [
@@ -157,6 +87,22 @@ export const SEAT_ROLES: Readonly<Record<string, readonly string[]>> = {
   ],
   'gender-social-development-specialist': ['gender-specialist', 'social-development-specialist'],
   'climate-resilience-specialist': ['climate-change-specialist'],
+  'resettlement-land-acquisition-specialist': ['resettlement-specialist'],
+  'community-development-stakeholder-engagement-specialist': ['stakeholder-engagement-specialist'],
+  'indigenous-peoples-specialist': ['indigenous-peoples-specialist'],
+  economist: ['economist'],
+  'energy-economist-tariff-specialist': ['tariff-regulatory-economist'],
+  'financial-management-specialist': ['financial-management-specialist', 'financial-analyst'],
+  'legal-advisor': [
+    'legal-counsel-infrastructure',
+    'ppp-concession-lawyer',
+    'public-procurement-law-expert',
+    'regulatory-reform-specialist',
+    'land-property-law-expert',
+  ],
+  'monitoring-evaluation-specialist': ['monitoring-evaluation-specialist'],
+  'institutional-development-specialist': ['institutional-development-specialist'],
+  'capacity-building-training-specialist': ['training-capacity-building-specialist'],
 };
 
 /** The taxonomy roles that fill `seat` besides the seat's own experts. */
@@ -167,11 +113,46 @@ export function rolesForSeat(seat: string): readonly string[] {
 /**
  * Seats whose experts are candidates for another seat's positions as well: a
  * social development position is filled from the environmental and social
- * experts too, who are ranked by their own titles like everyone else. One
- * way only — a resettlement specialist is not a gender specialist's seat.
+ * experts too, a bridge engineer's from the structural engineers, and all of
+ * them are ranked by their own titles like everyone else. One way unless both
+ * are listed — a resettlement specialist is not a gender specialist's seat.
  */
 export const RELATED_SEATS: Readonly<Record<string, readonly string[]>> = {
   'gender-social-development-specialist': ['environmental-social-expert'],
+  'resettlement-land-acquisition-specialist': [
+    'environmental-social-expert',
+    'gender-social-development-specialist',
+  ],
+  'community-development-stakeholder-engagement-specialist': [
+    'gender-social-development-specialist',
+    'environmental-social-expert',
+  ],
+  'indigenous-peoples-specialist': ['gender-social-development-specialist'],
+  'gbv-sea-sh-specialist': ['gender-social-development-specialist'],
+  'independent-es-panel-expert': ['environmental-social-expert'],
+  'disaster-risk-reduction-specialist': ['climate-resilience-specialist'],
+  'deputy-team-leader': ['team-leader-project-manager'],
+  'team-leader-project-manager': ['deputy-team-leader'],
+  'highway-pavement-engineer': ['resident-engineer-structural-engineer'],
+  'bridge-engineer': ['resident-engineer-structural-engineer'],
+  'resident-engineer-structural-engineer': ['highway-pavement-engineer', 'bridge-engineer'],
+  'materials-laboratory-engineer': ['qa-qc-expert'],
+  'qa-qc-expert': ['materials-laboratory-engineer'],
+  'engineering-geologist': ['geotechnical-engineer'],
+  'geotechnical-engineer': ['engineering-geologist'],
+  'landscape-architect': ['architect-design-architect'],
+  'fidic-adjudicator-dab-member': ['procurement-contract-specialist-fidic'],
+  'energy-economist-tariff-specialist': ['economist'],
+  'public-financial-management-specialist': ['financial-management-specialist'],
+  'dam-safety-panel-expert': ['dam-engineer'],
+  'dam-engineer': ['hydraulic-water-resources-engineer'],
+  hydrologist: ['hydraulic-water-resources-engineer'],
+  'hydraulic-water-resources-engineer': ['hydrologist', 'irrigation-drainage-engineer'],
+  'irrigation-drainage-engineer': ['hydraulic-water-resources-engineer'],
+  'water-supply-engineer': ['wastewater-sewerage-engineer'],
+  'wastewater-sewerage-engineer': ['water-supply-engineer'],
+  'transmission-distribution-engineer': ['power-systems-engineer'],
+  'power-systems-engineer': ['transmission-distribution-engineer'],
 };
 
 /** Every seat a position of `seat` is filled from: its own first, then the related ones. */

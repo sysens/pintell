@@ -2,7 +2,7 @@ import type * as Undici from 'undici';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { WebshareConfig } from '../proxy/webshare-config.js';
+import type { ProxyConfig } from '../proxy/proxy-config.js';
 import { resolveEbrdConfig } from './config.js';
 import { EbrdHttpClient } from './http-client.js';
 
@@ -40,15 +40,15 @@ vi.mock('undici', async (original) => {
 });
 
 /** Five proxies, and a pool that would let one operation try all of them. */
-const webshare: WebshareConfig = {
-  filePath: undefined,
-  apiKey: 'test-token',
+const proxy: ProxyConfig = {
+  webshare: { filePath: undefined, apiKey: 'test-token' },
+  decodo: undefined,
   maxAttempts: 10,
   cooldownMs: 300_000,
   retryDelayMs: 0,
 };
 let client: EbrdHttpClient;
-const rotations: [host: string, reason: string][] = [];
+const rotations: [exit: string, reason: string][] = [];
 
 beforeEach(() => {
   state.connections.length = 0;
@@ -70,9 +70,9 @@ beforeEach(() => {
     ),
   );
   client = new EbrdHttpClient(resolveEbrdConfig({ requestGapMs: 0 }), {
-    webshare,
-    onRotate: (host, _attempt, reason) => {
-      rotations.push([host, reason]);
+    proxy,
+    onRotate: (exit, _attempt, reason) => {
+      rotations.push([exit, reason]);
     },
   });
 });

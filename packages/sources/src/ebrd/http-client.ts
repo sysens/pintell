@@ -2,13 +2,9 @@ import { ProxyAgent } from 'undici';
 import { ensureError } from '@pintell/contracts';
 import { UpstreamHttpError, UpstreamParseError, UpstreamTransportError } from '../errors.js';
 import type { HttpDownload, TransportOptions } from '../http/http-types.js';
-import { WebshareProxyPool } from '../proxy/proxy-pool.js';
-import {
-  WebshareError,
-  type WebshareConfig,
-  type WebshareProxy,
-} from '../proxy/webshare-config.js';
-import { loadWebshareProxies } from '../proxy/webshare-list.js';
+import { type ProxyConfig, loadProxies } from '../proxy/proxy-config.js';
+import { type ProxyEndpoint, ProxyError, exitKey } from '../proxy/proxy-endpoint.js';
+import { ProxyPool } from '../proxy/proxy-pool.js';
 import type { EbrdConfig } from './config.js';
 import type { EbrdDetail } from './detail-parser.js';
 import type { EbrdRow } from './listing-parser.js';
@@ -37,9 +33,11 @@ import {
 import { withEbrdProxyRotation } from './proxy-retry.js';
 
 export interface EbrdHttpClientOptions extends EbrdOpportunityOptions {
-  readonly webshare?: WebshareConfig;
+  /** The proxy pool every request leaves through; absent connects directly. */
+  readonly proxy?: ProxyConfig;
   readonly transport?: TransportOptions;
-  readonly onRotate?: (host: string, attempt: number, reason: string) => void;
+  /** `exit` is the blocked proxy as the pool tells its exits apart (`exitKey`). */
+  readonly onRotate?: (exit: string, attempt: number, reason: string) => void;
 }
 
 /**
@@ -52,7 +50,7 @@ const FILE_PROXY_ATTEMPTS = 2;
 
 /** Worker and CLI share this browser-free, sequential, authenticated HTTP adapter. */
 export class EbrdHttpClient {
-  private pool: Promise<WebshareProxyPool> | undefined;
+  private pool: Promise<ProxyPool> | undefined;
   private readonly connections = new Map<
     string,
     { session: EbrdHttpSession; agent: ProxyAgent | undefined }
@@ -65,7 +63,7 @@ export class EbrdHttpClient {
     private readonly options: EbrdHttpClientOptions = {},
   ) {
     if (process.versions.bun !== undefined)
-      throw new WebshareError('Use the worker Node.js runtime for native HTTP transport');
+      throw new ProxyError('Use the worker Node.js runtime for native HTTP transport');
   }
 
   noticeUrl(id: string): string {
@@ -170,10 +168,10 @@ export class EbrdHttpClient {
   ): Promise<T> {
     if (this.closed) throw new Error('ECEPP HTTP session is closed');
     signal?.throwIfAborted();
-    const config = this.options.webshare;
+    const config = this.options.proxy;
     if (config === undefined) return await this.safe(operation, undefined);
-    this.pool ??= loadWebshareProxies(config, signal)
-      .then((proxies) => new WebshareProxyPool(proxies, config.cooldownMs))
+    this.pool ??= loadProxies(config, signal)
+      .then((proxies) => new ProxyPool(proxies, config.cooldownMs))
       .catch((error) => {
         this.pool = undefined;
         throw error;
@@ -184,7 +182,8 @@ export class EbrdHttpClient {
       {
         maxAttempts: Math.min(config.maxAttempts, proxyAttempts),
         retryDelayMs: config.retryDelayMs,
-        onRotate: (proxy, attempt, reason) => this.options.onRotate?.(proxy.host, attempt, reason),
+        onRotate: (proxy, attempt, reason) =>
+          this.options.onRotate?.(exitKey(proxy), attempt, reason),
       },
       signal,
     );
@@ -192,7 +191,7 @@ export class EbrdHttpClient {
 
   private async safe<T>(
     operation: (session: EbrdHttpSession) => Promise<T>,
-    proxy: WebshareProxy | undefined,
+    proxy: ProxyEndpoint | undefined,
   ): Promise<T> {
     try {
       return await operation(this.sessionFor(proxy));
@@ -220,7 +219,7 @@ export class EbrdHttpClient {
    * Closes and forgets a session the portal no longer honours, so the next
    * request through this connection signs in afresh instead of reusing it.
    */
-  private async discard(proxy: WebshareProxy | undefined, error: Error): Promise<void> {
+  private async discard(proxy: ProxyEndpoint | undefined, error: Error): Promise<void> {
     const key = connectionKey(proxy);
     const held = this.connections.get(key);
     if (held === undefined) return;
@@ -234,7 +233,7 @@ export class EbrdHttpClient {
       });
   }
 
-  private sessionFor(proxy: WebshareProxy | undefined): EbrdHttpSession {
+  private sessionFor(proxy: ProxyEndpoint | undefined): EbrdHttpSession {
     if (this.closed) throw new Error('ECEPP HTTP session is closed');
     const key = connectionKey(proxy);
     const held = this.connections.get(key);
@@ -255,7 +254,7 @@ export class EbrdHttpClient {
   }
 }
 
-function connectionKey(proxy: WebshareProxy | undefined): string {
+function connectionKey(proxy: ProxyEndpoint | undefined): string {
   return proxy === undefined ? 'direct' : `${proxy.host}:${proxy.port}`;
 }
 

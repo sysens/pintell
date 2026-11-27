@@ -115,6 +115,7 @@ export function toRequirementRow(
     grounding: row.grounding,
     evidenceQuote: row.evidenceQuote,
     sourceDocumentId: row.sourceDocumentId,
+    scanCheck: row.scanCheck,
     section: requirementSection(row.sourceKind),
     confidence: row.confidence,
     reviewStatus: row.reviewStatus,

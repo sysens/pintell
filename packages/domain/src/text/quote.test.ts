@@ -106,3 +106,45 @@ describe('splitSentences', () => {
     expect(splitSentences('')).toEqual([]);
   });
 });
+
+/** One staffing-table row as a PDF text layer hands it over: its cells interleaved. */
+const TABLE_ROW =
+  'Высшее техническое образование\n35 рабочих\n16 Инженер сметчик 1 (экономика в строительстве), стаж\n' +
+  'дней\nработы не менее 10 лет.\nИтого 596 дней';
+
+describe('the stretch of a quote a source holds', () => {
+  const held = (source: string, quote: string, anchor: string): string | null => {
+    const matcher = new QuoteMatcher(source);
+    const range = matcher.findAround(quote, anchor);
+    return range === null ? null : matcher.text.slice(range.start, range.end);
+  };
+
+  it('is the row up to the cell fragment the quote skipped', () => {
+    const quote =
+      'Высшее техническое образование 35 рабочих 16 Инженер сметчик 1 (экономика в строительстве), стаж работы не менее 10 лет.';
+    expect(containsQuote(TABLE_ROW, quote)).toBe(false);
+    expect(held(TABLE_ROW, quote, 'Инженер сметчик')).toBe(
+      'Высшее техническое образование 35 рабочих 16 Инженер сметчик 1 (экономика в строительстве), стаж',
+    );
+  });
+
+  it('grows from the place where it is longest, not the first one', () => {
+    const source = 'The Team Leader reports monthly. K-1 Team Leader, 15 years, 36 months.';
+    expect(held(source, 'K-1 Team Leader, 15 years, home office', 'Team Leader')).toBe(
+      'K-1 Team Leader, 15 years,',
+    );
+  });
+
+  it('ends on whole words of the source', () => {
+    const source = 'Civil Engineering works are supervised by the Engineer.';
+    expect(held(source, 'Civil Engineer with ten years', 'Civil Engineer')).toBeNull();
+  });
+
+  it('is nothing when the anchor is not in the quote, or not in the source', () => {
+    expect(held(TABLE_ROW, '16 Инженер сметчик 1', 'Геодезист')).toBeNull();
+    expect(
+      held('Filler describing the works.', 'A Team Leader with 15 years', 'Team Leader'),
+    ).toBeNull();
+    expect(held(TABLE_ROW, '16 Инженер сметчик 1', '')).toBeNull();
+  });
+});

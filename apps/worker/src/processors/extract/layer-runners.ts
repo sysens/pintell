@@ -1,4 +1,4 @@
-import { type AiFailureReason, type CallMeta, isTransientFailure } from '@pintell/ai';
+import { type AiFailureReason, isTransientFailure } from '@pintell/ai';
 import {
   type ExtractionAnswer,
   type ExtractionOutput,
@@ -17,7 +17,7 @@ import {
   type ModelLayer,
 } from '@pintell/domain/compliance';
 
-import { type CallShape, extractionCall, planCalls } from './call-estimate.js';
+import { type CallShape, planCalls, sourceCalls } from './call-estimate.js';
 import { cacheTokensOf, groundedReading, type ModelReading, usageOfCalls } from './readings.js';
 import type { SpendGate } from './spend-cap.js';
 
@@ -113,7 +113,9 @@ function outputResult(
 /**
  * L2 over the notice body: bound it at a sentence boundary, ask only when the
  * worth-asking gate says a request can pay off (58% of bodies are
- * announcements that would buy a correct "nothing" at full price).
+ * announcements that would buy a correct "nothing" at full price). The body
+ * is read by every request the full answer takes; what the ones that
+ * answered read is kept beside the failure of one that did not.
  */
 async function readNoticeBody(
   extractor: RequirementExtractor,
@@ -129,11 +131,15 @@ async function readNoticeBody(
   if (prepared.skip !== null) {
     return layerResult({ notes: { ...notes, [`skipped_${prepared.skip}`]: 1 } });
   }
-  const refused = await refusedCalls('L2', [extractionCall(prepared.source.text.length)], options);
+  const refused = await refusedCalls(
+    'L2',
+    sourceCalls(prepared.source.text.length, extractor.requests().length),
+    options,
+  );
   if (refused !== null) {
     return refused;
   }
-  const result = await extractor.extract(
+  const source = await extractor.read(
     {
       sourceText: prepared.source.text,
       kind: 'notice_body',
@@ -144,14 +150,12 @@ async function readNoticeBody(
     },
     signalOption(options.signal),
   );
-  const calls: CallMeta[] = result.meta === null ? [] : [result.meta];
-  if (!result.ok) {
-    report(options, {
-      layer: 'L2',
-      reason: result.reason,
-      message: result.message,
-      documentId: null,
-    });
+  const { calls, failure } = source;
+  if (failure !== null) {
+    report(options, { layer: 'L2', ...failure, documentId: null });
+  }
+  const error = failure === null ? null : `${failure.reason}: ${failure.message}`;
+  if (source.answered === 0) {
     readings.push({
       layer: 'L2',
       documentId: null,
@@ -160,31 +164,28 @@ async function readNoticeBody(
       confidence: null,
       ...cacheTokensOf(calls),
     });
-    return layerResult({
-      usage: usageOfCalls(calls),
-      error: `${result.reason}: ${result.message}`,
-      notes,
-    });
+    return layerResult({ usage: usageOfCalls(calls), error, notes });
   }
-  const grounded = groundedReading(result.value.tenderRules, prepared.source.text);
+  const grounded = groundedReading(source.output.tenderRules, prepared.source.text);
   readings.push({
     layer: 'L2',
     documentId: null,
-    summary: result.value.scopeSummary,
+    summary: source.output.scopeSummary,
     tenderRules: grounded.rules,
-    confidence: result.value.extractionConfidence,
+    confidence: source.output.extractionConfidence,
     ...cacheTokensOf(calls),
   });
-  return outputResult(result.value, null, usageOfCalls(calls), null, {
+  return outputResult(source.output, null, usageOfCalls(calls), error, {
     ...notes,
     ...grounded.notes,
   });
 }
 
 /**
- * L3 over one document: whole below 250k canonical characters, otherwise the
- * scored chunks the plan selected. Reading stops at the first failed call and
- * keeps what earlier chunks produced.
+ * L3 over one document: whole up to 400k canonical characters (every text the
+ * harvester stores), otherwise the scored chunks the plan selected, each read
+ * by every request the answer takes. Reading stops at the first chunk with a
+ * failed request and keeps what was read up to it.
  */
 async function readLinkedDocument(
   extractor: RequirementExtractor,
@@ -206,7 +207,11 @@ async function readLinkedDocument(
   if (plan.selected.length === 0) {
     return layerResult({ notes: { ...notes, skipped_no_qualification_language: 1 } });
   }
-  const refused = await refusedCalls('L3', planCalls(plan), options);
+  const refused = await refusedCalls(
+    'L3',
+    planCalls(plan, extractor.requests(options.answer).length),
+    options,
+  );
   if (refused !== null) {
     return refused;
   }
@@ -227,7 +232,7 @@ async function readLinkedDocument(
     documentId: document.id,
     summary: reading.output.scopeSummary,
     tenderRules: grounded.rules,
-    confidence: reading.chunksRead > 0 ? reading.output.extractionConfidence : null,
+    confidence: reading.answered > 0 ? reading.output.extractionConfidence : null,
     ...cacheTokensOf(reading.calls),
   });
   if (reading.failure !== null) {

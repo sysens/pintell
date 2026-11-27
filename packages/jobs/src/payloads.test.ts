@@ -40,6 +40,14 @@ describe('job payload schemas', () => {
     expect(accepts('process-upload', { ...search, noticeId: 'MAN-1' })).toBe(false);
     expect(accepts('process-upload', { documentId: 'd', expertSearchId: 's1' })).toBe(false);
     expect(accepts('read-expert-search', { searchId: 's1', documentId: 'd' })).toBe(false);
+    // A scan is transcribed for the organization that uploaded it, for one purpose.
+    const scan = { documentId: 'd', organizationId: 'o' };
+    expect(accepts('transcribe-document', { ...scan, noticeId: 'MAN-1' })).toBe(true);
+    expect(accepts('transcribe-document', scan)).toBe(false);
+    expect(accepts('transcribe-document', { documentId: 'd', expertSearchId: 's1' })).toBe(false);
+    expect(
+      accepts('transcribe-document', { ...scan, noticeId: 'MAN-1', expertSearchId: 's1' }),
+    ).toBe(false);
     expect(accepts('operator-new-organization', { organizationId: '' })).toBe(false);
   });
 

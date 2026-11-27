@@ -58,8 +58,12 @@ const DETAIL: ExpertSearchDetail = {
       },
       matches: [],
       candidates: 137,
+      evidenceCheck: { state: 'idle', failureCode: null },
+      scanCheck: null,
     },
   ],
+  textSource: 'extracted',
+  textIncomplete: false,
 };
 
 describe('organization expert searches', () => {
@@ -89,6 +93,19 @@ describe('organization expert searches', () => {
       ['GET', 'https://api.pintell.test/v1/organization/expert-searches/es_1'],
     ]);
     expect(requests[0]?.body).toContain('"filename":"RFP Supervision.pdf"');
+  });
+
+  it('asks for the candidates of one position to be checked', async () => {
+    const answer = { status: 'queued', candidates: 7, remainingToday: 93 } as const;
+    const { fetch, requests } = recordingFetch(() => jsonResponse(answer));
+    const client = createApiClient({ baseUrl: 'https://api.pintell.test', fetch });
+    expect(await client.organization.expertSearches.checkEvidence('es_1', 'p3')).toEqual(answer);
+    expect(requests.map((request) => [request.method, request.url])).toEqual([
+      [
+        'POST',
+        'https://api.pintell.test/v1/organization/expert-searches/es_1/positions/p3/evidence',
+      ],
+    ]);
   });
 
   it('lists the searches of the organization', async () => {

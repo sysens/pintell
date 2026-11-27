@@ -137,6 +137,15 @@ export default async function ExpertSearchPage({ params }: Props) {
               </div>
             </section>
           ) : null}
+          {search.state === 'ready' && search.textSource === 'transcribed' ? (
+            <p
+              role="note"
+              className="border-border bg-muted/40 text-foreground max-w-prose rounded-lg border p-3 text-sm"
+            >
+              {t('result.transcribed')}
+              {search.textIncomplete ? ` ${t('result.transcribedIncomplete')}` : null}
+            </p>
+          ) : null}
           {search.state === 'ready' ? (
             search.positions.length === 0 ? (
               <EmptyState title={t('result.none')} description={t('result.noneBody')} />
@@ -148,7 +157,7 @@ export default async function ExpertSearchPage({ params }: Props) {
                 <ul className="flex flex-col gap-4">
                   {search.positions.map((position) => (
                     <li key={position.id}>
-                      <SearchPosition position={position} />
+                      <SearchPosition searchId={search.id} position={position} />
                     </li>
                   ))}
                 </ul>

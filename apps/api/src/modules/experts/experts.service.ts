@@ -27,7 +27,7 @@ import { DirectoryRepository } from './directory.repository.js';
 import { expertConditions } from './expert-filters.js';
 import { ExpertProfileRepository } from './expert-profile.repository.js';
 import { referencedTerms, toExpert } from './expert-profile-view.js';
-import { type CardBase, localized, nameIn, toCards } from './expert-view.js';
+import { type CardBase, type CardParts, localized, nameIn, toCards } from './expert-view.js';
 import { FacetsRepository } from './facets.repository.js';
 
 /** The directory changes when an operator edits it; the `experts` tag is bumped then. */
@@ -192,11 +192,21 @@ export class ExpertsService {
 
   /** Cards for directory rows, in their order (also used by the tender panel). */
   async cards(bases: readonly CardBase[]): Promise<ExpertDirectoryCard[]> {
+    return (await this.cardsWithParts(bases)).cards;
+  }
+
+  /**
+   * The cards and the rows they were built from: an expert search holds a
+   * position against every engagement and degree, which a card only sums up.
+   */
+  async cardsWithParts(
+    bases: readonly CardBase[],
+  ): Promise<{ readonly cards: ExpertDirectoryCard[]; readonly parts: CardParts }> {
     const [parts, links] = await Promise.all([
       this.directory.parts(bases.map((base) => base.id)),
       this.photoLinks(bases),
     ]);
-    return toCards(bases, parts, (key) => links.get(key) ?? null, today());
+    return { cards: toCards(bases, parts, (key) => links.get(key) ?? null, today()), parts };
   }
 
   private async photoLinks(bases: readonly CardBase[]): Promise<Map<string, string>> {

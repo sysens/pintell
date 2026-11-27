@@ -3,7 +3,8 @@ import { DEFAULT_EBRD_CONFIG } from './config.js';
 import { eceppLocation } from './opportunity-page.js';
 import { ebrdCredentialsSchema } from './opportunity-types.js';
 import { ebrdOtpFromMailbox } from './otp-mailbox.js';
-import { loadWebshareConfig, WebshareError } from '../proxy/webshare-config.js';
+import { loadProxyConfig } from '../proxy/proxy-config.js';
+import { ProxyError } from '../proxy/proxy-endpoint.js';
 import { UpstreamHttpError, UpstreamTransportError, UpstreamParseError } from '../errors.js';
 
 /** Native HTTP requests only; credentials and session tokens never enter diagnostics. */
@@ -15,29 +16,29 @@ async function main(): Promise<void> {
   const responses = args.includes('--responses');
   const ids = args.filter((arg) => arg !== '--outline' && arg !== '--responses');
   if ((!responses && ids.length === 0) || ids.some((id) => !/^\d+$/u.test(id)))
-    throw new WebshareError(
+    throw new ProxyError(
       'Usage: bun run ebrd:opportunity [--outline] <displayNoticeId> [more ids] | --responses',
     );
   const email = process.env.EBRD_EMAIL;
   const password = process.env.EBRD_PASSWORD;
   const credentials = ebrdCredentialsSchema.safeParse({ email, password });
   if ((email !== undefined || password !== undefined) && !credentials.success)
-    throw new WebshareError('Set both EBRD_EMAIL and EBRD_PASSWORD in .env');
+    throw new ProxyError('Set both EBRD_EMAIL and EBRD_PASSWORD in .env');
   const otpUser = process.env.EBRD_OTP_GMAIL_USER;
   const otpPassword = process.env.EBRD_OTP_GMAIL_APP_PASSWORD;
   if ((otpUser === undefined) !== (otpPassword === undefined))
-    throw new WebshareError('Set both EBRD_OTP_GMAIL_USER and EBRD_OTP_GMAIL_APP_PASSWORD in .env');
-  const webshare = loadWebshareConfig(process.env);
+    throw new ProxyError('Set both EBRD_OTP_GMAIL_USER and EBRD_OTP_GMAIL_APP_PASSWORD in .env');
+  const proxy = loadProxyConfig(process.env);
   const client = new EbrdHttpClient(DEFAULT_EBRD_CONFIG, {
     ...(credentials.success ? { credentials: credentials.data } : {}),
     ...(otpUser === undefined || otpPassword === undefined
       ? {}
       : { otp: ebrdOtpFromMailbox({ user: otpUser, appPassword: otpPassword }) }),
-    ...(webshare === undefined ? {} : { webshare }),
+    ...(proxy === undefined ? {} : { proxy }),
     onLogin: (phase) =>
       process.stderr.write(`Authenticated at ${phase}; HTTP cookie session retained.\n`),
-    onRotate: (host, attempt, reason) =>
-      process.stderr.write(`Proxy ${host}: ${reason}, attempt ${attempt}. Rotating IP.\n`),
+    onRotate: (exit, attempt, reason) =>
+      process.stderr.write(`Proxy ${exit}: ${reason}, attempt ${attempt}. Rotating IP.\n`),
   });
   const abort = new AbortController();
   const stop = (): void => {
@@ -80,7 +81,7 @@ try {
         ? error.reason
         : error instanceof UpstreamParseError
           ? `${error.context}: portal verification failed`
-          : error instanceof WebshareError
+          : error instanceof ProxyError
             ? error.message
             : 'HTTP portal error';
   process.stderr.write(`ECEPP opportunity could not be opened (${reason}).\n`);

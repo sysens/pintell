@@ -8,6 +8,7 @@ import {
   importanceSchema,
   reviewStatusSchema,
 } from '../../enums/compliance.js';
+import { scanCheckSchema } from '../../enums/documents.js';
 import {
   extractionStateSchema,
   requirementGroupSchema,
@@ -81,6 +82,12 @@ export const requirementRowSchema = z.object({
   evidenceQuote: z.string().min(1),
   /** Null when the quote comes from the notice body. */
   sourceDocumentId: idSchema.nullable(),
+  /**
+   * For a quote read from a transcribed scan: whether a second reading of its
+   * page gives the same words. Null or absent for any other source, where the
+   * quote is the document's own text.
+   */
+  scanCheck: scanCheckSchema.nullable().optional(),
   section: requirementSectionSchema,
   confidence: z.number().min(0).max(1),
   /** `pending` rows are shown flagged as "awaiting review" and take no part in a verdict. */

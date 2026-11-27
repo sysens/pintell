@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { actor, pdf, principal, setUp } from './testing/search-service-fakes.js';
 import {
   DOCUMENT_ID,
+  DEPUTY_SEAT,
   ENVIRONMENT_SEAT,
   ORG,
   part,
@@ -115,6 +116,7 @@ describe('GET /v1/organization/expert-searches/:id', () => {
       record({
         positions: [
           part({ title: 'Team Leader', isKeyExpert: true, generalExperienceYears: 15 }),
+          part({ title: 'Project Manager', evidenceQuote: 'Project Manager no.1' }),
           part({ title: 'Deputy Team Leader' }),
           part({ title: 'Land Surveyor', evidenceQuote: 'Land Surveyor no.1' }),
           part({ title: 'Ghost', grounding: 'not_found' }),
@@ -123,8 +125,8 @@ describe('GET /v1/organization/expert-searches/:id', () => {
     );
     const detail = await service.detail(principal, SEARCH_ID, 'en');
     expect(expertSearchDetailSchema.parse(detail)).toEqual(detail);
-    expect(detail).toMatchObject({ state: 'ready', positionsFound: 3, withheld: 1 });
-    const [leader, deputy, surveyor] = detail.positions;
+    expect(detail).toMatchObject({ state: 'ready', positionsFound: 4, withheld: 1 });
+    const [leader, manager, deputy, surveyor] = detail.positions;
     expect(leader).toMatchObject({
       title: 'Team Leader',
       seat: { slug: TEAM_LEADER_SEAT.slug, name: { en: 'Team Leader / Project Manager' } },
@@ -134,13 +136,32 @@ describe('GET /v1/organization/expert-searches/:id', () => {
       'Zoe Leader',
       'Adam Other',
     ]);
-    expect(leader?.matches[0]?.factors).toContainEqual({ factor: 'experience', outcome: 'met' });
-    expect(deputy?.seat?.slug).toBe(TEAM_LEADER_SEAT.slug);
+    expect(leader?.matches[0]?.factors).toContainEqual(
+      expect.objectContaining({ factor: 'experience', outcome: 'met' }),
+    );
+    expect(manager?.seat?.slug).toBe(TEAM_LEADER_SEAT.slug);
+    expect(deputy?.seat?.slug).toBe(DEPUTY_SEAT.slug);
     // No seat of the directory holds land surveyors: shown, with nobody guessed.
     expect(surveyor).toMatchObject({ title: 'Land Surveyor', seat: null, matches: [] });
-    // One candidate query for the two team-leader positions: the seat and its taxonomy roles.
+    // One candidate query for the two positions of the team leader's seat and one for the
+    // deputy's: each seat with the other, which fills it as well, and the taxonomy roles of both.
     expect(conditions).toEqual([
-      [TEAM_LEADER_SEAT.id, 'team-leader', 'deputy-team-leader', 'project-manager'],
+      [
+        TEAM_LEADER_SEAT.id,
+        DEPUTY_SEAT.id,
+        'team-leader',
+        'deputy-team-leader',
+        'project-manager',
+        'deputy-team-leader',
+      ],
+      [
+        DEPUTY_SEAT.id,
+        TEAM_LEADER_SEAT.id,
+        'deputy-team-leader',
+        'team-leader',
+        'deputy-team-leader',
+        'project-manager',
+      ],
     ]);
   });
 

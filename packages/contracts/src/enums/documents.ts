@@ -106,6 +106,93 @@ export function noTextReason(document: {
   return document.hasTextLayer === false ? 'scan' : 'unreadable';
 }
 
+/**
+ * How `last_error` opens on a scan that is queued for transcription. The row
+ * is `no_text` like any scan until its pages are transcribed; the prefix tells
+ * the one being read from the one nobody will read.
+ */
+export const TRANSCRIPTION_QUEUED_PREFIX = 'transcription_queued: ';
+
+/** Whether a stored scan is waiting for its transcription, or in it. */
+export function awaitsTranscription(document: {
+  readonly status: DocumentStatus;
+  readonly lastError: string | null;
+}): boolean {
+  return (
+    document.status === 'no_text' &&
+    document.lastError?.startsWith(TRANSCRIPTION_QUEUED_PREFIX) === true
+  );
+}
+
+/**
+ * How `last_error` opens on a transcribed document some of whose pages were
+ * not read (`transcription_gaps: pages 7, 19 of 36 not read`): the operator's
+ * reading of what `document_texts.transcription` records. The document is
+ * `fetched` and is read; the note says its text is incomplete.
+ */
+export const TRANSCRIPTION_GAPS_PREFIX = 'transcription_gaps: ';
+
+/**
+ * Where a document's text comes from (`document_texts.source`):
+ * - `extracted`: the file's own text layer, read by a parser.
+ * - `transcribed`: the pages of a scan, transcribed by the model. A quote
+ *   "found in the document" is then found in that transcription, which a
+ *   reader should be able to tell from the file's own words.
+ */
+export const TEXT_SOURCES = ['extracted', 'transcribed'] as const;
+export const textSourceSchema = z.enum(TEXT_SOURCES);
+export type TextSource = z.infer<typeof textSourceSchema>;
+
+const pageNumberSchema = z.number().int().positive();
+const tokenCountSchema = z.number().int().nonnegative();
+
+/**
+ * What a transcription was made with and what it left out, kept beside the
+ * text it produced (`document_texts.transcription`): the record that lets an
+ * operator say which model read a scan, what it cost and which pages are
+ * missing from the text.
+ */
+export const textTranscriptionSchema = z.object({
+  model: z.string(),
+  promptVersion: z.string(),
+  /** Pages of the scan. */
+  pages: pageNumberSchema,
+  /** Pages no answer gave, ascending; the text holds a line in the place of each. */
+  missingPages: z.array(pageNumberSchema),
+  /** Places inside the pages read that were marked unreadable instead of guessed. */
+  illegibleMarks: tokenCountSchema,
+  /** The whole prompt, cached or not, and the output, as the organization was charged. */
+  inputTokens: tokenCountSchema,
+  outputTokens: tokenCountSchema,
+  costUsd: z.number().nonnegative(),
+  /**
+   * Where each page's text stands in the stored text, as `[start, end)`
+   * character offsets: what lets a quote be traced to the page it was read
+   * from. Pages without text have no span. Absent on records made before
+   * spans were kept.
+   */
+  pageSpans: z
+    .array(z.object({ page: pageNumberSchema, start: tokenCountSchema, end: tokenCountSchema }))
+    .optional(),
+});
+export type TextTranscription = z.infer<typeof textTranscriptionSchema>;
+export type TextPageSpan = NonNullable<TextTranscription['pageSpans']>[number];
+
+/**
+ * What a second reading of the scan says about a quote taken from its
+ * transcription. The exact-match check only proves a quote is in the
+ * transcription; this says whether the page, read again on its own, gives the
+ * same words:
+ * - `confirmed`: the second reading of the quote's page holds the quote too.
+ * - `differs`: it does not. One of the two readings misread the page, and
+ *   which one cannot be told without looking at the scan.
+ * - `unchecked`: the page was not read again (the quote spans two pages, the
+ *   budget was spent, the second reading failed).
+ */
+export const SCAN_CHECKS = ['confirmed', 'differs', 'unchecked'] as const;
+export const scanCheckSchema = z.enum(SCAN_CHECKS);
+export type ScanCheck = z.infer<typeof scanCheckSchema>;
+
 /** Statuses worth another attempt (borrowers often open a folder days after publishing). */
 export const RETRYABLE_DOCUMENT_STATUSES = ['pending', 'access_denied', 'unreachable'] as const;
 

@@ -80,6 +80,19 @@ describe('RequirementCard', () => {
     expect(verdict?.querySelector('svg')).not.toBeNull();
   });
 
+  it('says what a second reading of a scan found, and nothing for any other source', () => {
+    const plain = renderCard(null, REQUIREMENT);
+    expect(screen.queryByText(/From a scan/u)).toBeNull();
+    plain.unmount();
+    const differs = renderCard(null, { ...REQUIREMENT, scanCheck: 'differs' });
+    expect(screen.getByText(/gives different words here/u)).toBeTruthy();
+    differs.unmount();
+    renderCard(null, { ...REQUIREMENT, scanCheck: 'confirmed' });
+    expect(
+      screen.getByText('From a scan: a second reading of the page gives the same text.'),
+    ).toBeTruthy();
+  });
+
   it('shows the verbatim quote and the engine working on request', () => {
     renderCard(null, REQUIREMENT);
     expect(screen.getByText(REQUIREMENT.evidenceQuote)).toBeTruthy();

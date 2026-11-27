@@ -27,6 +27,7 @@ export function stateRecord(overrides: Partial<DocumentStateRecord> = {}): Docum
     pageCount: 3,
     textChars: 5000,
     hasTextLayer: true,
+    textSource: 'extracted',
     attempts: 1,
     lastError: null,
     createdAt: new Date('2026-09-20T00:00:00.000Z'),

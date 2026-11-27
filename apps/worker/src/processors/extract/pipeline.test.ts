@@ -4,14 +4,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   answer,
+  askedOf,
   emptyReply,
   EXPERIENCE_QUOTE,
   NOTICE_BODY,
+  PARTS,
   requirementRow,
   ScriptedClaude,
   SUMMARY,
   userText,
 } from './__fixtures__/claude.js';
+import { createExtractor } from './extract-config.js';
 import { referenceYearOf, runPipeline } from './pipeline.js';
 
 const TOR_TEXT =
@@ -64,7 +67,8 @@ describe('runPipeline', () => {
       layers: ['L1', 'L2'],
       extractor: extractorFor(claude),
     });
-    expect(claude.requests).toHaveLength(1);
+    expect(claude.readings).toBe(1);
+    expect(claude.requests).toHaveLength(PARTS);
     expect(userText(claude.requests[0])).toContain('annual_turnover_avg');
     const l2 = result.outcome.requirements.filter((item) => item.layer === 'L2');
     expect(l2.map((item) => [item.draft.key, item.grounding])).toEqual([
@@ -76,7 +80,9 @@ describe('runPipeline', () => {
     const report = result.outcome.layers.find((layer) => layer.layer === 'L2');
     expect(report?.usage.model).toBe('claude-opus-5');
     expect(report?.usage.costMicroUsd).toBeGreaterThan(0);
-    expect(result.readings[0]?.cacheReadTokens).toBe(400);
+    // Each of the three requests read its own cached prompt.
+    expect(result.readings[0]?.cacheReadTokens).toBe(PARTS * 400);
+    expect(report?.usage.inputTokens).toBe(PARTS * 1000);
   });
 
   it('spends nothing on a body with no requirement language', async () => {
@@ -106,6 +112,53 @@ describe('runPipeline', () => {
     expect(result.readings).toEqual([expect.objectContaining({ layer: 'L2', confidence: null })]);
     const report = result.outcome.layers.find((layer) => layer.layer === 'L2');
     expect(report?.usage.costMicroUsd).toBeGreaterThan(0);
+  });
+
+  it('keeps what the other requests of a source read when one of them fails', async () => {
+    // The positions request comes back empty; the criteria and the summary were read and paid for.
+    const read = answer({
+      requirements: [requirementRow('general_experience_years', EXPERIENCE_QUOTE)],
+      scopeSummary: SUMMARY,
+      extractionConfidence: 0.8,
+    });
+    const claude = new ScriptedClaude((asked) =>
+      asked.includes('expertPositions') ? emptyReply() : read,
+    );
+    const failures: string[] = [];
+    const result = await runPipeline({
+      ...base,
+      layers: ['L1', 'L2'],
+      extractor: extractorFor(claude),
+      onLayerFailure: (failure) => failures.push(`${failure.layer}: ${failure.reason}`),
+    });
+    expect(claude.requests).toHaveLength(PARTS);
+    expect(result.outcome.status).toBe('degraded');
+    expect(result.outcome.error).toMatch(/^L2: empty_response: /);
+    expect(failures).toEqual(['L2: empty_response']);
+    const l2 = result.outcome.requirements.filter((item) => item.layer === 'L2');
+    expect(l2.map((item) => item.draft.key)).toEqual(['general_experience_years']);
+    expect(result.readings).toEqual([
+      expect.objectContaining({ layer: 'L2', summary: SUMMARY, confidence: 0.8 }),
+    ]);
+    // All three requests were answered by the provider, so all three are on the books.
+    const report = result.outcome.layers.find((layer) => layer.layer === 'L2');
+    expect(report?.usage.inputTokens).toBe(PARTS * 1000);
+  });
+
+  it('reads a source with one request where the schema is not compiled', async () => {
+    const claude = new ScriptedClaude(
+      answer({ requirements: [requirementRow('general_experience_years', EXPERIENCE_QUOTE)] }),
+    );
+    const result = await runPipeline({
+      ...base,
+      layers: ['L1', 'L2'],
+      extractor: createExtractor(claude, {}, 'gateway'),
+    });
+    expect(claude.requests).toHaveLength(1);
+    expect(askedOf(claude.requests[0])).toEqual(
+      expect.arrayContaining(['requirements', 'expertPositions', 'evaluationCriteria']),
+    );
+    expect(result.outcome.requirements.filter((item) => item.layer === 'L2')).toHaveLength(1);
   });
 
   it('contains an exception thrown inside a layer as the error of that layer', async () => {

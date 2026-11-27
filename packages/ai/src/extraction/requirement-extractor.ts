@@ -1,19 +1,19 @@
-import { callClaude, type CallMeta } from '../core/claude-call.js';
+import { callClaude } from '../core/claude-call.js';
 import type { ClaudeClient, ClaudeRequest } from '../core/claude-client.js';
-import type { AiFailure } from '../core/failure.js';
 import { DEFAULT_CLAUDE_MODEL, type ModelSettings } from '../core/models.js';
 import { buildClaudeRequest, userText } from '../core/request.js';
 import { parseJsonAnswer } from '../core/structured-output.js';
 import { buildInstruction, buildUserTurn, type SourceKind } from './instructions.js';
 import { catalogueKeys, DEFAULT_KEY_CATALOGUE, type KeyCatalogue } from './key-catalogue.js';
+import { answerEnvelopeSchema, normaliseEnvelope } from './normalise.js';
 import {
-  extractionEnvelopeSchema,
-  type ExtractionOutput,
-  normaliseEnvelope,
-  positionsEnvelopeSchema,
-} from './normalise.js';
-import { type ExtractionAnswer, extractionOutputFormat } from './output-schema.js';
+  ANSWER_PARTS,
+  answerCarries,
+  type ExtractionAnswer,
+  extractionOutputFormat,
+} from './output-schema.js';
 import { extractionSystemPrompt, PROMPT_VERSION } from './prompt/system-prompt.js';
+import { type AnswerResult, mergeAnswers, type SourceReading } from './source-reading.js';
 
 /**
  * Extraction defaults. `low` effort is the legacy measured setting for this
@@ -27,6 +27,29 @@ export const EXTRACTION_DEFAULTS: ModelSettings = {
   maxTokens: 16_000,
   refusalFallback: true,
 };
+
+/**
+ * A source past `chars` is a long document read whole, and its answer outgrows
+ * the default budget: a 180-page Request for Proposals names thirty-odd
+ * positions, each with its qualifications and its quote — the chunked reading
+ * of one spent 14k output tokens on them. Its request is given `maxTokens`
+ * instead; only what is generated is billed.
+ */
+export const LONG_DOCUMENT = { chars: 250_000, maxTokens: 32_000 } as const;
+
+/**
+ * The output budget of one request over `sourceChars` of text: the settings'
+ * own, raised for a long document. The worker reserves quota and spend with
+ * the same function, so what is held is what the request may bill.
+ */
+export function extractionMaxTokens(
+  sourceChars: number,
+  settingsMaxTokens: number = EXTRACTION_DEFAULTS.maxTokens,
+): number {
+  return sourceChars > LONG_DOCUMENT.chars
+    ? Math.max(settingsMaxTokens, LONG_DOCUMENT.maxTokens)
+    : settingsMaxTokens;
+}
 
 export interface ExtractionRequest {
   /** Canonical text, already bounded (see `prepareNoticeBody` and `planDocument`). */
@@ -43,17 +66,22 @@ export interface ExtractionRequest {
   /** Ask for the three-language scope summary. Defaults to true except for chunks. */
   withScopeSummary?: boolean;
   chunk?: { index: number; total: number } | null;
-  /** What is asked of the text: everything (the default) or the expert positions alone. */
+  /** What is asked of the text: everything (the default) or one part of it. */
   answer?: ExtractionAnswer;
 }
 
-export type ExtractionResult =
-  | { ok: true; value: ExtractionOutput; meta: CallMeta }
-  | ({ ok: false; meta: CallMeta | null } & AiFailure);
+export type ExtractionResult = AnswerResult;
 
 export interface ExtractorDependencies {
   /** Monotonic milliseconds, for durations. */
   now?: () => number;
+  /**
+   * Whether the route to the model compiles the output schema into a grammar,
+   * as Anthropic's API does (the default). It refuses the `all` schema as too
+   * large, so there `all` is read in parts. False for a model gateway, which
+   * carries the schema as an instruction: `all` stays one request.
+   */
+  schemaCompiled?: boolean;
 }
 
 /**
@@ -62,6 +90,9 @@ export interface ExtractorDependencies {
  * confidence. L2 (notice bodies) and L3 (documents) share this one class, so
  * they differ only in what they were shown and asked, never in how the model
  * was configured or its answer parsed.
+ *
+ * `extract` is one request for one answer; `read` is a source read for an
+ * answer by every request that takes (`requests`).
  *
  * Model and transport failures come back as `{ ok: false, reason }`; nothing
  * here throws into a worker job.
@@ -77,6 +108,31 @@ export class RequirementExtractor {
     this.settings = { ...EXTRACTION_DEFAULTS, ...settings };
   }
 
+  /**
+   * The requests a reading for `answer` sends over one source. What a reading
+   * may bill is counted in these: the worker reserves quota and holds spend
+   * for each of them.
+   */
+  requests(answer: ExtractionAnswer = 'all'): readonly ExtractionAnswer[] {
+    return answer === 'all' && (this.dependencies.schemaCompiled ?? true) ? ANSWER_PARTS : [answer];
+  }
+
+  /**
+   * Reads one source for an answer: its requests go out together, since each
+   * shows the model the same text and none waits on another, and their
+   * answers come back as one. A request that fails leaves the others' rows in
+   * place (`mergeAnswers`).
+   */
+  async read(
+    request: ExtractionRequest,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<SourceReading> {
+    const answers = this.requests(request.answer);
+    return mergeAnswers(
+      await Promise.all(answers.map((answer) => this.extract({ ...request, answer }, options))),
+    );
+  }
+
   /** The request body, separated from sending it: tests assert on it and a Batches entry reuses it. */
   buildRequest(request: ExtractionRequest): ClaudeRequest {
     if (request.sourceText.trim() === '') {
@@ -84,7 +140,8 @@ export class RequirementExtractor {
     }
     const answer = request.answer ?? 'all';
     const withScopeSummary =
-      answer === 'all' && (request.withScopeSummary ?? request.kind !== 'document_chunk');
+      answerCarries(answer, 'scopeSummary') &&
+      (request.withScopeSummary ?? request.kind !== 'document_chunk');
     const instruction = buildInstruction({
       kind: request.kind,
       excludeKeys: new Set(request.excludeKeys ?? []),
@@ -95,7 +152,10 @@ export class RequirementExtractor {
     });
     const catalogue = request.keys ?? DEFAULT_KEY_CATALOGUE;
     return buildClaudeRequest({
-      settings: this.settings,
+      settings: {
+        ...this.settings,
+        maxTokens: extractionMaxTokens(request.sourceText.length, this.settings.maxTokens),
+      },
       system: extractionSystemPrompt(catalogue),
       messages: [userText(buildUserTurn(instruction, request.sourceText))],
       format: extractionOutputFormat({
@@ -120,10 +180,7 @@ export class RequirementExtractor {
     if (!call.ok) {
       return call;
     }
-    const envelope =
-      request.answer === 'positions'
-        ? parseJsonAnswer(call.text, positionsEnvelopeSchema)
-        : parseJsonAnswer(call.text, extractionEnvelopeSchema);
+    const envelope = parseJsonAnswer(call.text, answerEnvelopeSchema(request.answer ?? 'all'));
     if (!envelope.ok) {
       return { ok: false, reason: envelope.reason, message: envelope.message, meta: call.meta };
     }

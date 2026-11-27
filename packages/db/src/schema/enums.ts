@@ -40,10 +40,12 @@ import {
   PLANS,
   RETRIEVAL_MODES,
   REVIEW_STATUSES,
+  SCAN_CHECKS,
   SECTORS,
   SYNC_RUN_STATUSES,
   TENDER_CATEGORIES,
   TERM_KINDS,
+  TEXT_SOURCES,
   EVALUATION_PARTS,
   POSITION_ASSESSMENTS,
 } from '@pintell/contracts';
@@ -84,6 +86,8 @@ export const documentKindEnum = pgEnum('document_kind', DOCUMENT_KINDS);
 export const documentOriginEnum = pgEnum('document_origin', DOCUMENT_ORIGINS);
 export const documentStatusEnum = pgEnum('document_status', DOCUMENT_STATUSES);
 export const documentFormatEnum = pgEnum('document_format', DOCUMENT_FORMATS);
+export const documentTextSourceEnum = pgEnum('document_text_source', TEXT_SOURCES);
+export const scanCheckEnum = pgEnum('scan_check', SCAN_CHECKS);
 
 // compliance
 export const extractionLayerEnum = pgEnum('extraction_layer', EXTRACTION_LAYERS);

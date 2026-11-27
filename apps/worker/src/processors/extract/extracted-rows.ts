@@ -11,6 +11,7 @@ import {
   positionProfileOf,
   type RequirementTier,
   type ReviewStatus,
+  type ScanCheck,
 } from '@pintell/contracts';
 import type { AcceptedItem, GroundingVerdict } from '@pintell/domain/compliance';
 
@@ -24,6 +25,8 @@ interface RowBase {
   readonly evidenceQuote: string;
   readonly sourceDocumentId: string | null;
   readonly grounding: GroundingVerdict;
+  /** Set on a quote read from a transcribed scan, once its page was read a second time. */
+  readonly scanCheck?: ScanCheck;
 }
 
 export interface RequirementWrite extends RowBase {

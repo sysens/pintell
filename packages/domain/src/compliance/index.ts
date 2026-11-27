@@ -91,10 +91,12 @@ export {
 export {
   groundingRate,
   isUsable,
+  positionRequoter,
   sourceVerifier,
   verifyQuote,
   type GroundingRate,
   type GroundingVerdict,
+  type PositionRequoter,
   type QuoteVerdict,
 } from './grounding.js';
 export { criterionFingerprint } from './fingerprint.js';

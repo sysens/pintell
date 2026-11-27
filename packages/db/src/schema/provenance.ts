@@ -5,7 +5,7 @@ import { organizations } from './accounts.js';
 import { createdAt } from './columns.js';
 import { extractionRuns } from './compliance-runs.js';
 import { documents } from './documents.js';
-import { extractionLayerEnum, groundingEnum } from './enums.js';
+import { extractionLayerEnum, groundingEnum, scanCheckEnum } from './enums.js';
 import { notices } from './tenders.js';
 
 // Shared column and index builders for extracted rows. Deliberately not
@@ -31,6 +31,10 @@ export function extractionProvenance() {
     // Null: the quote comes from the notice body.
     sourceDocumentId: uuid().references(() => documents.id, { onDelete: 'set null' }),
     grounding: groundingEnum().notNull().default('unchecked'),
+    // For a quote read from a transcribed scan: whether a second reading of its
+    // page gives the same words. Null for any other source, where the quote is
+    // the document's own text.
+    scanCheck: scanCheckEnum(),
     createdAt: createdAt(),
   };
 }

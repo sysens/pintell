@@ -38,6 +38,8 @@ export function record(overrides: Partial<SearchRecord> = {}): SearchRecord {
     sizeBytes: 2048,
     contentType: 'application/pdf',
     lastError: null,
+    textSource: 'extracted',
+    textIncomplete: false,
     readAt: new Date('2026-11-14T10:05:00.000Z'),
     failureCode: null,
     positions: [],
@@ -92,4 +94,12 @@ export const TEAM_LEADER_SEAT: SeatRow = {
   nameEn: 'Team Leader / Project Manager',
   nameUz: 'Jamoa rahbari',
   nameRu: 'Руководитель группы',
+};
+/** The deputy's own seat; each of the two is filled from the other as well. */
+export const DEPUTY_SEAT: SeatRow = {
+  id: '0190a5f4-7b2c-7d3e-8f41-0000000000c4',
+  slug: 'deputy-team-leader',
+  nameEn: 'Deputy Team Leader',
+  nameUz: '',
+  nameRu: '',
 };

@@ -1,6 +1,9 @@
+import { DEFAULT_COMPLIANCE_RULES } from '@pintell/domain/compliance';
 import { describe, expect, it } from 'vitest';
 
-import { describeIn, subjectKeys } from './requirement-view.js';
+import { describeIn, subjectKeys, toRequirementRow } from './requirement-view.js';
+import { requirement } from './testing/compliance-fakes.js';
+import { visibleRequirements } from './visible-requirements.js';
 
 describe('describeIn', () => {
   it('renders the expression in the reader language with the same tokens', () => {
@@ -20,5 +23,21 @@ describe('describeIn', () => {
     expect(describeIn(expression, 'ru', labels)).toBe('not_debarred = да');
     expect(describeIn(expression, 'uz')).toBe('not_debarred = ha');
     expect(subjectKeys(expression)).toEqual(['not_debarred']);
+  });
+});
+
+describe('toRequirementRow', () => {
+  it('passes on what a second reading said of a quote read from a scan', () => {
+    const { rows } = visibleRequirements(
+      [
+        requirement({ id: 'scan', scanCheck: 'differs' }),
+        requirement({ id: 'file', key: 'bid_security' }),
+      ],
+      DEFAULT_COMPLIANCE_RULES,
+    );
+    const shown = rows.map((row) => toRequirementRow(row, 'org_1', 'en'));
+    expect(shown.find((row) => row.id === 'scan')?.scanCheck).toBe('differs');
+    // A quote from a file with its own text carries no verdict.
+    expect(shown.find((row) => row.id === 'file')?.scanCheck).toBeNull();
   });
 });

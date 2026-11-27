@@ -44,6 +44,28 @@ describe('toStructuredSchema', () => {
     expect(schema.properties?.two?.description).toBe('(minItems 2)');
   });
 
+  it('writes a reused leaf where it is used, and keeps a reused object shared', () => {
+    const quote = z.string().describe('Copied from the source');
+    const pair = z.object({ left: z.string(), right: z.string() });
+    const schema = toStructuredSchema(
+      z.object({ a: quote, b: quote, c: z.array(quote), first: pair, second: pair.nullable() }),
+    );
+    const leaf = { type: 'string', description: 'Copied from the source' };
+    expect(schema.properties?.a).toEqual(leaf);
+    expect(schema.properties?.b).toEqual(leaf);
+    expect(schema.properties?.c?.items).toEqual(leaf);
+    // The object is written once and referenced from both places.
+    expect(Object.keys(schema.$defs ?? {})).toHaveLength(1);
+    expect(schema.properties?.first?.$ref).toBeDefined();
+    expect(schema.properties?.second?.anyOf?.[0]?.$ref).toBe(schema.properties?.first?.$ref);
+    expect(
+      validate(
+        schema,
+        sample({ a: 'x', b: 'y', c: ['z'], first: { left: 'l', right: 'r' }, second: null }),
+      ),
+    ).toEqual([]);
+  });
+
   it('rejects the recursive contracts grammar — it must be unrolled', () => {
     expect(() => toStructuredSchema(expressionNodeSchema)).toThrow(/recursive|\$ref/i);
   });

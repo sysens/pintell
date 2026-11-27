@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { testContext } from '../../testing/fakes.js';
 import { DeferJob, WorkerShutdownError } from '../../runtime/interruptions.js';
-import { answer, ScriptedClaude } from './__fixtures__/claude.js';
+import { answer, PARTS, ScriptedClaude } from './__fixtures__/claude.js';
 import {
   experienceAnswer,
   NOTICE_JOB as job,
@@ -49,27 +49,30 @@ describe('ExtractNoticeHandler past a spend ceiling', () => {
   it('holds each call before it is made and books the real cost in its place', async () => {
     const { handler, store } = setup({}, new ScriptedClaude(experienceAnswer()));
     await handler.handle(job, context);
-    // One L2 request held at its worst case on Opus 5: 8 144 prompt tokens and 16 000 output.
-    expect(store.ledger.asked).toEqual([0.4509]);
+    // The three L2 requests of the full answer, held together at their worst case on
+    // Opus 5: 8 144 prompt tokens and 16 000 output each, $0.4509 a request.
+    expect(store.ledger.asked).toEqual([1.3527]);
     expect(store.ledger.holds.size).toBe(0);
-    expect(store.ledger.settled.todayUsd).toBeCloseTo(0.010513, 6);
+    expect(store.ledger.settled.todayUsd).toBeCloseTo(3 * 0.010513, 6);
   });
 
   it('stops at the document that no longer fits, and that layer costs no attempt', async () => {
     const claude = new ScriptedClaude(experienceAnswer(), answer());
     const { handler, store } = setup({}, claude);
     store.documents.set('OP-1', [TOR]);
-    // Room for the notice body's call, not for the document's after it.
-    store.ledger.settled = { todayUsd: 4.2, monthUsd: 4.2 };
+    // Room for the notice body's three requests, not for the document's after them.
+    store.ledger.settled = { todayUsd: 3.5, monthUsd: 3.5 };
     const first = await handler.handle(deep, context);
     expect(first).toMatchObject({ layers: 'L1,L2,L3' });
-    expect(claude.requests).toHaveLength(1);
+    expect(claude.readings).toBe(1);
+    expect(claude.requests).toHaveLength(PARTS);
     expect(store.runs[0]?.write?.run.stats).toMatchObject({ interruptedLayers: ['L3'] });
     expect(await store.publicRuns('OP-1')).toMatchObject([{ layers: 'L1,L2', status: 'ok' }]);
     // The next day the document is read, and only the document.
     store.ledger.settled = { todayUsd: 0, monthUsd: 4.3 };
     await expect(handler.handle(deep, context)).resolves.toMatchObject({ layers: 'L3' });
-    expect(claude.requests).toHaveLength(2);
+    expect(claude.readings).toBe(2);
+    expect(claude.requests).toHaveLength(2 * PARTS);
   });
 });
 

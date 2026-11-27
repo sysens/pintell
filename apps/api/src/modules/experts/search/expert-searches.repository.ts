@@ -4,10 +4,12 @@ import type {
   DocumentStatus,
   ErrorCode,
   StoredSearchPosition,
+  TextSource,
 } from '@pintell/contracts';
 import type { DatabaseHandle, Executor } from '@pintell/db';
 import {
   documents,
+  documentTexts,
   expertCategories,
   experts,
   expertSearches,
@@ -40,8 +42,12 @@ export interface SearchRecord {
   readonly status: DocumentStatus;
   readonly sizeBytes: number | null;
   readonly contentType: string | null;
-  /** The document's refusal, as `<error code>: <reason>`. */
+  /** The document's refusal, as `<error code>: <reason>`; on a scan, the state of its transcription. */
   readonly lastError: string | null;
+  /** Where the document's text comes from; null while it holds none. */
+  readonly textSource: TextSource | null;
+  /** A transcription that left pages out. */
+  readonly textIncomplete: boolean;
   readonly readAt: Date | null;
   readonly failureCode: ErrorCode | null;
   readonly positions: readonly StoredSearchPosition[];
@@ -54,6 +60,9 @@ export interface SeatRow extends NamedRow {
   readonly slug: string;
 }
 
+/** The text row of the search's document, for the scalar reads below. */
+const textRow = sql`${documentTexts} where ${documentTexts.documentId} = ${documents.id}`;
+
 const RECORD = {
   id: expertSearches.id,
   documentId: expertSearches.documentId,
@@ -63,6 +72,8 @@ const RECORD = {
   sizeBytes: documents.sizeBytes,
   contentType: documents.contentType,
   lastError: documents.lastError,
+  textSource: sql<TextSource | null>`(select ${documentTexts.source} from ${textRow})`,
+  textIncomplete: sql<boolean>`coalesce((select jsonb_array_length(${documentTexts.transcription} -> 'missingPages') > 0 from ${textRow}), false)`,
   readAt: expertSearches.readAt,
   failureCode: expertSearches.failureCode,
   positions: expertSearches.positions,

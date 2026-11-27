@@ -1,6 +1,14 @@
+import { awaitsTranscription } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { attemptFailure, extractedContent, filenameFromUrl } from './document-outcome.js';
+import {
+  attemptFailure,
+  type ExtractedContent,
+  extractedContent,
+  filenameFromUrl,
+  isTranscribableScan,
+  queuedForTranscription,
+} from './document-outcome.js';
 
 const now = new Date('2026-09-24T08:00:00.000Z');
 const HOUR = 3_600_000;
@@ -126,6 +134,40 @@ describe('extractedContent', () => {
     expect(
       extractedContent({ kind: 'failed', format: 'pdf', reason: 'encrypted', detail: 'password' }),
     ).toMatchObject({ status: 'no_text', format: 'pdf', problem: 'encrypted: password', text: '' });
+  });
+});
+
+describe('isTranscribableScan', () => {
+  const scan: ExtractedContent = {
+    status: 'no_text',
+    format: 'pdf',
+    pageCount: 9,
+    hasTextLayer: false,
+    text: '',
+    truncated: false,
+    spans: [],
+    problem: 'no usable text layer',
+  };
+
+  it('holds for a PDF that opened, has pages and no text layer', () => {
+    expect(isTranscribableScan(scan, 150)).toBe(true);
+    expect(isTranscribableScan({ ...scan, pageCount: 150 }, 150)).toBe(true);
+  });
+
+  it('does not hold for a longer scan, a file that never opened, or a file with text', () => {
+    expect(isTranscribableScan({ ...scan, pageCount: 151 }, 150)).toBe(false);
+    // Damaged or encrypted: no page count was read, and no text layer was looked for.
+    expect(isTranscribableScan({ ...scan, pageCount: null, hasTextLayer: null }, 150)).toBe(false);
+    expect(isTranscribableScan({ ...scan, format: 'docx', pageCount: null }, 150)).toBe(false);
+    expect(isTranscribableScan({ ...scan, status: 'fetched', hasTextLayer: true }, 150)).toBe(
+      false,
+    );
+  });
+
+  it('is recorded as queued with the note the API reads', () => {
+    const queued = queuedForTranscription(scan);
+    expect(queued).toMatchObject({ status: 'no_text', hasTextLayer: false, pageCount: 9 });
+    expect(awaitsTranscription({ status: queued.status, lastError: queued.problem })).toBe(true);
   });
 });
 

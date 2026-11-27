@@ -87,6 +87,9 @@ describe('migrations', () => {
       '0024_position_profile',
       '0025_expert_searches',
       '0026_ifi_extended_sources',
+      '0027_scan_transcription',
+      '0028_row_scan_check',
+      '0029_expert_search_evidence',
     ]);
     const files = readdirSync(MIGRATIONS).filter((file) => file.endsWith('.sql'));
     expect(files.sort()).toEqual(tags.map((tag) => `${tag}.sql`));

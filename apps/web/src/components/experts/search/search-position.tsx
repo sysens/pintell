@@ -1,4 +1,4 @@
-import type { ExpertSearchPosition } from '@pintell/contracts';
+import type { ExpertSearchPosition, ScanCheck } from '@pintell/contracts';
 import { Badge } from '@pintell/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -7,7 +7,15 @@ import { Link } from '@/i18n/navigation';
 import { inLocale } from '@/lib/compliance/localized';
 import { EMPTY_EXPERT_QUERY, EMPTY_LISTS, expertsHref } from '@/lib/experts/filters';
 
+import { EvidenceCheck } from './evidence-check';
 import { ExpertMatchRow } from './expert-match';
+
+/** What a position says of the second reading of its scan, by what that reading found. */
+const SCAN_CHECK_MESSAGE = {
+  confirmed: 'scanConfirmed',
+  differs: 'scanDiffers',
+  unchecked: 'scanUnchecked',
+} as const satisfies Record<ScanCheck, string>;
 
 function Requirement({ term, children }: { term: string; children: ReactNode }) {
   return (
@@ -47,7 +55,13 @@ function useExperienceLine(position: ExpertSearchPosition): string | null {
  * code, points, person-months and requirements, with the sentence it was read
  * from) and the directory experts who fit it best.
  */
-export function SearchPosition({ position }: { position: ExpertSearchPosition }) {
+export function SearchPosition({
+  searchId,
+  position,
+}: {
+  searchId: string;
+  position: ExpertSearchPosition;
+}) {
   const t = useTranslations('webExperts.search.position');
   const locale = useLocale();
   const experience = useExperienceLine(position);
@@ -110,6 +124,17 @@ export function SearchPosition({ position }: { position: ExpertSearchPosition })
             <Requirement term={t('qualifications')}>{qualifications}</Requirement>
           )}
         </dl>
+        {position.scanCheck === null ? null : (
+          <p
+            className={
+              position.scanCheck === 'differs'
+                ? 'text-destructive text-xs font-medium'
+                : 'text-muted-foreground text-xs'
+            }
+          >
+            {t(SCAN_CHECK_MESSAGE[position.scanCheck])}
+          </p>
+        )}
         <details className="text-xs">
           <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer">
             {t('quote')}
@@ -145,13 +170,21 @@ export function SearchPosition({ position }: { position: ExpertSearchPosition })
         ) : position.matches.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t('noMatches')}</p>
         ) : (
-          <ul className="grid gap-2 xl:grid-cols-2">
-            {position.matches.map((match) => (
-              <li key={match.expert.id}>
-                <ExpertMatchRow match={match} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <EvidenceCheck
+              searchId={searchId}
+              positionId={position.id}
+              check={position.evidenceCheck}
+              unchecked={position.matches.filter((match) => match.evidence === null).length}
+            />
+            <ul className="grid gap-2 xl:grid-cols-2">
+              {position.matches.map((match) => (
+                <li key={match.expert.id}>
+                  <ExpertMatchRow match={match} />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
     </article>

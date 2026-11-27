@@ -1,10 +1,14 @@
-import { type ClaudeClient, type ModelSettings, priceFor } from '@pintell/ai';
+import { type ClaudeClient, type ClaudeRoute, type ModelSettings, priceFor } from '@pintell/ai';
 import { EXTRACTION_DEFAULTS, RequirementExtractor } from '@pintell/ai/extraction';
+import { ScanTranscriber } from '@pintell/ai/transcription';
 import { type EnvSource, EnvValidationError, parseEnv } from '@pintell/server-kit';
 import { z } from 'zod';
 
 /** `RequirementExtractor | null`: null without ANTHROPIC_API_KEY (L1 still runs). */
 export const REQUIREMENT_EXTRACTOR = Symbol('RequirementExtractor');
+
+/** `ScanTranscriber | null`: null without a model key, like the extractor. */
+export const SCAN_TRANSCRIBER = Symbol('ScanTranscriber');
 
 /** `Partial<ModelSettings>` of the paid extract jobs, parsed once when the module is built. */
 export const EXTRACTION_MODEL_SETTINGS = Symbol('ExtractionModelSettings');
@@ -49,9 +53,26 @@ export function extractionModel(settings: Partial<ModelSettings>): string {
   return settings.model ?? EXTRACTION_DEFAULTS.model;
 }
 
+/**
+ * The extractor for the route the deployment reaches Claude by. Anthropic's
+ * API compiles the output schema and refuses the one that holds the whole
+ * answer, so there a source is read in parts, three requests for one; a
+ * gateway carries the schema as an instruction and reads it in one.
+ */
 export function createExtractor(
   client: ClaudeClient | null,
   settings: Partial<ModelSettings>,
+  route: ClaudeRoute,
 ): RequirementExtractor | null {
-  return client === null ? null : new RequirementExtractor(client, settings);
+  return client === null
+    ? null
+    : new RequirementExtractor(client, settings, { schemaCompiled: route !== 'gateway' });
+}
+
+/** Scans are transcribed by the model that reads them afterwards: one price list, one setting. */
+export function createTranscriber(
+  client: ClaudeClient | null,
+  settings: Partial<ModelSettings>,
+): ScanTranscriber | null {
+  return client === null ? null : new ScanTranscriber(client, settings);
 }

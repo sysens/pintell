@@ -190,6 +190,27 @@
       "when": 1795491273566,
       "tag": "0026_ifi_extended_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795735974871,
+      "tag": "0027_scan_transcription",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795735975871,
+      "tag": "0028_row_scan_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795736751791,
+      "tag": "0029_expert_search_evidence",
+      "breakpoints": true
     }
   ]
 }

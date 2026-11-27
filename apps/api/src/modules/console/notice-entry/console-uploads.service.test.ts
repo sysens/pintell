@@ -45,6 +45,7 @@ function stateRecord(status: DocumentStateRecord['status']): DocumentStateRecord
     pageCount: null,
     textChars: 0,
     hasTextLayer: null,
+    textSource: null,
     attempts: 0,
     lastError: null,
     createdAt: new Date('2026-09-24T10:00:00Z'),

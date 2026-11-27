@@ -48,11 +48,13 @@ export const pipelineAiUsageUz = {
     },
     features: {
       extraction: 'Talablarni ajratish',
+      transcription: 'Skanlarni matnga oʻgirish',
       chat: 'Yordamchi chat',
       tor_letter: 'ToR soʻrov xati',
       similarity: 'Oʻxshash ish tekshiruvi',
       classification: 'Tasniflash',
       search: 'Veb qidiruv',
+      expert_evidence: 'Ekspert dalillarini tekshirish',
       other: 'Boshqa',
     },
     failures: {

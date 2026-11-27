@@ -37,9 +37,10 @@ function arrayItem(name: string): StructuredSchema {
 }
 
 const expressionSchema = field(arrayItem('requirements'), 'expression');
-const offeredKinds = (expressionSchema.anyOf ?? []).map((variant) => {
+// A node's kind is one word, or either of two where two nodes share an object (`all`, `any`).
+const offeredKinds = (expressionSchema.anyOf ?? []).flatMap((variant) => {
   const kind = field(variant, 'kind');
-  return kind.const;
+  return kind.enum ?? [kind.const];
 });
 
 /** A realistic answer using every node kind the schema offers, and money. */

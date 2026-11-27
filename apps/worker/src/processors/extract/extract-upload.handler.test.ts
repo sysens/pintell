@@ -1,4 +1,5 @@
 import { RequirementExtractor } from '@pintell/ai/extraction';
+import { canonical } from '@pintell/domain/text';
 import { UnrecoverableError } from 'bullmq';
 import { describe, expect, it } from 'vitest';
 
@@ -10,7 +11,9 @@ import {
 } from '../../testing/fakes.js';
 import {
   answer,
+  askedOf,
   NOTICE_BODY,
+  PARTS,
   requirementRow,
   ScriptedClaude,
   userText,
@@ -20,6 +23,8 @@ import { MemoryQuota } from './__fixtures__/memory-quota.js';
 import { ExtractUploadHandler } from './extract-upload.handler.js';
 import type { UploadedDocument } from './extraction-store.js';
 import { FollowUpQueue } from './follow-ups.js';
+import type { QuoteChecks } from './scan-quote-check.js';
+import { uploadReservationTokens } from './upload-quota.js';
 
 const now = new Date('2026-09-24T08:00:00.000Z');
 const context = testContext({ queue: 'extract', name: 'extract-upload' });
@@ -46,6 +51,8 @@ function setup(
   claude: ScriptedClaude | null,
   document: UploadedDocument = upload(),
   quota = new MemoryQuota(1_000_000),
+  /** What the second reading of a scan answers; none (no scan) unless a test says. */
+  scanCheck?: (quotes: readonly string[]) => QuoteChecks | null,
 ) {
   const store = new MemoryExtractionStore();
   store.notices.set('OP-1', {
@@ -82,11 +89,21 @@ function setup(
     claude === null ? null : new RequirementExtractor(claude),
     quota,
     new RecordingReporter(),
+    { check: (_target, quotes) => Promise.resolve(scanCheck?.(quotes) ?? null) },
   );
   return { store, jobs, handler, quota };
 }
 
 const job = { documentId: DOCUMENT_ID, organizationId: 'org-1', noticeId: 'OP-1' };
+
+/** What `QUOTE` states, as the reading returns it: the figure the quote check holds it to. */
+const SEVEN_YEARS = {
+  kind: 'scalar',
+  key: 'general_experience_years',
+  op: '>=',
+  value: 7,
+  unit: 'years',
+} as const;
 
 describe('ExtractUploadHandler', () => {
   it('refuses a job naming another organization, without retries', async () => {
@@ -115,11 +132,19 @@ describe('ExtractUploadHandler', () => {
     const { handler, store, jobs } = setup(claude);
     const result = await handler.handle(job, context);
     expect(result).toMatchObject({ status: 'ok', layers: 'L3', verified: 1 });
-    expect(claude.requests).toHaveLength(1);
+    // The upload is read for everything: the three parts of the answer, over the one text.
+    expect(claude.readings).toBe(1);
+    expect(claude.requests.map((request) => askedOf(request)[0])).toEqual([
+      'requirements',
+      'expertPositions',
+      'evaluationCriteria',
+    ]);
     // A model-read key is not paid for twice; a rule-read one is asked again —
     // the document's version of it carries what the notice leaves out.
     expect(userText(claude.requests[0])).toContain('bid_security');
     expect(userText(claude.requests[0])).not.toContain('annual_turnover_avg');
+    // Only the request that returns requirements is told which are already read.
+    expect(userText(claude.requests[1])).not.toContain('bid_security');
     const [run] = store.runs;
     expect(run?.start).toMatchObject({ documentId: DOCUMENT_ID, ownerOrganizationId: 'org-1' });
     expect(run?.write?.scope).toEqual({
@@ -150,7 +175,8 @@ describe('ExtractUploadHandler', () => {
     const { handler, store } = setup(claude);
     await handler.handle(job, context);
     await expect(handler.handle(job, context)).resolves.toEqual({ skipped: 'already_extracted' });
-    expect(claude.requests).toHaveLength(1);
+    expect(claude.readings).toBe(1);
+    expect(claude.requests).toHaveLength(PARTS);
     expect(store.notifications).toHaveLength(1);
   });
 
@@ -183,8 +209,11 @@ describe('ExtractUploadHandler', () => {
     await handler.handle(job, context);
     expect(quota.settled).toHaveLength(1);
     expect(quota.settled[0]?.spent).toBeLessThanOrEqual(quota.settled[0]?.reserved ?? 0);
-    // The cached prompt counts too: 1000 uncached + 400 read + 50 written + 200 out.
-    expect(quota.settled[0]?.spent).toBe(1650);
+    // The cached prompt counts too: 1000 uncached + 400 read + 50 written + 200 out,
+    // for each of the three requests the upload was read by.
+    expect(quota.settled[0]?.spent).toBe(PARTS * 1650);
+    // What was held is what three requests over the text may bill at most.
+    expect(quota.settled[0]?.reserved).toBe(uploadReservationTokens(canonical(TEXT), PARTS));
     expect(quota.released).toEqual([]);
   });
 
@@ -205,5 +234,57 @@ describe('ExtractUploadHandler', () => {
     store.memberships.delete('org-1');
     await handler.handle(job, context);
     expect(store.notifications[0]?.userIds).toEqual(['user-1']);
+  });
+
+  it('stores the rows of a scan with what a second reading of their pages says', async () => {
+    const claude = new ScriptedClaude(
+      answer({
+        requirements: [
+          requirementRow('general_experience_years', QUOTE, { expression: SEVEN_YEARS }),
+          requirementRow('similar_projects_count', 'A sentence the upload lacks.'),
+        ],
+      }),
+    );
+    const seen: string[][] = [];
+    const { handler, store } = setup(claude, upload(), undefined, (quotes) => {
+      seen.push([...quotes]);
+      return {
+        checks: ['differs'],
+        pagesRead: 1,
+        inputTokens: 1700,
+        outputTokens: 900,
+        costUsd: 0.03,
+      };
+    });
+    await expect(handler.handle(job, context)).resolves.toMatchObject({ status: 'ok' });
+    // Only the quote that is shown is read again; the other is withheld anyway.
+    expect(seen).toEqual([[QUOTE]]);
+    const write = store.runs[0]?.write;
+    expect(write?.rows.requirements.map((row) => [row.grounding, row.scanCheck])).toEqual([
+      ['verified', 'differs'],
+      ['not_found', undefined],
+    ]);
+    expect(write?.run.stats.scanCheck).toEqual({
+      pagesRead: 1,
+      confirmed: 0,
+      differs: 1,
+      unchecked: 0,
+      costUsd: 0.03,
+    });
+  });
+
+  it('stores the rows of any other upload without a verdict', async () => {
+    const claude = new ScriptedClaude(
+      answer({
+        requirements: [
+          requirementRow('general_experience_years', QUOTE, { expression: SEVEN_YEARS }),
+        ],
+      }),
+    );
+    const { handler, store } = setup(claude);
+    await handler.handle(job, context);
+    const write = store.runs[0]?.write;
+    expect(write?.rows.requirements[0]?.scanCheck).toBeUndefined();
+    expect(write?.run.stats.scanCheck).toBeUndefined();
   });
 });

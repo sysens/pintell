@@ -21,10 +21,19 @@ export type MemberAccess =
 
 type Route = 'sign-in' | 'onboarding' | ReviewState;
 
-/** API answers that mean "not yet" rather than "broken", and where each one leads. */
+/**
+ * API answers that mean "not yet" rather than "broken", and where each one leads.
+ *
+ * `not_authenticated` for a signed-in visitor is a pending session (a Clerk
+ * session task still open): the sign-in page forwards it to that task.
+ * `authentication_failed` is deliberately absent. It means the API refused a
+ * token Clerk still honours (an origin missing from `CLERK_AUTHORIZED_PARTIES`,
+ * a signing key of another instance, clocks apart), and the sign-in page sends
+ * a signed-in visitor straight back to the access check, so routing it there
+ * is a redirect loop that no sign-in can end. It is surfaced as an error.
+ */
 const ROUTED_ERRORS: Readonly<Partial<Record<ErrorCode, Route>>> = {
   not_authenticated: 'sign-in',
-  authentication_failed: 'sign-in',
   organization_required: 'onboarding',
   organization_pending: 'pending',
   organization_rejected: 'rejected',
@@ -36,7 +45,8 @@ const ROUTED_ERRORS: Readonly<Partial<Record<ErrorCode, Route>>> = {
  * access check offers another, confirmed membership or signs the visitor out
  * and says why); a confirmed organization →
  * in. The API is the authority: its error codes route the same way, and any
- * other failure is surfaced, never treated as "allowed".
+ * other failure — a session token it refuses included — is surfaced, never
+ * treated as "allowed" and never as "signed out".
  */
 export function decideMemberAccess(input: MemberAccessInput): MemberAccess {
   if (!input.signedIn) {

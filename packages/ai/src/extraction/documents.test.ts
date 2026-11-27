@@ -121,6 +121,21 @@ describe('planning a document', () => {
     expect(plan.selectedChars).toBe(plan.documentChars);
   });
 
+  it('sends a 180-page document whole, and chunks only a text past the extraction cap', () => {
+    const unit = `${BACKGROUND} ${QUALIFICATION_SECTION} `;
+    const sized = (chars: number) => unit.repeat(Math.ceil(chars / unit.length));
+    const long = planDocument(sized(340_000));
+    expect(long.documentChars).toBeLessThanOrEqual(DOCUMENT_DEFAULTS.wholeDocumentChars);
+    expect(long.wholeDocument).toBe(true);
+    expect(long.selected).toHaveLength(1);
+    expect(long.selectedChars).toBe(long.documentChars);
+    expect(long.chunkCapReached).toBe(false);
+
+    const longer = planDocument(sized(DOCUMENT_DEFAULTS.wholeDocumentChars + 1));
+    expect(longer.wholeDocument).toBe(false);
+    expect(longer.selectedChars).toBeLessThan(longer.documentChars);
+  });
+
   it('spends nothing on a document with no qualification language', () => {
     expect(planDocument(BACKGROUND.repeat(3)).selected).toEqual([]);
   });

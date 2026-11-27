@@ -1,15 +1,27 @@
+export { coveredYears, type DatedPeriod } from './engagement-years.js';
 export {
-  compareExpertFits,
-  EXPERT_FIT_WEIGHTS,
-  type ExpertFit,
+  type EvidencePosition,
+  evidenceRequirements,
+  evidenceRequirementsKey,
+  type EvidenceRequirementText,
+  gradeEvidence,
+} from './expert-evidence.js';
+export {
+  type ExpertEngagement,
+  expertFitScorer,
   type ExpertProfileFacts,
   type PositionAsk,
-  requiredDegree,
-  requiredLanguages,
   scoreExpertFit,
-  titleAlternatives,
-  titleWords,
 } from './expert-fit.js';
+export {
+  countriesIn,
+  requiredDegree,
+  requiredFields,
+  requiredLanguages,
+  welcomedLanguages,
+} from './expert-fit-asks.js';
+export { compareExpertFits, EXPERT_FIT_GROUP_WEIGHTS, type ExpertFit } from './expert-fit-grade.js';
+export { titleAlternatives, titleWords } from './expert-fit-titles.js';
 export {
   isStaffPool,
   RELATED_SEATS,

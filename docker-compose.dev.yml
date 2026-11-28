@@ -42,7 +42,7 @@ services:
   # `minio` and `mc`, so minio-init reuses it. Its user (1001, group 0) can write
   # the image's own data directory, which seeds the named volume's permissions.
   minio:
-    image: bitnamilegacy/minio:2025.4.22
+    image: bitnamilegacy/minio:2025.5.24
     command: ['minio', 'server', '/bitnami/minio/data', '--console-address', ':9001']
     environment:
       MINIO_ROOT_USER: pintell
@@ -59,7 +59,7 @@ services:
       retries: 20
 
   minio-init:
-    image: bitnamilegacy/minio:2025.4.22
+    image: bitnamilegacy/minio:2025.5.24
     depends_on:
       minio:
         condition: service_healthy

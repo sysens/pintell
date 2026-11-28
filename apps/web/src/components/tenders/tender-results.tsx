@@ -37,6 +37,7 @@ export async function TenderResults({
   result,
   query,
   pageCapped,
+  ignored = [],
   locale,
   chips,
   filters,
@@ -44,6 +45,8 @@ export async function TenderResults({
   result: TenderListResponse;
   query: TenderQuery;
   pageCapped: boolean;
+  /** URL parameters whose value was not understood and was left out of the search. */
+  ignored?: readonly string[];
   locale: Locale;
   /** The applied-filter chips, removable one by one. */
   chips?: ReactNode;
@@ -85,6 +88,11 @@ export async function TenderResults({
             </div>
           </div>
           {chips}
+          {ignored.length === 0 ? null : (
+            <p role="status" className="text-muted-foreground text-xs">
+              {t('list.ignored', { names: ignored.join(', ') })}
+            </p>
+          )}
         </FrameHeader>
         {result.items.length === 0 ? (
           <FramePanel className="p-0">

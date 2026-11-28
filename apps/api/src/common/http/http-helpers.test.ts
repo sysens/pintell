@@ -66,6 +66,13 @@ describe('pagination', () => {
       totalIsEstimate: true,
     });
   });
+
+  it('reports the real total for an empty page past the end', () => {
+    // Page 250 of a 218-row list: the offset is no evidence of 4,980 rows.
+    const page = buildPage([], { page: 250, pageSize: 20 }, { total: 218, isEstimate: false });
+    expect(page).toMatchObject({ items: [], page: 250, total: 218 });
+    expect(buildPage([], { page: 1, pageSize: 20 }, { total: 0, isEstimate: false }).total).toBe(0);
+  });
 });
 
 describe('cache helpers', () => {

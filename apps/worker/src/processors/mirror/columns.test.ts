@@ -53,6 +53,23 @@ describe('noticeColumns', () => {
     }
   });
 
+  it('stores countries in one spelling, whichever bank wrote them', () => {
+    const ebrd = noticeColumns(notice({ country: 'Turkey', countries: ['Turkey'] }), null, NOW);
+    expect(ebrd.update).toMatchObject({ country: 'Turkiye', countries: ['Turkiye'] });
+    const listed = noticeColumns(
+      notice({ country: 'Côte d’Ivoire', countries: ['Côte d’Ivoire', 'Bénin', "Cote d'Ivoire"] }),
+      null,
+      NOW,
+    );
+    expect(listed.insert).toMatchObject({
+      country: "Cote d'Ivoire",
+      countries: ["Cote d'Ivoire", 'Benin'],
+    });
+    expect(noticeColumns(notice({ country: null, countries: [] }), null, NOW).update).toMatchObject(
+      { country: null, countries: [] },
+    );
+  });
+
   it('drops a budget that cannot be stored instead of storing it wrong', () => {
     const tooBig = noticeColumns(
       notice({ estimatedValue: '1'.repeat(17), currency: 'USD' }),

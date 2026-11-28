@@ -1,4 +1,5 @@
 import { Show } from '@clerk/nextjs';
+import { MAX_PAGE } from '@pintell/contracts';
 import { PageHeader } from '@pintell/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -18,6 +19,7 @@ import { TenderFilterChips } from '@/components/tenders/tender-filter-chips';
 import { TenderResults } from '@/components/tenders/tender-results';
 import { TenderSearch } from '@/components/tenders/tender-search';
 import { withLocale } from '@/i18n/locale-path';
+import { redirect } from '@/i18n/navigation';
 import { resolveLocale } from '@/i18n/params';
 import { createServerApi } from '@/lib/api/server';
 import { settle } from '@/lib/observability';
@@ -27,6 +29,7 @@ import {
   EMPTY_TENDER_QUERY,
   hasActiveFilters,
   parseTenderQuery,
+  tendersHref,
   toFacetParams,
   toListParams,
 } from '@/lib/tenders/filters';
@@ -68,7 +71,7 @@ export default async function TendersPage({
 }: PageProps<'/[locale]/tenders'>) {
   const locale = await resolveLocale(params);
   const t = await getTranslations('webTenders');
-  const { query, pageCapped } = parseTenderQuery(await searchParams);
+  const { query, pageCapped, ignored } = parseTenderQuery(await searchParams);
   const api = await createServerApi({ tags: ['tenders'] });
   // The list is the page: when it fails the error boundary takes over. Facets
   // and figures are extras and degrade to a note.
@@ -77,6 +80,12 @@ export default async function TendersPage({
     settle('tenders.facets', api.tenders.facets(toFacetParams(query))),
     settle('tenders.stats', api.tenders.stats()),
   ]);
+  // A page past the end (a bookmarked page 3 after the list shrank, a typed
+  // page 999) opens the last page that exists instead of an empty one.
+  const lastPage = Math.max(1, Math.min(MAX_PAGE, Math.ceil(result.total / result.pageSize)));
+  if (result.items.length === 0 && query.page > lastPage) {
+    return redirect({ href: tendersHref({ ...query, page: lastPage }), locale });
+  }
   const [advancedLabels, flags] = await Promise.all([
     advancedFilterLabels(locale),
     query.focus ? focusCountries(facets, locale) : Promise.resolve([]),
@@ -142,6 +151,7 @@ export default async function TendersPage({
                 result={result}
                 query={query}
                 pageCapped={pageCapped}
+                ignored={ignored}
                 locale={locale}
                 chips={<TenderFilterChips query={query} facets={facets} locale={locale} />}
                 filters={

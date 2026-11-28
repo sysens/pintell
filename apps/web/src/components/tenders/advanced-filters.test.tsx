@@ -48,7 +48,12 @@ const LABELS: AdvancedFilterLabels = {
     match: advanced.match,
     groups: advanced.groups,
     eligibilities: advanced.eligibilities,
-    budget: { min: advanced.budget.min, max: advanced.budget.max, top: 'USD 20,000,000+' },
+    budget: {
+      min: advanced.budget.min,
+      max: advanced.budget.max,
+      top: 'USD 20,000,000+',
+      hint: advanced.budget.hint,
+    },
     authorities: advanced.authorities,
   },
 };

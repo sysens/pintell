@@ -31,8 +31,8 @@ describe('parseTenderQuery', () => {
     expect(query.page).toBe(3);
   });
 
-  it('drops invalid values instead of failing the page', () => {
-    const { query } = parseTenderQuery({
+  it('drops invalid values instead of failing the page, and names them', () => {
+    const { query, ignored } = parseTenderQuery({
       source: ['worldbank', 'imf'],
       stage: 'lost',
       sort: 'random',
@@ -46,6 +46,8 @@ describe('parseTenderQuery', () => {
     expect(query.deadlineFrom).toBeUndefined();
     expect(query.page).toBe(1);
     expect(query.hasDocuments).toBeUndefined();
+    // A page that is not a number opens page 1; that needs no remark.
+    expect(ignored).toEqual(['source', 'stage', 'sort', 'deadlineFrom', 'hasDocuments']);
   });
 
   it('removes duplicates and keeps the first of a repeated scalar', () => {
@@ -65,12 +67,6 @@ describe('parseTenderQuery', () => {
     expect(
       parseTenderQuery({ category: 'consulting', subcategory: 'audit', audience: 'firm' }).query,
     ).toMatchObject({ subcategory: ['audit'], audience: 'firm' });
-  });
-
-  it('drops the end of a reversed date range', () => {
-    const { query } = parseTenderQuery({ deadlineFrom: '2026-10-10', deadlineTo: '2026-10-01' });
-    expect(query.deadlineFrom).toBe('2026-10-10');
-    expect(query.deadlineTo).toBeUndefined();
   });
 
   it('caps the page depth and says so', () => {
@@ -134,7 +130,7 @@ describe('the named views and the sector filter', () => {
 });
 
 describe('the legacy filters', () => {
-  it('reads project, deadline and status filters and drops a reversed financing range', () => {
+  it('reads project, deadline and status filters and turns a reversed financing range round', () => {
     const { query } = parseTenderQuery({
       projectTeamLead: ' Ivanova ',
       projectAgency: 'Ministry of Energy',
@@ -151,8 +147,8 @@ describe('the legacy filters', () => {
       projectTeamLead: 'Ivanova',
       projectAgency: 'Ministry of Energy',
       projectStatus: 'Active',
-      projectAmountMin: 5_000_000,
-      projectAmountMax: undefined,
+      projectAmountMin: 1000,
+      projectAmountMax: 5_000_000,
       hasProject: true,
       hasDeadline: false,
       noticeStatus: 'Published',

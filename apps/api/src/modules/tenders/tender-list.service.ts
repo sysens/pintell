@@ -25,6 +25,8 @@ const PAGE_TTL_SECONDS = 60;
 /** COUNT(*) under a filter set is the expensive half of a page; one count per filter hash. */
 const COUNT_TTL_SECONDS = 300;
 const TAGS = [CACHE_TAGS.tenders] as const;
+/** The archive size from which its unfiltered total is the planner's estimate, not a count. */
+const ESTIMATE_FROM_ROWS = 250_000;
 
 const pageTotalSchema = z.object({
   total: z.number().int().nonnegative(),
@@ -80,13 +82,16 @@ export class TenderListService {
 
   /**
    * The unfiltered archive is counted from the planner's estimate (reported
-   * as such): COUNT(*) over every notice to print one number is the scan the
-   * estimate exists to avoid. Filtered sets are counted exactly.
+   * as such) once it is large: COUNT(*) over every notice to print one number
+   * is the scan the estimate exists to avoid. Below `ESTIMATE_FROM_ROWS` that
+   * scan takes milliseconds and the exact figure agrees with the "notices
+   * mirrored" tile beside it (31,568 against "about 30,968" on 2026-11-26).
+   * Filtered sets are always counted exactly.
    */
   private async total(where: SQL | undefined): Promise<PageTotal> {
     if (where === undefined) {
       const estimate = await this.catalog.estimateTotal();
-      if (estimate !== null) {
+      if (estimate !== null && estimate >= ESTIMATE_FROM_ROWS) {
         return { total: estimate, isEstimate: true };
       }
     }

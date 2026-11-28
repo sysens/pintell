@@ -131,6 +131,7 @@ export {
   COUNTRY_GROUPS,
   DEFAULT_COUNTRY_GROUP,
   anyInGroup,
+  canonicalCountries,
   canonicalCountry,
   groupCountries,
   ingestScope,

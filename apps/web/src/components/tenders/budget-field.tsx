@@ -11,6 +11,8 @@ export interface BudgetFieldLabels {
   max: string;
   /** The slider's top as a phrase ("USD 20,000,000+"): no upper bound. */
   top: string;
+  /** What the filter can and cannot find: a notice without a stated budget never matches. */
+  hint: string;
 }
 
 /**
@@ -43,6 +45,7 @@ export function BudgetField({
       <div
         role="group"
         aria-labelledby={`${id}-label`}
+        aria-describedby={`${id}-hint`}
         className="border-input bg-background flex flex-col gap-3 rounded-md border px-3 pt-2 pb-3 shadow-xs"
       >
         <p className="flex items-center justify-between gap-3 text-sm tabular-nums">
@@ -64,6 +67,9 @@ export function BudgetField({
           getValueText={(_stop, index) => (index === 0 ? lowText : highText)}
         />
       </div>
+      <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+        {labels.hint}
+      </p>
     </div>
   );
 }

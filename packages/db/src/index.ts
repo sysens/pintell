@@ -61,7 +61,6 @@ export { linkedDocumentKind, requirementSourceKind } from './queries/requirement
 export { storedDocumentBytes } from './queries/stored-documents.js';
 export {
   hasReadableDocument,
-  noticeSearchQuery,
   startOfUtcDay,
   type TenderFilterInput,
   type TenderFilterKey,
@@ -70,5 +69,6 @@ export {
   withoutFilters,
 } from './queries/tender-filters.js';
 export { tenderOrderBy } from './queries/tender-order.js';
+export { noticeSearchQuery, searchCondition, searchedIds } from './queries/tender-search.js';
 export { AWARD_NOTICE_TYPE, stageCondition, stageExpression } from './queries/tender-stage.js';
 export * from './schema/index.js';

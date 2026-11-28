@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { NoticeSource, SyncRunStatus } from '@pintell/contracts';
 import { type DatabaseHandle, startOfUtcDay, tenderFilterWhere } from '@pintell/db';
 import { backfillPartitions, isOpportunityNotice, notices, syncRuns } from '@pintell/db/schema';
-import { desc, gte, inArray, lt, max, min, sql } from 'drizzle-orm';
+import { desc, gte, inArray, lt, lte, max, min, sql } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
 
@@ -64,7 +64,8 @@ export class TenderStatsRepository {
     // Instants go through column operators: the postgres-js driver cannot
     // serialise a bare Date interpolated into a template.
     const open = sql`${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)}`;
-    const endOfDay = startOfUtcDay(now.toISOString().slice(0, 10), 1);
+    const today = now.toISOString().slice(0, 10);
+    const endOfDay = startOfUtcDay(today, 1);
     return this.database.db
       .select({
         source: notices.source,
@@ -72,7 +73,11 @@ export class TenderStatsRepository {
         open: sql<number>`(count(*) filter (where ${open}))::int`,
         closingToday: sql<number>`(count(*) filter (where ${open} and ${lt(notices.deadlineAt, endOfDay)}))::int`,
         earliestPublishedOn: min(notices.noticeDate),
-        latestPublishedOn: max(notices.noticeDate),
+        // A forecast is dated when it will open (the EC's 2027 calls), so the
+        // newest notice is the newest one already published.
+        latestPublishedOn: sql<
+          string | null
+        >`max(${notices.noticeDate}) filter (where ${lte(notices.noticeDate, today)})`,
         lastSyncedAt: max(notices.lastSyncedAt),
       })
       .from(notices)

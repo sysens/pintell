@@ -1,3 +1,5 @@
+import { foldAccents } from './text.js';
+
 /**
  * Country groups that bound what the product stores and shows.
  *
@@ -39,22 +41,62 @@ export const COUNTRY_GROUPS: Readonly<Record<string, readonly GroupCountry[]>> =
 
 export const DEFAULT_COUNTRY_GROUP = 'cis_plus';
 
-/** Alternative spellings seen upstream, keyed lowercase, mapped to the canonical name. */
-const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
-  kyrgyzstan: 'Kyrgyz Republic',
-  russia: 'Russian Federation',
-  'republic of moldova': 'Moldova',
-  // ADB's spelling; the World Bank's is unaccented.
-  türkiye: 'Turkiye',
-  // AIIB's spellings of names the World Bank writes out in full.
-  'republic of india': 'India',
-  'lao pdr': "Lao People's Democratic Republic",
+/**
+ * The other spellings each source uses for one country, by its canonical name
+ * (the World Bank's). One dictionary for every source: a country filed as
+ * "Turkey" by EBRD and "Türkiye" by AIIB is one filter value, one facet row and
+ * one figure. A name listed with no alternatives is here for its letter case
+ * and accents alone ("Bosnia And Herzegovina", "Bénin").
+ */
+const COUNTRY_SPELLINGS: Readonly<Record<string, readonly string[]>> = {
+  'Kyrgyz Republic': ['Kyrgyzstan'],
+  'Russian Federation': ['Russia'],
+  Moldova: ['Republic of Moldova', 'Moldova, Republic of'],
+  // ADB and AIIB write the accent, EBRD the former name.
+  Turkiye: ['Turkey'],
+  India: ['Republic of India'],
+  "Lao People's Democratic Republic": ['Lao PDR', 'Laos'],
+  "Cote d'Ivoire": ['Ivory Coast'],
+  'Egypt, Arab Republic of': ['Egypt'],
+  'Congo, Democratic Republic of': [
+    'Congo, The Democratic Republic of the',
+    'Democratic Republic of the Congo',
+    'Dem. Rep. Congo',
+    'DR Congo',
+  ],
+  'Viet Nam': ['Vietnam'],
+  'Bosnia and Herzegovina': [],
+  Benin: [],
+  Senegal: [],
 };
+
+/** Case, accents, spacing and the apostrophe's shape never tell two countries apart. */
+function spellingKey(name: string): string {
+  return foldAccents(name)
+    .replace(/[‘’`ʻʼ]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const CANONICAL_BY_SPELLING: ReadonlyMap<string, string> = new Map(
+  Object.entries(COUNTRY_SPELLINGS).flatMap(([canonical, others]) =>
+    [canonical, ...others].map((spelling) => [spellingKey(spelling), canonical] as const),
+  ),
+);
 
 /** Resolves an alternative spelling to the canonical upstream name. */
 export function canonicalCountry(name: string): string {
   const cleaned = name.replace(/\s+/g, ' ').trim();
-  return COUNTRY_ALIASES[cleaned.toLowerCase()] ?? cleaned;
+  return CANONICAL_BY_SPELLING.get(spellingKey(cleaned)) ?? cleaned;
+}
+
+/**
+ * Listed countries in canonical spelling, each once and in the order given:
+ * what a source's list is stored as, so every filter, facet and figure reads
+ * one name per country.
+ */
+export function canonicalCountries(names: readonly string[]): string[] {
+  return [...new Set(names.map(canonicalCountry).filter((name) => name !== ''))];
 }
 
 /**

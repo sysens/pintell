@@ -33,6 +33,7 @@ import {
   type ProjectFilterInput,
   projectCondition,
 } from './tender-project-filter.js';
+import { searchCondition } from './tender-search.js';
 import { stageCondition } from './tender-stage.js';
 
 /**
@@ -79,11 +80,6 @@ export interface TenderFilterInput extends ProjectFilterInput, AttributeFilterIn
   readonly hasDeadline?: boolean | undefined;
 }
 
-/** `websearch_to_tsquery` over the stored `search_vector` (English configuration). */
-export function noticeSearchQuery(q: string): SQL {
-  return sql`websearch_to_tsquery('english', ${q})`;
-}
-
 /**
  * The filter set as SQL conditions over `notices`, to be ANDed by the caller.
  * One builder for the list, the facets, the awards feed, the saved-search
@@ -91,7 +87,8 @@ export function noticeSearchQuery(q: string): SQL {
  * shows (callers resolve geography with domain `resolveTenderFilters`):
  *
  * - list filters match any of their values; filters combine with AND;
- * - `q` matches the stored `search_vector` (GIN index) with websearch syntax;
+ * - `q` matches the stored `search_vector` (GIN index) with websearch syntax,
+ *   accents folded, or a notice or project the search names by id (`searchCondition`);
  * - `country` matches the primary country case-insensitively
  *   (`notices_country_upper_idx`) or any listed country by canonical spelling
  *   (`notices_countries_gin_idx`) — ADB files regional work under several;
@@ -121,9 +118,7 @@ export function noticeSearchQuery(q: string): SQL {
  */
 export function tenderFilterConditions(filters: TenderFilterInput, now: Date): SQL[] {
   const conditions: (SQL | undefined)[] = [
-    filters.q === undefined
-      ? undefined
-      : sql`${notices.searchVector} @@ ${noticeSearchQuery(filters.q)}`,
+    filters.q === undefined ? undefined : searchCondition(filters.q),
     filters.country === undefined || filters.country.length === 0
       ? undefined
       : countryCondition(

@@ -109,7 +109,7 @@ x-worker: &worker
 
 services:
   postgres:
-    image: pgvector/pgvector:0.8.6-pg17-bookworm
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
     restart: unless-stopped
     # Sized against this container's mem_limit, never host RAM (legacy D63): shared_buffers
     # 25%, effective_cache_size ~75%. SSD: random_page_cost 1.1, effective_io_concurrency
@@ -148,7 +148,7 @@ services:
     networks: { backend: { aliases: [pintell-postgres] } }
 
   redis:
-    image: redis:7.4.11-alpine
+    image: redis:7.4.12-alpine
     restart: unless-stopped
     command: >-
       redis-server /usr/local/etc/redis/redis.conf
@@ -166,7 +166,7 @@ services:
 
   permify:
     <<: *hardened
-    image: permify/permify:v1.7.4
+    image: permify/permify:v1.7.6
     restart: unless-stopped
     command: [serve]
     environment:
@@ -197,7 +197,7 @@ services:
   # Restore point before every migration (infra/postgres/pre-deploy-snapshot.sh).
   db-snapshot:
     <<: *hardened
-    image: pgvector/pgvector:0.8.6-pg17-bookworm
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
     entrypoint: ['bash', '/opt/pintell/pre-deploy-snapshot.sh']
     environment:
       PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}

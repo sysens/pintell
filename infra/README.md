@@ -156,7 +156,7 @@ APPLY=1 RESTORE_ACCESS_KEY_ID=… RESTORE_SECRET_ACCESS_KEY=… \
 
 ## Permify
 
-- **Version** `v1.7.4`, pinned identically in `docker-compose.prod.yml` and CI. An upgrade
+- **Version** `v1.7.6`, pinned identically in `docker-compose.prod.yml` and CI. An upgrade
   runs Permify's own migrations on start, and Permify restarts in parallel with
   `db-snapshot`, so run a backup by hand (`systemctl start pintell-backup@production`)
   before deploying a version bump.

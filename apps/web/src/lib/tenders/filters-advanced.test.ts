@@ -86,9 +86,9 @@ describe('the advanced filters in the URL', () => {
     });
   });
 
-  it('drops the top of a reversed budget range', () => {
+  it('turns a reversed budget range round', () => {
     const { query } = parseTenderQuery({ budgetMin: '500000', budgetMax: '1000' });
-    expect(query).toMatchObject({ budgetMin: 500_000, budgetMax: undefined });
+    expect(query).toMatchObject({ budgetMin: 1000, budgetMax: 500_000 });
   });
 });
 

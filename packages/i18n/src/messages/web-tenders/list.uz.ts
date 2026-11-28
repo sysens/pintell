@@ -16,6 +16,8 @@ export const tenderListUz = {
     emptyBody:
       'Filtrlardan birini olib tashlang, sanalar oraligʻini kengaytiring yoki boshqa soʻzlar bilan qidiring.',
     emptyAction: 'Barcha filtrlarni tozalash',
+    ignored:
+      'Tushunilmadi va qidiruvga qoʻshilmadi: {names}. Sahifa manzilidagi yozilishini tekshiring.',
   },
   sort: {
     relevance: 'Mosligi boʻyicha',
@@ -82,7 +84,12 @@ export const tenderListUz = {
       consulting: 'Konsalting xizmatlari',
       services: 'Konsaltingdan tashqari xizmatlar',
     },
-    budget: { min: 'Eng kam byudjet', max: 'Eng koʻp byudjet', over: '{amount}+' },
+    budget: {
+      min: 'Eng kam byudjet',
+      max: 'Eng koʻp byudjet',
+      over: '{amount}+',
+      hint: 'Faqat byudjeti koʻrsatilgan eʼlonlar chiqadi; aksariyat banklar uni eʼlon qilmaydi.',
+    },
     authorities: {
       search: 'Tashkilot nomini kiriting…',
       loading: 'Buyurtmachi tashkilotlar yuklanmoqda…',

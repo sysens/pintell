@@ -26,8 +26,8 @@ function quoteLiteral(value: string): string {
 }
 
 /**
- * `('Request for Expression of Interest', 'Invitation for Bids')` as literal
- * SQL. The partial index below is only usable when a query states the same
+ * The opportunity notice types (`OPPORTUNITY_NOTICE_TYPES`) as a literal SQL
+ * list. The partial index below is only usable when a query states the same
  * predicate with literals: a bound parameter cannot prove the index predicate
  * under a generic prepared-statement plan. Filter open opportunities with
  * `isOpportunityNotice` rather than `inArray`.
@@ -168,9 +168,12 @@ export const notices = pgTable(
     // stored column, legacy D63). Legacy added it through a trigger only because
     // a STORED column on its populated table held an ACCESS EXCLUSIVE lock for
     // 79 s; this table is created empty, so the generated column costs nothing.
+    // Accents are folded on both sides (`immutable_unaccent`, migration 0031;
+    // `noticeSearchQuery` folds the query): a third of the open notices are
+    // French, and "électrification" and "electrification" are one search.
     searchVector: tsvector().generatedAlwaysAs(
       (): SQL =>
-        sql`setweight(to_tsvector('english', coalesce(${notices.title}, '')), 'A') || setweight(to_tsvector('english', coalesce(${notices.projectName}, '') || ' ' || coalesce(${notices.bidReference}, '') || ' ' || coalesce(${notices.contactOrganization}, '')), 'B') || setweight(to_tsvector('english', coalesce(${notices.bodyHtml}, '')), 'C')`,
+        sql`setweight(to_tsvector('english', immutable_unaccent(coalesce(${notices.title}, ''))), 'A') || setweight(to_tsvector('english', immutable_unaccent(coalesce(${notices.projectName}, '') || ' ' || coalesce(${notices.bidReference}, '') || ' ' || coalesce(${notices.contactOrganization}, ''))), 'B') || setweight(to_tsvector('english', immutable_unaccent(coalesce(${notices.bodyHtml}, ''))), 'C')`,
     ),
   },
   (t) => [

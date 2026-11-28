@@ -1,6 +1,11 @@
 import type { NoticeDetail } from '@ifi/contracts';
 import { opportunityDetailsSchema, type OpportunityDetails } from '@pintell/contracts';
-import { rulesMayOverwrite, sanitizeNoticeHtml } from '@pintell/domain/tenders';
+import {
+  canonicalCountries,
+  canonicalCountry,
+  rulesMayOverwrite,
+  sanitizeNoticeHtml,
+} from '@pintell/domain/tenders';
 
 import type { LocalNotice, NoticeInsert, NoticeUpdate } from './store.js';
 
@@ -110,8 +115,10 @@ export function noticeColumns(
     deadlineAt: instant(feed.deadlineAt),
     deadlineTimeZone: feed.deadlineTimeZone,
     deadlinePrecision: feed.deadlinePrecision,
-    country: feed.country,
-    countries: [...feed.countries],
+    // Each source spells countries its own way (EBRD "Turkey", AIIB "Türkiye");
+    // stored in one spelling, a country is one filter value and one facet row.
+    country: feed.country === null ? null : canonicalCountry(feed.country),
+    countries: canonicalCountries(feed.countries),
     projectId: feed.projectId,
     projectName: feed.projectName,
     bidReference: feed.bidReference,

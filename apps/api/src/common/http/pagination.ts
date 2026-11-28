@@ -22,8 +22,13 @@ export function buildPage<Item>(items: Item[], query: PageQuery, total: PageTota
     items,
     page: query.page,
     pageSize: query.pageSize,
-    // A page can never report fewer rows than it holds, even if an estimate lags.
-    total: Math.max(total.total, (query.page - 1) * query.pageSize + items.length),
+    // A page can never report fewer rows than it holds, even if an estimate
+    // lags. An empty page holds none: one requested past the end says nothing
+    // about how many rows there are (page 999 of 218 results reported 4,980).
+    total:
+      items.length === 0
+        ? total.total
+        : Math.max(total.total, (query.page - 1) * query.pageSize + items.length),
     totalIsEstimate: total.isEstimate,
   };
 }

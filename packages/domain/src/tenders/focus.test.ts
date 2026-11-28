@@ -79,9 +79,10 @@ describe('primaryCountry', () => {
 });
 
 describe('predicates', () => {
-  it('recognises the two opportunity types and the award type', () => {
+  it('recognises the opportunity types and the award type', () => {
     expect(isOpportunity('Request for Expression of Interest')).toBe(true);
     expect(isOpportunity('Invitation for Bids')).toBe(true);
+    expect(isOpportunity('Invitation for Prequalification')).toBe(true);
     expect(isOpportunity('Contract Award')).toBe(false);
     expect(isOpportunity('General Procurement Notice')).toBe(false);
     expect(isOpportunity(null)).toBe(false);
@@ -160,5 +161,12 @@ describe('the stage-1 focus feed', () => {
     expect(
       tenderStage({ noticeType: 'General Procurement Notice', deadlineAt: inDays(3) }, NOW),
     ).toBe('information');
+  });
+
+  it('lists a prequalification invitation as open until its deadline, like any invitation', () => {
+    const type = 'Invitation for Prequalification';
+    expect(tenderStage({ noticeType: type, deadlineAt: inDays(14) }, NOW)).toBe('open');
+    expect(tenderStage({ noticeType: type, deadlineAt: inDays(-1) }, NOW)).toBe('closed');
+    expect(tenderStage({ noticeType: type, deadlineAt: null }, NOW)).toBe('information');
   });
 });

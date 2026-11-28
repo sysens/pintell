@@ -114,12 +114,16 @@ export const consultingAudienceSchema = z.enum(CONSULTING_AUDIENCES);
 export type ConsultingAudience = z.infer<typeof consultingAudienceSchema>;
 
 /**
- * The two notice types a vendor can still respond to. Every other type
- * (awards, GPNs, cancellations) is informational.
+ * The notice types a vendor can still respond to. Every other type (awards,
+ * GPNs, cancellations) is informational. A prequalification invitation is one
+ * of them: it has a deadline and it is the only way into the bidding that
+ * follows, so reading it as informational hid works and EPC tenders from the
+ * open list (5 of the World Bank's 671 open notices on 2026-11-26).
  */
 export const OPPORTUNITY_NOTICE_TYPES = [
   'Request for Expression of Interest',
   'Invitation for Bids',
+  'Invitation for Prequalification',
 ] as const;
 
 /** Where a tender sits in its lifecycle, derived from notice type + deadline. */

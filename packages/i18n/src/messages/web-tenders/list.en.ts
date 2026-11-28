@@ -13,6 +13,8 @@ export const tenderListEn = {
     emptyTitle: 'No tenders match these filters',
     emptyBody: 'Remove a filter, widen the dates or search with different words.',
     emptyAction: 'Clear all filters',
+    ignored:
+      'Not recognised and left out of this search: {names}. Check the spelling in the page address.',
   },
   sort: {
     relevance: 'Relevance',
@@ -79,7 +81,12 @@ export const tenderListEn = {
       consulting: 'Consulting services',
       services: 'Non-consulting services',
     },
-    budget: { min: 'Minimum budget', max: 'Maximum budget', over: '{amount}+' },
+    budget: {
+      min: 'Minimum budget',
+      max: 'Maximum budget',
+      over: '{amount}+',
+      hint: 'Only notices that state their own budget match; most banks publish none.',
+    },
     authorities: {
       search: 'Type an organisation name…',
       loading: 'Loading contracting authorities…',

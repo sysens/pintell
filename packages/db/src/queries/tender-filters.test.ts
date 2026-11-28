@@ -59,7 +59,7 @@ describe('tenderFilterConditions', () => {
   it('uses the literal opportunity predicate so the partial index applies', () => {
     const query = render(parse({ stage: 'open' }));
     expect(query?.sql).toContain(
-      '"notices"."notice_type" in (\'Request for Expression of Interest\', \'Invitation for Bids\')',
+      "\"notices\".\"notice_type\" in ('Request for Expression of Interest', 'Invitation for Bids', 'Invitation for Prequalification')",
     );
     // Bound through the column encoder: an ISO string, never a Date (the
     // postgres-js driver cannot serialise a bare Date parameter).

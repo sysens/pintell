@@ -45,6 +45,7 @@ export async function advancedFilterLabels(locale: Locale): Promise<AdvancedFilt
         min: advanced.budget.min,
         max: advanced.budget.max,
         top: t('advanced.budget.over', { amount: top }),
+        hint: advanced.budget.hint,
       },
       authorities: advanced.authorities,
     },

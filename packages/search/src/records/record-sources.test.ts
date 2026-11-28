@@ -16,7 +16,7 @@ describe('openTendersQuery', () => {
 
   it('uses the public feed’s predicates: an opportunity, not yet closed, already published', () => {
     expect(sql).toContain(
-      `"notices"."notice_type" in ('Request for Expression of Interest', 'Invitation for Bids')`,
+      `"notices"."notice_type" in ('Request for Expression of Interest', 'Invitation for Bids', 'Invitation for Prequalification')`,
     );
     expect(sql).toContain('"notices"."deadline_at" >= $1');
     expect(sql).toContain('("notices"."notice_date" is null or "notices"."notice_date" <= $2)');

@@ -130,7 +130,9 @@ describe('TeamLeadsService', () => {
   it('lists open opportunities first with the literal partial-index predicate', () => {
     const [first] = openFirstOrder(new Date('2026-09-24T00:00:00.000Z'));
     const rendered = first === undefined ? '' : new PgDialect().sqlToQuery(first).sql;
-    expect(rendered).toContain("in ('Request for Expression of Interest', 'Invitation for Bids')");
+    expect(rendered).toContain(
+      "in ('Request for Expression of Interest', 'Invitation for Bids', 'Invitation for Prequalification')",
+    );
   });
 });
 

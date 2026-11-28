@@ -30,7 +30,14 @@ import { z } from 'zod';
 
 import { routes } from '@/lib/routes';
 
-import { listParam, orderedBound, singleParam, type SearchParamsInput } from './query-values';
+import {
+  flagSchema,
+  keyword,
+  orderedRange,
+  ParamReader,
+  singleParam,
+  type SearchParamsInput,
+} from './query-values';
 import type { TenderQuery } from './tender-query';
 
 export type { SearchParamsInput } from './query-values';
@@ -42,7 +49,6 @@ const upstreamTextSchema = z.string().trim().min(2).max(120);
 const languageSchema = z.string().trim().min(2).max(60);
 /** A contracting authority as the notice names its contact organisation. */
 const authoritySchema = z.string().trim().min(2).max(300);
-const flagSchema = z.enum(['true', 'false']).transform((flag) => flag === 'true');
 const usdSchema = z.coerce.number().nonnegative().max(1e13);
 
 /**
@@ -66,60 +72,76 @@ export interface ParsedTenderQuery {
   query: TenderQuery;
   /** The URL asked for a page past `MAX_PAGE`; the last reachable page is shown instead. */
   pageCapped: boolean;
+  /** Parameters whose value was not understood and was left out, as the URL names them. */
+  ignored: string[];
 }
 
-/** Reads the list state from `searchParams`, keeping every valid part of a hand-edited URL. */
+/**
+ * Reads the list state from `searchParams`, keeping every valid part of a
+ * hand-edited URL and naming the parts it could not read (`ignored`). Keywords
+ * are read in any letter case and a reversed range the right way round.
+ */
 export function parseTenderQuery(params: SearchParamsInput): ParsedTenderQuery {
+  const read = new ParamReader(params);
+  const date = (name: string) => read.single(name, isoDateSchema);
+  const usd = (name: string) => read.single(name, usdSchema);
+  const text = (name: string) => read.single(name, upstreamTextSchema);
   const requestedPage = singleParam(params.page, z.coerce.number().int().min(1)) ?? 1;
-  const deadlineFrom = singleParam(params.deadlineFrom, isoDateSchema);
-  const publishedFrom = singleParam(params.publishedFrom, isoDateSchema);
-  const amountMin = singleParam(params.projectAmountMin, usdSchema);
-  const budgetMin = singleParam(params.budgetMin, usdSchema);
-  const view = singleParam(params.view, tenderViewSchema);
+  const [deadlineFrom, deadlineTo] = orderedRange(date('deadlineFrom'), date('deadlineTo'));
+  const [publishedFrom, publishedTo] = orderedRange(date('publishedFrom'), date('publishedTo'));
+  const [budgetMin, budgetMax] = orderedRange(usd('budgetMin'), usd('budgetMax'));
+  const [projectAmountMin, projectAmountMax] = orderedRange(
+    usd('projectAmountMin'),
+    usd('projectAmountMax'),
+  );
+  const view = read.single('view', keyword(tenderViewSchema));
   const query: TenderQuery = {
     view,
-    q: singleParam(params.q, searchTextSchema),
-    country: listParam(params.country, countrySchema),
-    countryMatch: singleParam(params.countryMatch, filterMatchSchema),
-    countryGroup: singleParam(params.countryGroup, countryGroupSchema),
-    source: listParam(params.source, noticeSourceSchema),
-    category: listParam(params.category, tenderCategorySchema),
-    subcategory: listParam(params.subcategory, consultingSubcategorySchema),
-    audience: singleParam(params.audience, consultingAudienceSchema),
-    sector: listParam(params.sector, sectorSchema),
-    sectorMatch: singleParam(params.sectorMatch, filterMatchSchema),
-    noticeType: listParam(params.noticeType, upstreamNameSchema),
-    procurementMethod: listParam(params.procurementMethod, upstreamNameSchema),
-    stage: listParam(params.stage, tenderStageSchema),
-    status: listParam(params.status, tenderStatusSchema),
-    eligibility: singleParam(params.eligibility, tenderEligibilitySchema),
-    language: listParam(params.language, languageSchema),
-    authority: listParam(params.authority, authoritySchema),
+    q: read.single('q', searchTextSchema),
+    country: read.list('country', countrySchema),
+    countryMatch: read.single('countryMatch', keyword(filterMatchSchema)),
+    countryGroup: read.single('countryGroup', countryGroupSchema),
+    source: read.list('source', keyword(noticeSourceSchema)),
+    category: read.list('category', keyword(tenderCategorySchema)),
+    subcategory: read.list('subcategory', keyword(consultingSubcategorySchema)),
+    audience: read.single('audience', keyword(consultingAudienceSchema)),
+    sector: read.list('sector', keyword(sectorSchema)),
+    sectorMatch: read.single('sectorMatch', keyword(filterMatchSchema)),
+    noticeType: read.list('noticeType', upstreamNameSchema),
+    procurementMethod: read.list('procurementMethod', upstreamNameSchema),
+    stage: read.list('stage', keyword(tenderStageSchema)),
+    status: read.list('status', keyword(tenderStatusSchema)),
+    eligibility: read.single('eligibility', keyword(tenderEligibilitySchema)),
+    language: read.list('language', languageSchema),
+    authority: read.list('authority', authoritySchema),
     deadlineFrom,
-    deadlineTo: orderedBound(deadlineFrom, singleParam(params.deadlineTo, isoDateSchema)),
+    deadlineTo,
     publishedFrom,
-    publishedTo: orderedBound(publishedFrom, singleParam(params.publishedTo, isoDateSchema)),
-    modifiedFrom: singleParam(params.modifiedFrom, isoDateSchema),
+    publishedTo,
+    modifiedFrom: date('modifiedFrom'),
     budgetMin,
-    budgetMax: orderedBound(budgetMin, singleParam(params.budgetMax, usdSchema)),
-    projectId: singleParam(params.projectId, projectIdSchema),
-    hasDocuments:
-      singleParam(params.hasDocuments, z.literal('true')) === undefined ? undefined : true,
+    budgetMax,
+    projectId: read.single('projectId', projectIdSchema),
+    hasDocuments: read.single('hasDocuments', flagSchema) === true ? true : undefined,
     focus: view === undefined && singleParam(params.focus, z.literal('false')) === undefined,
-    noticeId: listParam(params.noticeId, noticeIdSchema).slice(0, MAX_NOTICE_ID_FILTER),
-    countryContains: singleParam(params.countryContains, upstreamTextSchema),
-    noticeStatus: singleParam(params.noticeStatus, upstreamTextSchema),
-    hasDeadline: singleParam(params.hasDeadline, flagSchema),
-    hasProject: singleParam(params.hasProject, flagSchema),
-    projectTeamLead: singleParam(params.projectTeamLead, upstreamTextSchema),
-    projectStatus: singleParam(params.projectStatus, upstreamTextSchema),
-    projectAgency: singleParam(params.projectAgency, upstreamTextSchema),
-    projectAmountMin: amountMin,
-    projectAmountMax: orderedBound(amountMin, singleParam(params.projectAmountMax, usdSchema)),
-    sort: singleParam(params.sort, tenderSortSchema),
+    noticeId: read.list('noticeId', noticeIdSchema).slice(0, MAX_NOTICE_ID_FILTER),
+    countryContains: text('countryContains'),
+    noticeStatus: text('noticeStatus'),
+    hasDeadline: read.single('hasDeadline', flagSchema),
+    hasProject: read.single('hasProject', flagSchema),
+    projectTeamLead: text('projectTeamLead'),
+    projectStatus: text('projectStatus'),
+    projectAgency: text('projectAgency'),
+    projectAmountMin,
+    projectAmountMax,
+    sort: read.single('sort', keyword(tenderSortSchema)),
     page: Math.min(requestedPage, MAX_PAGE),
   };
-  return { query: withStateRules(query), pageCapped: requestedPage > MAX_PAGE };
+  return {
+    query: withStateRules(query),
+    pageCapped: requestedPage > MAX_PAGE,
+    ignored: read.ignored,
+  };
 }
 
 /**

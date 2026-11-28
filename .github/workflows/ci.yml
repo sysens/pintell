@@ -147,7 +147,7 @@ jobs:
       # The production image, provisioned below with the production roles, so a migration
       # that needs superuser rights fails here rather than on deploy.
       postgres:
-        image: pgvector/pgvector:0.8.6-pg17-bookworm
+        image: pgvector/pgvector:0.8.7-pg17-bookworm
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -213,7 +213,7 @@ jobs:
           docker run -d --name permify -p 3478:3478 \
             -e PERMIFY_AUTHN_ENABLED=true -e PERMIFY_AUTHN_METHOD=preshared \
             -e PERMIFY_AUTHN_PRESHARED_KEYS=ci-permify-token \
-            permify/permify:v1.7.4 serve
+            permify/permify:v1.7.6 serve
           for attempt in $(seq 1 30); do
             docker exec permify grpc_health_probe -addr=127.0.0.1:3478 >/dev/null 2>&1 && exit 0
             sleep 2
@@ -235,7 +235,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: pgvector/pgvector:0.8.6-pg17-bookworm
+        image: pgvector/pgvector:0.8.7-pg17-bookworm
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres

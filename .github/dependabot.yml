@@ -21,6 +21,14 @@ updates:
       # decision, not by bot.
       - dependency-name: typescript
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # The Node types follow the runtime, which stays on the 22 LTS line (see the docker
+      # entry below). Types of a newer major describe APIs the runtime does not have.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # v9 replaces the table API (row models, column and feature types) that the shared data
+      # table and every console table are written against: a migration, not a bump.
+      - dependency-name: '@tanstack/react-table'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'chore(deps)'
 

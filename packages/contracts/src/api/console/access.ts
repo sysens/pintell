@@ -109,7 +109,7 @@ export const consoleUserListQuerySchema = pageQuerySchema
     everyone: queryBooleanSchema.optional(),
   })
   .refine((query) => query.everyone !== true || query.q !== undefined, {
-    message: 'Searching everyone requires q',
+    error: 'Searching everyone requires q',
     path: ['q'],
   });
 export type ConsoleUserListQuery = z.infer<typeof consoleUserListQuerySchema>;
@@ -165,7 +165,7 @@ export const auditListQuerySchema = cursorQuerySchema
     to: isoDateTimeSchema.optional(),
   })
   .refine((query) => isOrderedInstantRange(query.from, query.to), {
-    message: 'to is before from',
+    error: 'to is before from',
     path: ['to'],
   });
 export type AuditListQuery = z.infer<typeof auditListQuerySchema>;

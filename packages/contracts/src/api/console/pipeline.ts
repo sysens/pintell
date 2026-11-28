@@ -207,7 +207,7 @@ export const categoryExportQuerySchema = z
     limit: z.coerce.number().int().min(1).max(5000).default(1000),
   })
   .refine((query) => isOrderedRange(query.publishedFrom, query.publishedTo), {
-    message: 'publishedTo is before publishedFrom',
+    error: 'publishedTo is before publishedFrom',
     path: ['publishedTo'],
   });
 export type CategoryExportQuery = z.infer<typeof categoryExportQuerySchema>;
@@ -243,7 +243,7 @@ export const categoryImportRowSchema = z
     subcategory: consultingSubcategorySchema.nullable().default(null),
   })
   .refine((row) => row.subcategory === null || row.category === 'consulting', {
-    message: 'Only consulting notices take a subcategory',
+    error: 'Only consulting notices take a subcategory',
     path: ['subcategory'],
   });
 export type CategoryImportRow = z.infer<typeof categoryImportRowSchema>;

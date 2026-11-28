@@ -30,7 +30,7 @@ export const manualNoticeDuplicatesQuerySchema = z
     excludeId: noticeIdSchema.optional(),
   })
   .refine((query) => query.q !== undefined || query.number !== undefined, {
-    message: 'q or number is required',
+    error: 'q or number is required',
   });
 export type ManualNoticeDuplicatesQuery = z.infer<typeof manualNoticeDuplicatesQuerySchema>;
 

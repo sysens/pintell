@@ -168,7 +168,7 @@ export const expertMatchQuerySchema = z
     excludeId: idSchema.optional(),
   })
   .refine((query) => query.fullName !== undefined || query.linkedinUrl !== undefined, {
-    message: 'fullName or linkedinUrl is required',
+    error: 'fullName or linkedinUrl is required',
   });
 export type ExpertMatchQuery = z.infer<typeof expertMatchQuerySchema>;
 

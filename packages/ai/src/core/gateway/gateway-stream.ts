@@ -55,12 +55,15 @@ export class GatewayStreamError extends Error {
 
 /** The `data:` payloads of a server-sent event stream, `[DONE]` and `: ping` comments left out. */
 export async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
-  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = body.getReader();
+  // Decoded a chunk at a time: `stream: true` keeps a character that two chunks split
+  // whole, and the last call, without a chunk, gives back whatever was still held.
+  const decoder = new TextDecoder();
   let buffer = '';
   let data: string[] = [];
   for (;;) {
     const { done, value } = await reader.read();
-    buffer += value ?? '';
+    buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
     const lines = buffer.split(/\r?\n/u);
     buffer = done ? '' : (lines.pop() ?? '');
     for (const line of lines) {

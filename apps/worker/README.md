@@ -12,8 +12,8 @@ bun run typecheck && bun run lint && bun run test
 ```
 
 `build` calls `tsc` directly: the Nest CLI's own module graph fails to load on Node older than
-the pinned 22.23 (`.node-version`; `ERR_REQUIRE_CYCLE_MODULE` in `ora`), and the output is the
-same. `dev` still uses the CLI, so run it on the pinned Node.
+22.23 (`ERR_REQUIRE_CYCLE_MODULE` in `ora`), and the output is the same. `dev` still uses the
+CLI, so run it on the pinned Node (`.node-version`).
 
 ## What runs where
 

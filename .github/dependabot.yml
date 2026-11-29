@@ -21,7 +21,7 @@ updates:
       # decision, not by bot.
       - dependency-name: typescript
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
-      # The Node types follow the runtime, which stays on the 22 LTS line (see the docker
+      # The Node types follow the runtime, which stays on the 26 LTS line (see the docker
       # entry below). Types of a newer major describe APIs the runtime does not have.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
@@ -56,7 +56,7 @@ updates:
       base-images:
         patterns: ['*']
     ignore:
-      # Node stays on the 22 LTS line until moving runtimes is a decision (R3).
+      # Node stays on the 26 LTS line until moving runtimes is a decision (R3).
       - dependency-name: node
         update-types: ['version-update:semver-major']
     commit-message:

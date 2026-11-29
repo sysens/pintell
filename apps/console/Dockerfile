@@ -9,7 +9,7 @@
 # Every stage keeps WORKDIR /app: Bun's isolated linker may write absolute symlinks, and
 # Next's standalone output copies them verbatim.
 
-ARG NODE_VERSION=22.23
+ARG NODE_VERSION=26.13
 ARG BUN_VERSION=1.4.2
 ARG TURBO_VERSION=2.11.3
 

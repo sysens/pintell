@@ -8,7 +8,7 @@
 # Every stage keeps WORKDIR /app: Bun's isolated linker may write absolute symlinks into
 # node_modules, and they only resolve if the tree lives at the same path in every stage.
 
-ARG NODE_VERSION=22.23
+ARG NODE_VERSION=26.13
 ARG BUN_VERSION=1.4.2
 ARG TURBO_VERSION=2.11.3
 

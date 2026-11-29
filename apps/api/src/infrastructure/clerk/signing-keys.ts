@@ -61,7 +61,7 @@ export async function fetchClerkSigningKeys(
         type: 'spki',
         format: 'pem',
       });
-      pems.set(kid, pem.toString());
+      pems.set(kid, pem);
     }
   }
   if (pems.size === 0) {

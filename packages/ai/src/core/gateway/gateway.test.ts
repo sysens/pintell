@@ -5,7 +5,7 @@ import type { ClaudeRequest } from '../claude-client.js';
 import { estimateCost } from '../cost.js';
 import { createGatewayClaudeClient } from './gateway-client.js';
 import { toGatewayRequest, UnsupportedGatewayRequestError } from './gateway-request.js';
-import { GatewayAnswer, GatewayStreamError } from './gateway-stream.js';
+import { GatewayAnswer, GatewayStreamError, sseData } from './gateway-stream.js';
 
 const BASE = 'https://gateway.test/v1';
 
@@ -137,6 +137,26 @@ describe('toGatewayRequest', () => {
       { role: 'assistant', content: 'Qisqa.' },
       { role: 'user', content: 'Thanks.' },
     ]);
+  });
+});
+
+describe('sseData', () => {
+  it('keeps a character whole when two chunks split it, and an event likewise', async () => {
+    const bytes = new TextEncoder().encode(sse('{"t":"o‘zbek ✓"}'));
+    // One byte per chunk: every multi-byte character and every line arrives in pieces.
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const byte of bytes) {
+          controller.enqueue(Uint8Array.of(byte));
+        }
+        controller.close();
+      },
+    });
+    const payloads: string[] = [];
+    for await (const payload of sseData(body)) {
+      payloads.push(payload);
+    }
+    expect(payloads).toEqual(['{"t":"o‘zbek ✓"}']);
   });
 });
 

@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 
+import { GEMINI_API_VERSION } from '../core/gemini-api-version.js';
 import { GEMINI_SEARCH_MODEL, GeminiSearchProvider } from './gemini-search.js';
 
 export interface CreateGeminiSearchInput {
@@ -20,7 +21,7 @@ export function createGeminiSearchProvider(
     return null;
   }
   return new GeminiSearchProvider(
-    new GoogleGenAI({ apiKey }).models,
+    new GoogleGenAI({ apiKey, apiVersion: GEMINI_API_VERSION }).models,
     input.model ?? GEMINI_SEARCH_MODEL,
   );
 }

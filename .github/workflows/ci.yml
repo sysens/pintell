@@ -37,7 +37,7 @@ permissions:
   contents: read
 
 env:
-  BUN_VERSION: 1.4.2
+  BUN_VERSION: 1.4.5
   # The runtime images' Node (ARG NODE_VERSION in apps/*/Dockerfile): a suite that passes on
   # a different runtime than the one shipped proves less than it appears to.
   NODE_VERSION: '26.13'

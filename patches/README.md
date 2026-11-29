@@ -1,8 +1,15 @@
 # Dependency patches
 
-Applied by Bun at install time (`patchedDependencies` in the root `package.json`). Each patch
-is a workaround for an upstream bug; remove it once a release contains the fix.
+Patches Bun applies at install time: declared under `patchedDependencies` in the root
+`package.json`, kept in this folder, one row each in the table below. A patch is a workaround
+for an upstream bug; remove it once a release contains the fix.
 
-| Patch                  | Why                                                                                                                                                                                                                                                                                                                                                                | Remove when                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `postgres@3.4.9.patch` | A write issued on a connection whose socket has just closed schedules a flush that runs with `socket === null`; `nextWrite` then throws `Cannot read properties of null (reading 'write')` from an Immediate, an uncaught exception that crashed the worker whenever PostgreSQL restarted. The patch rejects the waiting queries with `CONNECTION_CLOSED` instead. | a postgres.js release guards `nextWrite` against a closed socket |
+There are none at the moment.
+
+| Patch | Why | Remove when |
+| ----- | --- | ----------- |
+
+The last one guarded postgres.js 3.4.9 against a write to a socket that had just closed, which
+crashed a process whenever PostgreSQL restarted under an open transaction. postgres.js 4 does
+not need it. `scripts/postgres-restart-probe.mjs` is the test that showed both: run it before
+changing the driver's major version, and before deciding that the driver needs a patch again.

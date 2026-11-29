@@ -29,7 +29,7 @@
   "dependencies": {
     "@pintell/contracts": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^3.4.9"
+    "postgres": "^4.1.1"
   },
   "devDependencies": {
     "@pintell/config-eslint": "workspace:*",

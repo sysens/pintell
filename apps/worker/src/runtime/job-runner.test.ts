@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { JobPayloadError } from '@pintell/jobs';
 import { DelayedError, UnrecoverableError } from 'bullmq';
 import { describe, expect, it } from 'vitest';
@@ -131,6 +133,60 @@ describe('JobRunner', () => {
     expect(delayed[0]?.token).toBe('lock-1');
     expect(delayed[0]?.timestamp).toBeGreaterThanOrEqual(before + 60_000);
     expect(reporter.jobs).toEqual([]);
+  });
+});
+
+describe('JobRunner while the database is down', () => {
+  const pauses = { firstMs: 1, longestMs: 2 };
+  const failure = new Error('connect ECONNREFUSED');
+
+  /** A database that answers only once `up` is set. */
+  function database() {
+    const state = { up: false, pings: 0 };
+    const ping = (): Promise<void> => {
+      state.pings += 1;
+      return state.up ? Promise.resolve() : Promise.reject(new Error('still down'));
+    };
+    return { state, hold: { ping, pauses } };
+  }
+
+  it('rethrows at once when the database answers: the failure was the job’s own', async () => {
+    const { state, hold } = database();
+    state.up = true;
+    const runner = new JobRunner(silentLogger(), new RecordingReporter(), hold);
+    const run = runner.run(notifyProcessor([], failure), job(), new AbortController().signal);
+    await expect(run).rejects.toBe(failure);
+    expect(state.pings).toBe(1);
+  });
+
+  it('keeps the slot of the failed job until the database answers again', async () => {
+    const { state, hold } = database();
+    const reporter = new RecordingReporter();
+    const runner = new JobRunner(silentLogger(), reporter, hold);
+    let settled = false;
+    const run = runner
+      .run(notifyProcessor([], failure), job(), new AbortController().signal)
+      .finally(() => {
+        settled = true;
+      });
+    run.catch(() => undefined);
+    await sleep(30);
+    expect(settled).toBe(false);
+    expect(reporter.jobs).toHaveLength(1);
+    state.up = true;
+    await expect(run).rejects.toBe(failure);
+    expect(state.pings).toBeGreaterThan(2);
+  });
+
+  it('gives the slot back when the worker stops waiting for its jobs', async () => {
+    const { hold } = database();
+    const runner = new JobRunner(silentLogger(), new RecordingReporter(), hold);
+    const shutdown = new AbortController();
+    const run = runner.run(notifyProcessor([], failure), job(), shutdown.signal);
+    run.catch(() => undefined);
+    await sleep(10);
+    shutdown.abort(new WorkerShutdownError('worker shutdown deadline passed'));
+    await expect(run).rejects.toBe(failure);
   });
 });
 

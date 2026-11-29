@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.8",
-    "@hookform/resolvers": "^5.9.1",
+    "@hookform/resolvers": "^7.0.8",
     "@pintell/api-client": "workspace:*",
     "@pintell/contracts": "workspace:*",
     "@pintell/i18n": "workspace:*",

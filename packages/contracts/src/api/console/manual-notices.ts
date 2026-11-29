@@ -47,7 +47,7 @@ export const timeZoneSchema = z
   .trim()
   .min(1)
   .max(64)
-  .refine(isTimeZone, { message: 'Expected an IANA time zone' });
+  .refine(isTimeZone, { error: 'Expected an IANA time zone' });
 
 /** A document the notice links to, fetched and read by the harvest like a mirrored link. */
 export const manualNoticeDocumentLinkSchema = z.object({

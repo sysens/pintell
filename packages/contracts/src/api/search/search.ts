@@ -57,7 +57,7 @@ export const searchBodySchema = z
       body.subcategory === undefined ||
       body.category === undefined ||
       body.category === 'consulting',
-    { path: ['subcategory'], message: 'A subcategory belongs to the consulting category only.' },
+    { path: ['subcategory'], error: 'A subcategory belongs to the consulting category only.' },
   );
 export type SearchBody = z.infer<typeof searchBodySchema>;
 

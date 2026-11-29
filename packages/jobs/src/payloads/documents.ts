@@ -46,11 +46,11 @@ export const processUploadPayload = jobPayload({
 })
   .refine(
     (payload) => (payload.noticeId === undefined) !== (payload.expertSearchId === undefined),
-    { message: 'An upload belongs to a notice or to an expert search, exactly one.' },
+    { error: 'An upload belongs to a notice or to an expert search, exactly one.' },
   )
   .refine(
     (payload) => payload.expertSearchId === undefined || payload.organizationId !== undefined,
-    { message: 'An expert search belongs to an organization: its upload names the organization.' },
+    { error: 'An expert search belongs to an organization: its upload names the organization.' },
   );
 
 // -- extract ------------------------------------------------------------------
@@ -168,7 +168,7 @@ export const transcribeDocumentPayload = jobPayload({
 }).refine(
   (payload) => (payload.noticeId === undefined) !== (payload.expertSearchId === undefined),
   {
-    message: 'A scan belongs to a notice or to an expert search, exactly one.',
+    error: 'A scan belongs to a notice or to an expert search, exactly one.',
   },
 );
 

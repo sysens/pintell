@@ -136,7 +136,7 @@ export const updateConsoleOrganizationBodySchema = z
   })
   .refine(hasAnyField, NO_FIELDS_MESSAGE)
   .refine((body) => body.status !== 'rejected' || body.note !== undefined, {
-    message: 'A rejection requires a note',
+    error: 'A rejection requires a note',
     path: ['note'],
   });
 export type UpdateConsoleOrganizationBody = z.infer<typeof updateConsoleOrganizationBodySchema>;
@@ -160,7 +160,7 @@ export const bulkOrganizationReviewBodySchema = z
     note: z.string().trim().min(1).max(1000).optional(),
   })
   .refine((body) => body.status !== 'rejected' || body.note !== undefined, {
-    message: 'A rejection requires a note',
+    error: 'A rejection requires a note',
     path: ['note'],
   });
 export type BulkOrganizationReviewBody = z.infer<typeof bulkOrganizationReviewBodySchema>;

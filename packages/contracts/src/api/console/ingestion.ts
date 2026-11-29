@@ -198,7 +198,7 @@ export const pruneActionBodySchema = z
     dryRunJobId: z.string().trim().min(1).max(64).optional(),
   })
   .refine((body) => !body.apply || body.dryRunJobId !== undefined, {
-    message: 'Applying needs the dry run it follows',
+    error: 'Applying needs the dry run it follows',
     path: ['dryRunJobId'],
   });
 export type PruneActionBody = z.infer<typeof pruneActionBodySchema>;
@@ -281,7 +281,7 @@ export const classifyActionBodySchema = z
       .optional(),
   })
   .refine((body) => (body.scope === 'selected') === (body.noticeIds !== undefined), {
-    message: 'Notice ids go with the `selected` scope only',
+    error: 'Notice ids go with the `selected` scope only',
     path: ['noticeIds'],
   });
 export type ClassifyActionBody = z.infer<typeof classifyActionBodySchema>;

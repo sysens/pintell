@@ -17,8 +17,8 @@
     "@ifi/contracts": "file:../../vendor/ifi/ifi-contracts-0.0.1-1358c70.tgz",
     "@ifi/sdk": "file:../../vendor/ifi/ifi-sdk-0.1.1-1358c70.tgz",
     "@nestjs/bullmq": "^12.0.2",
-    "@nestjs/common": "^12.6.0",
-    "@nestjs/core": "^12.6.0",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
     "@pintell/ai": "workspace:*",
     "@pintell/authz": "workspace:*",
     "@pintell/contracts": "workspace:*",
@@ -29,7 +29,7 @@
     "@pintell/search": "workspace:*",
     "@pintell/server-kit": "workspace:*",
     "@pintell/sources": "workspace:*",
-    "@sentry/nestjs": "^11.17.0",
+    "@sentry/nestjs": "^11.20.0",
     "bullmq": "^6.7.10",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^6.1.0",
@@ -41,15 +41,15 @@
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
-    "@nestjs/testing": "^12.6.0",
+    "@nestjs/testing": "^12.6.3",
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
     "@swc/core": "^1.16.22",
     "@types/node": "^26.6.11",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "pino-pretty": "^13.2.0",
     "typescript": "~6.0.3",
     "unplugin-swc": "^2.0.0",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

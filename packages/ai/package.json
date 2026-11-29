@@ -43,7 +43,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.13.0",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@google/genai": "^3.6.1",
     "@pintell/contracts": "workspace:*",
     "@pintell/domain": "workspace:*",
@@ -53,8 +53,8 @@
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
     "@types/node": "^26.6.11",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

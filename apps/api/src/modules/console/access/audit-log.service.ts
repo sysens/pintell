@@ -60,7 +60,7 @@ export class AuditLogService {
     const page = cursorPage(
       rows,
       query.limit,
-      (row) => ({ at: row.createdAt, id: String(row.id) }),
+      (row) => ({ at: row.cursorAt, id: String(row.id) }),
       (row) => ({ row, entry: toAuditEntry(row) }),
     );
     const items: AuditEntry[] = [];

@@ -1,12 +1,13 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { IT_DATABASE_URL, openItDatabase, rolledBack } from '../__fixtures__/it-database.js';
-import type { DatabaseHandle } from '../client.js';
+import type { DatabaseHandle, Transaction } from '../client.js';
 import { organizations, users } from '../schema/accounts.js';
 import { notifications } from '../schema/alerts.js';
+import { auditLog } from '../schema/audit.js';
 import { chatConversations, chatMessages } from '../schema/chat.js';
-import { afterCursor, type KeysetCursor } from './keyset.js';
+import { afterCursor, exactInstant, type KeysetCursor } from './keyset.js';
 
 const USER = 'user_it_keyset';
 const ORG = 'org_it_keyset';
@@ -38,7 +39,28 @@ async function walk(
   }
 }
 
-// The three lists the API pages with this condition, on their own tables and
+/** The user's notifications, `size` a page, as the API's repository reads them. */
+function notificationIds(tx: Transaction, size: number): Promise<string[]> {
+  return walk(
+    (cursor) =>
+      tx
+        .select({ id: notifications.id, at: exactInstant(notifications.createdAt) })
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.userId, USER),
+            cursor === null
+              ? undefined
+              : afterCursor(notifications.createdAt, notifications.id, cursor),
+          ),
+        )
+        .orderBy(desc(notifications.createdAt), desc(notifications.id))
+        .limit(size),
+    size,
+  );
+}
+
+// The lists the API pages with this condition, on their own tables and
 // columns: the API has no integration suite, so its queries are proven here.
 describe.skipIf(IT_DATABASE_URL === undefined)('keyset pages against PostgreSQL', () => {
   let handle: DatabaseHandle;
@@ -69,24 +91,79 @@ describe.skipIf(IT_DATABASE_URL === undefined)('keyset pages against PostgreSQL'
           notification(4, AT),
           notification(5, AFTER),
         ]);
-      const seen = await walk(
-        (cursor) =>
-          tx
-            .select({ id: notifications.id, at: notifications.createdAt })
-            .from(notifications)
-            .where(
-              and(
-                eq(notifications.userId, USER),
-                cursor === null
-                  ? undefined
-                  : afterCursor(notifications.createdAt, notifications.id, cursor),
-              ),
-            )
-            .orderBy(desc(notifications.createdAt), desc(notifications.id))
-            .limit(2),
-        2,
+      expect(await notificationIds(tx, 2)).toEqual([5, 4, 3, 2, 1].map(uuid));
+    }));
+
+  it('keeps the rows that share a millisecond: the cursor carries the microseconds', () =>
+    rolledBack(handle.db, async (tx) => {
+      // What `now()` stamps and no JS date can hold. A cursor cut to .123 used to
+      // lose every row here but the first page and the last one.
+      const stamped = [
+        [1, '2031-05-10T10:00:00.122999Z'],
+        [2, '2031-05-10T10:00:00.123001Z'],
+        [3, '2031-05-10T10:00:00.123456Z'],
+        [4, '2031-05-10T10:00:00.123456Z'],
+        [5, '2031-05-10T10:00:00.123456Z'],
+        [6, '2031-05-10T10:00:00.123999Z'],
+        [7, '2031-05-10T10:00:00.124000Z'],
+      ] as const;
+      await tx.insert(users).values({ id: USER });
+      await tx.insert(notifications).values(
+        stamped.map(([n, at]) => ({
+          id: uuid(n),
+          userId: USER,
+          type: 'it_keyset',
+          createdAt: sql`${at}::timestamptz`,
+        })),
       );
-      expect(seen).toEqual([5, 4, 3, 2, 1].map(uuid));
+      const stored = await tx
+        .select({ id: notifications.id, at: exactInstant(notifications.createdAt) })
+        .from(notifications)
+        .where(eq(notifications.userId, USER))
+        .orderBy(notifications.id);
+      expect(stored.map((row) => row.at)).toEqual(stamped.map(([, at]) => at));
+      expect(await notificationIds(tx, 2)).toEqual([7, 6, 5, 4, 3, 2, 1].map(uuid));
+    }));
+
+  it('returns every notification one statement wrote, whatever instant the database gave', () =>
+    rolledBack(handle.db, async (tx) => {
+      await tx.insert(users).values({ id: USER });
+      // As the reminder jobs write them: one insert, one `now()` for all.
+      const written = await tx
+        .insert(notifications)
+        .values([1, 2, 3, 4, 5].map((n) => ({ id: uuid(n), userId: USER, type: 'it_keyset' })))
+        .returning({ id: notifications.id });
+      expect(written).toHaveLength(5);
+      expect(await notificationIds(tx, 2)).toEqual([5, 4, 3, 2, 1].map(uuid));
+    }));
+
+  it('pages the audit log of one transaction, a bigint id breaking the tie', () =>
+    rolledBack(handle.db, async (tx) => {
+      // Every entry written inside a transaction gets that transaction's `now()`.
+      const written = await tx
+        .insert(auditLog)
+        .values(Array.from({ length: 5 }, () => ({ action: 'it.keyset', targetType: 'it_keyset' })))
+        .returning({ id: auditLog.id });
+      const seen = await walk(async (cursor) => {
+        const rows = await tx
+          .select({ id: auditLog.id, at: exactInstant(auditLog.createdAt) })
+          .from(auditLog)
+          .where(
+            and(
+              eq(auditLog.targetType, 'it_keyset'),
+              cursor === null ? undefined : afterCursor(auditLog.createdAt, auditLog.id, cursor),
+            ),
+          )
+          .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
+          .limit(2);
+        return rows.map((row) => ({ id: String(row.id), at: row.at }));
+      }, 2);
+      expect(seen).toEqual(
+        written
+          .map((row) => row.id)
+          .sort((a, b) => b - a)
+          .map(String),
+      );
     }));
 
   it('pages conversations by their last message and a thread by its messages', () =>
@@ -111,42 +188,42 @@ describe.skipIf(IT_DATABASE_URL === undefined)('keyset pages against PostgreSQL'
         .values([conversation(1, AT), conversation(2, AT), conversation(3, AFTER)]);
       await tx.insert(chatMessages).values([message(4, BEFORE), message(5, AT), message(6, AT)]);
 
-      const conversations = await walk(
-        (cursor) =>
-          tx
-            .select({ id: chatConversations.id, at: chatConversations.lastMessageAt })
-            .from(chatConversations)
-            .where(
-              and(
-                eq(chatConversations.userId, USER),
-                cursor === null
-                  ? undefined
-                  : afterCursor(chatConversations.lastMessageAt, chatConversations.id, cursor),
-              ),
-            )
-            .orderBy(desc(chatConversations.lastMessageAt), desc(chatConversations.id))
-            .limit(1),
-        1,
-      );
+      // The chat services build these cursors from the row's JS date: exact for
+      // rows stamped from one, which is how every chat row is written.
+      const conversations = await walk(async (cursor) => {
+        const rows = await tx
+          .select({ id: chatConversations.id, at: chatConversations.lastMessageAt })
+          .from(chatConversations)
+          .where(
+            and(
+              eq(chatConversations.userId, USER),
+              cursor === null
+                ? undefined
+                : afterCursor(chatConversations.lastMessageAt, chatConversations.id, cursor),
+            ),
+          )
+          .orderBy(desc(chatConversations.lastMessageAt), desc(chatConversations.id))
+          .limit(1);
+        return rows.map((row) => ({ id: row.id, at: row.at.toISOString() }));
+      }, 1);
       expect(conversations).toEqual([3, 2, 1].map(uuid));
 
-      const messages = await walk(
-        (cursor) =>
-          tx
-            .select({ id: chatMessages.id, at: chatMessages.createdAt })
-            .from(chatMessages)
-            .where(
-              and(
-                eq(chatMessages.conversationId, uuid(1)),
-                cursor === null
-                  ? undefined
-                  : afterCursor(chatMessages.createdAt, chatMessages.id, cursor),
-              ),
-            )
-            .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))
-            .limit(1),
-        1,
-      );
+      const messages = await walk(async (cursor) => {
+        const rows = await tx
+          .select({ id: chatMessages.id, at: chatMessages.createdAt })
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.conversationId, uuid(1)),
+              cursor === null
+                ? undefined
+                : afterCursor(chatMessages.createdAt, chatMessages.id, cursor),
+            ),
+          )
+          .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))
+          .limit(1);
+        return rows.map((row) => ({ id: row.id, at: row.at.toISOString() }));
+      }, 1);
       expect(messages).toEqual([6, 5, 4].map(uuid));
     }));
 });

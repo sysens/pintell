@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { OrganizationRole, Plan } from '@pintell/contracts';
-import type { DatabaseHandle, Executor } from '@pintell/db';
+import { afterCursor, type DatabaseHandle, type Executor } from '@pintell/db';
 import {
   chatConversations,
   chatMessages,
@@ -66,8 +66,7 @@ const following = alias(chatMessages, 'following');
 
 /**
  * The questions (user turns) of an organization's threads, after a keyset
- * position of the newest-first stream. The position's instant is sent as ISO
- * text and cast: a raw Date parameter bypasses the column's encoder.
+ * position of the newest-first stream.
  */
 export function questionFilter(organizationId: string, after: StreamPosition | null): SQL {
   const own = and(
@@ -77,12 +76,7 @@ export function questionFilter(organizationId: string, after: StreamPosition | n
   if (after === null) {
     return own ?? sql`false`;
   }
-  return (
-    and(
-      own,
-      sql`(${chatMessages.createdAt}, ${chatMessages.id}) < (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`,
-    ) ?? sql`false`
-  );
+  return and(own, afterCursor(chatMessages.createdAt, chatMessages.id, after)) ?? sql`false`;
 }
 
 /** Members, spend, question history and the quota policy (L-40, L-51). */

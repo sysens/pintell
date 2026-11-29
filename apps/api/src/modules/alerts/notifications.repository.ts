@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { JsonObject } from '@pintell/contracts';
-import { afterCursor, type DatabaseHandle } from '@pintell/db';
+import { afterCursor, type DatabaseHandle, exactInstant } from '@pintell/db';
 import { notifications } from '@pintell/db/schema';
 import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 
@@ -13,6 +13,8 @@ export interface NotificationRow {
   readonly payload: JsonObject;
   readonly readAt: Date | null;
   readonly createdAt: Date;
+  /** `createdAt` to the microsecond the database stamped: what the next page's cursor carries. */
+  readonly cursorAt: string;
 }
 
 /** A user's in-app notifications; nobody else's are ever addressed. */
@@ -37,6 +39,7 @@ export class NotificationsRepository {
         payload: notifications.payload,
         readAt: notifications.readAt,
         createdAt: notifications.createdAt,
+        cursorAt: exactInstant(notifications.createdAt),
       })
       .from(notifications)
       .where(

@@ -1,25 +1,23 @@
-import { isoDateTimeSchema } from '@pintell/contracts';
+import { isExactInstant, type KeysetCursor } from '@pintell/db';
 import { z } from 'zod';
 
 import { AppError } from '../../../common/errors/app-error.js';
 
 /**
- * Keyset position in a newest-first stream: the last row's instant and id.
- * Opaque to clients (base64url JSON); a tampered or foreign cursor is a 400,
- * never a silently different page.
+ * Keyset position in a newest-first stream: the last row's instant, exactly
+ * as stored (see `KeysetCursor`), and its id. Opaque to clients (base64url
+ * JSON); a tampered or foreign cursor is a 400, never a silently different
+ * page.
  */
-export interface StreamPosition {
-  readonly at: Date;
-  readonly id: string;
-}
+export type StreamPosition = KeysetCursor;
 
 const positionSchema = z.object({
-  at: isoDateTimeSchema,
+  at: z.string().refine(isExactInstant),
   id: z.string().min(1).max(64),
 });
 
 export function encodeCursor(position: StreamPosition): string {
-  const json = JSON.stringify({ at: position.at.toISOString(), id: position.id });
+  const json = JSON.stringify({ at: position.at, id: position.id });
   return Buffer.from(json, 'utf8').toString('base64url');
 }
 
@@ -32,7 +30,7 @@ export function decodeCursor(cursor: string | undefined): StreamPosition | null 
       JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')),
     );
     if (parsed.success) {
-      return { at: new Date(parsed.data.at), id: parsed.data.id };
+      return parsed.data;
     }
   } catch {
     // Not JSON: reported below like any other malformed cursor.

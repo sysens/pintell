@@ -84,11 +84,11 @@ describe('OrganizationsService.questions', () => {
 
   it('continues after a cursor and refuses one that does not name a message', async () => {
     const { service, calls } = setup([question(Q1, 1)], []);
-    const cursor = encodeCursor({ at: new Date('2026-09-24T09:02:00.000Z'), id: Q2 });
+    const cursor = encodeCursor({ at: '2026-09-24T09:02:00.000Z', id: Q2 });
     await service.questions('org_acme', { limit: 5, cursor }, NOW);
     expect(calls[0]).toEqual({ after: Q2, limit: 6 });
 
-    const foreign = encodeCursor({ at: new Date(), id: 'org_acme' });
+    const foreign = encodeCursor({ at: '2026-09-24T09:02:00.000Z', id: 'org_acme' });
     await expect(
       service.questions('org_acme', { limit: 5, cursor: foreign }, NOW),
     ).rejects.toMatchObject({ code: 'invalid', status: 400 });
@@ -112,7 +112,7 @@ describe('questionFilter', () => {
   });
 
   it('compares the keyset position as ISO text cast to timestamptz, never a raw Date', () => {
-    const at = new Date('2026-09-24T09:02:00.000Z');
+    const at = '2026-09-24T09:02:00.000Z';
     const query = dialect.sqlToQuery(questionFilter('org_acme', { at, id: Q2 }));
     expect(query.sql).toContain(
       '("chat_messages"."created_at", "chat_messages"."id") < ($3::timestamptz, $4::uuid)',

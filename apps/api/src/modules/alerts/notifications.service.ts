@@ -65,7 +65,7 @@ export class NotificationsService {
       items,
       nextCursor:
         rows.length > query.limit && last !== undefined
-          ? encodeCursor({ at: last.createdAt, id: last.id })
+          ? encodeCursor({ at: last.cursorAt, id: last.id })
           : null,
       unreadCount,
     };

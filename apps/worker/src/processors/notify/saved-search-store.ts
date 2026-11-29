@@ -10,7 +10,7 @@ import {
 } from '@pintell/db/schema';
 import type { DigestFrequency } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, eq, gt, isNull, lte, sql } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, lte } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
 import { tenderFilterConditions } from '@pintell/db';
@@ -121,7 +121,10 @@ export class DrizzleSavedSearchStore extends SavedSearchStore {
         .where(
           and(
             eq(savedSearches.id, search.id),
-            sql`${savedSearches.lastNotifiedAt} is not distinct from ${search.lastNotifiedAt}`,
+            // Operators bound to the column: a raw `Date` in a `sql` template fails on send.
+            search.lastNotifiedAt === null
+              ? isNull(savedSearches.lastNotifiedAt)
+              : eq(savedSearches.lastNotifiedAt, search.lastNotifiedAt),
           ),
         )
         .returning({ id: savedSearches.id });

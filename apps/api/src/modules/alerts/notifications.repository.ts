@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { JsonObject } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { afterCursor, type DatabaseHandle } from '@pintell/db';
 import { notifications } from '@pintell/db/schema';
-import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
 import type { Cursor } from '../member/cursor.js';
@@ -45,7 +45,7 @@ export class NotificationsRepository {
           options.unreadOnly ? isNull(notifications.readAt) : undefined,
           cursor === null
             ? undefined
-            : sql`(${notifications.createdAt}, ${notifications.id}) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`,
+            : afterCursor(notifications.createdAt, notifications.id, cursor),
         ),
       )
       .orderBy(desc(notifications.createdAt), desc(notifications.id))

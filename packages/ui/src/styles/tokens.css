@@ -8,8 +8,11 @@
  * docs/DESIGN.md. Every text pair here passes WCAG 2.2 AA (4.5:1, controls 3:1).
  *
  * The palette is neutral black and white (shadcn/ui neutral, Vercel Geist
- * greys). Colour is reserved for status: success, warning and destructive.
- * `info` is a grey, not a blue.
+ * greys). Colour is reserved for status (success, warning, destructive) and
+ * for two accents of the landing pages: `electric`, the blue of the glow
+ * between sections and of highlighted words, and `signal`, the orange of a
+ * deadline less than 48 hours away. `signal` itself only colours large figures
+ * (3:1); text in that hue uses `signal-foreground`. `info` is a grey.
  *
  * Deprecated: `--navy`, `--sky` and `--lime` (and their pairs) are kept only
  * so older class names keep compiling; they resolve to neutrals. New code uses
@@ -48,6 +51,10 @@
   --focus-foreground: #0a0a0a;
   --invert: #0a0a0a;
   --invert-foreground: #fafafa;
+  --electric: #0016cb;
+  --electric-foreground: #0016cb;
+  --signal: #f05a0a;
+  --signal-foreground: #b93d05;
 
   --border: #e5e5e5;
   --border-strong: #d4d4d4;
@@ -110,6 +117,10 @@
   --focus-foreground: #ffffff;
   --invert: #ededed;
   --invert-foreground: #0a0a0a;
+  --electric: #3a5bff;
+  --electric-foreground: #8ea4ff;
+  --signal: #ff6b1a;
+  --signal-foreground: #ff9a5c;
 
   --border: #262626;
   --border-strong: #333333;

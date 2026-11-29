@@ -8,9 +8,12 @@
  *
  * The app loads Inter (`variable: '--font-sans'`) with next/font on <html>;
  * headings use the same family (`--font-display`), set tighter and semibold,
- * as shadcn/ui and Vercel do. next/font's rules are unlayered, so they override
- * the fallback stacks declared in @theme below without extra wiring. Inter
- * carries the Uzbek ʻ ʼ letters; Geist and Open Sans do not.
+ * as shadcn/ui and Vercel do. The public site also loads a wide display face
+ * (`--font-wide`, for `text-display` headlines) and a mono face (`--font-mono`,
+ * for `label-mono` labels and pill buttons); an app that does not load them
+ * falls back to the stacks below. next/font's rules are unlayered, so they
+ * override the fallback stacks declared in @theme without extra wiring. Every
+ * face the apps load carries the Uzbek ʻ ʼ letters.
  */
 @import 'tw-animate-css';
 @import './tokens.css';
@@ -31,7 +34,9 @@
   --font-sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-display: var(--font-sans);
-  --container-page: 77.5rem;
+  --font-wide: var(--font-sans);
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --container-page: 112rem;
 }
 
 @theme inline {
@@ -63,6 +68,10 @@
   --color-focus-foreground: var(--focus-foreground);
   --color-invert: var(--invert);
   --color-invert-foreground: var(--invert-foreground);
+  --color-electric: var(--electric);
+  --color-electric-foreground: var(--electric-foreground);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
 
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);

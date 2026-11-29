@@ -1,0 +1,92 @@
+/*
+ * The public-site style on the design system's shared composites
+ * (docs/DESIGN.md, "Public-site style"), so every page of the site follows it
+ * without each page restating it. Unlayered on purpose: it has to win over the
+ * composites' own utility classes. The console imports the same components
+ * without this file and keeps the quieter product style.
+ */
+
+/*
+ * List and marketing page titles in wide capitals. A record's own name (a
+ * tender, a company, an expert, often long) is marked `data-record` and keeps
+ * Inter, as does every `band` header.
+ */
+[data-slot='page-header'][data-variant='plain']:not([data-record]) h1 {
+  @apply text-display;
+  font-size: clamp(2rem, 1.25rem + 2.5vw, 3.5rem);
+}
+
+/* Small labels: eyebrows, stat labels, table and list headings, in uppercase mono. */
+[data-slot='page-header-eyebrow'],
+[data-slot='stat-tile-label'],
+[data-slot='table-head'],
+[data-slot='list-card-header'] {
+  @apply label-mono;
+}
+
+/* Buttons are pills with an uppercase mono label; an icon-only button becomes a circle. */
+[data-slot='button'] {
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* Tabs: uppercase mono triggers in a pill track. */
+[data-slot='tabs-list'],
+[data-slot='tabs-trigger'] {
+  border-radius: 9999px;
+}
+
+[data-slot='tabs-trigger'] {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* Stat tiles: ruled cells with corner ticks, the figure in the wide face, no icon box. */
+[data-slot='stat-tile'][data-variant='card'] {
+  @apply corner-ticks;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  padding: 1.25rem;
+}
+
+[data-slot='stat-tile-icon'] {
+  display: none;
+}
+
+[data-slot='stat-tile-value'] {
+  font-family: var(--font-wide);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Frames (results, filters, record sections): square, no grey tray, a rule in the text colour on top. */
+[data-slot='frame'] {
+  --frame-radius: 0px;
+  border-color: transparent;
+  border-top-color: var(--foreground);
+  border-radius: 0;
+  background-color: transparent;
+}
+
+[data-slot='frame-panel'],
+[data-slot='list-card'] {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The raised search field becomes a pill once its parts sit in one row. */
+@media (width >= 40rem) {
+  [data-slot='search-bar'] {
+    border-radius: 9999px;
+    padding-left: 0.75rem;
+  }
+}

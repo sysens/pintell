@@ -34,10 +34,10 @@ export async function AuthArea({ locale }: { locale: Locale }) {
   return (
     <div className="flex h-11 items-center justify-end gap-1.5 sm:h-9 sm:min-w-44">
       <Show when="signed-out" treatPendingAsSignedOut={false}>
-        <Button asChild variant="ghost" className="hidden sm:inline-flex">
+        <Button asChild variant="ghost" shape="pill" className="hidden sm:inline-flex">
           <Link href={routes.signIn}>{t('signIn')}</Link>
         </Button>
-        <Button asChild className="h-11 sm:h-9">
+        <Button asChild shape="pill" className="h-11 px-5 sm:h-9">
           <Link href={routes.signUp}>{t('register')}</Link>
         </Button>
       </Show>

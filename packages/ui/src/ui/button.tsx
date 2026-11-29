@@ -36,10 +36,19 @@ export const buttonVariants = cva(
         icon: 'size-9',
         'icon-sm': 'size-8',
       },
+      /*
+       * `pill`: the landing pages' button, fully rounded with an uppercase mono
+       * label. Listed last, so its type size wins over the size's.
+       */
+      shape: {
+        default: '',
+        pill: 'rounded-full font-mono text-[0.71875rem] font-medium tracking-[0.03em] uppercase',
+      },
     },
     defaultVariants: {
       variant: 'default',
       size: 'md',
+      shape: 'default',
     },
   },
 );
@@ -57,8 +66,16 @@ export interface ButtonProps extends ComponentProps<'button'>, VariantProps<type
  * never submits it by accident; pass `type="submit"` where submitting is meant.
  * Icon-only buttons (`size="icon"`) must be given an `aria-label`.
  */
-export function Button({ className, variant, size, asChild = false, type, ...props }: ButtonProps) {
-  const classes = cn(buttonVariants({ variant, size, className }));
+export function Button({
+  className,
+  variant,
+  size,
+  shape,
+  asChild = false,
+  type,
+  ...props
+}: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size, shape, className }));
   if (asChild) {
     return <Slot.Root data-slot="button" className={classes} {...props} />;
   }

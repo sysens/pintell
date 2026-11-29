@@ -20,7 +20,7 @@ interface Chip {
 }
 
 const chipClass =
-  'bg-card text-foreground hover:border-foreground/40 hover:text-heading focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-medium shadow-xs transition-colors duration-150 outline-none focus-visible:ring-2 sm:min-h-9';
+  'label-mono text-foreground border-foreground/25 hover:border-foreground/70 hover:text-heading focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 rounded-full border px-4 transition-colors duration-150 outline-none focus-visible:ring-2 sm:min-h-9';
 
 /**
  * Shortcuts under the hero search: the focus-region feed, then open tenders by
@@ -81,7 +81,7 @@ export async function ScopeChips({
           >
             <Link href={chip.href} className={chipClass}>
               {chip.label}
-              <span className="text-muted-foreground text-xs font-semibold tabular-nums">
+              <span className="text-signal-foreground tabular-nums">
                 {formatNumber(chip.count, locale)}
               </span>
             </Link>

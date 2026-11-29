@@ -64,10 +64,10 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
   };
   const visitorActions = (
     <>
-      <Button asChild size="lg" className="w-full">
+      <Button asChild size="lg" shape="pill" className="w-full">
         <Link href={routes.signUp}>{t('auth.register')}</Link>
       </Button>
-      <Button asChild size="lg" variant="outline" className="w-full">
+      <Button asChild size="lg" shape="pill" variant="outline" className="w-full">
         <Link href={routes.signIn}>{t('auth.signIn')}</Link>
       </Button>
     </>
@@ -81,7 +81,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
           aria-label={t('header.homeLink')}
           className="focus-visible:ring-ring shrink-0 rounded-md outline-none focus-visible:ring-2"
         >
-          <BrandLogo />
+          <BrandLogo className="font-wide text-base tracking-[0.02em] uppercase" />
         </Link>
         {/* Six labels plus the account controls need ~1150px; below xl the menu sheet takes over. */}
         <Show when="signed-out" treatPendingAsSignedOut={false}>

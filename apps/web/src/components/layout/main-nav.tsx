@@ -15,7 +15,7 @@ export function isActivePath(pathname: string, href: string): boolean {
 }
 
 /**
- * Horizontal primary navigation. The current section carries a primary rule on
+ * Horizontal primary navigation in uppercase mono labels. The current section carries a primary rule on
  * the header's bottom edge and `aria-current`, so it is marked for sight and
  * for screen readers, never by colour alone.
  */
@@ -40,10 +40,10 @@ export function MainNav({
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'focus-visible:ring-ring relative inline-flex h-16 items-center px-3 text-sm whitespace-nowrap transition-colors duration-150 outline-none after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors after:duration-150 focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-inset',
+                  'label-mono focus-visible:ring-ring relative inline-flex h-16 items-center px-3 whitespace-nowrap transition-colors duration-150 outline-none after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:transition-colors after:duration-150 focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-inset',
                   active
-                    ? 'text-heading after:bg-primary font-semibold'
-                    : 'text-foreground hover:text-heading hover:after:bg-border-strong font-medium',
+                    ? 'text-heading after:bg-primary'
+                    : 'text-muted-foreground hover:text-heading hover:after:bg-border-strong',
                 )}
               >
                 {item.label}

@@ -38,22 +38,49 @@ const FACT_COLUMNS: Readonly<Record<number, string>> = {
   6: 'sm:grid-cols-3 xl:grid-cols-6',
 };
 
+/** How a record's title block is drawn: on the white band, or on the black stage. */
+export type RecordTone = 'light' | 'stage';
+
 /**
- * The facts a reader decides on, in the hairline grid the tender page uses
- * under its title. A fact the record lacks shows a dash rather than
+ * The facts a reader decides on. `light`: the hairline grid the tender page
+ * uses under its title. `stage`: ruled cells with corner ticks and the figures
+ * in the wide face. A fact the record lacks shows a dash rather than
  * disappearing, so the grid keeps its shape from record to record.
  */
-export function RecordFacts({ label, facts }: { label: string; facts: readonly RecordFact[] }) {
+export function RecordFacts({
+  label,
+  facts,
+  tone = 'light',
+}: {
+  label: string;
+  facts: readonly RecordFact[];
+  tone?: RecordTone;
+}) {
   if (facts.length === 0) {
     return null;
+  }
+  const columns = FACT_COLUMNS[facts.length] ?? 'sm:grid-cols-3';
+  if (tone === 'stage') {
+    return (
+      <dl aria-label={label === '' ? undefined : label} className={cn('grid grid-cols-2', columns)}>
+        {facts.map((fact) => (
+          <div
+            key={fact.id}
+            className="corner-ticks -mr-px -mb-px flex min-w-0 flex-col gap-3 p-4 sm:p-5"
+          >
+            <dt className="label-mono text-muted-foreground order-2">{fact.label}</dt>
+            <dd className="text-display text-heading order-1 text-[2rem] leading-none tabular-nums sm:text-[2.5rem]">
+              {fact.value ?? <span className="text-muted-foreground">—</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
   }
   return (
     <dl
       aria-label={label === '' ? undefined : label}
-      className={cn(
-        'bg-border grid grid-cols-2 gap-px overflow-hidden rounded-xl border',
-        FACT_COLUMNS[facts.length] ?? 'sm:grid-cols-3',
-      )}
+      className={cn('bg-border grid grid-cols-2 gap-px overflow-hidden rounded-xl border', columns)}
     >
       {facts.map((fact) => (
         <div key={fact.id} className="bg-card flex min-w-0 flex-col gap-1 px-3.5 py-3">
@@ -86,6 +113,12 @@ export interface RecordHeaderProps {
   facts?: readonly RecordFact[];
   /** Accessible name of the facts grid. */
   factsLabel?: string;
+  /**
+   * `light` (default): the white band. `stage`: the black stage of the public
+   * style, the title in wide capitals and the facts in ticked cells, followed
+   * by the glow into the page; for records whose names are short (people).
+   */
+  tone?: RecordTone;
 }
 
 /**
@@ -103,54 +136,70 @@ export function RecordHeader({
   media,
   facts = [],
   factsLabel,
+  tone = 'light',
 }: RecordHeaderProps) {
+  const stage = tone === 'stage';
   const t = useTranslations('webTenders.detail');
   const common = useTranslations('common.nav');
   const trail: Crumb[] = [{ href: routes.home, label: t('breadcrumbHome') }, ...crumbs];
   return (
-    <div className="bg-background border-b">
-      <Container className="flex flex-col gap-5 py-6 lg:py-8">
-        <PageHeader
-          className="[&>div]:pb-0"
-          eyebrow={eyebrow}
-          title={
-            media === undefined ? (
-              title
-            ) : (
-              <span className="flex items-center gap-4">
-                {media}
-                <span className="min-w-0">{title}</span>
-              </span>
-            )
-          }
-          description={description}
-          meta={meta}
-          actions={actions}
-          breadcrumb={
-            <Breadcrumb aria-label={common('breadcrumbs')}>
-              <BreadcrumbList>
-                {trail.map((crumb, index) => (
-                  <Fragment key={`${crumb.label}-${String(index)}`}>
-                    {index > 0 ? <BreadcrumbSeparator /> : null}
-                    <BreadcrumbItem className={crumb.href === undefined ? 'min-w-0' : undefined}>
-                      {crumb.href === undefined ? (
-                        <BreadcrumbPage className="line-clamp-1 max-w-[40ch]">
-                          {crumb.label}
-                        </BreadcrumbPage>
-                      ) : (
-                        <BreadcrumbLink asChild>
-                          <Link href={crumb.href}>{crumb.label}</Link>
-                        </BreadcrumbLink>
-                      )}
-                    </BreadcrumbItem>
-                  </Fragment>
-                ))}
-              </BreadcrumbList>
-            </Breadcrumb>
-          }
-        />
-        <RecordFacts label={factsLabel ?? ''} facts={facts} />
-      </Container>
-    </div>
+    <>
+      <div
+        className={
+          stage
+            ? 'dark text-foreground relative isolate overflow-hidden bg-black'
+            : 'bg-background border-b'
+        }
+      >
+        <Container
+          className={cn('flex flex-col gap-5 py-6 lg:py-8', stage && 'gap-8 pt-10 lg:pt-14')}
+        >
+          <PageHeader
+            // A record's own name, often long, keeps Inter rather than the wide capitals of list
+            // titles; on the stage (people's names, short) it takes the capitals.
+            data-record={stage ? undefined : ''}
+            className="[&>div]:pb-0"
+            eyebrow={eyebrow}
+            title={
+              media === undefined ? (
+                title
+              ) : (
+                <span className="flex items-center gap-4">
+                  {media}
+                  <span className="min-w-0">{title}</span>
+                </span>
+              )
+            }
+            description={description}
+            meta={meta}
+            actions={actions}
+            breadcrumb={
+              <Breadcrumb aria-label={common('breadcrumbs')}>
+                <BreadcrumbList>
+                  {trail.map((crumb, index) => (
+                    <Fragment key={`${crumb.label}-${String(index)}`}>
+                      {index > 0 ? <BreadcrumbSeparator /> : null}
+                      <BreadcrumbItem className={crumb.href === undefined ? 'min-w-0' : undefined}>
+                        {crumb.href === undefined ? (
+                          <BreadcrumbPage className="line-clamp-1 max-w-[40ch]">
+                            {crumb.label}
+                          </BreadcrumbPage>
+                        ) : (
+                          <BreadcrumbLink asChild>
+                            <Link href={crumb.href}>{crumb.label}</Link>
+                          </BreadcrumbLink>
+                        )}
+                      </BreadcrumbItem>
+                    </Fragment>
+                  ))}
+                </BreadcrumbList>
+              </Breadcrumb>
+            }
+          />
+          <RecordFacts label={factsLabel ?? ''} facts={facts} tone={tone} />
+        </Container>
+      </div>
+      {stage ? <div aria-hidden="true" className="glow-dawn relative -mt-px h-32 sm:h-44" /> : null}
+    </>
   );
 }

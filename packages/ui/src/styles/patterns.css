@@ -57,6 +57,105 @@
 }
 
 /*
+ * The landing type and furniture (docs/DESIGN.md, "Landing"): wide uppercase
+ * headlines, uppercase mono labels, corner ticks on ruled cells, the black-blue
+ * glow between a dark and a light section, concentric rings and a news ticker.
+ */
+@utility text-display {
+  font-family: var(--font-wide);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* Nine-pixel ticks at the four corners; neighbouring cells meet in a cross. */
+@utility corner-ticks {
+  --tick: color-mix(in srgb, var(--foreground) 85%, transparent);
+  background-image:
+    linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick));
+  background-repeat: no-repeat;
+  background-size:
+    9px 1px,
+    1px 9px,
+    9px 1px,
+    1px 9px,
+    9px 1px,
+    1px 9px,
+    9px 1px,
+    1px 9px;
+  background-position:
+    left top,
+    left top,
+    right top,
+    right top,
+    left bottom,
+    left bottom,
+    right bottom,
+    right bottom;
+}
+
+/* Black at the top, through the electric blue, into the page background. */
+@utility glow-dawn {
+  background-image: radial-gradient(
+    120% 100% at 50% 0%,
+    #000 38%,
+    #0a148f 52%,
+    #2f5bff 62%,
+    color-mix(in srgb, #2f5bff 40%, var(--background)) 72%,
+    var(--background) 84%
+  );
+}
+
+/* The same glow upside down: from the page background into black. */
+@utility glow-dusk {
+  background-image: radial-gradient(
+    120% 100% at 50% 100%,
+    #000 38%,
+    #0a148f 52%,
+    #2f5bff 62%,
+    color-mix(in srgb, #2f5bff 40%, var(--background)) 72%,
+    var(--background) 84%
+  );
+}
+
+/* The blue stage of a product showcase: bright at the top, deep navy at the bottom. */
+@utility bg-electric-stage {
+  background-image: radial-gradient(120% 90% at 50% 0%, #1d3bff 0%, #0016cb 45%, #000a6b 100%);
+}
+
+@utility bg-rings {
+  background-image: repeating-radial-gradient(
+    circle at 50% 0%,
+    transparent 0 58px,
+    color-mix(in srgb, var(--foreground) 8%, transparent) 58px 59px
+  );
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* The track holds its items twice, so moving it by half its width loops seamlessly. */
+@utility animate-marquee {
+  animation: marquee 70s linear infinite;
+}
+
+/*
  * Loading placeholders sweep a soft highlight across their own fill (docs/DESIGN.md,
  * "Motion": skeleton shimmer only). The base reduced-motion rule stops it.
  */

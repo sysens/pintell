@@ -50,15 +50,24 @@ export function StatTile({
       {icon ? (
         <div
           aria-hidden="true"
+          data-slot="stat-tile-icon"
           className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-md border [&>svg]:size-4.5"
         >
           {icon}
         </div>
       ) : null}
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-muted-foreground text-xs font-semibold tracking-[0.02em]">{label}</p>
+        <p
+          data-slot="stat-tile-label"
+          className="text-muted-foreground text-xs font-semibold tracking-[0.02em]"
+        >
+          {label}
+        </p>
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-heading text-[1.625rem] leading-none font-bold tracking-[-0.02em] tabular-nums">
+          <span
+            data-slot="stat-tile-value"
+            className="text-heading text-[1.625rem] leading-none font-bold tracking-[-0.02em] tabular-nums"
+          >
             {value}
           </span>
           {delta ? (

@@ -57,15 +57,19 @@ function Entry({
     >
       <TimelineHeader>
         <TimelineSeparator className="bg-border group-data-[orientation=vertical]/timeline:-left-5" />
-        {period === null ? null : <TimelineDate className="tabular-nums">{period}</TimelineDate>}
+        {period === null ? null : (
+          <TimelineDate className="label-mono text-signal-foreground tabular-nums">
+            {period}
+          </TimelineDate>
+        )}
         <TimelineIndicator
           className={
             current
-              ? 'border-primary bg-primary/15 top-0.5 size-3 group-data-[orientation=vertical]/timeline:-left-5'
-              : 'border-border-strong bg-card top-0.5 size-3 group-data-[orientation=vertical]/timeline:-left-5'
+              ? 'border-signal bg-signal top-0.5 size-3 rounded-none group-data-[orientation=vertical]/timeline:-left-5'
+              : 'border-foreground bg-background top-0.5 size-3 rounded-none group-data-[orientation=vertical]/timeline:-left-5'
           }
         />
-        <TimelineTitle className="text-heading text-sm leading-snug font-semibold">
+        <TimelineTitle className="text-heading text-base leading-snug font-semibold">
           {title}
         </TimelineTitle>
       </TimelineHeader>
@@ -98,9 +102,8 @@ export function ExperienceSection({ experiences }: { experiences: Expert['experi
               <>
                 {experience.jobTitle?.name ?? t('untitledRole')}
                 {experience.company === null ? null : (
-                  <span className="text-muted-foreground font-normal">
-                    {' '}
-                    · {experience.company.name}
+                  <span className="label-mono text-muted-foreground mt-1 block">
+                    {experience.company.name}
                   </span>
                 )}
               </>
@@ -173,7 +176,13 @@ export function SkillsSection({ expert }: { expert: Expert }) {
         {terms.length === 0 ? null : (
           <div className="flex flex-wrap content-start gap-1.5">
             {terms.map((term) => (
-              <Badge key={term.id} variant="outline" size="lg">
+              <Badge
+                key={term.id}
+                variant="outline"
+                size="lg"
+                radius="full"
+                className="label-mono border-border-strong px-3"
+              >
                 {term.name}
               </Badge>
             ))}
@@ -181,9 +190,7 @@ export function SkillsSection({ expert }: { expert: Expert }) {
         )}
         {expert.languages.length === 0 ? null : (
           <div className="flex flex-col gap-2 md:border-l md:pl-5">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-[0.04em] uppercase">
-              {t('languages')}
-            </h3>
+            <h3 className="label-mono text-muted-foreground">{t('languages')}</h3>
             <ul className="flex flex-col gap-2 text-sm">
               {expert.languages.map((language) => (
                 <li key={language.language.id} className="flex flex-wrap items-center gap-1.5">
@@ -220,9 +227,7 @@ export function CredentialsSection({ expert }: { expert: Expert }) {
       <div className="grid gap-6 md:grid-cols-2">
         {certificates.length === 0 ? null : (
           <div className="flex flex-col gap-2">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-[0.04em] uppercase">
-              {t('certificates')}
-            </h3>
+            <h3 className="label-mono text-muted-foreground">{t('certificates')}</h3>
             <ul className="flex flex-col gap-3 text-sm">
               {certificates.map((certificate, index) => (
                 <li key={index} className="flex flex-col gap-0.5">
@@ -238,7 +243,7 @@ export function CredentialsSection({ expert }: { expert: Expert }) {
                         : t('credential', { id: certificate.credentialId }),
                     ]
                       .filter((part) => part !== null)
-                      .join(' · ')}
+                      .join(' / ')}
                   </span>
                   {certificate.purpose === null ? null : (
                     <span className="text-xs">{certificate.purpose}</span>
@@ -250,9 +255,7 @@ export function CredentialsSection({ expert }: { expert: Expert }) {
         )}
         {organizations.length === 0 ? null : (
           <div className="flex flex-col gap-2">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-[0.04em] uppercase">
-              {t('organizations')}
-            </h3>
+            <h3 className="label-mono text-muted-foreground">{t('organizations')}</h3>
             <ul className="flex flex-col gap-3 text-sm">
               {organizations.map((membership, index) => (
                 <li key={index} className="flex flex-col gap-0.5">

@@ -11,6 +11,14 @@ eligible). From developmentaid.org (measured the same day) we keep the informati
 architecture and trust cues: dense tender rows with Details and Stage columns, sources named
 plainly, deadlines prominent.
 
+Public-site style (owner, 2026-11-29): the visual language of unitedcarriers.com, the site
+the hero globe came from — its style, never its brand, copy or photographs. Black stages and
+white pages joined by a black-to-electric-blue glow; wide uppercase headlines, often
+two-tone (a grey first line); uppercase mono labels, navigation and fully rounded pill
+buttons; ruled cells with corner ticks; a news ticker of the newest notices; concentric
+rings in the black footer. Long tender titles stay in sentence case: wide capitals are for
+short headings only. The member workspace and the console keep the quieter product style.
+
 ## Principles
 
 1. **Data is the hero.** Real tenders, counts and deadlines appear on every page, including
@@ -21,8 +29,9 @@ plainly, deadlines prominent.
 3. **Density with air.** Lists are compact (row-cards with aligned columns); page chrome is
    generous. Numbers use tabular figures and align right in tables.
 4. **Quiet surfaces, crisp edges.** White cards, 1px hairline borders, soft shadows only on
-   raised panels and overlays. No colour gradients, no glassmorphism, no gradients on text,
-   no neon, no emoji. Icons are monochrome.
+   raised panels and overlays. The only gradients are the public site's glow between a black
+   and a white section and the blue fade on the last line of the hero headline; no other
+   gradients, no neon, no emoji. Icons are monochrome line icons.
 5. **Every state is designed.** Loading (skeletons shaped like the content), empty (what to do
    next), error (what failed, how to retry, request id), partial (e.g. "read without a model").
 6. **Accessible by construction.** WCAG 2.2 AA contrast for all text (checked, see tokens),
@@ -50,6 +59,9 @@ surface named, computed from the token values.
 | warning text                   | `#B45309`             | `#FBBF24`             | 5.0 / 11.9               |
 | destructive text               | `#B91C1C`             | `#F87171`             | 6.5 / 7.2                |
 | info text (a grey, not a blue) | `#404040`             | `#D4D4D4`             | 10.4 / 13.4              |
+| electric (glow, highlight)     | `#0016CB`             | `#3A5BFF` / `#8EA4FF` | 10.6 / 7.5 (text shade)  |
+| signal (< 48 h, large figures) | `#F05A0A`             | `#FF6B1A`             | 3.4 (large only) / 7.4   |
+| signal text                    | `#B93D05`             | `#FF9A5C`             | 5.6 / 9.4                |
 
 `--navy`, `--sky`, `--lime` and `link` are deprecated aliases that resolve to neutrals; new
 code uses `foreground`, `muted`, `invert` and `border`. Links are foreground text: standalone
@@ -64,17 +76,21 @@ popovers, menus and dialogs — all low-opacity black.
 
 ## Typography
 
-- **Inter** for everything (`--font-sans`; `--font-display` points at it): tight tracking on
-  headings (−0.025em, −0.03 to −0.04em on display sizes), tabular figures (`tabular-nums`)
-  in tables, stats, money and countdowns. Inter carries Latin, Cyrillic and the Uzbek `ʻ ʼ`
-  (U+02BB/U+02BC); Geist does not, so it is not used.
-- Scale: display 56–64/1.04, h1 36–40/1.1, h2 28–36/1.1, h3 20/28, h4 16/24 semibold; body
-  15/24 on marketing, 14/21 in the product; small 13/18; micro 12/16 uppercase labels
-  (+0.04em). Headings in `heading` colour, weight 600–700; never all-caps headings.
+- **Inter** for text, controls, data and ordinary headings (`--font-sans`; `--font-display`
+  points at it): tight tracking on headings, tabular figures (`tabular-nums`) in tables,
+  stats, money and countdowns.
+- **Unbounded** (`--font-wide`, the web app only) for public-site headlines and large figures
+  through `text-display`: 700, uppercase, 1.02 leading. **Martian Mono**, widened
+  (`--font-mono`), for `label-mono`: 11.5px uppercase labels, the navigation and pill buttons.
+  Both stand in for the reference site's commercial faces. All three carry Latin, Cyrillic
+  and the Uzbek `ʻ ʼ` (U+02BB/U+02BC), checked in the browser.
+- Scale: display 36–68 (hero), section headings 32–52, figures 44–88, all `text-display`;
+  product h1 36–40/1.1, h3 20/28; body 15–17 on the public site, 14/21 in the product.
 
 ## Layout
 
-- Container 1240px (`--container-page`), gutters 16 / 24 / 32px. 12-column grid on desktop.
+- Container 1792px (`--container-page`), gutters 16 / 24 / 40 / 64px: the public-site style runs
+  close to the window edges. Text blocks keep their own measure (`max-w-xl` and the like).
 - Breakpoints: `sm 640`, `md 768`, `lg 1024`, `xl 1280`. Full primary navigation from `xl`;
   below it, the menu sheet. No horizontal page scroll at any width (checked at 360px).
 - Section rhythm on marketing pages: 96px / 64px (mobile) vertical padding; alternate
@@ -105,13 +121,15 @@ their visual language (header, row, pagination, chip) instead.
 
 ## Page patterns
 
-- **Landing**: sticky white header; hero on white with a faint neutral dot grid — left:
-  headline, one-line promise, search with scope chips, three live figures; right: a live
-  product panel (a real open tender with its deadline countdown and key facts; the
-  eligibility verdict needs a company profile, so visitors get the way to it, never an
-  invented score). Then: sources with live counts → how it works (4 steps, ReUI Timeline) →
-  capabilities (6 icon tiles) → latest open tenders (real rows) → focus countries →
-  near-black CTA band → quiet footer.
+- **Landing**: sticky header with mono navigation; a black hero — news ticker of the newest
+  notices, sync time, eyebrow, wide uppercase headline whose last line fades to electric
+  blue, the promise, a glass pill search and mono scope chips; the globe on the right. The
+  glow turns it white for the manifesto (two-tone headline, two sentences, live figures as
+  large numbers) → latest notices (two ruled columns) → how it works (four ticked cells) →
+  capabilities on the dark #111 band → the blue stage showing what a tender page answers first
+  (an example card, labelled as one, in the product's three verdicts: met, not met, not
+  established) → focus countries and sources (ticked cells) → the glow
+  back to black → centred call to action → black footer with rings.
 - **Lists** (tenders, awards, companies, experts): page header with live stats; toolbar
   (search, sort, view); facet sidebar ≥lg, sheet below; row-cards with aligned columns
   (identity | key facts | stage and deadline); applied-filter chips; pagination.

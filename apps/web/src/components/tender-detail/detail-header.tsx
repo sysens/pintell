@@ -56,6 +56,8 @@ export function DetailHeader({ tender, viewer }: { tender: TenderDetail; viewer:
     <div className="bg-background border-b">
       <Container className="flex flex-col gap-5 py-6 lg:py-8">
         <PageHeader
+          // A record's own name, often long: it keeps Inter rather than the wide capitals of list titles.
+          data-record=""
           className="[&>div]:pb-0"
           titleClassName={titleSizeClass(tender.title)}
           breadcrumb={

@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@pintell/ui/styles.css';
+@import './public-style.css';
 
 /* In-page anchors land below the sticky 4rem site header, with some air. */
 html {

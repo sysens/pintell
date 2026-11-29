@@ -38,6 +38,11 @@ export type SearchBarProps = Omit<ComponentProps<'form'>, 'action' | 'onSubmit' 
     action?: string;
     /** Handles the search in the client instead of submitting the form. */
     onSearch?: (query: string, scope: string | undefined) => void;
+    /**
+     * `raised` (default): a white card field. `glass`: a translucent pill with a
+     * pill button, for the black landing hero.
+     */
+    appearance?: 'raised' | 'glass';
   };
 
 /**
@@ -58,10 +63,12 @@ export function SearchBar({
   scopeLabel,
   scopeName = 'in',
   defaultScope,
+  appearance = 'raised',
   className,
   ...props
 }: SearchBarProps) {
   const [scope, setScope] = useState(defaultScope ?? scopes?.[0]?.value);
+  const glass = appearance === 'glass';
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     if (!onSearch) {
@@ -81,6 +88,8 @@ export function SearchBar({
       onSubmit={handleSubmit}
       className={cn(
         'sm:border-border-strong sm:bg-card sm:shadow-card sm:focus-within:border-primary sm:focus-within:ring-primary/20 flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-1 sm:rounded-xl sm:border sm:p-1.5 sm:transition-[border-color,box-shadow] sm:duration-150 sm:focus-within:ring-3',
+        glass &&
+          'sm:border-foreground/25 sm:focus-within:border-foreground/60 sm:focus-within:ring-foreground/10 sm:rounded-full sm:bg-white/5 sm:pl-3 sm:shadow-none sm:backdrop-blur-sm',
         className,
       )}
       {...props}
@@ -98,7 +107,10 @@ export function SearchBar({
           defaultValue={defaultValue}
           autoComplete="off"
           enterKeyHint="search"
-          className="relative h-12 pl-11 text-base sm:h-11 sm:border-0 sm:pl-10 sm:shadow-none sm:focus-visible:ring-0"
+          className={cn(
+            'relative h-12 pl-11 text-base sm:h-11 sm:border-0 sm:pl-10 sm:shadow-none sm:focus-visible:ring-0',
+            glass && 'rounded-full sm:bg-transparent',
+          )}
         />
       </div>
       {scopes && scopes.length > 0 ? (
@@ -119,10 +131,22 @@ export function SearchBar({
           </SelectContent>
         </Select>
       ) : null}
-      <Button type="submit" size="lg" className="h-12 px-6 sm:h-11 sm:rounded-lg">
-        <SearchIcon aria-hidden="true" className="size-4.5" />
-        {submitLabel}
-      </Button>
+      {glass ? (
+        <Button
+          type="submit"
+          size="lg"
+          shape="pill"
+          variant="inverse"
+          className="h-12 px-7 sm:h-11"
+        >
+          {submitLabel}
+        </Button>
+      ) : (
+        <Button type="submit" size="lg" className="h-12 px-6 sm:h-11 sm:rounded-lg">
+          <SearchIcon aria-hidden="true" className="size-4.5" />
+          {submitLabel}
+        </Button>
+      )}
     </form>
   );
 }

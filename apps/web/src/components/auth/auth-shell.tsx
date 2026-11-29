@@ -39,14 +39,11 @@ export async function AuthShell({
       <section aria-labelledby="auth-title" className="surface-inverse flex flex-col lg:border-r">
         <div className="flex w-full max-w-xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 lg:ml-auto lg:px-12 lg:py-16">
           <div className="flex flex-col gap-4">
-            <p className="flex items-center gap-2.5 text-xs font-semibold tracking-[0.06em] uppercase opacity-70">
+            <p className="label-mono flex items-center gap-2.5 opacity-70">
               <BrandMark size={22} />
               {layout('tagline')}
             </p>
-            <h1
-              id="auth-title"
-              className="text-[1.875rem] leading-[1.1] tracking-[-0.03em] lg:text-[2.5rem]"
-            >
+            <h1 id="auth-title" className="text-display text-[1.875rem] lg:text-[2.75rem]">
               {title}
             </h1>
             <p className="max-w-md text-[0.9375rem] leading-relaxed opacity-75">{lead}</p>

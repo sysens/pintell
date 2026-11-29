@@ -50,7 +50,7 @@ export function PanelFrame({
           <div className="flex min-w-0 flex-col gap-0.5">
             <Heading
               id={headingId}
-              className="text-heading [&>svg]:text-muted-foreground flex items-center gap-2 text-[0.9375rem] font-semibold [&>svg]:size-4 [&>svg]:shrink-0"
+              className="text-display text-heading [&>svg]:text-muted-foreground flex items-center gap-2 text-[0.9375rem] [&>svg]:size-4 [&>svg]:shrink-0"
             >
               {icon}
               {title}

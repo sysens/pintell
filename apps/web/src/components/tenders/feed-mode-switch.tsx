@@ -35,7 +35,7 @@ export async function FeedModeSwitch({ query }: { query: TenderQuery }) {
   const current = listModeOf(query);
   return (
     <nav aria-label={t('modeLabel')} className="max-sm:w-full">
-      <ul className="bg-muted grid w-full grid-cols-2 gap-1 rounded-lg p-1 sm:inline-flex sm:w-auto">
+      <ul className="grid w-full grid-cols-2 gap-1.5 sm:inline-flex sm:w-auto">
         {LIST_MODES.map((mode) => {
           const Icon = ICONS[mode];
           const active = mode === current;
@@ -46,10 +46,10 @@ export async function FeedModeSwitch({ query }: { query: TenderQuery }) {
                 scroll={false}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'focus-visible:ring-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-2.5 py-1.5 text-center text-sm leading-tight font-medium transition-colors duration-150 outline-none focus-visible:ring-2 sm:h-8 sm:min-h-0 sm:px-3 sm:py-0 sm:whitespace-nowrap',
+                  'label-mono focus-visible:ring-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-3 py-1.5 text-center leading-tight transition-colors duration-150 outline-none focus-visible:ring-2 sm:h-9 sm:min-h-0 sm:px-4 sm:py-0 sm:whitespace-nowrap',
                   active
-                    ? 'bg-background text-heading font-semibold shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground',
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'text-foreground hover:border-foreground/60 border-border-strong',
                 )}
               >
                 <Icon aria-hidden="true" className="size-4 shrink-0" />

@@ -1,9 +1,12 @@
-import { Inter } from 'next/font/google';
+import { Inter, Martian_Mono, Unbounded } from 'next/font/google';
 
 /**
- * Inter carries text, controls, data and headings (docs/DESIGN.md); headings
- * are set semibold with tight tracking in the design system's base styles. It
- * includes the Uzbek ʻ and ʼ (U+02BB, U+02BC), which Geist does not.
+ * Three families (docs/DESIGN.md, "Typography"). Inter carries text, controls,
+ * data and ordinary headings. Unbounded, a wide geometric face, sets the
+ * landing headlines and large figures in capitals (`text-display`). Martian
+ * Mono, widened, sets the uppercase labels, navigation and pill buttons
+ * (`label-mono`). All three include Cyrillic and the Uzbek ʻ ʼ (U+02BB,
+ * U+02BC), checked in the browser.
  */
 const inter = Inter({
   subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'],
@@ -11,5 +14,18 @@ const inter = Inter({
   display: 'swap',
 });
 
-/** Class names for <html>: they define `--font-sans`. */
-export const fontVariables = inter.variable;
+const wide = Unbounded({
+  subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'],
+  variable: '--font-wide',
+  display: 'swap',
+});
+
+const mono = Martian_Mono({
+  subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'],
+  axes: ['wdth'],
+  variable: '--font-mono',
+  display: 'swap',
+});
+
+/** Class names for <html>: they define `--font-sans`, `--font-wide` and `--font-mono`. */
+export const fontVariables = `${inter.variable} ${wide.variable} ${mono.variable}`;

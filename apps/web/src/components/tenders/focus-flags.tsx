@@ -47,22 +47,22 @@ export function FocusFlags({ label, countries }: { label: string; countries: Foc
                 });
               }}
               className={cn(
-                'focus-visible:ring-ring inline-flex h-11 items-center gap-2 rounded-full border px-3 text-xs font-semibold shadow-xs transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:h-8',
+                'label-mono focus-visible:ring-ring inline-flex h-11 items-center gap-2 rounded-full border px-3.5 transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9',
                 active
-                  ? 'border-primary/40 bg-primary/10 text-heading'
-                  : 'bg-background text-foreground hover:bg-accent',
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'text-foreground border-border-strong hover:border-foreground/60',
               )}
             >
               {active ? (
-                <CheckIcon aria-hidden="true" className="text-primary size-3.5" />
+                <CheckIcon aria-hidden="true" className="size-3.5" />
               ) : (
                 <CountryFlag code={country.iso2} />
               )}
               <span>{country.label}</span>
               <span
                 className={cn(
-                  'rounded-full px-1.5 text-[0.6875rem] leading-4 tabular-nums',
-                  active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground',
+                  'tabular-nums',
+                  active ? 'text-primary-foreground/70' : 'text-signal-foreground',
                 )}
               >
                 {country.countText}

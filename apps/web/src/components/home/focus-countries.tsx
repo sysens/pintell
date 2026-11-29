@@ -1,7 +1,6 @@
 import type { TenderFacets } from '@pintell/contracts';
 import type { Locale } from '@pintell/i18n';
 import { cn } from '@pintell/ui';
-import { ArrowRightIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Container } from '@/components/layout/container';
@@ -12,12 +11,13 @@ import { routes } from '@/lib/routes';
 import { EMPTY_TENDER_QUERY, tendersHref } from '@/lib/tenders/filters';
 
 import { focusCountries } from './home-data';
-import { SectionHeading, sectionLinkClass } from './section-heading';
+import { dim, SectionHeading, sectionLinkClass } from './section-heading';
 
 /**
- * Open tenders in the focus region by country, each with its flag; countries
- * without open tenders are shown but not linked, since the link could only
- * lead to an empty list.
+ * Open tenders in the focus region by country, each in a ruled cell with corner
+ * ticks: flag, the name in wide capitals and the count. Countries without open
+ * tenders are shown faded but not linked, since the link could only lead to an
+ * empty list.
  */
 export async function FocusCountries({
   facets,
@@ -33,44 +33,46 @@ export async function FocusCountries({
   }
   const open = { ...EMPTY_TENDER_QUERY, focus: false, stage: ['open' as const] };
   return (
-    <section aria-labelledby="countries-heading" className="bg-subtle border-t">
-      <Container className="flex flex-col gap-8 py-16 lg:py-24">
+    <section aria-labelledby="countries-heading" className="bg-background">
+      <Container className="flex flex-col gap-12 py-20 lg:py-28">
         <SectionHeading
           id="countries-heading"
-          title={t('title')}
+          title={t.rich('title', { dim })}
           lead={t('lead')}
           action={
             <Link href={routes.tenders} className={sectionLinkClass}>
               {t('viewAll')}
-              <ArrowRightIcon aria-hidden="true" className="size-4" />
             </Link>
           }
         />
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-5">
+        <ul className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
           {countries.map((country) => {
             const label = upstreamLabel(locale, 'country', country.value);
             const body = (
               <>
-                <CountryFlag code={country.iso2} className="h-6 w-8 rounded-[3px]" />
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-heading truncate text-sm font-semibold">{label}</span>
-                  <span className="text-muted-foreground text-xs tabular-nums">
+                <CountryFlag code={country.iso2} className="h-6 w-8 rounded-[2px]" />
+                <span className="flex min-w-0 flex-col gap-1.5">
+                  <span className="font-wide text-heading text-sm font-bold break-words uppercase">
+                    {label}
+                  </span>
+                  <span className="label-mono text-muted-foreground tabular-nums">
                     {country.count === 0 ? t('none') : t('open', { count: country.count })}
                   </span>
                 </span>
               </>
             );
-            const tile = 'flex items-center gap-3 rounded-lg border p-3';
+            const tile =
+              'corner-ticks -mr-px -mb-px flex min-h-36 flex-col justify-between gap-6 p-5';
             return (
               <li key={country.value}>
                 {country.count === 0 ? (
-                  <div className={cn(tile, 'bg-card/60 border-dashed')}>{body}</div>
+                  <div className={cn(tile, 'opacity-60')}>{body}</div>
                 ) : (
                   <Link
                     href={tendersHref({ ...open, country: [country.value] })}
                     className={cn(
                       tile,
-                      'bg-card hover:border-foreground/40 focus-visible:ring-ring shadow-xs transition-[border-color,box-shadow] duration-150 outline-none focus-visible:ring-2',
+                      'hover:bg-accent/50 focus-visible:ring-ring transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset',
                     )}
                   >
                     {body}

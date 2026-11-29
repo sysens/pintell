@@ -27,7 +27,7 @@ Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then
 ## Requirements
 
 - Bun 1.4+ (package manager, script runner)
-- Node.js 22.12+ (runtime for the apps)
+- Node.js 26.13+ (runtime for the apps)
 - Docker (local PostgreSQL + pgvector, Redis, MinIO, Permify)
 - A Clerk development instance (publishable + secret key)
 

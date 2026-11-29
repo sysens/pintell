@@ -23,9 +23,11 @@ Revisit when typescript-eslint supports 7.
 ESM, Standard Schema validation in route decorators (Zod schemas from `contracts` are
 the validators), Fastify for throughput. The worker is a Nest application context with
 BullMQ processors, so DI, config and logging are shared with the API.
-Node 22 LTS runs Nest and Next in production; Bun is the package manager, script
-runner and TS runner for scripts. Reason: Next.js and the Nest ecosystem officially
-target Node; running them on Bun is not yet a supported production configuration.
+Node 26 LTS runs Nest and Next in production (22 until November 2026: 26 became the
+active LTS line on 2026-10-28, and 22 leaves maintenance in April 2027); Bun is the
+package manager, script runner and TS runner for scripts. Reason: Next.js and the Nest
+ecosystem officially target Node; running them on Bun is not yet a supported production
+configuration.
 
 ## R4 — PostgreSQL + pgvector instead of Qdrant
 

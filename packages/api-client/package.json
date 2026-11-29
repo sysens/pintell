@@ -25,7 +25,7 @@
   "devDependencies": {
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
-    "@types/node": "^22.19.0",
+    "@types/node": "^26.6.11",
     "eslint": "^10.15.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.1"

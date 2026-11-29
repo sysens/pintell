@@ -4,7 +4,7 @@ HTTP API `/v1/*` — NestJS 12 on Fastify 5, ESM. Stateless: anything slow, paid
 retryable is a BullMQ job for `apps/worker`.
 
 ```
-bun run dev        # nest start --watch, loads ../../.env if present (Node ≥ 22.23, see .node-version)
+bun run dev        # nest start --watch, loads ../../.env if present (Node ≥ 26.13, see .node-version)
 bun run build      # tsc → dist/
 bun run start      # node dist/main.js with source maps, loads ../../.env if present
 bun run test       # vitest (no network; see src/testing/)

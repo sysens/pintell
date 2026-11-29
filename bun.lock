@@ -5,7 +5,7 @@
     "": {
       "name": "pintell",
       "devDependencies": {
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "prettier": "^3.10.1",
         "prettier-plugin-tailwindcss": "^0.8.1",
         "turbo": "^2.11.13",
@@ -55,7 +55,7 @@
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
         "@swc/core": "^1.16.22",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "pino-pretty": "^13.2.0",
         "typescript": "~6.0.3",
@@ -100,7 +100,7 @@
         "@pintell/config-typescript": "workspace:*",
         "@tailwindcss/postcss": "^4.3.5",
         "@testing-library/react": "^16.3.3",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.0",
@@ -150,7 +150,7 @@
         "@playwright/test": "^1.65.1",
         "@tailwindcss/postcss": "^4.3.5",
         "@testing-library/react": "^16.3.3",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.0",
@@ -197,7 +197,7 @@
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
         "@swc/core": "^1.16.22",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "pino-pretty": "^13.2.0",
         "typescript": "~6.0.3",
@@ -218,7 +218,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -234,7 +234,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -250,7 +250,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -285,7 +285,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -302,7 +302,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "drizzle-kit": "^0.31.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
@@ -329,7 +329,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -347,7 +347,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "@types/sanitize-html": "^2.16.2",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
@@ -364,7 +364,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -381,7 +381,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -400,7 +400,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -422,7 +422,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -443,7 +443,7 @@
       "devDependencies": {
         "@pintell/config-eslint": "workspace:*",
         "@pintell/config-typescript": "workspace:*",
-        "@types/node": "^22.19.0",
+        "@types/node": "^26.6.11",
         "eslint": "^10.15.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.1",
@@ -1539,7 +1539,7 @@
 
     "@types/json-schema": ["@types/json-schema@7.0.15", "", {}, "sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA=="],
 
-    "@types/node": ["@types/node@22.20.4", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-zJRE40jpHtKqE/C4fgHrAKQLJuSpzEnP9ff9Y7YtoR3Wd2pwqzlekDeEuUQXjRd+QCYnVnNwuJYmhdk9XV8gvA=="],
+    "@types/node": ["@types/node@26.6.11", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ=="],
 
     "@types/react": ["@types/react@19.3.0", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg=="],
 
@@ -2491,7 +2491,7 @@
 
     "undici": ["undici@8.13.1", "", {}, "sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg=="],
 
-    "undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
+    "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
     "unicode-emoji-modifier-base": ["unicode-emoji-modifier-base@1.0.0", "", {}, "sha512-yLSH4py7oFH3oG/9K+XWrz1pSi3dfUrWEnInbxMfArOfc1+33BlGPQtLsOYwvdMy11AwUBetYuaRxSPqgkq+8g=="],
 
@@ -2966,8 +2966,6 @@
     "parse5-parser-stream/parse5/entities": ["entities@6.0.1", "", {}, "sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g=="],
 
     "prosemirror-gapcursor/prosemirror-view/prosemirror-transform": ["prosemirror-transform@1.12.1", "", { "dependencies": { "prosemirror-model": "^1.21.0" } }, "sha512-t4F5615FycnCqsX7ShTUs8+jfnwcf46kuFRvSl/3qFx2QTZ4DjgowesLHQXcFP7G//TjesqZG3WtgL7vdyVJyA=="],
-
-    "protobufjs/@types/node/undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
     "sanitize-html/htmlparser2/domelementtype": ["domelementtype@3.0.0", "", {}, "sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg=="],
 

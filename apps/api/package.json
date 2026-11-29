@@ -52,7 +52,7 @@
     "@pintell/config-eslint": "workspace:*",
     "@pintell/config-typescript": "workspace:*",
     "@swc/core": "^1.16.22",
-    "@types/node": "^22.19.0",
+    "@types/node": "^26.6.11",
     "eslint": "^10.15.0",
     "pino-pretty": "^13.2.0",
     "typescript": "~6.0.3",

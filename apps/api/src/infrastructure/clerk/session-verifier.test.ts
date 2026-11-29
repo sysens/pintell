@@ -9,8 +9,8 @@ import { testConfig } from '../../testing/test-config.js';
 import { ClerkSessionVerifier, tokenKeyId } from './session-verifier.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const PUBLIC_PEM = publicKey.export({ type: 'spki', format: 'pem' }).toString();
-const PRIVATE_PEM = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+const PUBLIC_PEM = publicKey.export({ type: 'spki', format: 'pem' });
+const PRIVATE_PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
 /**
  * Clerk stamps every session token's protected header with this category, and

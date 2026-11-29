@@ -123,7 +123,7 @@ describe('fetchClerkSigningKeys', () => {
     vi.stubGlobal('fetch', fetchMock);
     const keys = await fetchClerkSigningKeys('sk_test_x', new AbortController().signal);
     expect([...keys.keys()]).toEqual(['ins_1']);
-    expect(keys.get('ins_1')).toBe(publicKey.export({ type: 'spki', format: 'pem' }).toString());
+    expect(keys.get('ins_1')).toBe(publicKey.export({ type: 'spki', format: 'pem' }));
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe('https://api.clerk.com/v1/jwks');
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer sk_test_x');

@@ -90,7 +90,8 @@ export class ChatService {
       items: page.map(toConversation),
       nextCursor:
         rows.length > query.limit && last !== undefined
-          ? encodeCursor({ at: last.lastMessageAt, id: last.id })
+          ? // Stamped from a JS date on every turn, so milliseconds are the whole instant.
+            encodeCursor({ at: last.lastMessageAt.toISOString(), id: last.id })
           : null,
     };
   }
@@ -153,7 +154,7 @@ export class ChatService {
       ),
       nextCursor:
         rows.length > query.limit && oldest !== undefined
-          ? encodeCursor({ at: oldest.createdAt, id: oldest.id })
+          ? encodeCursor({ at: oldest.createdAt.toISOString(), id: oldest.id })
           : null,
     };
   }

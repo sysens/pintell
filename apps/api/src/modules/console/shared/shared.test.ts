@@ -8,18 +8,22 @@ import { cursorPage, decodeCursor, encodeCursor } from './cursor.js';
 import { isUniqueViolation } from './errors.js';
 import { containsPattern, safeHttpUrl } from './sql.js';
 
+const AT = NOW.toISOString();
+
 describe('cursors', () => {
   it('round-trips a position and refuses a tampered cursor with 400', () => {
-    const position = { at: NOW, id: '42' };
+    const position = { at: '2026-09-24T10:00:00.570181Z', id: '42' };
     expect(decodeCursor(encodeCursor(position))).toEqual(position);
     expect(decodeCursor(undefined)).toBeNull();
-    expect(() => decodeCursor('not-a-cursor')).toThrow(
-      expect.objectContaining({ code: 'invalid', status: 400 }),
-    );
+    for (const forged of ['not-a-cursor', encodeCursor({ at: '2026-02-30T10:00:00Z', id: '42' })]) {
+      expect(() => decodeCursor(forged)).toThrow(
+        expect.objectContaining({ code: 'invalid', status: 400 }),
+      );
+    }
   });
 
   it('pages with one extra row and points the cursor at the last row shown', () => {
-    const rows = [1, 2, 3].map((id) => ({ id: String(id), at: NOW }));
+    const rows = [1, 2, 3].map((id) => ({ id: String(id), at: AT }));
     const page = cursorPage(
       rows,
       2,
@@ -27,7 +31,7 @@ describe('cursors', () => {
       (row) => row.id,
     );
     expect(page.items).toEqual(['1', '2']);
-    expect(decodeCursor(page.nextCursor ?? undefined)).toEqual({ at: NOW, id: '2' });
+    expect(decodeCursor(page.nextCursor ?? undefined)).toEqual({ at: AT, id: '2' });
     expect(
       cursorPage(
         rows,
@@ -55,6 +59,7 @@ describe('audit rows', () => {
       toAuditEntry({
         id: 7,
         createdAt: NOW,
+        cursorAt: AT,
         actorUserId: 'user_1',
         actorName: 'Dilnoza',
         action: entry.action,
@@ -80,6 +85,7 @@ describe('audit rows', () => {
     const row = {
       id: 8,
       createdAt: NOW,
+      cursorAt: AT,
       actorUserId: null,
       actorName: null,
       action: 'sync.trigger2',

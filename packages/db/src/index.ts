@@ -7,6 +7,7 @@ export {
   type Schema,
   type Transaction,
 } from './client.js';
+export { afterCursor, exactInstant, isExactInstant, type KeysetCursor } from './helpers/keyset.js';
 export { type LimitOffset, pageToOffset } from './helpers/pagination.js';
 export { estimateRowCount } from './helpers/row-count.js';
 export {

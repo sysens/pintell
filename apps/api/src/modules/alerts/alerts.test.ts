@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Principal } from '../../common/auth/principal.js';
 import { silentLog } from '../../common/logging/log-sink.js';
+import { decodeCursor } from '../member/cursor.js';
 import { STUB_DATABASE } from '../member/testing/stubs.js';
 import { NotificationsRepository, type NotificationRow } from './notifications.repository.js';
 import { NotificationsService, toNotification } from './notifications.service.js';
@@ -74,9 +75,14 @@ class FakeSearches extends SavedSearchesRepository {
 
 class FakeNotifications extends NotificationsRepository {
   marked: (readonly string[] | 'all')[] = [];
+  rows: NotificationRow[] = [];
 
   constructor() {
     super(STUB_DATABASE);
+  }
+
+  override list(): Promise<NotificationRow[]> {
+    return Promise.resolve(this.rows);
   }
 
   override markRead(_userId: string, ids: readonly string[] | 'all'): Promise<number> {
@@ -176,20 +182,31 @@ describe('saved searches', () => {
 });
 
 describe('notifications', () => {
+  const base: NotificationRow = {
+    id: ID,
+    type: 'deadline_reminder',
+    payload: { noticeId: 'OP00001', title: 'Irrigation', deadlineAt: '2026-10-01T12:00:00.000Z' },
+    readAt: null,
+    createdAt: new Date('2026-09-24T00:00:00.570Z'),
+    cursorAt: '2026-09-24T00:00:00.570181Z',
+  };
+
   it('maps stored rows to the contract and leaves unknown kinds out', () => {
-    const base: NotificationRow = {
-      id: ID,
-      type: 'deadline_reminder',
-      payload: { noticeId: 'OP00001', title: 'Irrigation', deadlineAt: '2026-10-01T12:00:00.000Z' },
-      readAt: null,
-      createdAt: new Date('2026-09-24T00:00:00Z'),
-    };
     expect(toNotification(base)).toMatchObject({
       kind: 'deadline_reminder',
       data: { noticeId: 'OP00001' },
     });
     expect(toNotification({ ...base, type: 'retired_kind' })).toBeNull();
     expect(toNotification({ ...base, payload: {} })).toBeNull();
+  });
+
+  it('points the next cursor at the last row shown, its instant exactly as stored', async () => {
+    const repository = new FakeNotifications();
+    repository.rows = [base, { ...base, id: '88888888-8888-4888-8888-888888888888' }];
+    const page = await new NotificationsService(repository, silentLog).list('user_1', { limit: 1 });
+    expect(page.items.map((item) => item.id)).toEqual([ID]);
+    // Not `createdAt`: a `Date` has lost the microseconds the next page compares with.
+    expect(decodeCursor(page.nextCursor ?? undefined)).toEqual({ at: base.cursorAt, id: ID });
   });
 
   it('marks only well-formed ids, or everything, for the signed-in user', async () => {

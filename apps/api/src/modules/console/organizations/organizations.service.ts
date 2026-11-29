@@ -176,7 +176,8 @@ export class OrganizationsService {
     return cursorPage(
       rows,
       query.limit,
-      (row) => ({ at: row.createdAt, id: row.id }),
+      // A chat message is stamped from a JS date, so milliseconds are the whole instant.
+      (row) => ({ at: row.createdAt.toISOString(), id: row.id }),
       (row) => ({
         id: row.id,
         conversationId: row.conversationId,

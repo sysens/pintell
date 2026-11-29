@@ -19,6 +19,11 @@
       "dependsOn": ["^build"],
       "outputs": []
     },
+    "@pintell/worker#test": {
+      "dependsOn": ["^build"],
+      "outputs": [],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/evaluation/goldset/**"]
+    },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,

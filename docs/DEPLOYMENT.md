@@ -7,9 +7,10 @@ host, Cloudflare, Clerk and the observability stack are set up. Incident playboo
 ## The pipeline
 
 ```
-pull request ──► CI: verify · migrations · integration · images it changes (built, booted, not pushed)
+pull request ──► CI: verify · database (migrations, integration) · images it changes (built, booted, not pushed)
 merge to main ─► CI again ─► images pushed to GHCR: api/worker :<sha>, web/console :<sha>-<env>
-                             (an image the change cannot alter is re-tagged from the last green commit)
+                             (an image the change cannot alter is re-tagged from the last green commit;
+                             a newer merge cancels the run in flight, and its own run covers both)
              └─► Deploy (workflow_run, green only) ─► staging
 manual Deploy (environment: production, reviewer approval) ─► production
 
@@ -284,6 +285,14 @@ settings, which a branch of this repository can change in its own pull request (
 requests get no secrets). A write-capable `TURBO_TOKEN` therefore belongs in a GitHub
 environment limited to `main`, used by the jobs that run on main, with pull requests running
 on a read-only token or none.
+
+**Turbo cache without a token.** ci.yml's `verify` job carries turbo's local cache
+(`.turbo/cache`) in the Actions cache: main saves it after every run, and every run, pull
+requests included, starts from main's latest. GitHub scopes an Actions cache to the branch
+that saved it, so nothing a pull request writes is ever read by main. A cache hit replays a
+task whose inputs did not change, so a task that reads a file outside its own package must
+list it in its turbo.json `inputs` (`@pintell/worker#test` reads `evaluation/goldset`), or a
+change to that file alone would not run it again.
 
 `WEB_BUILD_ARGS_PRODUCTION` example (public values only; they ship in the browser bundle):
 

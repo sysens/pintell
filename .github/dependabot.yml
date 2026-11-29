@@ -13,9 +13,14 @@ updates:
     cooldown:
       default-days: 5
     open-pull-requests-limit: 10
+    # Every PR runs the whole pipeline, and every bun PR rewrites bun.lock, so merging one
+    # usually leaves the others conflicting and Dependabot's rebase runs it again. Majors
+    # therefore come in one PR too; `@dependabot ignore <dependency>` takes one out of it.
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+      majors:
+        update-types: [major]
     ignore:
       # R2: type-aware lint (typescript-eslint) supports TypeScript < 6.1; the pin moves by
       # decision, not by bot.
@@ -69,6 +74,10 @@ updates:
       day: monday
       time: '05:00'
       timezone: Asia/Tashkent
+    # One PR for the week's data-store image updates instead of one per image.
+    groups:
+      data-stores:
+        patterns: ['*']
     ignore:
       # Data-store majors (PostgreSQL, Redis, Permify storage) need a migration plan, not a
       # bump: see docs/RUNBOOK.md before changing them.

@@ -4,6 +4,7 @@ import { type Analytics, closeRedis, type Logger } from '@pintell/server-kit';
 import { proxyTransport } from '@pintell/sources/ebrd';
 import { Inject, Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
+import { sql } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
 
 import type { WorkerSettings } from '../config/env.js';
@@ -57,7 +58,12 @@ export class WorkerLifecycle {
     reporter: ErrorReporter,
     private readonly moduleRef: ModuleRef,
   ) {
-    this.#consumer = new QueueConsumer(queueRedis, new JobRunner(logger, reporter), logger);
+    const runner = new JobRunner(logger, reporter, {
+      ping: async () => {
+        await database.db.execute(sql`select 1`);
+      },
+    });
+    this.#consumer = new QueueConsumer(queueRedis, runner, logger);
     this.#heartbeat = new HeartbeatWriter({
       store: cacheRedis,
       logger,

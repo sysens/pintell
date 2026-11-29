@@ -5,6 +5,12 @@ import { DelayedError, UnrecoverableError } from 'bullmq';
 import { z } from 'zod';
 
 import type { ErrorReporter } from '../infra/error-reporter.js';
+import {
+  databaseAnswers,
+  type DatabasePing,
+  type HoldPauses,
+  untilDatabaseAnswers,
+} from './database-hold.js';
 import type { JobResult, QueueProcessor } from './handler.js';
 import { abortedByShutdown, DeferJob } from './interruptions.js';
 
@@ -42,12 +48,15 @@ export function requestIdOf(data: RawJobData): string | null {
  * name, gives the handler a child logger carrying the request id, and on
  * failure logs and reports to Sentry with the job's context before rethrowing
  * so BullMQ applies the retry policy. A handler that defers (`DeferJob`) is
- * moved back to the delayed set instead: not a failure, not an attempt.
+ * moved back to the delayed set instead: not a failure, not an attempt. With a
+ * `database` given, a job that failed while the database does not answer keeps
+ * its slot until it does (database-hold.ts).
  */
 export class JobRunner {
   constructor(
     private readonly logger: Logger,
     private readonly reporter: ErrorReporter,
+    private readonly database?: { readonly ping: DatabasePing; readonly pauses?: HoldPauses },
   ) {}
 
   async run(
@@ -95,7 +104,19 @@ export class JobRunner {
         attempt,
         final,
       });
+      await this.#holdWhileDatabaseIsDown(log, signal);
       throw error;
     }
+  }
+
+  async #holdWhileDatabaseIsDown(log: Logger, signal: AbortSignal): Promise<void> {
+    if (this.database === undefined || (await databaseAnswers(this.database.ping))) {
+      return;
+    }
+    log.warn('database unreachable: holding this job slot until it answers');
+    const started = performance.now();
+    const answered = await untilDatabaseAnswers(this.database.ping, signal, this.database.pauses);
+    const heldMs = Math.round(performance.now() - started);
+    log.info({ heldMs, answered }, 'job slot released');
   }
 }

@@ -283,6 +283,10 @@ A worker process consumes the queues listed in `WORKER_QUEUES`, so heavy queues 
 scaled on their own replicas. Recurring work uses BullMQ **job schedulers**
 (`upsertJobScheduler`) registered idempotently at boot.
 
+While PostgreSQL does not answer, the driver rejects every query at once. A job that
+fails then keeps its slot until the database answers again (`runtime/database-hold.ts`),
+so an outage costs one attempt per slot and the queue keeps the rest of its jobs.
+
 ## Request path performance
 
 - Public tender pages are server-rendered and cached at the edge (`s-maxage` +

@@ -107,7 +107,12 @@ queue page stale; notices not getting summaries or indexes.
    same snippet style once the cause is gone.
 3. Is it slow for an outside reason (rate limit, model outage)? See the next sections
    before adding capacity: more workers against a 429 only produce more 429s.
-4. Capacity: set `WORKER_AI_REPLICAS` (or `WORKER_CORE_REPLICAS`) in Dokploy and redeploy.
+4. Is PostgreSQL down or restarting? A job that fails while the database does not answer
+   keeps its slot until it answers again, so the queue holds its jobs instead of failing
+   them one after another. The worker logs `database unreachable` once per slot and
+   `job slot released` when the database is back (up to 30 s after it is); the backlog
+   then clears by itself. Fix the database, not the queue.
+5. Capacity: set `WORKER_AI_REPLICAS` (or `WORKER_CORE_REPLICAS`) in Dokploy and redeploy.
    Each replica adds `DATABASE_POOL_MAX` connections; stay within the budget.
 
 **Do not** delete `bull:*` keys by hand; BullMQ's lists, sets and locks must stay

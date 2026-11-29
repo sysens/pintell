@@ -112,6 +112,32 @@ describe('toGatewayRequest', () => {
       }),
     ).toThrow(UnsupportedGatewayRequestError);
   });
+
+  it('keeps a mid-conversation system turn as a system message and drops one without text', () => {
+    const body = toGatewayRequest({
+      model: 'claude-opus-5-5',
+      max_tokens: 4000,
+      messages: [
+        { role: 'user', content: 'Summarise the notice.' },
+        { role: 'system', content: 'Answer in Uzbek.' },
+        { role: 'assistant', content: 'Xulosa.' },
+        { role: 'user', content: 'Shorter.' },
+        { role: 'system', content: [{ type: 'text', text: 'One sentence.' }] },
+        { role: 'assistant', content: 'Qisqa.' },
+        { role: 'user', content: 'Thanks.' },
+        { role: 'system', output_config: { effort: 'low' } },
+      ],
+    });
+    expect(body.messages).toEqual([
+      { role: 'user', content: 'Summarise the notice.' },
+      { role: 'system', content: 'Answer in Uzbek.' },
+      { role: 'assistant', content: 'Xulosa.' },
+      { role: 'user', content: 'Shorter.' },
+      { role: 'system', content: 'One sentence.' },
+      { role: 'assistant', content: 'Qisqa.' },
+      { role: 'user', content: 'Thanks.' },
+    ]);
+  });
 });
 
 describe('GatewayAnswer', () => {

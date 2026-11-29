@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 
+import { GEMINI_API_VERSION } from '../core/gemini-api-version.js';
 import {
   type EmbedderDependencies,
   GeminiEmbedder,
@@ -20,6 +21,7 @@ export interface CreateGeminiEmbedderInput {
  */
 export function createGeminiEmbedder(input: CreateGeminiEmbedderInput): GeminiEmbedder {
   const apiKey = input.apiKey?.trim() ?? '';
-  const client = apiKey === '' ? null : new GoogleGenAI({ apiKey }).models;
+  const client =
+    apiKey === '' ? null : new GoogleGenAI({ apiKey, apiVersion: GEMINI_API_VERSION }).models;
   return new GeminiEmbedder(client, input.options, input.dependencies);
 }

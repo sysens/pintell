@@ -92,6 +92,11 @@ function toolResultText(content: Anthropic.Beta.BetaToolResultBlockParam['conten
 
 /** One Anthropic turn as the OpenAI messages that carry the same content. */
 function turnMessages(turn: Anthropic.Beta.BetaMessageParam): GatewayMessage[] {
+  if (turn.content === undefined) {
+    // A system turn without text only changes effort for later turns, and the
+    // gateway decides how its models reason: nothing to carry.
+    return [];
+  }
   if (typeof turn.content === 'string') {
     return [{ role: turn.role, content: turn.content }];
   }
@@ -125,7 +130,7 @@ function turnMessages(turn: Anthropic.Beta.BetaMessageParam): GatewayMessage[] {
         : { role: 'assistant', content: text },
     ];
   }
-  return text === '' ? results : [...results, { role: 'user', content: text }];
+  return text === '' ? results : [...results, { role: turn.role, content: text }];
 }
 
 function gatewayTools(tools: ClaudeRequest['tools']): GatewayTool[] | undefined {

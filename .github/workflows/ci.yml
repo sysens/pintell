@@ -24,11 +24,14 @@ on:
     paths-ignore: ['docs/**', '**/*.md']
 
 concurrency:
-  # A new push to a pull request supersedes the run in flight. Main runs are grouped per
-  # commit: a shared group would let GitHub replace a pending main run, and that commit
-  # would never get images.
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A new push supersedes the run in flight, on a pull request and on main alike. On main the
+  # superseded commit then gets no images and is never deployed on its own, which loses
+  # nothing: deploy.yml deploys only a green, finished run, the newer commit contains the
+  # older one, and its `changes` job compares with the last green main commit, so every app
+  # the cancelled commit changed is rebuilt. Merging several pull requests in a row costs
+  # one main run instead of one each.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -52,7 +55,8 @@ env:
 jobs:
   changes:
     name: Images this change can alter
-    runs-on: ubuntu-24.04
+    # Seconds of git and node: the 1-vCPU runner bills a third of the standard rate.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: read
@@ -234,13 +238,19 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-node${{ env.NODE_VERSION }}-bun${{ env.BUN_VERSION }}-${{ github.sha }}
 
-  migrations:
-    name: Migrations, seed and authz schema on a clean database
+  # One job, one PostgreSQL server, for everything that needs a database: two jobs repeated
+  # the runner start, the service container, the package cache and the install, and each was
+  # rounded up to a whole billed minute. The two halves share nothing but the server: the
+  # migrations use the production roles in database `pintell`, the integration suites their
+  # own throwaway databases. Each half runs even when the other failed, so one run reports
+  # both.
+  database:
+    name: Migrations, seed, authz schema and integration tests on PostgreSQL
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
-      # The production image, provisioned below with the production roles, so a migration
-      # that needs superuser rights fails here rather than on deploy.
+      # The production image. The migrations half provisions it with the production roles,
+      # so a migration that needs superuser rights fails here rather than on deploy.
       postgres:
         image: pgvector/pgvector:0.8.7-pg17-bookworm
         env:
@@ -250,12 +260,6 @@ jobs:
         options: >-
           --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 20
-    env:
-      DATABASE_URL: postgres://pintell:ci-app-password@localhost:5432/pintell
-      PERMIFY_ENDPOINT: localhost:3478
-      PERMIFY_INSECURE: 'true'
-      PERMIFY_TENANT: t1
-      PERMIFY_API_TOKEN: ci-permify-token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -272,16 +276,20 @@ jobs:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
-      - name: Provision roles and extensions exactly as production
-        env:
-          PINTELL_DB_PASSWORD: ci-app-password
-          PERMIFY_DB_PASSWORD: ci-permify-password
-          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+      - name: Install
+        id: install
+        run: bun install --frozen-lockfile
+      # Production runs the migration entrypoints compiled, with Node (docker-compose.prod.yml,
+      # `migrate`), so CI runs exactly them, not the Bun dev scripts. The integration suites
+      # consume their workspaces from dist too.
+      - name: Build the production entrypoints and the packages under test
+        id: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
-          docker exec -i -e PINTELL_DB_PASSWORD -e PERMIFY_DB_PASSWORD "$POSTGRES_CONTAINER"
-          bash < infra/postgres/init-prod.sh
+          bunx turbo run build --filter=@pintell/db --filter=@pintell/authz
+          --filter=@pintell/search^... --filter=@pintell/worker^...
       - name: No schema change without its migration
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           bun run db:generate
           if [ -n "$(git status --porcelain -- packages/db)" ]; then
@@ -289,15 +297,30 @@ jobs:
             echo "::error::packages/db/src/schema changed without a migration: run 'bun run db:generate' and commit the result"
             exit 1
           fi
-      # Production runs these compiled files with Node (docker-compose.prod.yml, `migrate`),
-      # so CI runs exactly them, not the Bun dev scripts.
-      - name: Build the production entrypoints
-        run: bunx turbo run build --filter=@pintell/db --filter=@pintell/authz
+
+      # Migrations, seed and authz schema on a clean database, as the production roles.
+      - name: Provision roles and extensions exactly as production
+        id: provision
+        if: ${{ !cancelled() }}
+        env:
+          PINTELL_DB_PASSWORD: ci-app-password
+          PERMIFY_DB_PASSWORD: ci-permify-password
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: >-
+          docker exec -i -e PINTELL_DB_PASSWORD -e PERMIFY_DB_PASSWORD "$POSTGRES_CONTAINER"
+          bash < infra/postgres/init-prod.sh
       - name: Migrate twice (the second run must be a no-op)
+        id: migrate
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.provision.outcome == 'success' }}
+        env:
+          DATABASE_URL: postgres://pintell:ci-app-password@localhost:5432/pintell
         run: |
           node packages/db/dist/scripts/migrate.js
           node packages/db/dist/scripts/migrate.js
       - name: Seed twice (seeds must be idempotent)
+        if: ${{ !cancelled() && steps.migrate.outcome == 'success' }}
+        env:
+          DATABASE_URL: postgres://pintell:ci-app-password@localhost:5432/pintell
         run: |
           node packages/db/dist/scripts/seed.js
           node packages/db/dist/scripts/seed.js
@@ -305,6 +328,8 @@ jobs:
       # server version that will receive it. A step, not a job service: services cannot pass
       # a command, and the image only prints its usage without `serve`.
       - name: Start Permify
+        id: permify
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           docker run -d --name permify -p 3478:3478 \
             -e PERMIFY_AUTHN_ENABLED=true -e PERMIFY_AUTHN_METHOD=preshared \
@@ -317,58 +342,31 @@ jobs:
           docker logs permify
           exit 1
       - name: Push the authorization schema
+        if: ${{ !cancelled() && steps.permify.outcome == 'success' }}
+        env:
+          PERMIFY_ENDPOINT: localhost:3478
+          PERMIFY_INSECURE: 'true'
+          PERMIFY_TENANT: t1
+          PERMIFY_API_TOKEN: ci-permify-token
         run: node packages/authz/dist/scripts/push-schema.js
 
-  # The SQL most likely to break only at runtime (the shared tender filter builder, the
-  # atomic token quota under concurrent requests, the pgvector answer cache), executed by
-  # the production PostgreSQL + pgvector. The legacy CI ran its suite against PostgreSQL;
-  # unit tests here only render SQL. Each suite creates a throwaway database on this
-  # server, migrates it from packages/db/migrations and seeds it like a deploy, runs its
-  # `*.int.test.ts` files and drops it (packages/*/vitest.int.config.ts).
-  integration:
-    name: Integration tests against PostgreSQL
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: pgvector/pgvector:0.8.7-pg17-bookworm
+      # The SQL most likely to break only at runtime (the shared tender filter builder, the
+      # atomic token quota under concurrent requests, the pgvector answer cache), executed by
+      # the production PostgreSQL + pgvector. Unit tests only render SQL. Each suite creates a
+      # throwaway database on this server, migrates it from packages/db/migrations and seeds it
+      # like a deploy, runs its `*.int.test.ts` files and drops it
+      # (packages/*/vitest.int.config.ts).
+      - name: Integration tests against PostgreSQL
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 20
-    env:
-      # A server to create databases on, hence the superuser: CREATE DATABASE and the
-      # untrusted `vector` extension of migration 0000 need it.
-      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      # Read only: `verify` saves the package cache on main.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
-      # Workspaces are consumed from dist: build everything the suites import.
-      - name: Build the packages under test
-        run: bunx turbo run build --filter=@pintell/search^... --filter=@pintell/worker^...
-      - name: Migrate, seed and run the integration suites
+          # A server to create databases on, hence the superuser: CREATE DATABASE and the
+          # untrusted `vector` extension of migration 0000 need it.
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
         run: bun run test:int
 
   images:
     name: Image ${{ matrix.app }}${{ matrix.environment && format(' ({0})', matrix.environment) || '' }}
-    needs: [changes, verify, migrations, integration]
+    needs: [changes, verify, database]
     # A pull request that changes no app has no image job at all (an empty matrix is an error).
     if: needs.changes.outputs.images != '[]'
     runs-on: ubuntu-24.04
@@ -469,7 +467,9 @@ jobs:
             sentry_auth_token=${{ env.PUBLISH == 'true' && secrets.SENTRY_AUTH_TOKEN || '' }}
           # One scope per app: both front-end variants share the dependency layers.
           cache-from: type=gha,scope=${{ matrix.app }}
-          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+          # Only a build that publishes exports its layers. A pull request's export is readable by
+          # that pull request alone and took 50-116 s of every image job (November 2026).
+          cache-to: ${{ env.PUBLISH == 'true' && format('type=gha,scope={0},mode=max', matrix.app) || '' }}
           # The runner's Docker store takes no attestations; the published build adds them.
           provenance: false
           sbom: false

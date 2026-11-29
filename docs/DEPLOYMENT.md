@@ -7,9 +7,10 @@ host, Cloudflare, Clerk and the observability stack are set up. Incident playboo
 ## The pipeline
 
 ```
-pull request ──► CI: verify · migrations · integration · images it changes (built, booted, not pushed)
+pull request ──► CI: verify · database (migrations, integration) · images it changes (built, booted, not pushed)
 merge to main ─► CI again ─► images pushed to GHCR: api/worker :<sha>, web/console :<sha>-<env>
-                             (an image the change cannot alter is re-tagged from the last green commit)
+                             (an image the change cannot alter is re-tagged from the last green commit;
+                             a newer merge cancels the run in flight, and its own run covers both)
              └─► Deploy (workflow_run, green only) ─► staging
 manual Deploy (environment: production, reviewer approval) ─► production
 

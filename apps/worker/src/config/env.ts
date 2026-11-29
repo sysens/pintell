@@ -142,19 +142,19 @@ export const workerEnvSchema = z
     ...tunableEnvSchema.shape,
   })
   .refine((env) => (env.EBRD_EMAIL === undefined) === (env.EBRD_PASSWORD === undefined), {
-    message: 'EBRD_EMAIL and EBRD_PASSWORD must be configured together',
+    error: 'EBRD_EMAIL and EBRD_PASSWORD must be configured together',
     path: ['EBRD_EMAIL'],
   })
   .refine(
     (env) =>
       (env.EBRD_OTP_GMAIL_USER === undefined) === (env.EBRD_OTP_GMAIL_APP_PASSWORD === undefined),
     {
-      message: 'EBRD_OTP_GMAIL_USER and EBRD_OTP_GMAIL_APP_PASSWORD must be configured together',
+      error: 'EBRD_OTP_GMAIL_USER and EBRD_OTP_GMAIL_APP_PASSWORD must be configured together',
       path: ['EBRD_OTP_GMAIL_USER'],
     },
   )
   .refine((env) => env.EBRD_OTP_GMAIL_USER === undefined || env.EBRD_EMAIL !== undefined, {
-    message: 'the OTP mailbox needs an ECEPP account (EBRD_EMAIL and EBRD_PASSWORD)',
+    error: 'the OTP mailbox needs an ECEPP account (EBRD_EMAIL and EBRD_PASSWORD)',
     path: ['EBRD_OTP_GMAIL_USER'],
   })
   .superRefine(checkProxyEnv)

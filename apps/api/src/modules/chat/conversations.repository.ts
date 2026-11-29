@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ChatRole, JsonValue, RetrievalMode } from '@pintell/contracts';
-import { type DatabaseHandle, type Executor, qualified } from '@pintell/db';
+import { afterCursor, type DatabaseHandle, type Executor, qualified } from '@pintell/db';
 import { chatConversations, chatMessages, notices } from '@pintell/db/schema';
 import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 
@@ -157,7 +157,7 @@ export class ConversationsRepository {
             : eq(chatConversations.noticeId, options.noticeId),
           cursor === null
             ? undefined
-            : sql`(${chatConversations.lastMessageAt}, ${chatConversations.id}) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`,
+            : afterCursor(chatConversations.lastMessageAt, chatConversations.id, cursor),
         ),
       )
       .orderBy(desc(chatConversations.lastMessageAt), desc(chatConversations.id))
@@ -205,7 +205,7 @@ export class ConversationsRepository {
           eq(chatMessages.conversationId, conversationId),
           cursor === null
             ? undefined
-            : sql`(${chatMessages.createdAt}, ${chatMessages.id}) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`,
+            : afterCursor(chatMessages.createdAt, chatMessages.id, cursor),
         ),
       )
       .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))

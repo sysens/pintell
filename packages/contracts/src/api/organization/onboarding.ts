@@ -31,7 +31,7 @@ export const organizationOnboardingSchema = z
   .refine(
     (details) =>
       details.accountType === undefined || accountTypeOf(details.kind) === details.accountType,
-    { message: 'The kind does not belong to the account type', path: ['kind'] },
+    { error: 'The kind does not belong to the account type', path: ['kind'] },
   );
 export type OrganizationOnboarding = z.infer<typeof organizationOnboardingSchema>;
 

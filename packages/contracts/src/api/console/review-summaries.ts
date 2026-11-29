@@ -106,7 +106,7 @@ export const reviewSummaryBodySchema = z
       .optional(),
   })
   .refine((body) => body.decision !== 'rejected' || body.note !== undefined, {
-    message: 'A rejection requires a note',
+    error: 'A rejection requires a note',
     path: ['note'],
   })
   .refine(
@@ -115,6 +115,6 @@ export const reviewSummaryBodySchema = z
       (body.scopeSummary === undefined &&
         body.criteria === undefined &&
         body.documents === undefined),
-    { message: 'Corrections are only accepted with an approval', path: ['decision'] },
+    { error: 'Corrections are only accepted with an approval', path: ['decision'] },
   );
 export type ReviewSummaryBody = z.infer<typeof reviewSummaryBodySchema>;

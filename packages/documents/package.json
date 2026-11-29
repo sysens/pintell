@@ -40,8 +40,8 @@
   },
   "dependencies": {
     "7z-wasm": "1.2.0",
-    "@aws-sdk/client-s3": "^3.1175.0",
-    "@aws-sdk/s3-request-presigner": "^3.1175.0",
+    "@aws-sdk/client-s3": "^3.1176.0",
+    "@aws-sdk/s3-request-presigner": "^3.1176.0",
     "@pintell/contracts": "workspace:*",
     "@pintell/domain": "workspace:*",
     "cheerio": "^1.2.0",

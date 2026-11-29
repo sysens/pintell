@@ -184,15 +184,20 @@ describe('chat view helpers', () => {
     expect(long.endsWith('…')).toBe(true);
   });
 
-  it('round-trips a cursor and refuses one it did not mint', () => {
-    const cursor = {
-      at: new Date('2026-09-24T10:00:00Z'),
-      id: '44444444-4444-4444-8444-444444444444',
-    };
+  it('round-trips a cursor to the microsecond and refuses one it did not mint', () => {
+    const id = '44444444-4444-4444-8444-444444444444';
+    const cursor = { at: '2026-09-24T10:00:00.570181Z', id };
     expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
     expect(decodeCursor(undefined)).toBeNull();
-    expect(() => decodeCursor('not-a-cursor')).toThrow(
-      expect.objectContaining({ code: 'invalid' }),
-    );
+    // Nothing but an instant PostgreSQL will take reaches the query: a date the
+    // calendar does not have would fail there, as a 500.
+    for (const forged of [
+      'not-a-cursor',
+      encodeCursor({ at: '2026-02-30T10:00:00Z', id }),
+      encodeCursor({ at: "2026-09-24'; drop table users; --", id }),
+      encodeCursor({ at: cursor.at, id: 'org_acme' }),
+    ]) {
+      expect(() => decodeCursor(forged)).toThrow(expect.objectContaining({ code: 'invalid' }));
+    }
   });
 });

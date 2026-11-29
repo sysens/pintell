@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { AuditListQuery, JsonObject } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { afterCursor, type DatabaseHandle, exactInstant } from '@pintell/db';
 import { auditLog, users } from '@pintell/db/schema';
-import { and, desc, eq, gte, lte, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, type SQL } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../../infrastructure/database/database.module.js';
 import type { StreamPosition } from '../shared/cursor.js';
@@ -10,6 +10,8 @@ import type { StreamPosition } from '../shared/cursor.js';
 export interface AuditRow {
   readonly id: number;
   readonly createdAt: Date;
+  /** `createdAt` to the microsecond the database stamped: what the next page's cursor carries. */
+  readonly cursorAt: string;
   readonly actorUserId: string | null;
   readonly actorName: string | null;
   readonly action: string;
@@ -52,15 +54,13 @@ export class AuditLogRepository {
       conditions.push(lte(auditLog.createdAt, new Date(query.to)));
     }
     if (after !== null) {
-      // ISO text and a bigint literal: raw parameters bypass the column encoders.
-      conditions.push(
-        sql`(${auditLog.createdAt}, ${auditLog.id}) < (${after.at.toISOString()}::timestamptz, ${after.id}::bigint)`,
-      );
+      conditions.push(afterCursor(auditLog.createdAt, auditLog.id, after));
     }
     return this.database.db
       .select({
         id: auditLog.id,
         createdAt: auditLog.createdAt,
+        cursorAt: exactInstant(auditLog.createdAt),
         actorUserId: auditLog.actorUserId,
         actorName: users.fullName,
         action: auditLog.action,

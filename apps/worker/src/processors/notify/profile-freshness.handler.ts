@@ -3,7 +3,7 @@ import type { Database } from '@pintell/db';
 import { notifications, organizations, vendorProfiles } from '@pintell/db/schema';
 import { staleFacts } from '@pintell/domain/compliance';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 
 import { Clock } from '../../infra/clock.js';
 import { DATABASE } from '../../infra/tokens.js';
@@ -45,7 +45,8 @@ export class DrizzleFreshnessStore extends FreshnessStore {
         and(
           eq(organizations.status, 'confirmed'),
           isNull(organizations.deletedAt),
-          sql`not exists (select 1 from ${notifications} where ${notifications.organizationId} = ${vendorProfiles.organizationId} and ${notifications.type} = ${FRESHNESS_TYPE} and ${notifications.createdAt} > ${since})`,
+          // `gt` binds the instant through the column; a raw `Date` in a `sql` template fails on send.
+          sql`not exists (select 1 from ${notifications} where ${notifications.organizationId} = ${vendorProfiles.organizationId} and ${notifications.type} = ${FRESHNESS_TYPE} and ${gt(notifications.createdAt, since)})`,
         ),
       );
     // A profile stored before a schema change is skipped, not guessed at.

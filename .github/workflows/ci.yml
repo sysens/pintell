@@ -110,14 +110,39 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Only main saves the package and turbo caches. A pull request's entry could only ever be
+      # read by that pull request again, and each package cache (~600 MB) pushes main's
+      # entries out of the repository's 10 GB of Actions cache.
+      - name: Restore the package cache
+        id: bun-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
+      # Turbo's local cache from main's last run: a task whose inputs (its files, its
+      # dependencies, the lockfile, its env) did not change replays its logs and outputs
+      # instead of running. Without TURBO_TOKEN there is no remote cache, and every runner
+      # starts empty, so before this every check ran from scratch on every run. Turbo hashes
+      # neither the Node nor the Bun version: both are in the key, so a runtime change starts
+      # from an empty cache. A file a task reads from outside its package has to be one of
+      # its inputs in turbo.json (`@pintell/worker#test` reads evaluation/goldset).
+      - name: Restore the turbo cache
+        id: turbo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-node${{ env.NODE_VERSION }}-bun${{ env.BUN_VERSION }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-node${{ env.NODE_VERSION }}-bun${{ env.BUN_VERSION }}-
       - name: Install
         id: install
         run: bun install --frozen-lockfile
+      - name: Save the package cache
+        if: github.event_name == 'push' && steps.bun-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       # Every check below runs even if an earlier one failed, so one run reports every
       # broken thing at once. None runs if the install failed.
       - name: Format
@@ -138,6 +163,40 @@ jobs:
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run build
+      # Turbo stores successful tasks only, so main saves even after a failed check. Kept to
+      # the entries this commit's tasks can hit again, so the cache stays one commit's size
+      # instead of growing with every run. Housekeeping: neither step can fail the job.
+      - name: Keep only this commit's turbo cache entries
+        id: turbo-prune
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          bunx turbo run typecheck lint test build --dry=json > "$RUNNER_TEMP/turbo-tasks.json"
+          node -e '
+            const fs = require("node:fs");
+            const keep = new Set(JSON.parse(fs.readFileSync(process.argv[1], "utf8")).tasks.map((task) => task.hash));
+            const dir = ".turbo/cache";
+            let kept = 0;
+            let removed = 0;
+            for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+              // <hash>.tar.zst and <hash>-manifest.json; anything else is a leftover.
+              if (keep.has(name.split(/[-.]/)[0])) {
+                kept += 1;
+              } else {
+                fs.rmSync(`${dir}/${name}`, { recursive: true, force: true });
+                removed += 1;
+              }
+            }
+            console.log(`turbo cache: kept ${kept} files, removed ${removed}`);
+          ' "$RUNNER_TEMP/turbo-tasks.json"
+          du -sh .turbo/cache
+      - name: Save the turbo cache
+        if: ${{ !cancelled() && steps.turbo-prune.outcome == 'success' && steps.turbo-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-node${{ env.NODE_VERSION }}-bun${{ env.BUN_VERSION }}-${{ github.sha }}
 
   migrations:
     name: Migrations, seed and authz schema on a clean database
@@ -171,7 +230,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Read only: `verify` saves the package cache on main.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -257,7 +317,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Read only: `verify` saves the package cache on main.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}

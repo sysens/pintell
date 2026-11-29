@@ -285,6 +285,14 @@ requests get no secrets). A write-capable `TURBO_TOKEN` therefore belongs in a G
 environment limited to `main`, used by the jobs that run on main, with pull requests running
 on a read-only token or none.
 
+**Turbo cache without a token.** ci.yml's `verify` job carries turbo's local cache
+(`.turbo/cache`) in the Actions cache: main saves it after every run, and every run, pull
+requests included, starts from main's latest. GitHub scopes an Actions cache to the branch
+that saved it, so nothing a pull request writes is ever read by main. A cache hit replays a
+task whose inputs did not change, so a task that reads a file outside its own package must
+list it in its turbo.json `inputs` (`@pintell/worker#test` reads `evaluation/goldset`), or a
+change to that file alone would not run it again.
+
 `WEB_BUILD_ARGS_PRODUCTION` example (public values only; they ship in the browser bundle):
 
 ```

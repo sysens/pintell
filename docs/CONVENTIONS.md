@@ -64,6 +64,11 @@ it and it is added in one install.
   with reason `currency_mismatch`.
 - JSONB columns are typed with `.$type<T>()` **and** validated with the matching Zod
   schema on write.
+- In a `sql` template bind a timestamp as `date.toISOString()`, never the `Date` itself:
+  Drizzle encodes only a column's own values, and the driver refuses a `Date` it is
+  handed raw. PostgreSQL decides every parameter's type, so a value in a place where the
+  query does not (the select list, an argument of an overloaded function) needs a cast:
+  `${flag}::boolean`.
 
 ## Security
 

@@ -135,7 +135,7 @@ did not name. All are now carried over and tested:
 - [x] L-79 Storage lifecycle as code, weekly object backups with restore, CI integration tests on
       PostgreSQL, whole-database grounding report, representative-passage evaluation;
       **Fix: the PostgreSQL driver no longer crashes a process when the database restarts**
-      (`patches/postgres@3.4.9.patch`)
+      (postgres.js 4; `scripts/postgres-restart-probe.mjs` is the test)
 
 Open, waiting for a product decision:
 

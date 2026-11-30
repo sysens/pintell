@@ -68,6 +68,9 @@ export const countriesUz = {
     western_africa: 'Gʻarbiy Afrika',
     world: 'Dunyo',
     monde: 'Dunyo',
+    // ADB's own words for a regional notice (feed `regionLabel`, also the "Regional" filter value).
+    regional: 'Mintaqaviy',
+    regional_pacific: 'Mintaqa: Tinch okeani',
   },
   region: {
     // Focus groups by their key (`COUNTRY_GROUPS` in the domain package).

@@ -31,6 +31,7 @@ function item(overrides: Partial<TenderListItem>): TenderListItem {
     audience: null,
     sectors: [],
     publishedOn: TODAY,
+    regionLabel: null,
     plannedOpeningOn: null,
     deadline: null,
     projectAmount: null,

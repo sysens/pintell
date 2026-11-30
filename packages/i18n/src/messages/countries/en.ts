@@ -73,6 +73,9 @@ export const countriesEn = {
     western_africa: 'Western Africa',
     world: 'World',
     monde: 'World',
+    // ADB's own words for a regional notice (feed `regionLabel`, also the "Regional" filter value).
+    regional: 'Regional',
+    regional_pacific: 'Regional: Pacific',
   },
   region: {
     // Focus groups by their key (`COUNTRY_GROUPS` in the domain package).

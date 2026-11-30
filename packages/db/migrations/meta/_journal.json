@@ -232,6 +232,13 @@
       "when": 1796016844837,
       "tag": "0032_notice_source_url",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796048718995,
+      "tag": "0033_notice_region_label",
+      "breakpoints": true
     }
   ]
 }

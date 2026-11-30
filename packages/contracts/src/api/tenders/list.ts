@@ -67,6 +67,12 @@ export const tenderListItemSchema = z.object({
   title: z.string(),
   /** Every country the notice names; the first is the primary one. */
   countries: z.array(countrySchema),
+  /**
+   * The funder's name for the region a regional notice covers (`Regional: Pacific`),
+   * with or without `countries`; null for a country notice. Defaulted so a payload
+   * cached before the field existed still reads.
+   */
+  regionLabel: z.string().nullable().default(null),
   projectId: projectIdSchema.nullable(),
   projectName: z.string().nullable(),
   referenceNo: z.string().nullable(),

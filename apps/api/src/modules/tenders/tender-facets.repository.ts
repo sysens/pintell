@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { REGIONAL_COUNTRY } from '@pintell/contracts';
 import {
   type DatabaseHandle,
   stageExpression,
@@ -74,6 +75,9 @@ export function facetQuery(
   const arms: SQL[] = [
     sql`(select 'total'::text as facet, null::text as value, null::text as label, ${counted} as count from ${notices} where ${where([])})`,
     sql`(select 'country'::text, listed.country, null::text, ${counted} from ${notices} ${unnested} where ${where(['country', 'canonicalCountries'])} and listed.country <> '' group by 2 order by 4 desc, 2 limit ${sql.raw(String(FACET_LIMIT))})`,
+    // Regional notices as one more country value (the filter matches `region_label`);
+    // no row when there are none.
+    sql`(select 'country'::text, ${REGIONAL_COUNTRY}::text, null::text, ${counted} from ${notices} where ${where(['country', 'canonicalCountries'])} and ${notices.regionLabel} is not null having count(*) > 0)`,
     ...groups.flatMap((group) => [
       sql`(select 'group'::text, ${group.key}::text, null::text, ${counted} from ${notices} where ${where(['countryGroupMembers'])} and ${arrayOverlaps(notices.countries, [...group.members])})`,
       // Per member, without the country filter either: picking one country

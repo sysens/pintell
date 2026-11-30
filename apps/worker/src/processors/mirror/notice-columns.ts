@@ -132,6 +132,8 @@ export function noticeColumns(
     // stored in one spelling, a country is one filter value and one facet row.
     country: feed.country === null ? null : canonicalCountry(feed.country),
     countries: canonicalCountries(feed.countries),
+    // Optional in the feed contract; a notice the feed no longer calls regional loses it.
+    regionLabel: feed.scope === 'regional' ? (feed.regionLabel ?? 'Regional') : null,
     projectId: feed.projectId,
     projectName: feed.projectName,
     bidReference: feed.bidReference,

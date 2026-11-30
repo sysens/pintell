@@ -48,6 +48,21 @@ describe('tenderFilterConditions', () => {
     expect(render({ country: ['Uzbekistan'] })?.params).toEqual(['UZBEKISTAN', '{"Uzbekistan"}']);
   });
 
+  it('matches regional notices by their region label, alone or beside countries', () => {
+    const alone = render({ country: ['Regional'] });
+    expect(alone?.sql).toBe('("notices"."region_label" is not null)');
+    expect(alone?.params).toEqual([]);
+    const beside = render({
+      country: ['regional', 'Fiji'],
+      canonicalCountries: ['regional', 'Fiji'],
+    });
+    expect(beside?.sql).toContain('"notices"."region_label" is not null');
+    expect(beside?.sql).toContain('upper("notices"."country") in');
+    expect(beside?.params).toEqual(['FIJI', '{"Fiji"}']);
+    const both = render({ country: ['Regional', 'Fiji'], countryMatch: 'all' });
+    expect(both?.sql).toMatch(/region_label" is not null\) and \(upper/);
+  });
+
   it('matches nothing for an unknown country group, never the archive', () => {
     expect(render({ countryGroupMembers: null })?.sql).toBe('false');
     expect(render({ countryGroupMembers: [] })?.sql).toBe('false');

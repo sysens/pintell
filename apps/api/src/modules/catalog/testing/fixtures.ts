@@ -56,6 +56,7 @@ export function listRow(overrides: Partial<NoticeListRow> = {}): NoticeListRow {
     deadlinePrecision: 'exact',
     contactWebUrl: null,
     sourceUrl: null,
+    regionLabel: null,
     projectAmountUsd: '25000000.00',
     hasDocuments: true,
     ...overrides,

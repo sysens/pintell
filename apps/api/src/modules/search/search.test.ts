@@ -149,6 +149,7 @@ describe('recommendation rows', () => {
     deadlinePrecision: 'exact',
     contactWebUrl: 'javascript:alert(1)',
     sourceUrl: null,
+    regionLabel: null,
     projectAmountUsd: '15000000.00',
     hasDocuments: true,
   };

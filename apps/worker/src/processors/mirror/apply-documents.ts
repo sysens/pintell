@@ -103,6 +103,15 @@ async function applyReferences(
       fetchedAt: null,
     });
     if (!inserted) {
+      // The aggregator spells one page two ways (`https://www.cepo.cd` and `…cepo.cd/`)
+      // under two ids; the row that holds the URL is that page. The notice links to
+      // it, and the row keeps its own mapping (2026-11-30: five portal links).
+      const urlHash = plan.row.urlHash ?? null;
+      const holder = urlHash === null ? null : await tx.documentHoldingUrl(urlHash);
+      if (holder !== null) {
+        localIds.set(document.id, holder);
+        continue;
+      }
       outcome.conflicts.push(conflict('document', document.id, HELD, seq));
       continue;
     }

@@ -13,7 +13,7 @@ import {
   sourceLogos,
   teamLeads,
 } from '@pintell/db/schema';
-import { count, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import { resolveDocuments } from './document-resolution.js';
 import { documentReferences, noticeReferences } from './references.js';
@@ -58,6 +58,15 @@ export class DrizzleMirrorReads implements MirrorReads {
 
   resolveDocuments(refs: readonly DocumentRef[]): Promise<ReadonlyMap<string, ResolvedDocument>> {
     return resolveDocuments(this.db, refs);
+  }
+
+  async documentHoldingUrl(urlHash: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ id: documents.id })
+      .from(documents)
+      .where(and(eq(documents.urlHash, urlHash), isNull(documents.ownerOrganizationId)))
+      .limit(1);
+    return row?.id ?? null;
   }
 
   async noticeLinks(noticeId: string): Promise<readonly LocalLink[]> {

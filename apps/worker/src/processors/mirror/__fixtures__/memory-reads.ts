@@ -99,6 +99,13 @@ export class MemoryMirrorReads implements MirrorReads {
     return Promise.resolve(resolved);
   }
 
+  documentHoldingUrl(urlHash: string): Promise<string | null> {
+    const held = [...this.data.documents.entries()].find(
+      ([, row]) => row.urlHash === urlHash && (row.ownerOrganizationId ?? null) === null,
+    );
+    return Promise.resolve(held?.[0] ?? null);
+  }
+
   noticeLinks(noticeId: string): Promise<readonly LocalLink[]> {
     return Promise.resolve(
       (this.data.links.get(noticeId) ?? []).map((link) => {

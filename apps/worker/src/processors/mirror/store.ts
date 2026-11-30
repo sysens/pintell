@@ -151,6 +151,8 @@ export interface MirrorReads {
   notices(ids: readonly string[]): Promise<ReadonlyMap<string, LocalNotice>>;
   /** Keyed by aggregator id; a ref without a public match is absent. */
   resolveDocuments(refs: readonly DocumentRef[]): Promise<ReadonlyMap<string, ResolvedDocument>>;
+  /** The public row that holds this URL hash, whichever aggregator id it is mapped to. */
+  documentHoldingUrl(urlHash: string): Promise<string | null>;
   noticeLinks(noticeId: string): Promise<readonly LocalLink[]>;
   /** For each notice, the product tables that reference it (empty: none). */
   noticeReferences(ids: readonly string[]): Promise<ReadonlyMap<string, readonly string[]>>;

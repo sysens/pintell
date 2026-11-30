@@ -145,6 +145,27 @@ describe.skipIf(SERVER_URL === '')('the Drizzle mirror store (PostgreSQL)', () =
     });
   });
 
+  it('links a notice to the row holding its URL under another id, the row unchanged', async () => {
+    await rolledBack(async (tx, db) => {
+      const held = '11111111-1111-4111-8111-111111111111';
+      const other = '0199f3c2-7a3e-7cc1-9a51-2b7f3b1a4d11';
+      const urlHash = urlKey(TOR_URL) ?? '';
+      await db
+        .insert(documents)
+        .values({ id: held, url: TOR_URL, urlHash, origin: 'mirrored', ifiId: other });
+      expect(await tx.documentHoldingUrl(urlHash)).toBe(held);
+      const outcome = await applyBatch(tx, [noticeChange()], NOW);
+      expect(outcome.conflicts).toEqual([]);
+      const links = await db
+        .select()
+        .from(noticeDocuments)
+        .where(eq(noticeDocuments.noticeId, NOTICE_ID));
+      expect(links.map((link) => link.documentId)).toEqual([held]);
+      const [row] = await db.select().from(documents).where(eq(documents.id, held));
+      expect(row?.ifiId).toBe(other);
+    });
+  });
+
   it('names the product rows that keep a deleted notice', async () => {
     await rolledBack(async (tx, db) => {
       await applyBatch(tx, [noticeChange({ documents: [] })], NOW);

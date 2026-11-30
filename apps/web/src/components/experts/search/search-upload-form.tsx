@@ -1,10 +1,11 @@
 'use client';
 
-import { Button, Input, Progress } from '@pintell/ui';
+import { Button, Progress } from '@pintell/ui';
 import { UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 
+import { FileField } from '@/components/common/file-field';
 import { useRouter } from '@/i18n/navigation';
 import { useApiClient, useApiErrorMessage } from '@/lib/api/browser';
 import {
@@ -97,15 +98,15 @@ export function SearchUploadForm() {
         <label htmlFor={fieldId} className="text-foreground text-sm font-medium">
           {t('file')}
         </label>
-        <Input
+        <FileField
           id={fieldId}
-          type="file"
           accept={SEARCH_ACCEPT}
+          file={file}
           disabled={busy}
-          aria-invalid={missing}
-          aria-describedby={`${fieldId}-hint`}
-          onChange={(event) => {
-            setFile(event.target.files?.[0] ?? null);
+          invalid={missing}
+          describedBy={`${fieldId}-hint`}
+          onFile={(chosen) => {
+            setFile(chosen);
             setMissing(false);
           }}
         />

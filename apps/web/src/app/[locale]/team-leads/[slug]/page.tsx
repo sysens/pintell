@@ -16,7 +16,7 @@ import { DetailSection } from '@/components/market/detail-section';
 import { RecordAvatar } from '@/components/market/record-avatar';
 import { RecordHeader } from '@/components/market/record-header';
 import { TeamLeadContact, TeamLeadProjects } from '@/components/market/team-lead-sections';
-import { TenderRow } from '@/components/tenders/tender-row';
+import { TenderLedgerColumns, TenderLedgerRow } from '@/components/tenders/tender-ledger-row';
 import { withLocale } from '@/i18n/locale-path';
 import { resolveLocale } from '@/i18n/params';
 import { formatNumber } from '@/lib/format/numbers';
@@ -137,21 +137,24 @@ export default async function TeamLeadPage({ params }: Props) {
               )}
               <TeamLeadProjects projects={lead.projects} />
               <section aria-labelledby="lead-notices" className="flex flex-col gap-3">
-                <h2 id="lead-notices" className="text-heading text-[0.9375rem] font-semibold">
+                <h2 id="lead-notices" className="text-display text-heading text-[0.9375rem]">
                   {t('noticesTitle')}
                 </h2>
                 {lead.notices.length === 0 ? (
-                  <p className="bg-card text-muted-foreground rounded-lg border p-4 text-sm">
+                  <p className="border-heading text-muted-foreground border-t pt-3 text-sm">
                     {t('noNotices')}
                   </p>
                 ) : (
-                  <ol className="flex flex-col gap-3">
-                    {lead.notices.map((notice) => (
-                      <li key={notice.id}>
-                        <TenderRow tender={notice} />
-                      </li>
-                    ))}
-                  </ol>
+                  <div className="bg-card">
+                    <TenderLedgerColumns />
+                    <ol className="divide-y border-b">
+                      {lead.notices.map((notice) => (
+                        <li key={notice.id}>
+                          <TenderLedgerRow tender={notice} />
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 )}
               </section>
             </div>

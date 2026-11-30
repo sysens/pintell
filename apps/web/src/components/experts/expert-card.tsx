@@ -39,6 +39,7 @@ function FilterTerm({ facet, term, query }: { facet: RowFacet; term: Term; query
       href={expertsHref(toggleExpertValue(query, facet, term.value))}
       scroll={false}
       aria-current={active ? 'true' : undefined}
+      aria-label={term.label.length > TERM_LABEL_MAX ? term.label : undefined}
       title={active ? t('removeFilter', { name: term.label }) : t('filterBy', { name: term.label })}
       className={cn(
         'focus-visible:ring-ring rounded-sm underline decoration-1 underline-offset-[5px] outline-none focus-visible:ring-2',
@@ -50,8 +51,25 @@ function FilterTerm({ facet, term, query }: { facet: RowFacet; term: Term; query
       {active ? (
         <CheckIcon aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.125em]" />
       ) : null}
-      {term.label}
+      <TermLabel label={term.label} />
     </Link>
+  );
+}
+
+/** Longer labels are cut here on screen; the link's name keeps all of it. */
+const TERM_LABEL_MAX = 44;
+
+/** A term's label as shown, cut at a word with an ellipsis when long (some job titles run to a sentence). */
+function TermLabel({ label }: { label: string }) {
+  if (label.length <= TERM_LABEL_MAX) {
+    return label;
+  }
+  const cut = label.lastIndexOf(' ', TERM_LABEL_MAX);
+  return (
+    <>
+      {label.slice(0, cut > TERM_LABEL_MAX / 2 ? cut : TERM_LABEL_MAX)}
+      <span aria-hidden="true">…</span>
+    </>
   );
 }
 

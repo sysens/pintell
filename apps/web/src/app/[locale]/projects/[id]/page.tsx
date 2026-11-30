@@ -21,8 +21,7 @@ import { ProjectDocuments } from '@/components/market/project-documents';
 import { RecordHeader } from '@/components/market/record-header';
 import { PanelFrame } from '@/components/tender-detail/panel-frame';
 import { FunderMark } from '@/components/tenders/funder-mark';
-import { TenderLedgerColumns } from '@/components/tenders/tender-ledger-row';
-import { TenderRow } from '@/components/tenders/tender-row';
+import { TenderLedgerColumns, TenderLedgerRow } from '@/components/tenders/tender-ledger-row';
 import { withLocale } from '@/i18n/locale-path';
 import { Link } from '@/i18n/navigation';
 import { resolveLocale } from '@/i18n/params';
@@ -199,7 +198,7 @@ export default async function ProjectPage({ params }: Props) {
                   <ol className="divide-y">
                     {project.notices.map((notice) => (
                       <li key={notice.id}>
-                        <TenderRow tender={notice} variant="row" />
+                        <TenderLedgerRow tender={notice} />
                       </li>
                     ))}
                   </ol>

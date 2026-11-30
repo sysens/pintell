@@ -51,6 +51,13 @@ describe('ExpertCard', () => {
     expect(screen.getByText('years of experience')).toBeTruthy();
   });
 
+  it('cuts a very long job title on screen but keeps all of it in the link', () => {
+    const long = 'Chief, Installation Support Requirements; Office of the Air Force Reserve';
+    renderWithIntl(<ExpertCard expert={{ ...EXPERT, jobs: [{ id: 'job_long', name: long }] }} />);
+    const link = screen.getByRole('link', { name: long });
+    expect(link.textContent).toBe('Chief, Installation Support Requirements;…');
+  });
+
   it('turns every job, skill and language into a filter, and a chosen one into its removal', () => {
     const query = toggleExpertValue(EMPTY_EXPERT_QUERY, 'skill', 'skill_0');
     renderWithIntl(<ExpertCard expert={EXPERT} query={query} />);

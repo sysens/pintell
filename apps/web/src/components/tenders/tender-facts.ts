@@ -22,7 +22,7 @@ export interface TenderFacts {
   method: string | null;
 }
 
-/** The facts a tender row shows, worded once for both of its layouts. */
+/** The facts a tender row shows, worded in one place. */
 export function useTenderFacts(tender: TenderListItem): TenderFacts {
   const locale = useLocale();
   const t = useTranslations('webTenders.row');

@@ -17,9 +17,9 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { hostOf } from '@/components/common/external-link';
 import { Container } from '@/components/layout/container';
-import { ForecastBadge } from '@/components/tenders/forecast-badge';
+import { ForecastMark } from '@/components/tenders/forecast-badge';
 import { FunderMark } from '@/components/tenders/funder-mark';
-import { StageBadge } from '@/components/tenders/stage-badge';
+import { StageMark } from '@/components/tenders/stage-badge';
 import { TenderCountdown } from '@/components/tenders/tender-countdown';
 import { Link } from '@/i18n/navigation';
 import { upstreamLabel } from '@/lib/i18n/upstream';
@@ -108,9 +108,9 @@ export function DetailHeader({ tender, viewer }: { tender: TenderDetail; viewer:
                 </Badge>
               ) : null}
               {tender.kind === 'current' ? (
-                <StageBadge stage={tender.stage} />
+                <StageMark stage={tender.stage} />
               ) : (
-                <ForecastBadge kind={tender.kind} />
+                <ForecastMark kind={tender.kind} />
               )}
               {tender.audience === null ? null : (
                 <Badge variant="outline" size="lg" radius="full">

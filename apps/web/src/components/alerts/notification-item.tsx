@@ -1,7 +1,7 @@
 'use client';
 
 import type { Notification, NotificationKind } from '@pintell/contracts';
-import { Badge, Button, cn, IconTile } from '@pintell/ui';
+import { Button, cn } from '@pintell/ui';
 import {
   AlarmClockIcon,
   BadgeCheckIcon,
@@ -80,7 +80,11 @@ function useNotificationText(): (notification: Notification) => string {
   };
 }
 
-/** One notification: its sentence (built here from kind and data), when, where it leads, and "mark read". */
+/**
+ * One notification as a ledger row: kind, age and an unread mark in mono above
+ * its sentence (built here from kind and data), which links where it leads,
+ * and "mark read" on the right.
+ */
 export function NotificationItem({
   notification,
   onRead,
@@ -101,21 +105,25 @@ export function NotificationItem({
   const age = relativeTime(notification.createdAt, now);
   const { icon: KindIcon, tone } = KIND[notification.kind];
   return (
-    <li className={cn('flex items-start gap-3 px-4 py-3.5', unread && 'bg-muted/50')}>
-      <IconTile variant="outline" size="sm" className={tone}>
-        <KindIcon aria-hidden="true" />
-      </IconTile>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span className="text-foreground font-medium">{kinds(notification.kind)}</span>
-          <span aria-hidden="true">·</span>
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="label-mono text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+          {unread ? <span aria-hidden="true" className="bg-electric size-2 shrink-0" /> : null}
+          <KindIcon aria-hidden="true" className={cn('size-3.5 shrink-0', tone)} />
+          <span className="text-heading">{kinds(notification.kind)}</span>
+          <span aria-hidden="true" className="text-muted-foreground/50">
+            /
+          </span>
           <time dateTime={notification.createdAt}>
             {age.unit === 'justNow' ? common('justNow') : common(age.unit, { count: age.count })}
           </time>
           {unread ? (
-            <Badge variant="default" size="sm" radius="full">
-              {t('new')}
-            </Badge>
+            <>
+              <span aria-hidden="true" className="text-muted-foreground/50">
+                /
+              </span>
+              <span className="text-electric-foreground">{t('new')}</span>
+            </>
           ) : null}
         </p>
         {href === null ? (

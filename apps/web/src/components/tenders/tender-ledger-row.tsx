@@ -1,4 +1,4 @@
-import type { TenderListItem, TenderStage } from '@pintell/contracts';
+import type { TenderListItem } from '@pintell/contracts';
 import { cn } from '@pintell/ui';
 import { BanknoteIcon, FileTextIcon, GavelIcon, LandmarkIcon, TagIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -13,25 +13,15 @@ import { countryIso2 } from '@/lib/tenders/country-codes';
 import { funderLabel } from '@/lib/tenders/funder-name';
 
 import { CountryFlag } from './country-flag';
+import { ForecastMark } from './forecast-badge';
 import { FunderMark } from './funder-mark';
+import { StageMark } from './stage-badge';
 import { useTenderFacts } from './tender-facts';
 import { TenderCountdown } from './tender-countdown';
 import { useBudgetText } from './use-budget-text';
 
 /** Mark, tender, details and deadline once the list is wide enough; narrower, a row stacks. */
 const COLUMNS = '@4xl:grid-cols-[2.5rem_minmax(0,1fr)_13rem_11.5rem]';
-
-/** The stage is named in text; the square's colour only repeats it. */
-const STAGE_MARKER: Readonly<Record<TenderStage, string>> = {
-  open: 'bg-success',
-  closed: 'bg-muted-foreground/50',
-  awarded: 'bg-electric',
-  information: 'bg-info',
-};
-
-/** The countdown as a mono line under the date, orange in its last day, instead of a pill. */
-const COUNTDOWN =
-  'h-auto gap-1 rounded-none border-0 bg-transparent p-0 font-mono text-[0.6875rem] tracking-[0.03em] uppercase data-[tone=closed]:text-muted-foreground data-[tone=closing-soon]:text-signal-foreground data-[tone=open]:text-muted-foreground [&_svg]:size-3';
 
 function Slash({ className }: { className?: string }) {
   return (
@@ -88,7 +78,7 @@ export function TenderLedgerColumns() {
  * reference in mono above the title, the project, posting date and documents
  * in mono below it; one line each for country, category, method, sectors and
  * the budget (or the project's financing); the stage, deadline and live
- * countdown on the right. The same facts and wording as the standalone card.
+ * countdown on the right. Every tender list on the site uses this row.
  */
 export function TenderLedgerRow({
   tender,
@@ -229,24 +219,9 @@ export function TenderLedgerRow({
         </dl>
         <div className="col-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 @4xl:col-start-4 @4xl:row-start-1 @4xl:flex-col @4xl:items-end @4xl:gap-1.5 @4xl:text-right">
           {tender.kind === 'current' ? (
-            <p className="label-mono text-heading inline-flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={cn('size-2 shrink-0', STAGE_MARKER[tender.stage])}
-              />
-              {enums(`stage.${tender.stage}`)}
-            </p>
+            <StageMark stage={tender.stage} />
           ) : (
-            <p
-              className="label-mono text-heading inline-flex items-center gap-2"
-              title={enums(`opportunityKind.${tender.kind}`)}
-            >
-              <span
-                aria-hidden="true"
-                className="border-foreground size-2 shrink-0 border border-dashed"
-              />
-              {forecast('badge', { kind: enums(`opportunityKindShort.${tender.kind}`) })}
-            </p>
+            <ForecastMark kind={tender.kind} />
           )}
           {tender.deadline === null ? (
             <p className="text-muted-foreground text-xs">
@@ -258,9 +233,7 @@ export function TenderLedgerRow({
                 <span className="sr-only">{t('deadline')}: </span>
                 {formatCalendarDate(tender.deadline.date, locale)}
               </p>
-              {tender.stage === 'open' ? (
-                <TenderCountdown deadline={tender.deadline.at} className={COUNTDOWN} />
-              ) : null}
+              {tender.stage === 'open' ? <TenderCountdown deadline={tender.deadline.at} /> : null}
             </>
           )}
         </div>

@@ -31,10 +31,10 @@ function RecommendationLine({ item, locale }: { item: RecommendationItem; locale
           {item.title}
         </Link>
         {facts.length === 0 ? null : (
-          <p className="text-muted-foreground text-xs">{facts.join(' · ')}</p>
+          <p className="label-mono text-muted-foreground">{facts.join(' / ')}</p>
         )}
       </div>
-      <span className="text-foreground shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums">
+      <span className="text-display text-heading shrink-0 text-base leading-tight tabular-nums">
         <span aria-hidden="true">{item.matchScore}</span>
         <span className="sr-only">{t('score', { score: item.matchScore })}</span>
       </span>

@@ -134,6 +134,8 @@ export const commonUz = {
     all: 'Barchasi',
     searchPlaceholder: 'Qidirish uchun yozing…',
     characters: '{count, plural, other {# ta belgi}} qoldi',
+    chooseFile: 'Fayl tanlash',
+    noFile: 'Fayl tanlanmagan',
   },
   a11y: {
     skipToContent: 'Asosiy mazmunga oʻtish',

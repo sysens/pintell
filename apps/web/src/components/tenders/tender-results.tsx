@@ -24,8 +24,7 @@ import {
 
 import { ResultsRegion } from './list-navigation';
 import { SortSelect } from './sort-select';
-import { TenderLedgerColumns } from './tender-ledger-row';
-import { TenderRow } from './tender-row';
+import { TenderLedgerColumns, TenderLedgerRow } from './tender-ledger-row';
 
 /**
  * The result list in a ReUI frame, in the data-grid look: a toolbar with the
@@ -130,7 +129,7 @@ export async function TenderResults({
             <ol className="divide-y">
               {result.items.map((tender) => (
                 <li key={tender.id}>
-                  <TenderRow tender={tender} variant="row" />
+                  <TenderLedgerRow tender={tender} />
                 </li>
               ))}
             </ol>

@@ -9,7 +9,7 @@ export interface PageHeaderProps extends Omit<ComponentProps<'header'>, 'title'>
   breadcrumb?: ReactNode;
   /** A short uppercase label above the title (section or record type). */
   eyebrow?: ReactNode;
-  /** Buttons aligned to the right of the title on wide screens. */
+  /** Buttons to the right of the title once the header is wide enough, below it before. */
   actions?: ReactNode;
   /** Badges or meta facts under the title (stage, source, dates). */
   meta?: ReactNode;
@@ -44,7 +44,7 @@ export function PageHeader({
     <header
       data-slot="page-header"
       data-variant={variant}
-      className={cn(band && 'bg-background border-b', className)}
+      className={cn('@container/page-header', band && 'bg-background border-b', className)}
       {...props}
     >
       <div
@@ -54,7 +54,7 @@ export function PageHeader({
         )}
       >
         {breadcrumb}
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-8">
+        <div className="flex flex-col gap-4 @4xl/page-header:flex-row @4xl/page-header:items-start @4xl/page-header:justify-between @4xl/page-header:gap-8">
           <div className="flex min-w-0 flex-col gap-2">
             {eyebrow ? (
               <p

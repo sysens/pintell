@@ -128,7 +128,7 @@ export default async function RecommendationsPage({ params, searchParams }: Prop
                 }
               />
             ) : (
-              <ol className="flex flex-col gap-4">
+              <ol className="border-heading flex flex-col border-t">
                 {result.items.map((item) => (
                   <RecommendationRow key={item.id} item={item} />
                 ))}

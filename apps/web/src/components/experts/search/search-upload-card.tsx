@@ -1,5 +1,4 @@
 import { cn } from '@pintell/ui';
-import { UserSearchIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { SearchUploadForm } from './search-upload-form';
@@ -25,20 +24,15 @@ export function SearchUploadCard({
     <section
       aria-label={title}
       className={cn(
-        'bg-card text-card-foreground flex flex-col gap-4 rounded-lg border p-4 sm:p-5',
+        'bg-card text-card-foreground border-heading flex flex-col gap-4 border-t p-4 sm:p-5',
         className,
       )}
     >
-      <div className="flex items-center gap-3">
-        <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
-          <UserSearchIcon aria-hidden="true" className="size-5" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-heading text-base leading-snug font-bold">{title}</h2>
-          {lead === undefined ? null : (
-            <p className="text-muted-foreground max-w-prose text-sm">{lead}</p>
-          )}
-        </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h2 className="text-display text-heading text-[0.9375rem] leading-snug">{title}</h2>
+        {lead === undefined ? null : (
+          <p className="text-muted-foreground max-w-prose text-sm">{lead}</p>
+        )}
       </div>
       <SearchUploadForm />
       {footer === undefined ? null : <div className="text-sm">{footer}</div>}

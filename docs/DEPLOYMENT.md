@@ -33,6 +33,14 @@ Why it is built this way, from the legacy incidents (legacy D62/D63):
   so a web-only change no longer interrupts a worker mid-sync. A re-tag is refused when a
   front end's public build arguments changed. Repository variable `REUSE_IMAGES=false`
   rebuilds everything. A change to `docs/` or Markdown alone runs no CI and deploys nothing.
+- **A merge is not checked twice.** A pull request run keeps the tree it checked (GitHub's
+  merge of its head into its base) as the `tested-tree` artifact. When main's merge commit
+  has exactly that tree and that run's `verify` and `database` jobs succeeded, main skips
+  both (`tested-in-pr.sh`): same files, same lockfile, same workflow. Main moving in between,
+  a squash or rebase merge, or a failed lookup runs every check as before; repository
+  variable `REUSE_PR_CHECKS=false` always does. Images are still built on main: a pull
+  request never publishes, builds its front ends for staging, and its image would carry
+  the merge ref's commit instead of main's.
 - **Every new image starts once before it is published** (`boot-image.sh`): the front ends
   must pass their HEALTHCHECK, the API and the worker must load their whole module graph.
 - **No dump, no deploy.** `db-snapshot` must succeed before `migrate` runs; `migrate` must

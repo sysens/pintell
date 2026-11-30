@@ -3,7 +3,7 @@ import { Button, cn } from '@pintell/ui';
 import { ArrowRightIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { TenderRow } from '@/components/tenders/tender-row';
+import { TenderLedgerRow } from '@/components/tenders/tender-ledger-row';
 import { Link } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
 
@@ -56,7 +56,7 @@ export function RecommendationRow({ item }: { item: RecommendationItem }) {
     item.hardEligibilityPass === null ? 'unknown' : item.hardEligibilityPass ? 'pass' : 'fail';
   return (
     <li className="border-b">
-      <TenderRow tender={item} headingLevel={2} variant="row" />
+      <TenderLedgerRow tender={item} headingLevel={2} />
       <div className="@container">
         <div className="grid gap-x-6 gap-y-2 pr-4 pb-3.5 pl-[4.5rem] @4xl:grid-cols-[auto_minmax(0,1fr)_auto] @4xl:items-start @4xl:pl-[4.75rem]">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

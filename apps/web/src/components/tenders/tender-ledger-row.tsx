@@ -88,7 +88,7 @@ export function TenderLedgerColumns() {
  * reference in mono above the title, the project, posting date and documents
  * in mono below it; one line each for country, category, method, sectors and
  * the budget (or the project's financing); the stage, deadline and live
- * countdown on the right. The same facts and wording as the standalone card.
+ * countdown on the right. Every tender list on the site uses this row.
  */
 export function TenderLedgerRow({
   tender,

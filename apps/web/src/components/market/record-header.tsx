@@ -119,6 +119,11 @@ export interface RecordHeaderProps {
    * by the glow into the page; for records whose names are short (people).
    */
   tone?: RecordTone;
+  /**
+   * On the stage, whether the title takes the wide capitals (default) or
+   * keeps Inter: false for names that run long (companies, projects).
+   */
+  capitals?: boolean;
 }
 
 /**
@@ -137,6 +142,7 @@ export function RecordHeader({
   facts = [],
   factsLabel,
   tone = 'light',
+  capitals = true,
 }: RecordHeaderProps) {
   const stage = tone === 'stage';
   const t = useTranslations('webTenders.detail');
@@ -157,7 +163,7 @@ export function RecordHeader({
           <PageHeader
             // A record's own name, often long, keeps Inter rather than the wide capitals of list
             // titles; on the stage (people's names, short) it takes the capitals.
-            data-record={stage ? undefined : ''}
+            data-record={stage && capitals ? undefined : ''}
             className="[&>div]:pb-0"
             eyebrow={eyebrow}
             title={

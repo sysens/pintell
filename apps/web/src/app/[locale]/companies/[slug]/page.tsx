@@ -117,6 +117,8 @@ export default async function CompanyPage({ params, searchParams }: Props) {
   return (
     <>
       <RecordHeader
+        tone="stage"
+        capitals={false}
         title={company.name}
         eyebrow={t('company.eyebrow')}
         media={<RecordAvatar name={company.name} size="xl" />}
@@ -175,8 +177,8 @@ export default async function CompanyPage({ params, searchParams }: Props) {
           },
         ]}
       />
-      <div className="bg-canvas flex-1">
-        <Container className="flex flex-col gap-5 py-6 sm:py-8">
+      <div className="bg-background flex-1">
+        <Container className="flex flex-col gap-5 pb-12 sm:pb-16">
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="flex min-w-0 flex-col gap-5">
               <CompanyAwards slug={slug} awards={awards} query={query} />

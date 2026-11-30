@@ -1,4 +1,4 @@
-import { Badge, Button, KeyValueList, ListCardHeader } from '@pintell/ui';
+import { Badge, Button, KeyValueList } from '@pintell/ui';
 import {
   BanknoteIcon,
   BuildingIcon,
@@ -21,6 +21,7 @@ import { ProjectDocuments } from '@/components/market/project-documents';
 import { RecordHeader } from '@/components/market/record-header';
 import { PanelFrame } from '@/components/tender-detail/panel-frame';
 import { FunderMark } from '@/components/tenders/funder-mark';
+import { TenderLedgerColumns } from '@/components/tenders/tender-ledger-row';
 import { TenderRow } from '@/components/tenders/tender-row';
 import { withLocale } from '@/i18n/locale-path';
 import { Link } from '@/i18n/navigation';
@@ -55,7 +56,6 @@ export default async function ProjectPage({ params }: Props) {
   const { id } = await params;
   const result = await loadProject(id);
   const t = await getTranslations('webCompanies.project');
-  const notices = await getTranslations('webTenders');
   const a11y = await getTranslations('common.a11y');
   const enums = await getTranslations('enums');
   const crumbs = [
@@ -93,6 +93,8 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <>
       <RecordHeader
+        tone="stage"
+        capitals={false}
         title={project.name}
         eyebrow={t('breadcrumb', { id: project.id })}
         crumbs={crumbs}
@@ -166,8 +168,8 @@ export default async function ProjectPage({ params }: Props) {
           },
         ]}
       />
-      <div className="bg-canvas flex-1">
-        <Container className="grid items-start gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:py-8">
+      <div className="bg-background flex-1">
+        <Container className="grid items-start gap-5 pb-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:pb-16">
           <div className="flex min-w-0 flex-col gap-5">
             <PanelFrame
               id="project-notices"
@@ -193,12 +195,7 @@ export default async function ProjectPage({ params }: Props) {
                 <p className="text-muted-foreground p-4 text-sm">{t('noNotices')}</p>
               ) : (
                 <>
-                  <ListCardHeader
-                    identity={notices('columns.tender')}
-                    details={notices('columns.details')}
-                    status={notices('columns.stage')}
-                    className="bg-muted/40 border-b"
-                  />
+                  <TenderLedgerColumns />
                   <ol className="divide-y">
                     {project.notices.map((notice) => (
                       <li key={notice.id}>

@@ -46,7 +46,9 @@ describe('ExpertCard', () => {
     expect(screen.getByRole('link', { name: /LinkedIn profile/u }).getAttribute('href')).toBe(
       EXPERT.linkedinUrl,
     );
-    expect(screen.getByText('+2 more')).toBeTruthy();
+    expect(screen.getByText('+5 more')).toBeTruthy();
+    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('years of experience')).toBeTruthy();
   });
 
   it('turns every job, skill and language into a filter, and a chosen one into its removal', () => {

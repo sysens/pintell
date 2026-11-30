@@ -65,10 +65,10 @@ export const webExpertsUz = {
     languages: 'Tillar',
     degree: 'Maʼlumoti',
     linkedin: 'LinkedIn profili',
-    moreSkills: 'yana {count} ta',
+    more: 'yana {count} ta',
     filterBy: 'Faqat {name} boʻlgan mutaxassislarni koʻrsatish',
     removeFilter: '{name} boʻyicha filtrni olib tashlash',
-    years: '{count, plural, other {# yillik tajriba}}',
+    experience: '{count, plural, other {yillik tajriba}}',
   },
   profile: {
     metaTitle: 'Mutaxassis profili',

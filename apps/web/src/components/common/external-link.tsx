@@ -9,11 +9,14 @@ export function ExternalLink({
   children,
   className,
   icon = true,
+  title,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
   icon?: boolean;
+  /** A hover hint, for a link that shows only its icon. */
+  title?: string;
 }) {
   const t = useTranslations('common.a11y');
   return (
@@ -21,6 +24,7 @@ export function ExternalLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      title={title}
       className={cn(
         'text-foreground focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm font-semibold outline-none hover:underline focus-visible:ring-2',
         className,

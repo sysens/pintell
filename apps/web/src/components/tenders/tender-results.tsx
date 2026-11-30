@@ -7,7 +7,6 @@ import {
   FrameFooter,
   FrameHeader,
   FramePanel,
-  ListCardHeader,
   Pagination,
 } from '@pintell/ui';
 import { SearchXIcon } from 'lucide-react';
@@ -25,6 +24,7 @@ import {
 
 import { ResultsRegion } from './list-navigation';
 import { SortSelect } from './sort-select';
+import { TenderLedgerColumns } from './tender-ledger-row';
 import { TenderRow } from './tender-row';
 
 /**
@@ -126,12 +126,7 @@ export async function TenderResults({
           </FramePanel>
         ) : (
           <FramePanel className="p-0">
-            <ListCardHeader
-              identity={t('columns.tender')}
-              details={t('columns.details')}
-              status={t('columns.stage')}
-              className="bg-muted/40 border-b"
-            />
+            <TenderLedgerColumns />
             <ol className="divide-y">
               {result.items.map((tender) => (
                 <li key={tender.id}>

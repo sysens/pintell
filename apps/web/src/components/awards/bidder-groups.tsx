@@ -1,6 +1,5 @@
 import type { AwardBidder, AwardBidders, BidderRole } from '@pintell/contracts';
-import { Badge, type BadgeVariant } from '@pintell/ui';
-import { CircleSlashIcon, ScaleIcon, TrophyIcon, type LucideIcon } from 'lucide-react';
+import { cn } from '@pintell/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId } from 'react';
 
@@ -12,11 +11,11 @@ import { routes } from '@/lib/routes';
 
 const ROLES: readonly BidderRole[] = ['awarded', 'evaluated', 'rejected'];
 
-/** The role is named in text on every badge; the tone and icon only repeat it. */
-const TONE: Readonly<Record<BidderRole, { variant: BadgeVariant; icon: LucideIcon }>> = {
-  awarded: { variant: 'success-light', icon: TrophyIcon },
-  evaluated: { variant: 'info-light', icon: ScaleIcon },
-  rejected: { variant: 'destructive-light', icon: CircleSlashIcon },
+/** The role is named in text on every heading; the square's colour only repeats it. */
+const MARKER: Readonly<Record<BidderRole, string>> = {
+  awarded: 'bg-signal',
+  evaluated: 'bg-electric',
+  rejected: 'bg-destructive',
 };
 
 export interface BidderGroupLabels {
@@ -39,7 +38,7 @@ function BidderEntry({ bidder, labels }: { bidder: AwardBidder; labels: BidderGr
       : labels.evaluatedPrice(formatMoney(bidder.evaluatedPrice, locale)),
   ].filter((part) => part !== null);
   return (
-    <li className="grid gap-1 px-3 py-2.5 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-6">
+    <li className="grid gap-1 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-6">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {bidder.companySlug === null ? (
@@ -96,19 +95,14 @@ function BidderGroup({
 }) {
   const id = useId();
   const Heading = headingLevel === 3 ? 'h3' : 'h4';
-  const { variant, icon: Icon } = TONE[role];
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <Heading id={id} className="flex items-center gap-2">
-        <Badge variant={variant} size="lg">
-          <Icon aria-hidden="true" />
-          {labels.groups[role]}
-        </Badge>
-        <span className="text-muted-foreground text-xs font-medium tabular-nums">
-          {bidders.length}
-        </span>
+    <section aria-labelledby={id} className="flex flex-col gap-1.5">
+      <Heading id={id} className="label-mono text-heading flex items-center gap-2">
+        <span aria-hidden="true" className={cn('size-2 shrink-0', MARKER[role])} />
+        {labels.groups[role]}
+        <span className="text-muted-foreground tabular-nums">{bidders.length}</span>
       </Heading>
-      <ul className="bg-card divide-y rounded-md border">
+      <ul className="divide-y border-y">
         {bidders.map((bidder, index) => (
           <BidderEntry key={`${bidder.name}-${String(index)}`} bidder={bidder} labels={labels} />
         ))}

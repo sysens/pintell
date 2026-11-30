@@ -56,8 +56,6 @@ export function ToolHeader({ tender, tool }: { tender: TenderDetail; tool: Tende
     <div className="bg-background border-b">
       <Container className="flex flex-col gap-4 pt-6">
         <PageHeader
-          // A record's own name, often long: it keeps Inter rather than the wide capitals of list titles.
-          data-record=""
           className="[&>div]:pb-0"
           breadcrumb={
             <Breadcrumb aria-label={common('breadcrumbs')}>

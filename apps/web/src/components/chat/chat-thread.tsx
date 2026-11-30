@@ -157,7 +157,7 @@ export function ChatThread({
           {conversationId === null && live === null ? (
             <div className="flex flex-col gap-8 py-4 @2xl:py-12">
               <div className="flex max-w-xl flex-col gap-2">
-                <h2 className="text-heading text-2xl font-semibold tracking-tight text-balance @2xl:text-3xl">
+                <h2 className="text-display text-heading text-2xl text-balance @2xl:text-[2.5rem]">
                   {t('emptyTitle')}
                 </h2>
                 <p className="text-muted-foreground text-sm leading-relaxed">

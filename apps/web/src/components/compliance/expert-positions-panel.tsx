@@ -68,7 +68,7 @@ function Positions({ data }: { data: TenderExperts }) {
               ) : (
                 <div className="flex flex-col gap-2">
                   <p className="text-xs font-semibold">{t('candidates', { total: group.total })}</p>
-                  <div className="grid gap-2 @xl:grid-cols-2">
+                  <div className="border-heading grid gap-x-6 border-t @xl:grid-cols-2">
                     {group.experts.map((expert) => (
                       <ExpertCard key={expert.id} expert={expert} headingLevel={4} />
                     ))}

@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 import { AwardFilterChips, AwardFilters } from '@/components/awards/award-filters';
-import { AwardRow } from '@/components/awards/award-row';
+import { AwardColumns, AwardRow } from '@/components/awards/award-row';
 import { ListPagination } from '@/components/common/list-pagination';
 import { MembersOnly } from '@/components/common/members-only';
 import { Container } from '@/components/layout/container';
@@ -135,13 +135,16 @@ export default async function AwardsPage({ params, searchParams }: PageProps<'/[
                 {result.data.items.length === 0 ? (
                   <EmptyState title={t('emptyTitle')} description={t('emptyBody')} />
                 ) : (
-                  <ol className="flex flex-col gap-3">
-                    {result.data.items.map((award) => (
-                      <li key={award.noticeId}>
-                        <AwardRow award={award} />
-                      </li>
-                    ))}
-                  </ol>
+                  <div className="@container">
+                    <AwardColumns />
+                    <ol className="border-heading flex flex-col border-t @3xl:border-t-0">
+                      {result.data.items.map((award) => (
+                        <li key={award.noticeId}>
+                          <AwardRow award={award} />
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 )}
                 <ListPagination
                   page={result.data.page}

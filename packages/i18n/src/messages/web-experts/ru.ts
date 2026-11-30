@@ -67,11 +67,11 @@ export const webExpertsRu = {
     languages: 'Языки',
     degree: 'Образование',
     linkedin: 'Профиль в LinkedIn',
-    moreSkills: 'ещё {count}',
+    more: 'ещё {count}',
     filterBy: 'Показать только экспертов с «{name}»',
     removeFilter: 'Убрать фильтр «{name}»',
-    years:
-      '{count, plural, one {# год опыта} few {# года опыта} many {# лет опыта} other {# года опыта}}',
+    experience:
+      '{count, plural, one {год опыта} few {года опыта} many {лет опыта} other {года опыта}}',
   },
   profile: {
     metaTitle: 'Профиль эксперта',

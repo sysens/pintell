@@ -25,13 +25,9 @@ import { ForecastBadge } from './forecast-badge';
 import { FunderMark } from './funder-mark';
 import { StageBadge } from './stage-badge';
 import { TenderCountdown } from './tender-countdown';
+import { useTenderFacts } from './tender-facts';
+import { TenderLedgerRow } from './tender-ledger-row';
 import { useBudgetText } from './use-budget-text';
-
-/** Whether two texts read the same, ignoring case and spacing. */
-function sameText(left: string, right: string): boolean {
-  const normal = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
-  return normal(left) === normal(right);
-}
 
 function Separator() {
   return (
@@ -48,6 +44,7 @@ function Separator() {
  * tender's budget, project financing) and the stage column with the deadline
  * and, while open, a live countdown. A forecast is marked as one in place of
  * its stage, and says it is not open yet rather than that it has no deadline.
+ * Inside a result list (`row`) the same facts take the ledger layout.
  */
 export function TenderRow({
   tender,
@@ -65,43 +62,10 @@ export function TenderRow({
   const enums = useTranslations('enums');
   const forecast = useTranslations('webTenders.forecast');
   const budgetText = useBudgetText();
-  // A pipeline notice is named after its project; the line would only repeat the title.
-  const project =
-    tender.projectName === null || sameText(tender.projectName, tender.title)
-      ? null
-      : tender.projectName;
-  const [firstCountry, ...otherCountries] = tender.countries;
-  // A regional notice with no country shows the funder's region (globe icon) instead.
-  const location =
-    firstCountry === undefined
-      ? tender.regionLabel === null
-        ? null
-        : upstreamLabel(locale, 'country', tender.regionLabel)
-      : otherCountries.length === 0
-        ? upstreamLabel(locale, 'country', firstCountry)
-        : t('moreCountries', {
-            country: upstreamLabel(locale, 'country', firstCountry),
-            count: otherCountries.length,
-          });
-  // "Unclassified" is a processing state, not a fact about the tender.
-  const category =
-    tender.category === 'unknown'
-      ? null
-      : tender.subcategory === null
-        ? enums(`category.${tender.category}`)
-        : `${enums(`categoryShort.${tender.category}`)} · ${enums(`subcategoryShort.${tender.subcategory}`)}`;
-  const [firstSector, secondSector, ...moreSectors] = tender.sectors;
-  const sectors =
-    firstSector === undefined
-      ? null
-      : [firstSector, secondSector]
-          .flatMap((sector) => (sector === undefined ? [] : [enums(`sector.${sector}`)]))
-          .join(', ') +
-        (moreSectors.length === 0 ? '' : ` ${t('moreSectors', { count: moreSectors.length })}`);
-  const method =
-    tender.procurementMethodName === null
-      ? tender.procurementMethodCode
-      : upstreamLabel(locale, 'procurementMethod', tender.procurementMethodName);
+  const { project, firstCountry, location, category, sectors, method } = useTenderFacts(tender);
+  if (variant === 'row') {
+    return <TenderLedgerRow tender={tender} headingLevel={headingLevel} />;
+  }
   return (
     <ListCard
       variant={variant}
@@ -149,9 +113,7 @@ export function TenderRow({
         <>
           {location === null ? null : (
             <ListCardFact
-              icon={
-                <CountryFlag code={firstCountry === undefined ? null : countryIso2(firstCountry)} />
-              }
+              icon={<CountryFlag code={firstCountry === null ? null : countryIso2(firstCountry)} />}
               label={facts('country')}
             >
               {location}

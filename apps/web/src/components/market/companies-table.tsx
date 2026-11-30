@@ -23,8 +23,6 @@ import { companiesHref, type CompanyQuery } from '@/lib/market/query';
 import { routes } from '@/lib/routes';
 import { countryIso2 } from '@/lib/tenders/country-codes';
 
-import { RecordAvatar } from './record-avatar';
-
 /**
  * The USD figure with how many of the company's wins it covers, when it does
  * not cover all of them: a sum of dollar contracts is not total revenue.
@@ -89,9 +87,10 @@ function SortHeader({
 }
 
 /**
- * The competitor roster: sortable by wins, latest win, USD value and name.
- * On a phone the country and latest win move under the name, so the figures
- * that are compared (wins, value) keep their columns.
+ * The competitor roster as a compact ledger, sortable by wins, latest win, USD
+ * value and name: one line per company, the compared figures (wins, value) in
+ * the wide face on the right. On a phone the country and latest win move under
+ * the name, so those figures keep their columns.
  */
 export function CompaniesTable({
   companies,
@@ -103,7 +102,7 @@ export function CompaniesTable({
   const locale = useLocale();
   const t = useTranslations('webCompanies.roster');
   return (
-    <div className="bg-card overflow-hidden rounded-lg border">
+    <div className="border-heading overflow-hidden border-t">
       <Table>
         <TableCaption className="sr-only">{t('caption')}</TableCaption>
         <TableHeader>
@@ -133,42 +132,58 @@ export function CompaniesTable({
                 : formatCalendarDate(company.latestAwardDate, locale);
             return (
               <TableRow key={company.slug}>
-                <TableCell className="py-3 pl-4 whitespace-normal">
-                  <span className="flex min-w-0 items-center gap-3">
-                    <RecordAvatar name={company.name} size="md" className="max-sm:hidden" />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <Link
-                        href={routes.company(company.slug)}
-                        className="text-foreground focus-visible:ring-ring line-clamp-2 rounded-sm font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2"
-                      >
-                        {company.name}
-                      </Link>
-                      <span className="text-muted-foreground flex flex-wrap gap-x-3 text-xs md:hidden">
-                        {country === null ? null : <span>{country}</span>}
-                        {latest === null ? null : (
-                          <span className="sm:hidden">{t('latestShort', { date: latest })}</span>
-                        )}
-                      </span>
+                <TableCell className="py-2.5 pl-4 whitespace-normal">
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <Link
+                      href={routes.company(company.slug)}
+                      title={company.name}
+                      className="text-heading focus-visible:ring-ring line-clamp-1 rounded-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+                    >
+                      {company.name}
+                    </Link>
+                    <span className="label-mono text-muted-foreground flex flex-wrap gap-x-3 md:hidden">
+                      {country === null ? null : <span>{country}</span>}
+                      {latest === null ? null : (
+                        <span className="sm:hidden">{t('latestShort', { date: latest })}</span>
+                      )}
                     </span>
                   </span>
                 </TableCell>
-                <TableCell className="text-muted-foreground hidden md:table-cell">
+                <TableCell className="text-foreground hidden py-2.5 md:table-cell">
                   {country === null || company.country === null ? (
                     '—'
                   ) : (
                     <span className="inline-flex items-center gap-2">
-                      <CountryFlag code={countryIso2(company.country)} />
+                      <CountryFlag code={countryIso2(company.country)} className="h-3 w-4" />
                       {country}
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-heading text-right font-semibold tabular-nums">
-                  {formatNumber(company.wins, locale)}
+                <TableCell className="py-2.5 text-right">
+                  <span className="text-display text-heading text-base tabular-nums">
+                    {formatNumber(company.wins, locale)}
+                  </span>
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {usdValue(company, locale, (usd, wins) => t('covers', { usd, wins }))}
+                <TableCell className="py-2.5 text-right">
+                  {company.totalUsd === null ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <span className="inline-flex flex-col items-end gap-0.5">
+                      <span className="text-display text-heading text-[0.875rem] tabular-nums">
+                        {formatNumber(company.totalUsd, locale)}
+                      </span>
+                      {company.usdAwards >= company.wins ? null : (
+                        <span className="label-mono text-muted-foreground text-[0.625rem]">
+                          {t('covers', {
+                            usd: formatNumber(company.usdAwards, locale),
+                            wins: formatNumber(company.wins, locale),
+                          })}
+                        </span>
+                      )}
+                    </span>
+                  )}
                 </TableCell>
-                <TableCell className="hidden pr-4 tabular-nums sm:table-cell">
+                <TableCell className="label-mono text-muted-foreground hidden py-2.5 pr-4 whitespace-nowrap sm:table-cell">
                   {latest ?? '—'}
                 </TableCell>
               </TableRow>

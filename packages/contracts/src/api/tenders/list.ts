@@ -80,13 +80,15 @@ export const tenderListItemSchema = z.object({
   /** Pintell sector keys, mapped from the bank's own sector labels. */
   sectors: z.array(sectorSchema),
   publishedOn: isoDateSchema.nullable(),
+  /** When an announced (`upcoming`) call is planned to open; null when the funder gives no date. */
+  plannedOpeningOn: isoDateSchema.nullable().default(null),
   deadline: resolvedDeadlineSchema.nullable(),
   /** Total financing of the parent project, when known — what `sort=value` orders by. */
   projectAmount: moneySchema.nullable(),
   budget: tenderBudgetSchema.nullable(),
   /** Whether at least one readable document is held for the notice. */
   hasDocuments: z.boolean(),
-  /** The publisher's page; null for a notice entered by hand with none. */
+  /** The notice's own page at its publisher; null for a notice entered by hand with none. */
   sourceUrl: httpUrlSchema.nullable(),
 });
 export type TenderListItem = z.infer<typeof tenderListItemSchema>;

@@ -32,6 +32,7 @@ export const tenderOpportunityEn = {
     deadlineZone: '{zone} time',
     projectCost: 'Project cost',
     published: 'Published',
+    opens: 'Opens',
     country: 'Country',
     sectors: 'Sector',
     category: 'Category',

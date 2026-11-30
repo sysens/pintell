@@ -36,4 +36,5 @@ export const MIGRATION_TAGS: readonly string[] = [
   '0029_expert_search_evidence',
   '0030_expert_lookups',
   '0031_tender_audit_fixes',
+  '0032_notice_source_url',
 ];

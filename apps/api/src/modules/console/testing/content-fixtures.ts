@@ -28,6 +28,8 @@ export function noticeRow(overrides: Partial<NoticeRow> = {}): NoticeRow {
     lastSyncedAt: NOW,
     updatedAt: NOW,
     adbProjectUrl: null,
+    sourceUrl: null,
+
     ...overrides,
   };
 }

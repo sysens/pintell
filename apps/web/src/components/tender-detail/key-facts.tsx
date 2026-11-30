@@ -91,6 +91,16 @@ export function KeyFacts({ tender, viewer }: { tender: TenderDetail; viewer: Det
       value: tender.publishedOn === null ? null : formatCalendarDate(tender.publishedOn, locale),
     },
     {
+      // An announced call's planned opening (EC forecasts); the feed never sends it as `published`.
+      id: 'opens',
+      label: t('opens'),
+      icon: <Icon icon={CalendarIcon} />,
+      value:
+        tender.plannedOpeningOn === null
+          ? null
+          : formatCalendarDate(tender.plannedOpeningOn, locale),
+    },
+    {
       id: 'country',
       label: t('country'),
       icon: <CountryFlag code={country === undefined ? null : countryIso2(country)} />,

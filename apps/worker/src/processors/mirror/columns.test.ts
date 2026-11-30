@@ -70,6 +70,21 @@ describe('noticeColumns', () => {
     );
   });
 
+  it("stores the notice's own page and a call's planned opening, null when the feed sends neither", () => {
+    const page =
+      'https://www.adb.org/sites/default/files/tenders/ifb-m-p-03-01-e-057258-001-ban-0_1.pdf';
+    const sent = noticeColumns(
+      notice({ sourceUrl: page, plannedOpeningDate: '2027-03-04' }),
+      null,
+      NOW,
+    );
+    expect(sent.update).toMatchObject({ sourceUrl: page, plannedOpeningDate: '2027-03-04' });
+    expect(noticeColumns(notice(), null, NOW).update).toMatchObject({
+      sourceUrl: null,
+      plannedOpeningDate: null,
+    });
+  });
+
   it('drops a budget that cannot be stored instead of storing it wrong', () => {
     const tooBig = noticeColumns(
       notice({ estimatedValue: '1'.repeat(17), currency: 'USD' }),
@@ -81,17 +96,28 @@ describe('noticeColumns', () => {
     expect(noCurrency.update).toMatchObject({ estimatedValue: null, currency: null });
   });
 
-  it('leaves a category a person, a model or an agent set, and never regresses to unknown', async () => {
+  it('leaves a category a person, a model or an agent set; unknown withdraws only a rules answer', async () => {
     for (const categorySource of ['manual', 'ai', 'agent'] as const) {
-      const { update } = noticeColumns(
-        notice({ category: 'construction' }),
-        await local({ categorySource }),
-        NOW,
-      );
-      expect(update).not.toHaveProperty('category');
+      for (const category of ['construction', 'unknown'] as const) {
+        const { update } = noticeColumns(
+          notice({ category }),
+          await local({ categorySource }),
+          NOW,
+        );
+        expect(update).not.toHaveProperty('category');
+      }
     }
-    const unknown = noticeColumns(notice({ category: 'unknown' }), await local(), NOW);
-    expect(unknown.update).not.toHaveProperty('category');
+    // The feed's own earlier rules verdict, withdrawn: AIIB-722a58d043b5a0516a6e666b was
+    // `construction` at 0.111 from the "Health Infrastructure" sector label (2026-11-30).
+    const withdrawn = noticeColumns(notice({ category: 'unknown' }), await local(), NOW);
+    expect(withdrawn.update).toMatchObject({ category: 'unknown', categorySource: null });
+    // An answer with no recorded source stays, as the syncs kept it.
+    const sourceless = noticeColumns(
+      notice({ category: 'unknown' }),
+      await local({ categorySource: null }),
+      NOW,
+    );
+    expect(sourceless.update).not.toHaveProperty('category');
     const rules = noticeColumns(notice({ category: 'construction' }), await local(), NOW);
     expect(rules.update).toMatchObject({
       category: 'construction',

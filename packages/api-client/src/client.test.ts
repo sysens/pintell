@@ -26,6 +26,7 @@ const page: TenderListResponse = {
       audience: null,
       sectors: ['agriculture'],
       publishedOn: '2026-09-20',
+      plannedOpeningOn: null,
       deadline: null,
       projectAmount: null,
       budget: null,

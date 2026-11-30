@@ -51,6 +51,7 @@ const RECOMMENDATION: RecommendationItem = {
   audience: 'individual',
   sectors: [],
   publishedOn: '2026-09-25',
+  plannedOpeningOn: null,
   deadline: null,
   projectAmount: null,
   budget: null,

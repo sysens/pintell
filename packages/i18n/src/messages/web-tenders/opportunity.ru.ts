@@ -34,6 +34,7 @@ export const tenderOpportunityRu = {
     deadlineZone: 'по времени: {zone}',
     projectCost: 'Стоимость проекта',
     published: 'Опубликовано',
+    opens: 'Открывается',
     country: 'Страна',
     sectors: 'Отрасль',
     category: 'Категория',

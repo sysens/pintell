@@ -38,6 +38,7 @@ export const noticeColumns = {
   lastSyncedAt: notices.lastSyncedAt,
   updatedAt: notices.updatedAt,
   adbProjectUrl: adbProjectUrlColumn(),
+  sourceUrl: notices.sourceUrl,
 };
 
 export interface NoticeRow {
@@ -62,6 +63,7 @@ export interface NoticeRow {
   readonly lastSyncedAt: Date;
   readonly updatedAt: Date;
   readonly adbProjectUrl: string | null;
+  readonly sourceUrl: string | null;
 }
 
 /** Everything the detail screen adds, bodies included. */
@@ -158,7 +160,7 @@ export function toConsoleNotice(row: NoticeRow, now: Date): ConsoleNotice {
     rawChars: row.rawChars,
     lastSyncedAt: row.lastSyncedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    sourceUrl: noticeSourceUrl(row.source, row.id, row.adbProjectUrl),
+    sourceUrl: noticeSourceUrl(row.source, row.id, row.adbProjectUrl, row.sourceUrl),
   };
 }
 

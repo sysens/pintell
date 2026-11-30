@@ -304,8 +304,11 @@ jobs:
             console.log(`turbo cache: kept ${kept} files, removed ${removed}`);
           ' "$RUNNER_TEMP/turbo-tasks.json"
           du -sh .turbo/cache
+      # Main only, like the package cache: since the prune step also runs on pull requests (for
+      # the copy handed to main below), this condition alone keeps a pull request from saving
+      # its own ~85 MB entry, which nothing but that pull request could ever restore.
       - name: Save the turbo cache
-        if: ${{ !cancelled() && steps.turbo-prune.outcome == 'success' && steps.turbo-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.turbo-prune.outcome == 'success' && steps.turbo-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

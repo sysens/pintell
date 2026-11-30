@@ -46,6 +46,18 @@ describe('clerkLocalization', () => {
     );
   });
 
+  it('puts the organization panel in Uzbek, with Clerk’s placeholders', () => {
+    const panel = clerkLocalization('uz').organizationProfile;
+    expect(panel?.navbar?.title).toBe('Tashkilot');
+    expect(panel?.membersPage?.activeMembersTab?.tableHeader__role).toBe('Roli');
+    expect(clerkLocalization('uz').membershipRole__admin).toBe('Administrator');
+    expect(panel?.profilePage?.dangerSection?.leaveOrganization?.actionDescription).toBe(
+      'Davom etish uchun quyida «{{organizationName}}» deb yozing.',
+    );
+    // Screens the catalogue leaves alone keep Clerk's own entries.
+    expect(panel?.verifyDomainPage?.title).toBeTypeOf('string');
+  });
+
   it('keeps Clerk’s wording for screens the catalogue does not override', () => {
     const russian = clerkLocalization('ru');
     expect(russian.signIn?.start?.actionLink__use_phone).toBeTypeOf('string');

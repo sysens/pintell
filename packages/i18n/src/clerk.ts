@@ -95,6 +95,10 @@ export function clerkLocalization(locale: Locale): ClerkLocalization {
       notSelected: label.noOrganizationSelected,
       personalWorkspace: label.personalAccount,
     },
+    organizationProfile: organizationProfile(base, label.organization),
+    badge__you: label.organization.you,
+    membershipRole__admin: label.organization.roleAdmin,
+    membershipRole__basicMember: label.organization.roleMember,
     createOrganization: {
       ...base.createOrganization,
       title: label.createOrganizationTitle,
@@ -118,6 +122,110 @@ export function clerkLocalization(locale: Locale): ClerkLocalization {
         requireNumbers: label.errors.passwordNumber,
         requireSpecialCharacter: label.errors.passwordSpecial,
       },
+    },
+  };
+}
+
+type OrganizationLabels = ReturnType<typeof getMessages>['webAuth']['clerk']['organization'];
+
+/**
+ * The organization panel members meet on the organization page: its menu, the
+ * profile and leave/delete screens, the members, invitations and requests
+ * tables and the invite form. The verified-domain screens keep Clerk's wording.
+ */
+function organizationProfile(
+  base: ClerkLocalization,
+  label: OrganizationLabels,
+): ClerkLocalization['organizationProfile'] {
+  const profile = base.organizationProfile;
+  const danger = profile?.profilePage?.dangerSection;
+  const members = profile?.membersPage;
+  const typeName = clerkTemplate(label.typeName);
+  return {
+    ...profile,
+    navbar: {
+      ...profile?.navbar,
+      title: label.title,
+      description: label.description,
+      general: label.general,
+      members: label.members,
+    },
+    start: {
+      ...profile?.start,
+      headerTitle__general: label.general,
+      headerTitle__members: label.members,
+      profileSection: {
+        ...profile?.start?.profileSection,
+        title: label.profileTitle,
+        primaryButton: label.updateProfile,
+        uploadAction__title: label.logo,
+      },
+    },
+    profilePage: {
+      ...profile?.profilePage,
+      title: label.updateProfile,
+      successMessage: label.profileUpdated,
+      dangerSection: {
+        ...danger,
+        title: label.danger,
+        leaveOrganization: {
+          ...danger?.leaveOrganization,
+          title: label.leaveTitle,
+          messageLine1: label.leaveConfirm,
+          messageLine2: label.irreversible,
+          actionDescription: typeName,
+          successMessage: label.leaveDone,
+        },
+        deleteOrganization: {
+          ...danger?.deleteOrganization,
+          title: label.deleteTitle,
+          messageLine1: label.deleteConfirm,
+          messageLine2: label.irreversible,
+          actionDescription: typeName,
+          successMessage: label.deleteDone,
+        },
+      },
+    },
+    membersPage: {
+      ...members,
+      action__invite: label.invite,
+      detailsTitle__emptyRow: label.noMembers,
+      start: {
+        ...members?.start,
+        headerTitle__members: label.members,
+        headerTitle__invitations: label.invitations,
+        headerTitle__requests: label.requests,
+      },
+      activeMembersTab: {
+        ...members?.activeMembersTab,
+        tableHeader__user: label.user,
+        tableHeader__joined: label.joined,
+        tableHeader__role: label.role,
+        tableHeader__actions: label.actions,
+        menuAction__remove: label.removeMember,
+      },
+      invitedMembersTab: {
+        ...members?.invitedMembersTab,
+        tableHeader__invited: label.invited,
+        menuAction__revoke: label.revokeInvitation,
+      },
+      invitationsTab: { ...members?.invitationsTab, table__emptyRow: label.noInvitations },
+      requestsTab: {
+        ...members?.requestsTab,
+        tableHeader__requested: label.requested,
+        menuAction__approve: label.approve,
+        menuAction__reject: label.reject,
+        table__emptyRow: label.noRequests,
+      },
+    },
+    invitePage: {
+      ...profile?.invitePage,
+      title: label.inviteTitle,
+      subtitle: label.inviteSubtitle,
+      formButtonPrimary__continue: label.sendInvitations,
+      selectDropdown__role: label.selectRole,
+      successMessage: label.invitationsSent,
+      detailsTitle__inviteFailed: clerkTemplate(label.inviteFailed),
     },
   };
 }

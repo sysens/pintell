@@ -96,7 +96,10 @@ Documents keep **Pintell's ids**. A feed document is matched to a stored public 
 this order: the aggregator id already recorded on it (`documents.ifi_id`, unique), the same
 id (the aggregator imported Pintell's rows with their ids, DESIGN §8), the hash of its
 normalised URL (`url_hash`), and — for a captured file without a URL — its SHA-256. A row
-already mapped to another aggregator id is never taken by a weaker match. Only a document
+already mapped to another aggregator id is never taken by a weaker match. A notice that
+names the same page under another id (the aggregator spells `https://www.cepo.cd` and
+`https://www.cepo.cd/` as two documents) links to the row holding its URL, and the row
+keeps its mapping; only a document's own change under such an id is reported. Only a document
 Pintell has never seen gets a new row, under the aggregator's UUIDv7 (`source_key =
 ifi:<id>` for a captured one). Every reference in a feed event goes through this mapping.
 

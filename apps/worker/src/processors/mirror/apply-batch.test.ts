@@ -180,16 +180,29 @@ describe('applyBatch', () => {
     ]);
   });
 
-  it('gives one stored row to one aggregator id when two share its URL', async () => {
+  it('gives one stored row to one aggregator id when two share its URL, and links the notice once', async () => {
     const store = new MemoryMirrorStore();
     const mine = storedDocument();
     store.data.documents.set(mine.id ?? '', mine);
     const outcome = await apply(store, [
       noticeChange({ documents: [noticeDocument(), noticeDocument({ id: OTHER_ID })] }),
     ]);
-    // The first keeps the row; the second cannot take it or its URL, and is reported.
+    // The first keeps the row; the second is the same page and links to it.
     expect(store.data.documents.get(mine.id ?? '')?.ifiId).toBe(TOR_ID);
     expect([...store.data.documents.keys()]).toEqual([mine.id]);
-    expect(outcome.conflicts).toMatchObject([{ entity: 'document', entityId: OTHER_ID }]);
+    expect(store.data.links.get(NOTICE_ID)?.map((link) => link.documentId)).toEqual([mine.id]);
+    expect(outcome.conflicts).toEqual([]);
+  });
+
+  it('links a notice to the row holding its URL under another aggregator id, without remapping it', async () => {
+    const store = new MemoryMirrorStore();
+    // `https://www.cepo.cd` mapped first; a later notice spells it `https://www.cepo.cd/`.
+    const held = storedDocument({ ifiId: OTHER_ID });
+    store.data.documents.set(held.id ?? '', held);
+    const outcome = await apply(store, [noticeChange()]);
+    expect(store.data.documents.get(held.id ?? '')?.ifiId).toBe(OTHER_ID);
+    expect([...store.data.documents.keys()]).toEqual([held.id]);
+    expect(store.data.links.get(NOTICE_ID)?.map((link) => link.documentId)).toEqual([held.id]);
+    expect(outcome.conflicts).toEqual([]);
   });
 });

@@ -1,7 +1,6 @@
 import {
   type ClaudeAccess,
   type ClaudeClient,
-  claudeRoute,
   createConfiguredClaudeClient,
   withCallRecorder,
 } from '@pintell/ai';
@@ -25,7 +24,6 @@ import {
   ANALYTICS,
   AUTHZ,
   CLAUDE_CLIENT,
-  CLAUDE_ROUTE,
   CONTACT_TELEGRAM,
   DATABASE,
   DATABASE_HANDLE,
@@ -40,13 +38,9 @@ import {
 /** A liveness probe only needs the first bytes: a live host answers, a dead one does not. */
 const LIVENESS_MAX_BYTES = 256 * 1024;
 
-/** How this worker reaches Claude: a gateway, Anthropic's API, or not at all. */
+/** How this worker reaches Claude: Anthropic's API, or not at all without a key. */
 export function claudeAccess(env: WorkerEnv): ClaudeAccess {
-  return {
-    anthropicApiKey: env.ANTHROPIC_API_KEY,
-    gatewayUrl: env.LLM_GATEWAY_URL,
-    gatewayApiKey: env.LLM_GATEWAY_API_KEY,
-  };
+  return { anthropicApiKey: env.ANTHROPIC_API_KEY };
 }
 
 function connectionProviders(env: WorkerEnv, logger: Logger): Provider[] {
@@ -138,7 +132,6 @@ function clientProviders(env: WorkerEnv, settings: WorkerSettings): Provider[] {
       },
       inject: [DATABASE, LOGGER],
     },
-    { provide: CLAUDE_ROUTE, useValue: claudeRoute(claudeAccess(env)) },
     {
       provide: SEARCH_PROVIDER,
       useFactory: (claude: ClaudeClient | null) =>
@@ -147,11 +140,7 @@ function clientProviders(env: WorkerEnv, settings: WorkerSettings): Provider[] {
             env.GEMINI_API_KEY === undefined
               ? null
               : new GeminiRestSearchProvider(env.GEMINI_API_KEY),
-          // Claude's web search is a server tool of Anthropic's API; no gateway carries it.
-          anthropic:
-            claude === null || claudeRoute(claudeAccess(env)) !== 'anthropic'
-              ? null
-              : new ClaudeSearchProvider(claude),
+          anthropic: claude === null ? null : new ClaudeSearchProvider(claude),
         }),
       inject: [CLAUDE_CLIENT],
     },

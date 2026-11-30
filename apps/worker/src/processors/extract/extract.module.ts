@@ -1,6 +1,5 @@
 import {
   type ClaudeClient,
-  type ClaudeRoute,
   EvidenceReader,
   type ModelSettings,
   ProjectReader,
@@ -9,7 +8,7 @@ import {
 import { Injectable, Module } from '@nestjs/common';
 
 import type { WorkerSettings } from '../../config/env.js';
-import { CLAUDE_CLIENT, CLAUDE_ROUTE, WORKER_SETTINGS } from '../../infra/tokens.js';
+import { CLAUDE_CLIENT, WORKER_SETTINGS } from '../../infra/tokens.js';
 import {
   type BoundHandler,
   type QueueProcessor,
@@ -128,12 +127,9 @@ export class ExtractProcessor implements QueueProcessor {
     },
     {
       provide: REQUIREMENT_EXTRACTOR,
-      useFactory: (
-        client: ClaudeClient | null,
-        settings: Partial<ModelSettings>,
-        route: ClaudeRoute,
-      ) => createExtractor(client, settings, route),
-      inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS, CLAUDE_ROUTE],
+      useFactory: (client: ClaudeClient | null, settings: Partial<ModelSettings>) =>
+        createExtractor(client, settings),
+      inject: [CLAUDE_CLIENT, EXTRACTION_MODEL_SETTINGS],
     },
     {
       provide: SCAN_TRANSCRIBER,

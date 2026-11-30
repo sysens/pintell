@@ -9,7 +9,6 @@ import {
 } from '../core/claude-call.js';
 import type { ClaudeClient, ClaudeMessage, ClaudeRequest } from '../core/claude-client.js';
 import { type AiFailure, isTransientFailure } from '../core/failure.js';
-import { UnsupportedGatewayRequestError } from '../core/gateway/gateway-request.js';
 import { DEFAULT_CLAUDE_MODEL, type ModelSettings } from '../core/models.js';
 import { buildClaudeRequest } from '../core/request.js';
 import { illegibleMarks, parsePages } from './page-text.js';
@@ -214,11 +213,7 @@ export class ScanTranscriber {
       });
     } catch (caught) {
       const error = ensureError(caught);
-      // A gateway carries text only; a PDF cannot reach the model through one.
-      const reason =
-        error instanceof UnsupportedGatewayRequestError
-          ? 'not_configured'
-          : classifySdkError(error);
+      const reason = classifySdkError(error);
       if (reason === null) {
         throw error;
       }

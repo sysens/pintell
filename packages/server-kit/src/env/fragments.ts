@@ -106,13 +106,6 @@ export const anthropicEnv = z.object({
     .string()
     .regex(/^sk-ant-\S+$/, 'must be an Anthropic API key (sk-ant-…)')
     .optional(),
-  /**
-   * An OpenAI-compatible gateway serving Claude models (`https://cleanapis.com/v1`),
-   * used instead of Anthropic's API when it and its key are both set. Model ids
-   * (EXTRACTION_MODEL, CHAT_MODEL, …) are then the gateway's (`claude-sonnet-5`).
-   */
-  LLM_GATEWAY_URL: envUrl(['https']).optional(),
-  LLM_GATEWAY_API_KEY: z.string().min(20, 'is too short to be an API key').optional(),
 });
 
 export const geminiEnv = z.object({

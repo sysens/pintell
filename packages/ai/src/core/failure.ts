@@ -26,7 +26,7 @@ export const AI_FAILURE_REASONS = [
   'connection',
   'authentication',
   'permission_denied',
-  /** HTTP 402: the provider or gateway account has no balance left. */
+  /** HTTP 402: the provider account has no balance left. */
   'payment_required',
   'bad_request',
   'not_found',

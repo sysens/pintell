@@ -7,7 +7,6 @@ export const pipelineAiUsageEn = {
     window: 'Window',
     days: '{days, plural, one {# day} other {# days}}',
     route: {
-      gateway: 'Claude is reached through the {gateway} gateway.',
       anthropic: "Claude is reached through Anthropic's API.",
       none: 'No model is configured: every AI feature is off.',
     },

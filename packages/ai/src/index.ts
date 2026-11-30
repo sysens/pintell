@@ -25,17 +25,7 @@ export {
   TextListenerError,
 } from './core/claude-client.js';
 export { type AiCallRecord, type AiCallSink, withCallRecorder } from './core/call-recorder.js';
-export {
-  type ClaudeAccess,
-  claudeRoute,
-  type ClaudeRoute,
-  createConfiguredClaudeClient,
-} from './core/client-factory.js';
-export {
-  createGatewayClaudeClient,
-  type GatewayClientOptions,
-} from './core/gateway/gateway-client.js';
-export { UnsupportedGatewayRequestError } from './core/gateway/gateway-request.js';
+export { type ClaudeAccess, createConfiguredClaudeClient } from './core/client-factory.js';
 export {
   addUsage,
   costOfLines,
@@ -43,7 +33,6 @@ export {
   MODEL_PRICES,
   type ModelPrice,
   priceFor,
-  publishGatewayPrices,
   type TokenUsage,
   totalInputTokens,
   type UsageLine,

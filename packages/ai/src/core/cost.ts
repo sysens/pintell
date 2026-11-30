@@ -16,17 +16,18 @@ function priced(input: number, output: number, cacheRead = input * 0.1): ModelPr
 }
 
 /**
- * Published per-model rates (bundled Claude API documentation, 2026-09).
+ * Published per-model rates (bundled Claude API documentation, 2026-11).
  * Recorded here rather than fetched so a run is costed at the price that was
  * true when it ran; a run re-costed later against a changed list is not a
- * measurement. Opus 5.5 and Fable 5.1 publish their own cache-read rates
- * (0.05× and 0.025×), which the generic 0.1× would overstate. Opus 4.8 is
- * listed because the refusal fallback bills its attempts at the fallback
- * model's rates.
+ * measurement. Opus 5.5, Sonnet 5.5 and Fable 5.1 publish their own
+ * cache-read rates (0.05×, 0.05× and 0.025×), which the generic 0.1× would
+ * overstate. Opus 4.8 and Sonnet 5 are listed because the refusal fallback
+ * bills its attempts at the fallback model's rates.
  */
 export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
   'claude-opus-5': priced(5, 25),
   'claude-opus-5-5': priced(4, 20, 0.2),
+  'claude-sonnet-5-5': priced(2, 10, 0.1),
   'claude-sonnet-5': priced(2, 10),
   'claude-haiku-4-5': priced(1, 5),
   'claude-fable-5': priced(10, 50),
@@ -55,31 +56,9 @@ export interface UsageLine {
   usage: TokenUsage;
 }
 
-/**
- * Rates a model gateway publishes for what it serves, keyed by the model id its
- * answers carry (`cleanapis.com/claude-sonnet-5`, see core/gateway). A gateway
- * bills by its own list, not Anthropic's, so its runs are costed at it.
- */
-const gatewayPrices = new Map<string, ModelPrice>();
-
-export function publishGatewayPrices(prices: ReadonlyMap<string, ModelPrice>): void {
-  for (const [model, price] of prices) {
-    gatewayPrices.set(model, price);
-  }
-}
-
-/**
- * A model's rates: a gateway's own when it published them, else the
- * published Claude rates of the model behind the gateway prefix — an
- * estimate rather than the 0 that would let a spend cap never trip.
- */
+/** A model's published rates, a dated snapshot priced as its family; null when unpriced. */
 export function priceFor(model: string): ModelPrice | null {
-  const published = gatewayPrices.get(model);
-  if (published !== undefined) {
-    return published;
-  }
-  const bare = model.slice(model.lastIndexOf('/') + 1).replace(/\.(\d)/gu, '-$1');
-  const key = matchModelKey(bare, Object.keys(MODEL_PRICES));
+  const key = matchModelKey(model, Object.keys(MODEL_PRICES));
   return key === null ? null : (MODEL_PRICES[key] ?? null);
 }
 

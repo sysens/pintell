@@ -53,7 +53,6 @@ export class AiUsageService {
       checkedAt: now.toISOString(),
       windowDays: days,
       route: this.settings.aiRoute,
-      gateway: this.settings.aiGateway,
       extraction: {
         automatic: this.settings.extractionEnabled,
         dailyCapUsd: money(this.settings.extractionDailyCapUsd),

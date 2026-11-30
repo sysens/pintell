@@ -2,7 +2,6 @@ import { APIConnectionError, InternalServerError } from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
 
 import { message, refusal, ScriptedClaude } from '../__fixtures__/claude.js';
-import { UnsupportedGatewayRequestError } from '../core/gateway/gateway-request.js';
 import { type PageBatch, ScanTranscriber, transcriptionMaxTokens } from './scan-transcriber.js';
 import { pageMarker, TRANSCRIPTION_SYSTEM_PROMPT } from './transcription-prompt.js';
 
@@ -106,15 +105,6 @@ describe('ScanTranscriber', () => {
     const result = await transcriber(new ScriptedClaude([reset, reset])).transcribe([batch(1, 2)]);
     expect(result).toMatchObject({ pages: [], missingPages: [1, 2], calls: [] });
     expect(result.failure?.reason).toBe('connection');
-  });
-
-  it('reports a gateway, which cannot carry a PDF, instead of throwing', async () => {
-    const gateway = new UnsupportedGatewayRequestError('a document content block');
-    const claude = new ScriptedClaude([gateway]);
-    const result = await transcriber(claude).transcribe([batch(1, 1)]);
-    expect(result.failure?.reason).toBe('not_configured');
-    // Not a failure a second request would fix.
-    expect(claude.calls).toBe(1);
   });
 
   it('lets a programmer error surface', async () => {

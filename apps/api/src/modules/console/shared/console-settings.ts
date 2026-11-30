@@ -21,8 +21,6 @@ const consoleEnvSchema = z.object({
   APP_ENV: z.string().trim().min(1).max(32).optional(),
   NODE_ENV: z.string().trim().min(1).max(32).default('development'),
   ANTHROPIC_API_KEY: z.string().optional(),
-  LLM_GATEWAY_URL: z.string().optional(),
-  LLM_GATEWAY_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   INGEST_FOCUS_ONLY: envBoolean(true),
   FOCUS_COUNTRY_GROUP: z
@@ -62,11 +60,10 @@ export interface ConsoleSettings {
   readonly extractionEnabled: boolean;
   readonly indexingEnabled: boolean;
   readonly rfpInTorCompliance: boolean;
-  /** An Anthropic key or a model gateway is configured: L2/L3 can run. */
+  /** An Anthropic key is configured: L2/L3 can run. */
   readonly modelAvailable: boolean;
-  /** How Claude is reached, and the gateway's host when through one (never its key). */
-  readonly aiRoute: 'gateway' | 'anthropic' | 'none';
-  readonly aiGateway: string | null;
+  /** How Claude is reached: Anthropic's API, or not at all without a key. */
+  readonly aiRoute: 'anthropic' | 'none';
   /** A Gemini key is configured: embeddings can run. */
   readonly embeddingsAvailable: boolean;
   readonly staleSyncMinutes: number;
@@ -77,11 +74,8 @@ export interface ConsoleSettings {
   readonly analysisDailyLimit: number;
 }
 
-/** Anthropic's API, or a gateway serving Claude (both of its settings present). */
+/** Anthropic's API when its key is set. */
 function aiRoute(env: z.output<typeof consoleEnvSchema>): ConsoleSettings['aiRoute'] {
-  if (env.LLM_GATEWAY_URL !== undefined && env.LLM_GATEWAY_API_KEY !== undefined) {
-    return 'gateway';
-  }
   return env.ANTHROPIC_API_KEY === undefined ? 'none' : 'anthropic';
 }
 
@@ -101,8 +95,6 @@ export function loadConsoleSettings(source: EnvSource = process.env): ConsoleSet
     rfpInTorCompliance: env.RFP_IN_TOR_COMPLIANCE,
     modelAvailable: aiRoute(env) !== 'none',
     aiRoute: aiRoute(env),
-    aiGateway:
-      aiRoute(env) === 'gateway' ? (URL.parse(env.LLM_GATEWAY_URL ?? '')?.hostname ?? null) : null,
     embeddingsAvailable: env.GEMINI_API_KEY !== undefined,
     staleSyncMinutes: env.CONSOLE_STALE_SYNC_MINUTES,
     extractionDailyCapUsd: env.EXTRACTION_DAILY_CAP_USD,

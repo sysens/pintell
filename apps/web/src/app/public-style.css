@@ -78,9 +78,26 @@
 }
 
 [data-slot='frame-panel'],
-[data-slot='list-card'] {
+[data-slot='list-card'],
+[data-slot='card'],
+[data-slot='alert'] {
   border-radius: 0;
   box-shadow: none;
+}
+
+/* List rows (tenders, projects): a larger title, the meta line in uppercase mono. */
+[data-slot='list-card-title'] {
+  font-size: 1.0625rem;
+}
+
+[data-slot='list-card-meta'] {
+  @apply label-mono;
+}
+
+/* Card titles read like the section titles of the record pages: short, in wide capitals. */
+[data-slot='card-title'] {
+  @apply text-display;
+  font-size: 0.9375rem;
 }
 
 /* The raised search field becomes a pill once its parts sit in one row. */
@@ -89,4 +106,12 @@
     border-radius: 9999px;
     padding-left: 0.75rem;
   }
+}
+
+/* Badges: uppercase mono pills, like the rest of the site's small labels. */
+[data-slot='badge'] {
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }

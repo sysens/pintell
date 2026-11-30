@@ -30,6 +30,13 @@ export const webAwardsUz = {
   },
   count: '{count, plural, other {# ta shartnoma}}',
   resultsHeading: 'Shartnomalar',
+  columns: {
+    date: 'Sana',
+    contract: 'Shartnoma',
+    winner: 'Gʻolib',
+    price: 'Qiymati',
+    bidders: 'Ishtirokchilar',
+  },
   groups: {
     awarded: 'Gʻolib',
     evaluated: 'Shuningdek baholanganlar',

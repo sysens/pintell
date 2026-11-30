@@ -26,7 +26,7 @@ export function TeamLeadsTable({ leads }: { leads: readonly TeamLeadRow[] }) {
   const t = useTranslations('webCompanies.leads');
   const locale = useLocale();
   return (
-    <div className="bg-card overflow-hidden rounded-lg border">
+    <div className="border-heading overflow-hidden border-t">
       <Table>
         <TableCaption className="sr-only">{t('caption')}</TableCaption>
         <TableHeader>

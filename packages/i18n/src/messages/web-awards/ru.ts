@@ -31,6 +31,13 @@ export const webAwardsRu = {
   count:
     '{count, plural, one {# контракт} few {# контракта} many {# контрактов} other {# контракта}}',
   resultsHeading: 'Контракты',
+  columns: {
+    date: 'Дата',
+    contract: 'Контракт',
+    winner: 'Победитель',
+    price: 'Стоимость',
+    bidders: 'Участники',
+  },
   groups: {
     awarded: 'Победитель',
     evaluated: 'Также оценены',

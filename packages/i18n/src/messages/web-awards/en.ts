@@ -29,6 +29,13 @@ export const webAwardsEn = {
   },
   count: '{count, plural, one {# contract} other {# contracts}}',
   resultsHeading: 'Contracts',
+  columns: {
+    date: 'Date',
+    contract: 'Contract',
+    winner: 'Winner',
+    price: 'Price',
+    bidders: 'Bidders',
+  },
   groups: {
     awarded: 'Won by',
     evaluated: 'Also evaluated',

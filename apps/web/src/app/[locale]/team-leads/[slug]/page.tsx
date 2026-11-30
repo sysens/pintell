@@ -64,6 +64,7 @@ export default async function TeamLeadPage({ params }: Props) {
   return (
     <>
       <RecordHeader
+        tone="stage"
         title={lead.name}
         eyebrow={t('eyebrow')}
         media={<RecordAvatar name={lead.name} photoUrl={lead.photoUrl} shape="person" size="xl" />}
@@ -120,8 +121,8 @@ export default async function TeamLeadPage({ params }: Props) {
           },
         ]}
       />
-      <div className="bg-canvas flex-1">
-        <Container className="flex flex-col gap-5 py-6 sm:py-8">
+      <div className="bg-background flex-1">
+        <Container className="flex flex-col gap-5 pb-12 sm:pb-16">
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="flex min-w-0 flex-col gap-5">
               {lead.bio === null && lead.summary === null ? null : (

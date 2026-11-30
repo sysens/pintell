@@ -117,7 +117,7 @@ export default async function ExpertsPage({ params, searchParams }: Props) {
                   }
                 />
               ) : (
-                <ul className="flex flex-col gap-3">
+                <ul className="border-heading flex flex-col border-t">
                   {result.items.map((expert) => (
                     <li key={expert.id}>
                       <ExpertCard expert={expert} query={query} />

@@ -66,10 +66,10 @@ export const webExpertsEn = {
     languages: 'Languages',
     degree: 'Education',
     linkedin: 'LinkedIn profile',
-    moreSkills: '+{count} more',
+    more: '+{count} more',
     filterBy: 'Show only experts with {name}',
     removeFilter: 'Stop filtering by {name}',
-    years: '{count, plural, one {# year of experience} other {# years of experience}}',
+    experience: '{count, plural, one {year of experience} other {years of experience}}',
   },
   profile: {
     metaTitle: 'Expert profile',

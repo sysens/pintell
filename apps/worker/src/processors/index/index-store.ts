@@ -4,7 +4,7 @@ import {
   documents,
   documentSpans,
   documentTexts,
-  isOpportunityNotice,
+  isOpenOpportunity,
   noticeDocuments,
   notices,
   similarAwards,
@@ -18,7 +18,7 @@ import {
   warmVectorIndexes,
 } from '@pintell/search';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, arrayOverlaps, asc, eq, gte, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DATABASE } from '../../infra/tokens.js';
@@ -147,8 +147,7 @@ export class DrizzleIndexStore extends IndexStore {
       .from(notices)
       .where(
         and(
-          isOpportunityNotice(),
-          gte(notices.deadlineAt, query.now),
+          isOpenOpportunity(query.now),
           query.members === null ? undefined : arrayOverlaps(notices.countries, [...query.members]),
           sql`${newest} < ${query.staleBefore.toISOString()}::timestamptz`,
         ),

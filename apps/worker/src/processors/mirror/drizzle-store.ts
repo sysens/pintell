@@ -1,13 +1,13 @@
 import type { Database } from '@pintell/db';
 import {
-  isOpportunityNotice,
+  isOpenOpportunity,
   mirrorDiscrepancies,
   mirrorState,
   noticeDocuments,
   notices,
 } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, arrayOverlaps, eq, gte, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, eq, inArray, notInArray, sql } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
 import { upsertDiscrepancies } from './discrepancy-writes.js';
@@ -150,8 +150,7 @@ export class DrizzleMirrorStore extends MirrorStore {
       .where(
         and(
           inArray(noticeDocuments.documentId, [...documentIds]),
-          isOpportunityNotice(),
-          gte(notices.deadlineAt, now),
+          isOpenOpportunity(now),
           countries === null ? undefined : arrayOverlaps(notices.countries, [...countries]),
           sql`${notices.upstreamDeletedAt} is null`,
         ),

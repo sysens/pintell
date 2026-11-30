@@ -2,6 +2,7 @@ import type { JsonObject } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
 import {
   complianceScores,
+  isClosedByIssuer,
   isOpportunityNotice,
   notices,
   notifications,
@@ -65,6 +66,7 @@ export class DrizzleReminderStore extends ReminderStore {
       .where(
         and(
           isOpportunityNotice(),
+          sql`not ${isClosedByIssuer()}`,
           gt(notices.deadlineAt, now),
           lte(notices.deadlineAt, until),
           eq(organizations.status, 'confirmed'),

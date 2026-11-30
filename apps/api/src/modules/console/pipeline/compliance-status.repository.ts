@@ -5,12 +5,12 @@ import {
   documents,
   expertPositions,
   extractionRuns,
-  isOpportunityNotice,
+  isOpenOpportunity,
   noticeDocuments,
   notices,
   requirements,
 } from '@pintell/db/schema';
-import { arrayOverlaps, desc, eq, gte, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { arrayOverlaps, desc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../../infrastructure/database/database.module.js';
 import { countAll, isoInstant } from '../shared/sql.js';
@@ -58,7 +58,7 @@ export interface RunTotals {
  */
 export function activeNoticeCondition(now: Date, members: readonly string[] | null): SQL {
   const today = now.toISOString().slice(0, 10);
-  const base = sql`${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)} and (${notices.noticeDate} is null or ${notices.noticeDate} <= ${today})`;
+  const base = sql`${isOpenOpportunity(now)} and (${notices.noticeDate} is null or ${notices.noticeDate} <= ${today})`;
   if (members === null) {
     return base;
   }

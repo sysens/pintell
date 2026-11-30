@@ -5,6 +5,7 @@ import {
   isActionable,
   isAward,
   isBiddingOpen,
+  isClosedByIssuer,
   isFocus,
   isOpen,
   isOpportunity,
@@ -168,5 +169,26 @@ describe('the stage-1 focus feed', () => {
     expect(tenderStage({ noticeType: type, deadlineAt: inDays(14) }, NOW)).toBe('open');
     expect(tenderStage({ noticeType: type, deadlineAt: inDays(-1) }, NOW)).toBe('closed');
     expect(tenderStage({ noticeType: type, deadlineAt: null }, NOW)).toBe('information');
+  });
+
+  it('closes an opportunity its issuer closed or cancelled, whatever its deadline', () => {
+    // EBRD-47452136: "closed for response" in ECEPP on 2026-11-29 with a 7 Dec deadline.
+    const closed = {
+      noticeType: 'Invitation for Bids',
+      deadlineAt: inDays(8),
+      noticeStatus: 'Closed',
+    };
+    expect(tenderStage(closed, NOW)).toBe('closed');
+    expect(isActionable(closed, NOW)).toBe(false);
+    expect(isFocus({ ...closed, countries: ['Uzbekistan'] }, NOW)).toBe(false);
+    expect(tenderStage({ ...closed, noticeStatus: ' cancelled ' }, NOW)).toBe('closed');
+    expect(tenderStage({ ...closed, deadlineAt: null }, NOW)).toBe('closed');
+    // Every other status keeps the deadline rule; a closed award stays an award.
+    for (const status of ['Active', 'Open', 'Published', 'Information Only', null, undefined]) {
+      expect(tenderStage({ ...closed, noticeStatus: status }, NOW)).toBe('open');
+    }
+    expect(tenderStage({ ...closed, noticeType: 'Contract Award' }, NOW)).toBe('awarded');
+    expect(isClosedByIssuer('CLOSED')).toBe(true);
+    expect(isClosedByIssuer('Closed for clarification')).toBe(false);
   });
 });

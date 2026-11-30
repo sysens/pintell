@@ -1,5 +1,5 @@
 import type { Database } from '@pintell/db';
-import { isOpportunityNotice, notices, projects } from '@pintell/db/schema';
+import { isOpenOpportunity, notices, projects } from '@pintell/db/schema';
 import type { JobPayload } from '@pintell/jobs';
 import {
   type ProjectScheduleState,
@@ -12,7 +12,6 @@ import {
   arrayOverlaps,
   eq,
   gt,
-  gte,
   inArray,
   isNotNull,
   isNull,
@@ -69,8 +68,7 @@ export class DrizzleProjectSweepStore extends ProjectSweepStore {
       .where(
         and(
           eq(notices.source, 'worldbank'),
-          isOpportunityNotice(),
-          gte(notices.deadlineAt, now),
+          isOpenOpportunity(now),
           isNotNull(notices.projectId),
           sql`not exists (select 1 from ${projects} where ${projects.id} = ${notices.projectId})`,
           inGroup,

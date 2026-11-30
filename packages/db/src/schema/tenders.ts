@@ -1,9 +1,10 @@
 import {
+  ISSUER_CLOSED_NOTICE_STATUSES,
   type JsonValue,
   OPPORTUNITY_NOTICE_TYPES,
   type OpportunityDetails,
 } from '@pintell/contracts';
-import { type SQL, sql } from 'drizzle-orm';
+import { gte, type SQL, sql } from 'drizzle-orm';
 import { check, date, index, jsonb, pgTable, real, text, varchar } from 'drizzle-orm/pg-core';
 
 import { users } from './accounts.js';
@@ -33,6 +34,11 @@ function quoteLiteral(value: string): string {
  * `isOpportunityNotice` rather than `inArray`.
  */
 const OPPORTUNITY_TYPES_SQL = sql.raw(`(${OPPORTUNITY_NOTICE_TYPES.map(quoteLiteral).join(', ')})`);
+
+/** `ISSUER_CLOSED_NOTICE_STATUSES` (lower case) as a literal SQL list. */
+const ISSUER_CLOSED_STATUSES_SQL = sql.raw(
+  `(${ISSUER_CLOSED_NOTICE_STATUSES.map(quoteLiteral).join(', ')})`,
+);
 
 /**
  * One procurement notice from any mirrored source, or entered by an operator.
@@ -251,6 +257,29 @@ export const notices = pgTable(
  */
 export function isOpportunityNotice(): SQL {
   return sql`(${notices.noticeType} in ${OPPORTUNITY_TYPES_SQL} and ${notices.upstreamDeletedAt} is null)`;
+}
+
+/**
+ * The issuer closed or cancelled the notice (domain `isClosedByIssuer`): it is
+ * no longer open, whatever its deadline. The feed's lifecycle sends these
+ * statuses (docs/MIRROR.md); a closed notice still counts as an opportunity,
+ * in the `closed` stage, so archives and statistics keep it.
+ */
+export function isClosedByIssuer(): SQL {
+  return sql`(lower(btrim(coalesce(${notices.noticeStatus}, ''))) in ${ISSUER_CLOSED_STATUSES_SQL})`;
+}
+
+/**
+ * An opportunity a bidder can still respond to (domain `isActionable`): its
+ * deadline has not passed and its issuer has not closed or cancelled it. Every
+ * "open" list, count, reminder and follow-up states this, never its own
+ * `isOpportunityNotice() and deadline_at >= now`.
+ *
+ * `now` goes through a column operator (`gte`), never a bare template
+ * parameter: drizzle's postgres-js driver does not serialise a raw `Date`.
+ */
+export function isOpenOpportunity(now: Date): SQL {
+  return sql`(${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)} and not ${isClosedByIssuer()})`;
 }
 
 /**

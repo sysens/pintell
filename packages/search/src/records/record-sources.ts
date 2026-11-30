@@ -5,9 +5,9 @@ import {
   openTendersRecord,
 } from '@pintell/ai/chat';
 import { ensureError, type TenderCategory } from '@pintell/contracts';
-import { type Executor, isOpportunityNotice, notices } from '@pintell/db';
+import { type Executor, isOpenOpportunity, notices } from '@pintell/db';
 import { DEFAULT_COUNTRY_GROUP, groupCountries, isActionable } from '@pintell/domain/tenders';
-import { and, arrayOverlaps, asc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, asc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 
 /**
  * Facts from our own tables that a chat answer may cite (parity L-36): live
@@ -48,8 +48,7 @@ export function openTendersQuery(db: Executor, input: OpenTendersQueryInput) {
     .from(notices)
     .where(
       and(
-        isOpportunityNotice(),
-        gte(notices.deadlineAt, input.now),
+        isOpenOpportunity(input.now),
         or(isNull(notices.noticeDate), lte(notices.noticeDate, today)),
         input.countries === null
           ? undefined
@@ -69,6 +68,7 @@ export function currentNoticeQuery(db: Executor, noticeId: string) {
       projectName: notices.projectName,
       country: notices.country,
       noticeType: notices.noticeType,
+      noticeStatus: notices.noticeStatus,
       deadlineAt: notices.deadlineAt,
     })
     .from(notices)
@@ -137,7 +137,10 @@ export class RecordSources {
       country: row.country ?? 'not stated',
       noticeType: row.noticeType ?? 'not stated',
       deadline: row.deadlineAt === null ? null : this.formatDeadline(row.deadlineAt),
-      open: isActionable({ noticeType: row.noticeType, deadlineAt: row.deadlineAt }, this.now()),
+      open: isActionable(
+        { noticeType: row.noticeType, deadlineAt: row.deadlineAt, noticeStatus: row.noticeStatus },
+        this.now(),
+      ),
     });
   }
 

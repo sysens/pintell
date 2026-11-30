@@ -123,6 +123,7 @@ describe('recommendation rows', () => {
     funderName: null,
     provenance: 'feed',
     noticeType: 'Invitation for Bids',
+    noticeStatus: 'Active',
     title: null,
     country: 'Uzbekistan',
     countries: ['Kazakhstan', 'Uzbekistan'],

@@ -6,13 +6,13 @@ import {
   documentSpans,
   documentTexts,
   EXTRACTED_TEXT,
-  isOpportunityNotice,
+  isOpenOpportunity,
   noticeDocuments,
   notices,
   notifications,
 } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, arrayOverlaps, eq, exists, gte } from 'drizzle-orm';
+import { and, arrayOverlaps, eq, exists } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DATABASE } from '../../infra/tokens.js';
@@ -211,8 +211,7 @@ export class DrizzleDocumentStore extends DocumentStore {
       .where(
         and(
           eq(noticeDocuments.documentId, documentId),
-          isOpportunityNotice(),
-          gte(notices.deadlineAt, now),
+          isOpenOpportunity(now),
           members === null ? undefined : arrayOverlaps(notices.countries, [...members]),
           scope.requestedOnly
             ? exists(

@@ -8,7 +8,7 @@ import type {
 import type { DatabaseHandle } from '@pintell/db';
 import {
   backfillPartitions,
-  isOpportunityNotice,
+  isOpenOpportunity,
   notices,
   organizations,
   syncRuns,
@@ -64,7 +64,7 @@ export class OverviewRepository {
   async noticeTotals(now: Date): Promise<NoticeTotals> {
     // Instants go through the column operators: a raw Date parameter is not
     // serialised by the driver once Drizzle has replaced its date handling.
-    const open = sql`${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)}`;
+    const open = isOpenOpportunity(now);
     const weekAhead = new Date(now.getTime() + 7 * DAY_MS);
     const [row] = await this.database.db
       .select({

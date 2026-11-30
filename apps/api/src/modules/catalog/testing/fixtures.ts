@@ -30,6 +30,7 @@ export function listRow(overrides: Partial<NoticeListRow> = {}): NoticeListRow {
     funderName: null,
     provenance: 'feed',
     noticeType: 'Request for Expression of Interest',
+    noticeStatus: 'Open',
     title: 'Audit of project financial statements',
     country: 'Uzbekistan',
     countries: ['Uzbekistan', 'Tajikistan', 'uzbekistan', ''],

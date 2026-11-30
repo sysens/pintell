@@ -28,11 +28,15 @@ describe('explorer project conditions', () => {
   it('narrows the focus scope to projects with an open opportunity in the group', () => {
     const query = dialect.sqlToQuery(focusProjectCondition(NOW, ['Uzbekistan', 'Kazakhstan']));
     expect(query.sql).toMatch(
-      /^"notices"\."project_id" in \(select "notices"\."project_id" from "notices" where "notices"\."project_id" is not null and \("notices"\."notice_type" in/,
+      /^"notices"\."project_id" in \(select "notices"\."project_id" from "notices" where "notices"\."project_id" is not null and \(+"notices"\."notice_type" in/,
     );
     // A notice the bank withdrew is no opportunity (docs/MIRROR.md, "Deletes").
     expect(query.sql).toContain('"notices"."upstream_deleted_at" is null');
     expect(query.sql).toContain('"notices"."deadline_at" >= $');
+    // Nor one its issuer closed before the deadline (the feed's lifecycle).
+    expect(query.sql).toContain(
+      `not (lower(btrim(coalesce("notices"."notice_status", ''))) in ('closed', 'cancelled'))`,
+    );
     expect(query.sql).toContain('"notices"."countries" && ');
     expect(query.params).toContain('Kazakhstan');
   });

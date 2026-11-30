@@ -126,7 +126,16 @@ export const OPPORTUNITY_NOTICE_TYPES = [
   'Invitation for Prequalification',
 ] as const;
 
-/** Where a tender sits in its lifecycle, derived from notice type + deadline. */
+/**
+ * Notice statuses with which the issuer ends an opportunity before its
+ * deadline. The feed sends them when a complete walk of the bank's list finds
+ * the notice closed, cancelled or gone (its lifecycle, live since 2026-11-29:
+ * EBRD-47452136 was closed in ECEPP with a 7 Dec deadline). Compared
+ * case-insensitively; every other status keeps its old meaning.
+ */
+export const ISSUER_CLOSED_NOTICE_STATUSES = ['closed', 'cancelled'] as const;
+
+/** Where a tender sits in its lifecycle, derived from notice type, status + deadline. */
 export const TENDER_STAGES = ['open', 'closed', 'awarded', 'information'] as const;
 export const tenderStageSchema = z.enum(TENDER_STAGES);
 export type TenderStage = z.infer<typeof tenderStageSchema>;

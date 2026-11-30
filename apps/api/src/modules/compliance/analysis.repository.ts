@@ -6,7 +6,12 @@ import {
   latestUsableDocumentFetches,
   publicExtractionRuns,
 } from '@pintell/db';
-import { analysisRequests, isOpportunityNotice, notices } from '@pintell/db/schema';
+import {
+  analysisRequests,
+  isClosedByIssuer,
+  isOpportunityNotice,
+  notices,
+} from '@pintell/db/schema';
 import { layerLabel, type RunRecord } from '@pintell/domain/compliance';
 import { and, count, eq, gte, isNull, max, or, sql } from 'drizzle-orm';
 
@@ -63,7 +68,7 @@ export class AnalysisRepository {
     const [row] = await this.database.db
       .select({
         id: notices.id,
-        open: sql<boolean>`${isOpportunityNotice()} and (${or(isNull(notices.deadlineAt), gte(notices.deadlineAt, now))})`,
+        open: sql<boolean>`${isOpportunityNotice()} and not ${isClosedByIssuer()} and (${or(isNull(notices.deadlineAt), gte(notices.deadlineAt, now))})`,
       })
       .from(notices)
       .where(eq(notices.id, noticeId))

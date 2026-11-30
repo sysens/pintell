@@ -31,6 +31,7 @@ export const noticeListColumns = {
   funderName: notices.funderName,
   provenance: notices.provenance,
   noticeType: notices.noticeType,
+  noticeStatus: notices.noticeStatus,
   title: notices.title,
   country: notices.country,
   countries: notices.countries,
@@ -64,6 +65,8 @@ export interface NoticeListRow {
   readonly funderName: string | null;
   readonly provenance: NoticeProvenance;
   readonly noticeType: string | null;
+  /** The issuer's status: `Closed`/`Cancelled` put an opportunity in the `closed` stage. */
+  readonly noticeStatus: string | null;
   readonly title: string | null;
   readonly country: string | null;
   readonly countries: readonly string[];
@@ -137,7 +140,10 @@ export function toTenderListItem(row: NoticeListRow, now: Date): TenderListItem 
     funderName: textOrNull(row.funderName),
     provenance: row.provenance,
     noticeType: row.noticeType ?? '',
-    stage: tenderStage({ noticeType: row.noticeType, deadlineAt: row.deadlineAt }, now),
+    stage: tenderStage(
+      { noticeType: row.noticeType, deadlineAt: row.deadlineAt, noticeStatus: row.noticeStatus },
+      now,
+    ),
     kind: row.kind,
     title: noticeTitle(row),
     countries: countryList(row.country, row.countries),
@@ -163,11 +169,16 @@ export function toTenderListItem(row: NoticeListRow, now: Date): TenderListItem 
 
 /**
  * The stage re-derived for `now`. A cached row keeps its deadline instant, so
- * a tender that closed after the row was cached is not shown as open.
+ * a tender that closed after the row was cached is not shown as open. A
+ * `closed` stage stays closed: the issuer may have closed it before its
+ * deadline (the item no longer carries the status), and time only closes more.
  */
 export function withCurrentStage<
   Item extends Pick<TenderListItem, 'noticeType' | 'deadline' | 'stage'>,
 >(item: Item, now: Date): Item {
   const deadlineAt = item.deadline === null ? null : new Date(item.deadline.at);
+  if (item.stage === 'closed') {
+    return item;
+  }
   return { ...item, stage: tenderStage({ noticeType: item.noticeType, deadlineAt }, now) };
 }

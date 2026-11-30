@@ -1,7 +1,12 @@
 import type { TenderStage } from '@pintell/contracts';
 import { gte, lt, type SQL, sql } from 'drizzle-orm';
 
-import { isOpportunityNotice, notices } from '../schema/tenders.js';
+import {
+  isClosedByIssuer,
+  isOpenOpportunity,
+  isOpportunityNotice,
+  notices,
+} from '../schema/tenders.js';
 
 /**
  * The notice type upstream gives every contract award notice. Mirrors
@@ -19,15 +24,16 @@ export const AWARD_NOTICE_TYPE = 'Contract Award';
  */
 export function stageCondition(stage: TenderStage, now: Date): SQL {
   const opportunity = isOpportunityNotice();
+  const closedByIssuer = isClosedByIssuer();
   switch (stage) {
     case 'open':
-      return sql`(${opportunity} and ${gte(notices.deadlineAt, now)})`;
+      return isOpenOpportunity(now);
     case 'closed':
-      return sql`(${opportunity} and ${lt(notices.deadlineAt, now)})`;
+      return sql`(${opportunity} and (${lt(notices.deadlineAt, now)} or ${closedByIssuer}))`;
     case 'awarded':
       return sql`${notices.noticeType} = ${AWARD_NOTICE_TYPE}`;
     case 'information':
-      return sql`(${notices.noticeType} is null or (${notices.noticeType} <> ${AWARD_NOTICE_TYPE} and not ${opportunity}) or (${opportunity} and ${notices.deadlineAt} is null))`;
+      return sql`(${notices.noticeType} is null or (${notices.noticeType} <> ${AWARD_NOTICE_TYPE} and not ${opportunity}) or (${opportunity} and ${notices.deadlineAt} is null and not ${closedByIssuer}))`;
   }
 }
 
@@ -36,6 +42,7 @@ export function stageExpression(now: Date): SQL<TenderStage> {
   const opportunity = isOpportunityNotice();
   return sql<TenderStage>`case
     when ${notices.noticeType} = ${AWARD_NOTICE_TYPE} then 'awarded'
+    when ${opportunity} and ${isClosedByIssuer()} then 'closed'
     when ${opportunity} and ${gte(notices.deadlineAt, now)} then 'open'
     when ${opportunity} and ${lt(notices.deadlineAt, now)} then 'closed'
     else 'information' end`;

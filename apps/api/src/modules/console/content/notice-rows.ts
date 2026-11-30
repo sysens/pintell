@@ -142,7 +142,10 @@ export function toConsoleNotice(row: NoticeRow, now: Date): ConsoleNotice {
     provenance: row.provenance,
     noticeType: row.noticeType ?? '',
     noticeStatus: row.noticeStatus,
-    stage: tenderStage({ noticeType: row.noticeType, deadlineAt: row.deadlineAt }, now),
+    stage: tenderStage(
+      { noticeType: row.noticeType, deadlineAt: row.deadlineAt, noticeStatus: row.noticeStatus },
+      now,
+    ),
     countries: countriesOf(row),
     projectId: row.projectId,
     referenceNo: row.bidReference,

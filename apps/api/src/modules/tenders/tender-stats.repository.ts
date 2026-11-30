@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { NoticeSource, SyncRunStatus } from '@pintell/contracts';
 import { type DatabaseHandle, startOfUtcDay, tenderFilterWhere } from '@pintell/db';
-import { backfillPartitions, isOpportunityNotice, notices, syncRuns } from '@pintell/db/schema';
-import { desc, gte, inArray, lt, lte, max, min, sql } from 'drizzle-orm';
+import { backfillPartitions, isOpenOpportunity, notices, syncRuns } from '@pintell/db/schema';
+import { desc, inArray, lt, lte, max, min, sql } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
 
@@ -63,7 +63,7 @@ export class TenderStatsRepository {
   bySource(now: Date): Promise<SourceAggregate[]> {
     // Instants go through column operators: the postgres-js driver cannot
     // serialise a bare Date interpolated into a template.
-    const open = sql`${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)}`;
+    const open = isOpenOpportunity(now);
     const today = now.toISOString().slice(0, 10);
     const endOfDay = startOfUtcDay(today, 1);
     return this.database.db

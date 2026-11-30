@@ -1,32 +1,29 @@
 import type { OpportunityKind } from '@pintell/contracts';
-import { Badge, type BadgeProps } from '@pintell/ui';
-import { TelescopeIcon } from 'lucide-react';
+import { cn } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
 
 /**
  * Marks an opportunity that cannot be answered yet: announced (`upcoming`) or
  * expected from a project pipeline (`potential`). It takes the place of the
- * stage badge, since a forecast has no bidding stage of its own.
+ * stage mark, since a forecast has no bidding stage of its own; its square is
+ * dashed, as the opening is not fixed yet.
  */
-export function ForecastBadge({
+export function ForecastMark({
   kind,
-  size = 'lg',
+  className,
 }: {
   kind: Exclude<OpportunityKind, 'current'>;
-  size?: BadgeProps['size'];
+  className?: string;
 }) {
   const t = useTranslations('webTenders.forecast');
   const enums = useTranslations('enums');
   return (
-    <Badge
-      variant="outline"
-      size={size}
-      radius="full"
-      className="text-foreground border-dashed"
+    <span
+      className={cn('label-mono text-heading inline-flex items-center gap-2', className)}
       title={enums(`opportunityKind.${kind}`)}
     >
-      <TelescopeIcon aria-hidden="true" />
+      <span aria-hidden="true" className="border-foreground size-2 shrink-0 border border-dashed" />
       {t('badge', { kind: enums(`opportunityKindShort.${kind}`) })}
-    </Badge>
+    </span>
   );
 }

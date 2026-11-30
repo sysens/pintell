@@ -2,8 +2,8 @@ import type { TenderListItem } from '@pintell/contracts';
 import { ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { ForecastBadge } from '@/components/tenders/forecast-badge';
-import { StageBadge } from '@/components/tenders/stage-badge';
+import { ForecastMark } from '@/components/tenders/forecast-badge';
+import { StageMark } from '@/components/tenders/stage-badge';
 import { Link } from '@/i18n/navigation';
 import { formatCalendarDate } from '@/lib/format/dates';
 import { upstreamLabel } from '@/lib/i18n/upstream';
@@ -50,9 +50,9 @@ export function ProjectTenders({
                 </span>
                 <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                   {notice.kind === 'current' ? (
-                    <StageBadge stage={notice.stage} size="sm" />
+                    <StageMark stage={notice.stage} />
                   ) : (
-                    <ForecastBadge kind={notice.kind} size="sm" />
+                    <ForecastMark kind={notice.kind} />
                   )}
                   {notice.noticeType === ''
                     ? null

@@ -1,29 +1,22 @@
 import type { TenderStage } from '@pintell/contracts';
-import { Badge, type BadgeProps, type BadgeVariant } from '@pintell/ui';
+import { cn } from '@pintell/ui';
 import { useTranslations } from 'next-intl';
 
-const VARIANTS: Readonly<Record<TenderStage, BadgeVariant>> = {
-  open: 'open',
-  closed: 'closed',
-  awarded: 'awarded',
-  information: 'info-light',
+/** The stage is named in text; the square's colour only repeats it. */
+const MARKER: Readonly<Record<TenderStage, string>> = {
+  open: 'bg-success',
+  closed: 'bg-muted-foreground/50',
+  awarded: 'bg-electric',
+  information: 'bg-info',
 };
 
-/** ReUI light status badge with a leading dot: green open, grey closed, navy awarded, blue information. */
-export function StageBadge({
-  stage,
-  size = 'lg',
-  className,
-}: {
-  stage: TenderStage;
-  size?: BadgeProps['size'];
-  className?: string;
-}) {
+/** A tender's stage as the site marks a status: a small coloured square and the word in mono capitals. */
+export function StageMark({ stage, className }: { stage: TenderStage; className?: string }) {
   const t = useTranslations('enums.stage');
   return (
-    <Badge variant={VARIANTS[stage]} size={size} radius="full" className={className}>
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+    <span className={cn('label-mono text-heading inline-flex items-center gap-2', className)}>
+      <span aria-hidden="true" className={cn('size-2 shrink-0', MARKER[stage])} />
       {t(stage)}
-    </Badge>
+    </span>
   );
 }

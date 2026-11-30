@@ -21,7 +21,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { Container } from '@/components/layout/container';
-import { StageBadge } from '@/components/tenders/stage-badge';
+import { StageMark } from '@/components/tenders/stage-badge';
 import { TenderCountdown } from '@/components/tenders/tender-countdown';
 import { Link } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
@@ -90,7 +90,7 @@ export function ToolHeader({ tender, tool }: { tender: TenderDetail; tool: Tende
           }
           meta={
             <>
-              <StageBadge stage={tender.stage} />
+              <StageMark stage={tender.stage} />
               {tender.stage === 'open' && tender.deadline !== null ? (
                 <TenderCountdown deadline={tender.deadline.at} className="h-5.5" />
               ) : null}

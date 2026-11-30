@@ -1,7 +1,6 @@
 'use client';
 
 import type { PartnerSuggestion } from '@pintell/contracts';
-import { Badge } from '@pintell/ui';
 import { HandshakeIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -32,11 +31,19 @@ function PartnerRow({ partner }: { partner: PartnerSuggestion }) {
           <span className="text-muted-foreground text-xs">{country(company.country)}</span>
         )}
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        <Badge variant="secondary">{t('categoryWins', { count: partner.sameCategoryWins })}</Badge>
-        <Badge variant="secondary">{t('countryWins', { count: partner.sameCountryWins })}</Badge>
-        <Badge variant="outline">{t('totalWins', { count: company.wins })}</Badge>
-      </div>
+      <p className="label-mono text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-heading">
+          {t('categoryWins', { count: partner.sameCategoryWins })}
+        </span>
+        <span aria-hidden="true" className="text-muted-foreground/50">
+          /
+        </span>
+        <span>{t('countryWins', { count: partner.sameCountryWins })}</span>
+        <span aria-hidden="true" className="text-muted-foreground/50">
+          /
+        </span>
+        <span>{t('totalWins', { count: company.wins })}</span>
+      </p>
       <details className="text-xs">
         <summary className="text-link cursor-pointer font-semibold">
           {t('evidence', { count: partner.evidence.length })}

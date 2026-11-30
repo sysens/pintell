@@ -6,6 +6,7 @@ import { UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
 
+import { FileField } from '@/components/common/file-field';
 import { useApiClient, useApiErrorMessage } from '@/lib/api/browser';
 import { EVIDENCE_ACCEPT, MAX_EVIDENCE_MB } from '@/lib/profile/evidence';
 import {
@@ -161,15 +162,13 @@ export function EvidenceUploadForm({
           <label htmlFor="evidence-file" className={labelClass}>
             {t('form.file')}
           </label>
-          <Input
+          <FileField
             id="evidence-file"
-            type="file"
             accept={EVIDENCE_ACCEPT}
-            aria-invalid={missing === 'file'}
-            aria-describedby="evidence-file-hint"
-            onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null);
-            }}
+            file={file}
+            invalid={missing === 'file'}
+            describedBy="evidence-file-hint"
+            onFile={setFile}
           />
           <p id="evidence-file-hint" className="text-muted-foreground text-xs">
             {t('form.fileHint', { max: MAX_EVIDENCE_MB })}

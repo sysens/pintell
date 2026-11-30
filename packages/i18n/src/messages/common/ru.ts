@@ -140,6 +140,8 @@ export const commonRu = {
     searchPlaceholder: 'Начните вводить…',
     characters:
       'Осталось {count, plural, one {# символ} few {# символа} many {# символов} other {# символа}}',
+    chooseFile: 'Выбрать файл',
+    noFile: 'Файл не выбран',
   },
   a11y: {
     skipToContent: 'Перейти к основному содержимому',

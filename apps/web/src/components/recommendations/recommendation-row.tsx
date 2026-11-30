@@ -1,12 +1,6 @@
 import type { RecommendationItem } from '@pintell/contracts';
-import { Badge, Button, Frame, FrameFooter, type BadgeVariant } from '@pintell/ui';
-import {
-  ArrowRightIcon,
-  CircleCheckIcon,
-  CircleHelpIcon,
-  CircleXIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { Button, cn } from '@pintell/ui';
+import { ArrowRightIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { TenderRow } from '@/components/tenders/tender-row';
@@ -17,74 +11,72 @@ import { RecommendationReasons } from './recommendation-reasons';
 
 type Gate = 'pass' | 'fail' | 'unknown';
 
-/** The gate is written out on the badge; icon and tone only repeat it. */
-const GATE: Readonly<Record<Gate, { variant: BadgeVariant; icon: LucideIcon }>> = {
-  pass: { variant: 'success-light', icon: CircleCheckIcon },
-  fail: { variant: 'destructive-light', icon: CircleXIcon },
-  unknown: { variant: 'warning-light', icon: CircleHelpIcon },
+/** The gate is written out beside it; the square's colour only repeats it. */
+const GATE_MARKER: Readonly<Record<Gate, string>> = {
+  pass: 'bg-success',
+  fail: 'bg-destructive',
+  unknown: 'bg-warning',
 };
 
 /**
- * The match score as the figure it is, out of 100, with a bar in the neutral
- * action hue: a score ranks tenders, it does not say "eligible" (that is the
- * gate beside it), so it never borrows the green of a pass.
+ * The match score as the figure it is, out of 100, with a bar in the electric
+ * accent: a score ranks tenders, it does not say "eligible" (that is the gate
+ * beside it), so it never borrows the green of a pass.
  */
 export function MatchScore({ score }: { score: number }) {
   const t = useTranslations('webRecommendations');
   const clamped = Math.max(0, Math.min(100, score));
   return (
     <div className="flex items-center gap-3">
-      <p className="flex flex-col leading-none">
-        <span className="text-muted-foreground text-[0.6875rem] font-semibold tracking-[0.04em] uppercase">
-          {t('scoreTitle')}
-        </span>
-        <span className="text-heading mt-1 text-xl font-semibold tabular-nums">
+      <p className="flex items-baseline gap-2">
+        <span className="label-mono text-muted-foreground">{t('scoreTitle')}</span>
+        <span className="text-heading">
           <span aria-hidden="true">
-            {score}
-            <span className="text-muted-foreground text-xs font-medium"> / 100</span>
+            <span className="text-display text-base tabular-nums">{score}</span>
+            <span className="label-mono text-muted-foreground"> / 100</span>
           </span>
           <span className="sr-only">{t('scoreLabel', { score })}</span>
         </span>
       </p>
-      <span aria-hidden="true" className="bg-muted h-1.5 w-20 overflow-hidden rounded-full">
-        <span
-          className="bg-primary block h-full rounded-full"
-          style={{ width: `${String(clamped)}%` }}
-        />
+      <span aria-hidden="true" className="bg-muted h-1 w-16 overflow-hidden">
+        <span className="bg-electric block h-full" style={{ width: `${String(clamped)}%` }} />
       </span>
     </div>
   );
 }
 
-/** One recommended tender: the list row, its match score, the mandatory gate and the top reasons. */
+/**
+ * One recommended tender: the ledger row of the tender list, then one line
+ * under its title with the match score, the mandatory gate, the top reasons
+ * and the way to the compliance check.
+ */
 export function RecommendationRow({ item }: { item: RecommendationItem }) {
   const t = useTranslations('webRecommendations');
   const gate: Gate =
     item.hardEligibilityPass === null ? 'unknown' : item.hardEligibilityPass ? 'pass' : 'fail';
-  const { variant, icon: GateIcon } = GATE[gate];
   return (
-    <li>
-      <Frame spacing="sm" className="gap-0">
-        <TenderRow tender={item} headingLevel={2} />
-        <FrameFooter className="gap-3 px-3 pt-3 pb-2 lg:flex-row lg:items-start lg:gap-6">
-          <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 lg:w-80">
+    <li className="border-b">
+      <TenderRow tender={item} headingLevel={2} variant="row" />
+      <div className="@container">
+        <div className="grid gap-x-6 gap-y-2 pr-4 pb-3.5 pl-[4.5rem] @4xl:grid-cols-[auto_minmax(0,1fr)_auto] @4xl:items-start @4xl:pl-[4.75rem]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <MatchScore score={item.matchScore} />
-            <Badge variant={variant} size="lg">
-              <GateIcon aria-hidden="true" />
+            <p className="label-mono text-heading inline-flex items-center gap-2">
+              <span aria-hidden="true" className={cn('size-2 shrink-0', GATE_MARKER[gate])} />
               {t(`gate.${gate}`)}
-            </Badge>
+            </p>
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0">
             <RecommendationReasons tenderId={item.id} />
           </div>
-          <Button asChild variant="outline" size="sm" className="shrink-0 self-start">
+          <Button asChild variant="outline" size="sm" className="shrink-0 justify-self-start">
             <Link href={routes.tenderTool(item.id, 'compliance')}>
               {t('check')}
               <ArrowRightIcon aria-hidden="true" />
             </Link>
           </Button>
-        </FrameFooter>
-      </Frame>
+        </div>
+      </div>
     </li>
   );
 }

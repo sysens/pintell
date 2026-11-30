@@ -132,6 +132,8 @@ export const commonEn = {
     all: 'All',
     searchPlaceholder: 'Type to search…',
     characters: '{count, plural, one {# character} other {# characters}} left',
+    chooseFile: 'Choose a file',
+    noFile: 'No file chosen',
   },
   a11y: {
     skipToContent: 'Skip to main content',

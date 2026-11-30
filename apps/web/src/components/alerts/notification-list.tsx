@@ -67,7 +67,7 @@ export function NotificationList() {
         feed.error === null ? (
           <div className="flex flex-col gap-2" aria-busy="true">
             <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-40 w-full rounded-lg" />
+            <Skeleton className="h-40 w-full rounded-none" />
           </div>
         ) : (
           <ErrorState
@@ -90,13 +90,10 @@ export function NotificationList() {
             aria-labelledby={`day-${group.day}`}
             className="flex flex-col gap-2"
           >
-            <h2
-              id={`day-${group.day}`}
-              className="text-muted-foreground text-xs font-semibold tracking-[0.04em] uppercase"
-            >
+            <h2 id={`day-${group.day}`} className="label-mono text-muted-foreground">
               {heading(group)}
             </h2>
-            <ul className="bg-card divide-y overflow-hidden rounded-lg border">
+            <ul className="border-heading divide-y border-t">
               {group.items.map((notification) => (
                 <NotificationItem
                   key={notification.id}

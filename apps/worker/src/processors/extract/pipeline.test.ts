@@ -161,6 +161,44 @@ describe('runPipeline', () => {
     expect(result.outcome.requirements.filter((item) => item.layer === 'L2')).toHaveLength(1);
   });
 
+  it('keeps the lists a gateway answer gave and says which it lost', async () => {
+    // A gateway carries the schema as an instruction: this answer stopped after its first list.
+    const text = JSON.stringify({
+      requirements: [requirementRow('general_experience_years', EXPERIENCE_QUOTE)],
+      scopeSummary: SUMMARY,
+    });
+    const claude = new ScriptedClaude({
+      ...answer(),
+      content: [{ type: 'text', text, citations: null }],
+    });
+    const failures: string[] = [];
+    const result = await runPipeline({
+      ...base,
+      layers: ['L1', 'L2'],
+      extractor: createExtractor(claude, {}, 'gateway'),
+      onLayerFailure: (failure) => failures.push(`${failure.layer}: ${failure.reason}`),
+    });
+    const l2 = result.outcome.requirements.filter((item) => item.layer === 'L2');
+    expect(l2.map((item) => item.draft.key)).toEqual(['general_experience_years']);
+    // Degraded, so the body is read again rather than stored as having no team.
+    expect(result.outcome.status).toBe('degraded');
+    expect(result.outcome.error).toMatch(
+      /^L2: invalid_output: The answer gave no list for expertPositions \(missing\), /,
+    );
+    expect(failures).toEqual(['L2: invalid_output']);
+    const report = result.outcome.layers.find((layer) => layer.layer === 'L2');
+    expect(report?.notes).toMatchObject({
+      lost_expert_positions: 1,
+      lost_evaluation_criteria: 1,
+      lost_required_documents: 1,
+      lost_extraction_confidence: 1,
+      malformed: 0,
+    });
+    expect(result.readings).toEqual([
+      expect.objectContaining({ layer: 'L2', summary: SUMMARY, confidence: 0 }),
+    ]);
+  });
+
   it('contains an exception thrown inside a layer as the error of that layer', async () => {
     const claude = new ScriptedClaude(new Error('socket hang up'));
     const result = await runPipeline({

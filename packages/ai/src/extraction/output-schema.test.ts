@@ -12,7 +12,8 @@ import { resolve, validate, walkSchema } from '../__fixtures__/json-schema.js';
 import type { StructuredSchema } from '../core/structured-schema.js';
 import { answerPayload, expertRow, requirementRow, SUMMARY } from './__fixtures__/answers.js';
 import { REAL_QUOTE, TURNOVER_QUOTE, YEARS_QUOTE } from './__fixtures__/texts.js';
-import { extractionEnvelopeSchema, namespaceKey, normaliseEnvelope } from './normalise.js';
+import { extractionEnvelopeSchema } from './answer-envelope.js';
+import { namespaceKey, normaliseEnvelope } from './normalise.js';
 import { extractionOutputFormat } from './output-schema.js';
 import { WORKED_EXAMPLES } from './prompt/grammar.js';
 

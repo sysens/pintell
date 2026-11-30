@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { resolve, validate } from '../__fixtures__/json-schema.js';
 import type { StructuredSchema } from '../core/structured-schema.js';
 import { answerPayload, expertRow, SILENT_PROFILE } from './__fixtures__/answers.js';
-import { extractionEnvelopeSchema, normaliseEnvelope } from './normalise.js';
+import { extractionEnvelopeSchema } from './answer-envelope.js';
+import { normaliseEnvelope } from './normalise.js';
 import { extractionOutputFormat } from './output-schema.js';
 
 // What a Request for Proposals states about a position (contracts

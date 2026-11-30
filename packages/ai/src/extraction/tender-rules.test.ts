@@ -2,7 +2,8 @@ import type { ExpressionNode } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { answerPayload, requirementRow } from './__fixtures__/answers.js';
-import { extractionEnvelopeSchema, normaliseEnvelope } from './normalise.js';
+import { extractionEnvelopeSchema } from './answer-envelope.js';
+import { normaliseEnvelope } from './normalise.js';
 import { mergeTenderRules, readTenderRules } from './tender-rules.js';
 import { settleValueBasis } from './value-basis.js';
 

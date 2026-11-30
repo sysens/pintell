@@ -5,7 +5,8 @@ import { buildClaudeRequest, userText } from '../core/request.js';
 import { parseJsonAnswer } from '../core/structured-output.js';
 import { buildInstruction, buildUserTurn, type SourceKind } from './instructions.js';
 import { catalogueKeys, DEFAULT_KEY_CATALOGUE, type KeyCatalogue } from './key-catalogue.js';
-import { answerEnvelopeSchema, normaliseEnvelope } from './normalise.js';
+import { answerEnvelopeSchema } from './answer-envelope.js';
+import { normaliseEnvelope } from './normalise.js';
 import {
   ANSWER_PARTS,
   answerCarries,

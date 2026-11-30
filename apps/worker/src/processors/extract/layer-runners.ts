@@ -3,6 +3,7 @@ import {
   type ExtractionAnswer,
   type ExtractionOutput,
   type KeyCatalogue,
+  type LostPart,
   planDocument,
   prepareNoticeBody,
   readDocument,
@@ -85,6 +86,19 @@ async function refusedCalls(
   return layerResult({ error: `spend_cap: ${refused}`, notes: { skipped_spend_cap: 1 } });
 }
 
+/**
+ * One counter per part the answers lost (`lost_expert_positions: 1`), so the
+ * run's stats say which lists were not read, not only that the layer failed.
+ */
+export function lostNotes(lost: readonly LostPart[]): Record<string, number> {
+  const notes: Record<string, number> = {};
+  for (const { part } of lost) {
+    const name = `lost_${part.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`;
+    notes[name] = (notes[name] ?? 0) + 1;
+  }
+  return notes;
+}
+
 /** Drafts of one answer in the layer contract, all attributed to one source. */
 function outputResult(
   output: ExtractionOutput,
@@ -103,6 +117,7 @@ function outputResult(
     error,
     notes: {
       ...notes,
+      ...lostNotes(output.lost),
       malformed: output.rejected.length,
       excluded_keys_returned: output.excludedKeysReturned,
       duplicates_dropped: output.duplicatesDropped,

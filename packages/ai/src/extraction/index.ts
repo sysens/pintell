@@ -1,3 +1,9 @@
+export {
+  ANSWER_LISTS,
+  type AnswerList,
+  type LostPart,
+  lostListsFailure,
+} from './answer-envelope.js';
 export { type DocumentReading, type DocumentReadRequest, readDocument } from './document-reader.js';
 export {
   chunkDocument,

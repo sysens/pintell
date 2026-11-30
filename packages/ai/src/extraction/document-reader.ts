@@ -126,6 +126,7 @@ function mergeInto(
       reason: `chunk ${String(chunkIndex)}: ${row.reason}`,
     })),
   );
+  target.lost.push(...next.lost);
   target.scopeSummary ??= next.scopeSummary;
   target.tenderRules = mergeTenderRules([target.tenderRules, next.tenderRules]);
   // The least confident chunk decides: one garbled part of a document is

@@ -15,61 +15,11 @@ import {
 import { z } from 'zod';
 
 import { summariseIssues } from '../core/structured-output.js';
+import type { ExtractionEnvelope, LostPart } from './answer-envelope.js';
 import { clamp, criterionRow, documentRow, expertRow, requirementRow } from './answer-rows.js';
-import {
-  type AnswerSection,
-  type ExtractionAnswer,
-  type ScopeSummary,
-  scopeSummarySchema,
-} from './output-schema.js';
+import { type AnswerSection, type ScopeSummary, scopeSummarySchema } from './output-schema.js';
 import { readTenderRules } from './tender-rules.js';
 import { settleValueBasis } from './value-basis.js';
-
-/** The answer's outer shape. Rows stay raw JSON here so one bad row cannot sink the rest. */
-export const extractionEnvelopeSchema = z.object({
-  requirements: z.array(z.json()),
-  expertPositions: z.array(z.json()),
-  evaluationCriteria: z.array(z.json()),
-  requiredDocuments: z.array(z.json()),
-  scopeSummary: z.json().optional(),
-  tenderRules: z.json().optional(),
-  extractionConfidence: z.number(),
-});
-export type ExtractionEnvelope = z.infer<typeof extractionEnvelopeSchema>;
-
-const NO_ROWS: Pick<
-  ExtractionEnvelope,
-  'requirements' | 'expertPositions' | 'evaluationCriteria' | 'requiredDocuments'
-> = { requirements: [], expertPositions: [], evaluationCriteria: [], requiredDocuments: [] };
-const rows = z.array(z.json());
-
-/**
- * The outer shape of each answer, read into the full envelope with the lists
- * it was not asked for left empty. An answer must carry its own lists; what
- * another answer would carry is not read from it.
- */
-const ENVELOPES: Readonly<Record<ExtractionAnswer, z.ZodType<ExtractionEnvelope>>> = {
-  all: extractionEnvelopeSchema,
-  requirements: z
-    .object({ requirements: rows, extractionConfidence: z.number() })
-    .transform((answer) => ({ ...NO_ROWS, ...answer })),
-  positions: z
-    .object({ expertPositions: rows, extractionConfidence: z.number() })
-    .transform((answer) => ({ ...NO_ROWS, ...answer })),
-  selection: z
-    .object({
-      evaluationCriteria: rows,
-      requiredDocuments: rows,
-      scopeSummary: z.json().optional(),
-      tenderRules: z.json().optional(),
-      extractionConfidence: z.number(),
-    })
-    .transform((answer) => ({ ...NO_ROWS, ...answer })),
-};
-
-export function answerEnvelopeSchema(answer: ExtractionAnswer): z.ZodType<ExtractionEnvelope> {
-  return ENVELOPES[answer];
-}
 
 /** A row dropped at the boundary, kept as data so a prompt regression is visible. */
 export interface RejectedRow {
@@ -91,6 +41,8 @@ export interface ExtractionOutput {
   /** Below the review threshold (TZ §2.4): hold the run for an operator. */
   needsReview: boolean;
   rejected: RejectedRow[];
+  /** Parts the answer did not give in the asked shape, read as empty (or 0): see `lostListsFailure`. */
+  lost: LostPart[];
   /** Rows whose key an earlier layer already established; dropped and counted. */
   excludedKeysReturned: number;
   duplicatesDropped: number;
@@ -248,6 +200,7 @@ export function normaliseEnvelope(
     extractionConfidence,
     needsReview: extractionConfidence < REVIEW_CONFIDENCE_THRESHOLD,
     rejected,
+    lost: [...envelope.lost],
     excludedKeysReturned,
     duplicatesDropped,
   };

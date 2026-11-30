@@ -11,7 +11,7 @@ import type { StructuredSchema } from '../core/structured-schema.js';
 import { answerPayload, expertRow, requirementRow, SUMMARY } from './__fixtures__/answers.js';
 import { YEARS_QUOTE } from './__fixtures__/texts.js';
 import { buildInstruction } from './instructions.js';
-import { answerEnvelopeSchema } from './normalise.js';
+import { answerEnvelopeSchema } from './answer-envelope.js';
 import {
   ANSWER_CONTENTS,
   ANSWER_PARTS,

@@ -2,6 +2,7 @@ import { REVIEW_CONFIDENCE_THRESHOLD } from '@pintell/contracts';
 
 import type { CallMeta } from '../core/claude-call.js';
 import type { AiFailure } from '../core/failure.js';
+import { lostListsFailure } from './answer-envelope.js';
 import type { ExtractionOutput } from './normalise.js';
 import { mergeTenderRules } from './tender-rules.js';
 
@@ -16,6 +17,7 @@ export function emptyOutput(): ExtractionOutput {
     extractionConfidence: 1,
     needsReview: false,
     rejected: [],
+    lost: [],
     excludedKeysReturned: 0,
     duplicatesDropped: 0,
   };
@@ -47,7 +49,9 @@ export interface SourceReading {
  * A request that failed takes nothing from the ones that answered: its lists
  * stay empty and its failure is the reading's, so the caller records a
  * criterion list that was read beside a team that was not, rather than
- * discarding what was paid for.
+ * discarding what was paid for. An answer that lost one of its lists (a
+ * gateway's answer can) is read the same way: its other lists are kept, and
+ * the lost one is the reading's failure.
  */
 export function mergeAnswers(results: readonly AnswerResult[]): SourceReading {
   const output = emptyOutput();
@@ -63,6 +67,7 @@ export function mergeAnswers(results: readonly AnswerResult[]): SourceReading {
       continue;
     }
     const { value } = result;
+    failure ??= lostListsFailure(value.lost);
     output.requirements.push(...value.requirements);
     output.expertPositions.push(...value.expertPositions);
     output.evaluationCriteria.push(...value.evaluationCriteria);
@@ -74,6 +79,7 @@ export function mergeAnswers(results: readonly AnswerResult[]): SourceReading {
         ? value.extractionConfidence
         : Math.min(output.extractionConfidence, value.extractionConfidence);
     output.rejected.push(...value.rejected);
+    output.lost.push(...value.lost);
     output.excludedKeysReturned += value.excludedKeysReturned;
     output.duplicatesDropped += value.duplicatesDropped;
     answered += 1;

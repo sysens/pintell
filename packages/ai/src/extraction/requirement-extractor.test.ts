@@ -236,10 +236,10 @@ describe('degradation is data', () => {
     expect(result.meta).not.toBeNull();
   });
 
-  it('reports an answer missing its arrays as invalid output', async () => {
-    const result = await extractor(new ScriptedClaude([message('{"requirements": []}')])).extract(
-      NOTICE,
-    );
+  it('reports an answer with none of its lists as invalid output', async () => {
+    const result = await extractor(
+      new ScriptedClaude([message('{"extractionConfidence": 0.9}')]),
+    ).extract(NOTICE);
     expect(result).toMatchObject({ ok: false, reason: 'invalid_output' });
   });
 

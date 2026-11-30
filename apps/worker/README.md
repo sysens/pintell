@@ -159,7 +159,11 @@ reading holds three prompts and three output budgets where it held one, and bill
 three times (each schema has its own prompt cache). An expert search asks `positions` alone,
 `summarise-notice` asks `selection` alone: one request each. Through a model gateway
 (`LLM_GATEWAY_URL`) the schema travels as an instruction, nothing is compiled, and the whole
-answer stays one request. A test in `@pintell/ai` (`answer-schemas.test.ts`) holds each part's
+answer stays one request. Such an answer can leave a list out or write it as text; that list is
+read as empty and named (`lost` on the answer, `lost_<list>` in the layer notes), the lists it did
+give are kept, and the lost one is the layer's error, as a failed part's is, so the source is read
+again. One that gives none of its lists fails as `invalid_output`; one without a confidence is
+read at 0 and held for review. A test in `@pintell/ai` (`answer-schemas.test.ts`) holds each part's
 schema under the measured limit, so a field added to one fails there and not in production.
 
 - **`extract-notice`** `{ noticeId, layers, force, reason }`: the model layers (L2, L3) run

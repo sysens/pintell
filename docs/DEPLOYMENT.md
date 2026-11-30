@@ -279,7 +279,7 @@ Both environments must allow deployment from `main` only: a dispatch from any ot
 would run that branch's own deploy.yml with the environment's secrets, and no check inside
 the workflow can stop a workflow file someone else wrote.
 
-**Turbo remote cache.** Pull requests only read it (`TURBO_REMOTE_CACHE_READ_ONLY`), and their
+**Turbo remote cache.** Pull requests only read it (`TURBO_CACHE=local:rw,remote:r`), and their
 image builds get no token at all: only a build publishing from main writes. Both are ci.yml
 settings, which a branch of this repository can change in its own pull request (fork pull
 requests get no secrets). A write-capable `TURBO_TOKEN` therefore belongs in a GitHub

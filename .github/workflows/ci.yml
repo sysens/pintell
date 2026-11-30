@@ -19,7 +19,10 @@
 # Minutes are billed per job, each rounded up to a whole minute, so a job whose every step is
 # skipped still costs one: `changes` lists only the image jobs that have work to do. Main
 # carries turbo's cache from run to run, so a check whose inputs did not change replays its
-# result instead of running again (`verify`).
+# result instead of running again (`verify`). When main reuses a pull request run's checks,
+# that run's turbo cache becomes main's (`turbo-cache`), so the cache never falls behind.
+# `database` runs only when a change can reach what it checks: the api, the worker, this
+# workflow or the production role script.
 
 name: CI
 
@@ -77,6 +80,10 @@ jobs:
       images: ${{ steps.images.outputs.include }}
       # 'true' on main when a green pull request run already checked this exact tree.
       tested: ${{ steps.tested.outputs.tested || 'false' }}
+      # That pull request run's id, whose turbo cache main keeps (`turbo-cache`).
+      tested-run: ${{ steps.tested.outputs.run || '' }}
+      # 'false' when no change can reach what `database` checks.
+      database: ${{ steps.database.outputs.needed || 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,6 +144,26 @@ jobs:
           cat reasons.txt
           { echo "### Images${BASE:+ against ${BASE:0:12}}"; sed 's/^/- /' reasons.txt; } >> "$GITHUB_STEP_SUMMARY"
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
+      # `database` proves the migrations, the seed, the authz schema and the integration
+      # suites, which only the api and the worker reach (with the workspaces they depend on),
+      # so a change that alters neither image cannot change what it checks. Its own steps
+      # (this workflow) and the production role script it runs (infra/postgres) are outside
+      # every workspace, so a change to them runs it too. No base commit: it runs.
+      - name: Database checks
+        id: database
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+          AFFECTED: ${{ steps.affected.outputs.apps }}
+        run: |
+          needed=true
+          if [ -n "$BASE" ] \
+            && node -e 'const a = JSON.parse(process.env.AFFECTED); process.exit(a.api || a.worker ? 1 : 0)' \
+            && ! git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qE '^(\.github/workflows/ci\.yml|infra/postgres/)'; then
+            needed=false
+            echo "Database checks skipped: no change reaches the api, the worker or the database job" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
       # The `images` matrix, holding only the jobs with work to do. A pull request builds one
       # variant per front end to prove the Dockerfile, and only of the apps it changes. Main
       # builds or re-tags every image it publishes: production only until a staging host
@@ -251,10 +278,11 @@ jobs:
         run: bun run build
       # Turbo stores successful tasks only, so main saves even after a failed check. Kept to
       # the entries this commit's tasks can hit again, so the cache stays one commit's size
-      # instead of growing with every run. Housekeeping: neither step can fail the job.
+      # instead of growing with every run. A pull request prunes too, for the copy it hands to
+      # main below. Housekeeping: none of these steps can fail the job.
       - name: Keep only this commit's turbo cache entries
         id: turbo-prune
-        if: ${{ !cancelled() && github.event_name == 'push' && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         continue-on-error: true
         run: |
           bunx turbo run typecheck lint test build --dry=json > "$RUNNER_TEMP/turbo-tasks.json"
@@ -283,6 +311,51 @@ jobs:
         with:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-node${{ env.NODE_VERSION }}-bun${{ env.BUN_VERSION }}-${{ github.sha }}
+      # A pull request's cache entries are scoped to it, so main can never restore them. When
+      # main merges exactly the tree this run checked, `verify` does not run there and would
+      # save nothing: the `turbo-cache` job saves this copy as main's instead. Kept only when
+      # every check passed, the one case main can use it.
+      - name: Hand the turbo cache to main
+        if: ${{ success() && github.event_name == 'pull_request' && steps.turbo-prune.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-cache
+          path: .turbo/cache
+          include-hidden-files: true
+          # The entries are zstd archives already.
+          compression-level: 0
+          retention-days: 7
+
+  # A merge commit a green pull request run already checked skips `verify`, which saves no
+  # turbo cache, so every later run would restore an older one and miss on each package main
+  # changed since (pull request #57 replayed 2 of 30 typechecks from it). That run checked
+  # this exact tree (tested-in-pr.sh), so its cache is this commit's own: saved here as
+  # main's. The same runner image as `verify`, so the archive's compression matches what
+  # `verify` restores.
+  turbo-cache:
+    name: Keep the pull request's turbo cache for main
+    needs: changes
+    if: needs.changes.outputs.tested == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Download the pull request run's turbo cache
+        id: download
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ needs.changes.outputs.tested-run }}
+        run: gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name turbo-cache --dir .turbo/cache
+      - name: Save it as main's turbo cache
+        if: steps.download.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-node${{ env.NODE_VERSION }}-bun${{ env.BUN_VERSION }}-${{ github.sha }}
 
   # One job, one PostgreSQL server, for everything that needs a database: two jobs repeated
   # the runner start, the service container, the package cache and the install, and each was
@@ -292,9 +365,10 @@ jobs:
   # both.
   database:
     name: Migrations, seed, authz schema and integration tests on PostgreSQL
-    # Skipped like `verify`, on a merge commit a green pull request run already checked.
+    # Skipped like `verify`, on a merge commit a green pull request run already checked, and
+    # when no change can reach what it checks (`changes`, step "Database checks").
     needs: changes
-    if: needs.changes.outputs.tested != 'true'
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.database == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -418,11 +492,12 @@ jobs:
     needs: [changes, verify, database]
     # A pull request that changes no app has no image job at all (an empty matrix is an error).
     # Each check either passed in this run or was skipped because a green pull request run
-    # checked this exact tree; a failed or cancelled check still stops every image.
+    # checked this exact tree (or, for `database`, because no change reaches it); a failed or
+    # cancelled check still stops every image.
     if: >-
       ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.images != '[]'
       && (needs.verify.result == 'success' || (needs.verify.result == 'skipped' && needs.changes.outputs.tested == 'true'))
-      && (needs.database.result == 'success' || (needs.database.result == 'skipped' && needs.changes.outputs.tested == 'true')) }}
+      && (needs.database.result == 'success' || (needs.database.result == 'skipped' && (needs.changes.outputs.tested == 'true' || needs.changes.outputs.database == 'false'))) }}
     runs-on: ubuntu-24.04
     # Two builds per image (boot test, then publish): the worker's Chromium layers come from
     # the Actions cache, which has been seen to serve them at a few hundred KB/s.

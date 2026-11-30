@@ -297,10 +297,21 @@ on a read-only token or none.
 **Turbo cache without a token.** ci.yml's `verify` job carries turbo's local cache
 (`.turbo/cache`) in the Actions cache: main saves it after every run, and every run, pull
 requests included, starts from main's latest. GitHub scopes an Actions cache to the branch
-that saved it, so nothing a pull request writes is ever read by main. A cache hit replays a
-task whose inputs did not change, so a task that reads a file outside its own package must
-list it in its turbo.json `inputs` (`@pintell/worker#test` reads `evaluation/goldset`), or a
-change to that file alone would not run it again.
+that saved it, so a pull request's own entries are never read by main. One copy is: when
+main merges exactly the tree a green pull request run checked, `verify` is skipped there
+(tested-in-pr.sh), so that run's pruned cache, uploaded as its `turbo-cache` artifact, is
+saved as main's by the `turbo-cache` job. It is the cache of the very tree main now holds,
+built by the workflow merged with it; without it main's cache stopped at the last commit
+that ran `verify`, and every later pull request rebuilt nearly everything. A cache hit
+replays a task whose inputs did not change, so a task that reads a file outside its own
+package must list it in its turbo.json `inputs` (`@pintell/worker#test` reads
+`evaluation/goldset`), or a change to that file alone would not run it again.
+
+**Database checks only when they can change.** The `database` job (migrations, seed, authz
+schema, integration tests) runs when the change reaches the api or the worker image (the
+workspaces they depend on included, `infra/scripts/affected-apps.mjs`), edits ci.yml, or
+edits `infra/postgres/`. A change to the front ends or the UI kit alone skips it; such a
+pull request still counts as fully checked for main (tested-in-pr.sh).
 
 `WEB_BUILD_ARGS_PRODUCTION` example (public values only; they ship in the browser bundle):
 

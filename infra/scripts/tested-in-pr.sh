@@ -5,7 +5,9 @@
 #
 # Prints `tested=true` and `run=<id>` when HEAD is a merge commit whose tree is the tree a
 # pull request run of its second parent (the merged head) recorded in its `tested-tree`
-# artifact, and that run's `verify` and `database` jobs both succeeded; `tested=false`
+# artifact, and that run's `verify` job succeeded and its `database` job succeeded or was
+# skipped because no change reached it (a pull request skips it for no other reason);
+# `tested=false`
 # otherwise. A pull request run checks out GitHub's merge of its head into its base, so the
 # two trees are identical whenever main did not move between that run and the merge. Same
 # tree, same files: the code, the lockfile and this workflow are what the run checked, so
@@ -46,10 +48,12 @@ for run in $runs; do
     say "run $run checked tree ${tested:0:12}, HEAD has ${tree:0:12} (main moved in between)"
     continue
   fi
-  # A green run whose checks were skipped proves nothing: both must have succeeded.
+  # A green run whose checks were skipped proves nothing: `verify` must have succeeded, and
+  # `database` too unless the run decided no change reached it.
   passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq \
-    "[.jobs[] | select(.name == \"$VERIFY_JOB\" or .name == \"$DATABASE_JOB\") | .conclusion]
-     | length == 2 and all(. == \"success\")")"
+    "([.jobs[] | select(.name == \"$VERIFY_JOB\") | .conclusion] == [\"success\"])
+     and ([.jobs[] | select(.name == \"$DATABASE_JOB\") | .conclusion]
+       | length == 1 and (.[0] == \"success\" or .[0] == \"skipped\"))")"
   if [ "$passed" = true ]; then
     say "tree ${tree:0:12} passed every check in pull request run $run"
     echo "tested=true"

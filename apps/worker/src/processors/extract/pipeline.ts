@@ -35,6 +35,12 @@ export interface PipelineInput {
   readonly spend?: SpendGate | undefined;
   /** What documents are read for: everything (the default) or the expert positions alone. */
   readonly answer?: ExtractionAnswer | undefined;
+  /**
+   * Whether the pass keeps a scope summary (`RunContext.withSummary`). False
+   * leaves the summary out of every request, so a pass that would discard
+   * it does not pay for it; true, the default, asks as the extractor does.
+   */
+  readonly withSummary?: boolean | undefined;
 }
 
 export interface PipelineResult {
@@ -91,6 +97,7 @@ export async function runPipeline(
         onFailure: input.onLayerFailure,
         spend: input.spend,
         answer: input.answer,
+        withSummary: input.withSummary,
         onInterrupted: (layer) => interrupted.add(layer),
       },
       readings,

@@ -145,6 +145,8 @@ describe('ExtractUploadHandler', () => {
     expect(userText(claude.requests[0])).not.toContain('annual_turnover_avg');
     // Only the request that returns requirements is told which are already read.
     expect(userText(claude.requests[1])).not.toContain('bid_security');
+    // An upload keeps no scope summary, so no request pays for one.
+    expect(claude.requests.flatMap(askedOf)).not.toContain('scopeSummary');
     const [run] = store.runs;
     expect(run?.start).toMatchObject({ documentId: DOCUMENT_ID, ownerOrganizationId: 'org-1' });
     expect(run?.write?.scope).toEqual({

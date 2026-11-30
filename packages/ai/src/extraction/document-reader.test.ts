@@ -44,6 +44,20 @@ describe('reading a whole document', () => {
     expect(reading.failure).toBeNull();
   });
 
+  it('leaves the summary out when the caller keeps none', async () => {
+    const client = new ScriptedClaude([answer()]);
+    const extractor = new RequirementExtractor(client, {}, { now: () => 0, schemaCompiled: false });
+    await readDocument(extractor, {
+      plan: planDocument(`${BACKGROUND} ${QUALIFICATION_SECTION}`),
+      roleSlugs: ROLES,
+      withScopeSummary: false,
+    });
+    const schema = client.request(0).output_config?.format?.schema;
+    expect(Object.keys(schema?.properties ?? {})).toContain('requirements');
+    expect(Object.keys(schema?.properties ?? {})).not.toContain('scopeSummary');
+    expect(client.userText(0)).toContain('This call does not ask for a scope summary.');
+  });
+
   it('spends nothing when the plan selected nothing', async () => {
     const client = new ScriptedClaude([]);
     const reading = await read(client, BACKGROUND.repeat(3));

@@ -1,4 +1,8 @@
-import { OPPORTUNITY_NOTICE_TYPES, type TenderStage } from '@pintell/contracts';
+import {
+  ISSUER_CLOSED_NOTICE_STATUSES,
+  OPPORTUNITY_NOTICE_TYPES,
+  type TenderStage,
+} from '@pintell/contracts';
 
 import { DEFAULT_COUNTRY_GROUP, anyInGroup } from './regions.js';
 
@@ -13,6 +17,7 @@ import { DEFAULT_COUNTRY_GROUP, anyInGroup } from './regions.js';
  */
 
 const OPPORTUNITY_TYPES: ReadonlySet<string> = new Set(OPPORTUNITY_NOTICE_TYPES);
+const CLOSED_STATUSES: ReadonlySet<string> = new Set(ISSUER_CLOSED_NOTICE_STATUSES);
 
 /** The notice type upstream gives every award notice, in both templates. */
 export const AWARD_NOTICE_TYPE = 'Contract Award';
@@ -24,6 +29,15 @@ export function isOpportunity(noticeType: string | null | undefined): boolean {
 
 export function isAward(noticeType: string | null | undefined): boolean {
   return (noticeType ?? '').trim() === AWARD_NOTICE_TYPE;
+}
+
+/**
+ * The issuer closed or cancelled the notice: nobody can respond any more,
+ * whatever its deadline says. SQL: `lower(btrim(notice_status)) IN ('closed', 'cancelled')`
+ * (`isClosedByIssuer` in @pintell/db).
+ */
+export function isClosedByIssuer(noticeStatus: string | null | undefined): boolean {
+  return CLOSED_STATUSES.has((noticeStatus ?? '').trim().toLowerCase());
 }
 
 /**
@@ -47,15 +61,21 @@ export function daysUntilDeadline(deadlineAt: Date | null, now: Date): number | 
 export interface FocusFields {
   readonly noticeType: string | null;
   readonly deadlineAt: Date | null;
+  /** The issuer's status; `Closed`/`Cancelled` end the opportunity before its deadline. */
+  readonly noticeStatus?: string | null;
   /** The publication date, `YYYY-MM-DD`; null when upstream gave none. */
   readonly publishedOn?: string | null;
   /** Every country the notice is filed under (primary first). */
   readonly countries?: readonly string[];
 }
 
-/** An opportunity whose deadline has not passed: what a bidder can act on. */
+/** An opportunity whose deadline has not passed and its issuer has not closed: what a bidder can act on. */
 export function isActionable(notice: FocusFields, now: Date): boolean {
-  return isOpportunity(notice.noticeType) && isOpen(notice.deadlineAt, now) === true;
+  return (
+    isOpportunity(notice.noticeType) &&
+    isOpen(notice.deadlineAt, now) === true &&
+    !isClosedByIssuer(notice.noticeStatus)
+  );
 }
 
 /**
@@ -85,18 +105,20 @@ export function isFocus(
  * The lifecycle stage shown on cards and filtered on.
  *
  * - `awarded`: a Contract Award notice.
- * - `open` / `closed`: an opportunity whose deadline is known, by whether it
- *   has passed.
+ * - `closed`: an opportunity its issuer closed or cancelled (`isClosedByIssuer`),
+ *   whatever the deadline.
+ * - `open` / `closed`: otherwise an opportunity whose deadline is known, by
+ *   whether it has passed.
  * - `information`: everything else — general procurement notices,
  *   cancellations, and an opportunity with no deadline at all, which has
  *   nothing to count down to and is never offered as open.
  *
  * SQL: awarded = `notice_type = 'Contract Award'`; open = opportunity AND
- * `deadline_at >= now()`; closed = opportunity AND `deadline_at < now()`;
- * information = the rest.
+ * `deadline_at >= now()` AND NOT closed by issuer; closed = opportunity AND
+ * (`deadline_at < now()` OR closed by issuer); information = the rest.
  */
 export function tenderStage(
-  notice: Pick<FocusFields, 'noticeType' | 'deadlineAt'>,
+  notice: Pick<FocusFields, 'noticeType' | 'deadlineAt' | 'noticeStatus'>,
   now: Date,
 ): TenderStage {
   if (isAward(notice.noticeType)) {
@@ -104,6 +126,9 @@ export function tenderStage(
   }
   if (!isOpportunity(notice.noticeType)) {
     return 'information';
+  }
+  if (isClosedByIssuer(notice.noticeStatus)) {
+    return 'closed';
   }
   const open = isOpen(notice.deadlineAt, now);
   if (open === null) {

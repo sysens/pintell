@@ -2,7 +2,7 @@ import { type Database, registerDocumentLinks, storedDocumentBytes } from '@pint
 import {
   documents,
   isHarvestQueued,
-  isOpportunityNotice,
+  isOpenOpportunity,
   notices,
   projectDocuments,
   projects,
@@ -104,8 +104,7 @@ export class DrizzleLinkStore extends LinkStore {
       .from(notices)
       .where(
         and(
-          isOpportunityNotice(),
-          gte(notices.deadlineAt, now),
+          isOpenOpportunity(now),
           isNotNull(notices.bodyHtml),
           members === null ? undefined : arrayOverlaps(notices.countries, [...members]),
         ),

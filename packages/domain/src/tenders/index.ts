@@ -99,6 +99,7 @@ export {
   isActionable,
   isAward,
   isBiddingOpen,
+  isClosedByIssuer,
   isFocus,
   isOpen,
   isOpportunity,

@@ -8,7 +8,7 @@ import {
   complianceScores,
   declarations,
   extractionRuns,
-  isOpportunityNotice,
+  isOpenOpportunity,
   matchScores,
   notices,
   organizations,
@@ -18,7 +18,7 @@ import {
 } from '@pintell/db/schema';
 import { datedFxRates, type FxRates } from '@pintell/domain/compliance';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, arrayOverlaps, eq, gt, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
 import type {
@@ -142,8 +142,7 @@ export class DrizzleScoreStore extends ScoreStore {
           afterId === null ? undefined : gt(notices.id, afterId),
           or(
             and(
-              isOpportunityNotice(),
-              gte(notices.deadlineAt, now),
+              isOpenOpportunity(now),
               members === null ? undefined : arrayOverlaps(notices.countries, [...members]),
             ),
             scored(complianceScores),

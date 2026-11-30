@@ -5,6 +5,8 @@ export interface WrittenNotice {
   readonly id: string;
   readonly noticeType: string | null;
   readonly deadlineAt: Date | null;
+  /** The issuer's status; a closed or cancelled notice is not a focus opportunity. */
+  readonly noticeStatus?: string | null;
   readonly publishedOn: string | null;
   readonly countries: readonly string[];
   readonly hasBody: boolean;
@@ -62,6 +64,7 @@ export function planNoticeFollowUps(
       {
         noticeType: notice.noticeType,
         deadlineAt: notice.deadlineAt,
+        noticeStatus: notice.noticeStatus ?? null,
         publishedOn: notice.publishedOn,
         countries: notice.countries,
       },

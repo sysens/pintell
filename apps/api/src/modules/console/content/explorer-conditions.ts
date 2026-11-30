@@ -1,7 +1,7 @@
 import type { ConsoleDocumentListQuery, ExplorerProjectListQuery } from '@pintell/contracts';
 import {
   documents,
-  isOpportunityNotice,
+  isOpenOpportunity,
   noticeDocuments,
   notices,
   projects,
@@ -11,7 +11,6 @@ import {
   arrayOverlaps,
   eq,
   exists,
-  gte,
   inArray,
   isNotNull,
   isNull,
@@ -30,7 +29,7 @@ import { stageCondition } from './document-rows.js';
  * `notices` again; inside it the name refers to its own FROM.
  */
 export function focusProjectCondition(now: Date, members: readonly string[] | null): SQL {
-  const open = sql`${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)}`;
+  const open = isOpenOpportunity(now);
   const inGroup =
     members === null
       ? sql`true`

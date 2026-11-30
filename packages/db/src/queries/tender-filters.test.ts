@@ -189,6 +189,18 @@ describe('stageCondition', () => {
     expect(query.sql).toContain("then 'awarded'");
     expect(query.sql).toContain("else 'information' end");
   });
+
+  it('puts an issuer-closed opportunity in the closed stage, never the open one', () => {
+    const closedByIssuer = `(lower(btrim(coalesce("notices"."notice_status", ''))) in ('closed', 'cancelled'))`;
+    expect(dialect.sqlToQuery(stageCondition('open', now)).sql).toContain(`not ${closedByIssuer}`);
+    expect(dialect.sqlToQuery(stageCondition('closed', now)).sql).toContain(`or ${closedByIssuer}`);
+    expect(dialect.sqlToQuery(stageCondition('information', now)).sql).toContain(
+      `is null and not ${closedByIssuer}`,
+    );
+    // The issuer's closure is decided before the deadline in the stage expression.
+    const expression = dialect.sqlToQuery(stageExpression(now)).sql;
+    expect(expression.indexOf(closedByIssuer)).toBeLessThan(expression.indexOf("then 'open'"));
+  });
 });
 
 describe('withoutFilters', () => {

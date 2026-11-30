@@ -36,6 +36,7 @@ function written(row: NoticeInsert): WrittenNotice {
     id: row.id,
     noticeType: row.noticeType ?? null,
     deadlineAt: row.deadlineAt ?? null,
+    noticeStatus: row.noticeStatus ?? null,
     publishedOn: row.noticeDate ?? null,
     countries: row.countries ?? [],
     hasBody: row.bodyHtml !== null && row.bodyHtml !== undefined,

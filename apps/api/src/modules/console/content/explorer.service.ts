@@ -125,7 +125,14 @@ export class ExplorerService {
         noticeId: notice.noticeId,
         title: notice.title ?? '',
         noticeType: notice.noticeType ?? '',
-        stage: tenderStage({ noticeType: notice.noticeType, deadlineAt: notice.deadlineAt }, now),
+        stage: tenderStage(
+          {
+            noticeType: notice.noticeType,
+            deadlineAt: notice.deadlineAt,
+            noticeStatus: notice.noticeStatus,
+          },
+          now,
+        ),
         publishedOn: notice.publishedOn,
         deadlineDate: notice.deadlineDate,
         requirements: notice.requirements,

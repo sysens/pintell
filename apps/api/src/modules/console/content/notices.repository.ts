@@ -1,26 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { ConsoleNoticeListQuery, TenderStage } from '@pintell/contracts';
 import {
-  AWARD_NOTICE_TYPE,
   type DatabaseHandle,
   estimateRowCount,
   type Executor,
   noticeSearchQuery,
+  stageCondition,
 } from '@pintell/db';
-import { isOpportunityNotice, noticeListOrder, notices } from '@pintell/db/schema';
-import {
-  and,
-  arrayContains,
-  asc,
-  desc,
-  eq,
-  gte,
-  isNotNull,
-  lt,
-  or,
-  type SQL,
-  sql,
-} from 'drizzle-orm';
+import { noticeListOrder, notices } from '@pintell/db/schema';
+import { and, arrayContains, asc, desc, eq, isNotNull, or, type SQL, sql } from 'drizzle-orm';
 
 import { type PageTotal, toLimitOffset } from '../../../common/http/pagination.js';
 import { InjectDatabase } from '../../../infrastructure/database/database.module.js';
@@ -38,17 +26,7 @@ import {
  * parameter is not serialised by the driver under Drizzle).
  */
 export function noticeStageCondition(stage: TenderStage, now: Date): SQL {
-  const opportunity = isOpportunityNotice();
-  switch (stage) {
-    case 'open':
-      return sql`(${opportunity} and ${gte(notices.deadlineAt, now)})`;
-    case 'closed':
-      return sql`(${opportunity} and ${lt(notices.deadlineAt, now)})`;
-    case 'awarded':
-      return eq(notices.noticeType, AWARD_NOTICE_TYPE);
-    case 'information':
-      return sql`(${notices.noticeType} is null or (${notices.noticeType} <> ${AWARD_NOTICE_TYPE} and not ${opportunity}) or (${opportunity} and ${notices.deadlineAt} is null))`;
-  }
+  return stageCondition(stage, now);
 }
 
 export function noticeListConditions(query: ConsoleNoticeListQuery, now: Date): SQL[] {

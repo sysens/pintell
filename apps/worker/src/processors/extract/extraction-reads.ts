@@ -6,7 +6,7 @@ import {
   documentTexts,
   expertTypes,
   extractionRuns,
-  isOpportunityNotice,
+  isOpenOpportunity,
   noticeDocuments,
   noticeListOrder,
   notices,
@@ -155,13 +155,7 @@ export async function readCandidateRows(
   const open = await db
     .select({ id: notices.id })
     .from(notices)
-    .where(
-      and(
-        isOpportunityNotice(),
-        gte(notices.deadlineAt, query.now),
-        arrayOverlaps(notices.countries, [...query.members]),
-      ),
-    )
+    .where(and(isOpenOpportunity(query.now), arrayOverlaps(notices.countries, [...query.members])))
     .orderBy(...noticeListOrder())
     .limit(query.limit);
   const ids = open.map((row) => row.id);

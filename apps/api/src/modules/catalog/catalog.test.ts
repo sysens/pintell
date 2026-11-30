@@ -83,4 +83,13 @@ describe('toTenderListItem', () => {
     const cached = toTenderListItem(listRow(), now);
     expect(withCurrentStage(cached, new Date('2026-10-02T00:00:00.000Z')).stage).toBe('closed');
   });
+
+  it('shows a tender its issuer closed before the deadline as closed, also from the cache', () => {
+    const closed = toTenderListItem(listRow({ noticeStatus: 'Closed' }), now);
+    expect(toTenderListItem(listRow(), now).stage).toBe('open');
+    expect(closed.stage).toBe('closed');
+    expect(toTenderListItem(listRow({ noticeStatus: 'Cancelled' }), now).stage).toBe('closed');
+    // The cached item has no status any more; its stage must not reopen.
+    expect(withCurrentStage(closed, now).stage).toBe('closed');
+  });
 });

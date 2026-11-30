@@ -2,14 +2,14 @@ import { Injectable } from '@nestjs/common';
 import type { EmailSource } from '@pintell/contracts';
 import { type DatabaseHandle, qualified } from '@pintell/db';
 import {
-  isOpportunityNotice,
+  isOpenOpportunity,
   notices,
   projects,
   projectTeamLeads,
   type TeamLeadLink,
   teamLeads,
 } from '@pintell/db/schema';
-import { asc, count, eq, gte, ilike, inArray, type SQL, sql } from 'drizzle-orm';
+import { asc, count, eq, ilike, inArray, type SQL, sql } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
 import { containsPattern } from '../experts/expert-filters.js';
@@ -63,7 +63,7 @@ export const LED_PROJECTS_LIMIT = 100;
 /** Open opportunities first, then newest — "is any of it open right now?" first. */
 export function openFirstOrder(now: Date): SQL[] {
   return [
-    sql`(${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)}) desc`,
+    sql`${isOpenOpportunity(now)} desc`,
     sql`${notices.noticeDate} desc nulls last`,
     sql`${notices.id} desc`,
   ];
@@ -122,7 +122,7 @@ export class TeamLeadsRepository {
         emailSource: teamLeads.emailSource,
         checkedAt: checkedAt.mapWith(teamLeads.enrichedAt),
         projects: sql<number>`(select count(*) from ${projectTeamLeads} where ${projectTeamLeads.teamLeadSlug} = ${qualified(teamLeads.slug)})::int`,
-        openNotices: sql<number>`(select count(*) from ${notices} where ${notices.projectId} in (${ledBy}) and ${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)})::int`,
+        openNotices: sql<number>`(select count(*) from ${notices} where ${notices.projectId} in (${ledBy}) and ${isOpenOpportunity(now)})::int`,
       })
       .from(teamLeads)
       .where(q === undefined ? undefined : ilike(teamLeads.name, containsPattern(q)))
@@ -169,7 +169,7 @@ export class TeamLeadsRepository {
     const [row] = await this.database.db
       .select({
         notices: sql<number>`count(*)::int`,
-        open: sql<number>`(count(*) filter (where ${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)}))::int`,
+        open: sql<number>`(count(*) filter (where ${isOpenOpportunity(now)}))::int`,
       })
       .from(notices)
       .where(inArray(notices.projectId, [...projectIds]));

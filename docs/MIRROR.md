@@ -143,6 +143,14 @@ declarations, compliance and match scores, analysis requests, tender rules) or
 - **Team lead**: kept when Pintell paid to enrich it; otherwise deleted.
 - Projects, awards, FX rates, sanctions, sync runs: deleted. A source logo: ignored.
 
+**Closed before the deadline.** The feed never deletes a notice a bank ends early: its
+lifecycle (live since 2026-11-29) sends an `upsert` with `status` `Closed` or `Cancelled`
+when a complete walk of the bank's list finds the notice closed, cancelled, replaced by a
+newer copy or gone. Pintell reads either status (any case) as the `closed` stage whatever
+the deadline (`isClosedByIssuer`, `isOpenOpportunity` in `@pintell/db`; domain
+`tenderStage`), so it leaves the same open lists, counts, recommendations, digests and
+reminders; the notice stays an opportunity in the archive.
+
 Every kept delete and every change that could not be applied (an award whose notice is not
 stored, a state that fails the contract, an unknown entity) is recorded in
 `mirror_discrepancies` and visible in the console.

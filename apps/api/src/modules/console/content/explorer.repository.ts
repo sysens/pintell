@@ -9,25 +9,14 @@ import { type DatabaseHandle, qualified } from '@pintell/db';
 import {
   documents,
   extractionRuns,
-  isOpportunityNotice,
+  isOpenOpportunity,
   noticeDocuments,
   noticeListOrder,
   notices,
   projects,
   requirements,
 } from '@pintell/db/schema';
-import {
-  and,
-  asc,
-  countDistinct,
-  desc,
-  eq,
-  gte,
-  inArray,
-  isNull,
-  type SQL,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, countDistinct, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
 
 import { toLimitOffset } from '../../../common/http/pagination.js';
 import { InjectDatabase } from '../../../infrastructure/database/database.module.js';
@@ -73,6 +62,7 @@ export interface ProjectNoticeRow {
   readonly noticeId: string;
   readonly title: string | null;
   readonly noticeType: string | null;
+  readonly noticeStatus: string | null;
   readonly deadlineAt: Date | null;
   readonly publishedOn: string | null;
   readonly deadlineDate: string | null;
@@ -108,7 +98,7 @@ export class ExplorerRepository {
   ): Promise<{ rows: ProjectListRow[]; total: number }> {
     const where = and(...projectListConditions(query, focus));
     const { limit, offset } = toLimitOffset(query);
-    const open = sql`${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)}`;
+    const open = isOpenOpportunity(now);
     const [rows, totals] = await Promise.all([
       this.database.db
         .select({
@@ -182,6 +172,7 @@ export class ExplorerRepository {
         noticeId: notices.id,
         title: notices.title,
         noticeType: notices.noticeType,
+        noticeStatus: notices.noticeStatus,
         deadlineAt: notices.deadlineAt,
         publishedOn: notices.noticeDate,
         deadlineDate: notices.deadlineDate,

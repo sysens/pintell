@@ -4,7 +4,7 @@ import type { DatabaseHandle } from '@pintell/db';
 import {
   documents,
   extractionRuns,
-  isOpportunityNotice,
+  isOpenOpportunity,
   matchScores,
   noticeDocuments,
   notices,
@@ -47,6 +47,7 @@ const listColumns = {
   funderName: notices.funderName,
   provenance: notices.provenance,
   noticeType: notices.noticeType,
+  noticeStatus: notices.noticeStatus,
   title: notices.title,
   country: notices.country,
   countries: notices.countries,
@@ -79,8 +80,7 @@ const listColumns = {
 function openOpportunity(now: Date): SQL | undefined {
   const today = now.toISOString().slice(0, 10);
   return and(
-    isOpportunityNotice(),
-    gte(notices.deadlineAt, now),
+    isOpenOpportunity(now),
     or(isNull(notices.noticeDate), lte(notices.noticeDate, today)),
   );
 }

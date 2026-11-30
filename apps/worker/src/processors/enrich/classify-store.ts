@@ -1,22 +1,10 @@
 import type { CategorySource, TenderCategory } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
-import { isOpportunityNotice, notices } from '@pintell/db/schema';
+import { isOpenOpportunity, notices } from '@pintell/db/schema';
 import { chunkId } from '@pintell/documents/chunking';
 import { ChunkIndexer } from '@pintell/search';
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  and,
-  arrayOverlaps,
-  eq,
-  gt,
-  gte,
-  inArray,
-  isNull,
-  lt,
-  or,
-  type SQL,
-  sql,
-} from 'drizzle-orm';
+import { and, arrayOverlaps, eq, gt, inArray, isNull, lt, or, type SQL, sql } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
 import type { CategoryColumns } from '../shared/category-block.js';
@@ -79,7 +67,7 @@ export abstract class ClassifyStore {
 const OVERWRITABLE = or(isNull(notices.categorySource), eq(notices.categorySource, 'rules'));
 
 function openOpportunity(now: Date): SQL {
-  return sql`${isOpportunityNotice()} and ${gte(notices.deadlineAt, now)}`;
+  return isOpenOpportunity(now);
 }
 
 function focusFeed(now: Date, members: readonly string[] | null): SQL {

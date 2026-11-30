@@ -49,6 +49,7 @@ function written(feed: NoticeDetail): WrittenNotice {
     id: feed.id,
     noticeType: feed.kind,
     deadlineAt: feed.deadlineAt === null ? null : new Date(feed.deadlineAt),
+    noticeStatus: feed.status,
     publishedOn: feed.publishedAt,
     countries: feed.countries,
     hasBody: feed.bodyHtml !== null,

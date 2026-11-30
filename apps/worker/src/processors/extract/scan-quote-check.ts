@@ -97,7 +97,9 @@ function unchecked(quotes: readonly string[]): QuoteChecks {
  * that text is the model's transcription, and a transcription can put a
  * plausible word where the page prints another. So the pages the quotes come
  * from are read once more, each alone and knowing nothing of the quotes, and
- * every quote is held against that second reading by the same exact match.
+ * every quote is held against that second reading by the same exact match. A
+ * quote that runs over a page break is held against the second readings of
+ * both its pages, laid end to end.
  * Two readings made apart rarely misread the same word the same way: a quote
  * both hold is `confirmed`, one only the first holds `differs`.
  *
@@ -127,7 +129,8 @@ export class ScanQuoteCheck {
       return null;
     }
     const pages = quotePages(scan.text, scan.transcription.pageSpans ?? [], quotes);
-    const wanted = [...new Set(pages.filter((page) => page !== null))];
+    // Both pages of a quote that runs over a page break, each read once however many quotes share it.
+    const wanted = [...new Set(pages.flatMap((held) => held ?? []))].sort((a, b) => a - b);
     if (wanted.length === 0 || this.transcriber === null || scan.storageKey === null) {
       return unchecked(quotes);
     }

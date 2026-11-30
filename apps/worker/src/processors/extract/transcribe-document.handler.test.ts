@@ -121,8 +121,9 @@ describe('TranscribeDocumentHandler', () => {
   });
 
   it('cuts a long scan into batches of pages, each read by its own request', async () => {
-    const first = Array.from({ length: 10 }, (_, index) => `page ${String(index + 1)}`);
-    const claude = new ScriptedClaude(pagesReply(...first), pagesReply('page 11', 'page 12'));
+    // Not "page 1": a line with nothing but the page's own number is left out as its page number.
+    const first = Array.from({ length: 10 }, (_, index) => `section ${String(index + 1)}`);
+    const claude = new ScriptedClaude(pagesReply(...first), pagesReply('section 11', 'section 12'));
     const { handler, scans, quota } = setup({
       pages: 12,
       scan: scan({ pageCount: 12 }),
@@ -135,7 +136,7 @@ describe('TranscribeDocumentHandler', () => {
       followUps: ['extract-upload', 'index-document'],
     });
     expect(claude.requests).toHaveLength(2);
-    expect(scans.saved?.text.split('\n\n')).toEqual([...first, 'page 11', 'page 12']);
+    expect(scans.saved?.text.split('\n\n')).toEqual([...first, 'section 11', 'section 12']);
     expect(quota.settled[0]?.reserved).toBe(transcriptionTokens([10, 2]));
   });
 

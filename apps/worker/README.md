@@ -190,6 +190,9 @@ schema under the measured limit, so a field added to one fails there and not in 
   each through its PDF input, and the pages become `document_texts.text` with
   `source = 'transcribed'` and the record of what made them (`transcription`: model, pages,
   missing pages, tokens, cost); the document turns `fetched` and `has_text_layer` stays false.
+  Printed page numbers and running headers or footers are left out of the pages (the prompt asks
+  for it, and a line at a page's edge that holds nothing but that page's own number is taken out
+  besides), so a sentence that runs on to the next page reads on in the text and in its quotes.
   Charged to the organization's monthly tokens: the worst case is reserved before the first
   request, the real usage settled after the last; the calls are logged as `transcription`. A page
   no answer gave is marked in the text, listed in the record and named in `last_error`
@@ -199,6 +202,8 @@ schema under the measured limit, so a field added to one fails there and not in 
   `read-expert-search` has read a transcribed scan, the pages its quotes come from are read a
   second time, each alone (`ScanQuoteCheck`, charged the same way), and every position stores
   whether that reading holds its quote too (`scanCheck`: `confirmed`, `differs` or `unchecked`).
+  A quote that runs over a page break is held against the second readings of both its pages,
+  laid end to end as the text lays out the first.
   A transcription can put a plausible word where the page prints another; two readings made
   apart rarely do it alike.
 - **`summarise-notice`**: only for a notice with requirements and no summary, with

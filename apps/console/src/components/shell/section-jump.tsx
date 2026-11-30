@@ -62,11 +62,14 @@ export function SectionJump({ access }: { access: NavAccess }) {
         onClick={() => {
           setOpen(true);
         }}
-        className="text-muted-foreground w-8 px-0 font-normal shadow-none md:w-60 md:justify-start md:px-2.5"
+        // The full field only from xl: below it the top bar has the breadcrumb, the badges,
+        // the language, the theme and the account to fit as well (and from lg the sidebar
+        // takes its share of the width), so the field shrinks to its icon.
+        className="text-muted-foreground w-8 px-0 font-normal shadow-none xl:w-60 xl:justify-start xl:px-2.5"
       >
         <SearchIcon aria-hidden="true" />
-        <span className="hidden truncate md:inline">{t('consoleLayout.shell.jump')}</span>
-        <span aria-hidden="true" className="ms-auto hidden items-center gap-0.5 md:inline-flex">
+        <span className="hidden truncate xl:inline">{t('consoleLayout.shell.jump')}</span>
+        <span aria-hidden="true" className="ms-auto hidden items-center gap-0.5 xl:inline-flex">
           <kbd className={kbd}>Ctrl</kbd>
           <kbd className={kbd}>K</kbd>
         </span>

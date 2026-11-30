@@ -85,6 +85,23 @@ describe('noticeColumns', () => {
     });
   });
 
+  it("stores a regional notice's region label, null for a country notice or an older feed", () => {
+    const regional = noticeColumns(
+      notice({ countries: [], country: null, scope: 'regional', regionLabel: 'Regional: Pacific' }),
+      null,
+      NOW,
+    );
+    expect(regional.update).toMatchObject({ regionLabel: 'Regional: Pacific', countries: [] });
+    expect(noticeColumns(notice({ scope: 'regional' }), null, NOW).update).toMatchObject({
+      regionLabel: 'Regional',
+    });
+    // A label without the scope is not a regional notice.
+    expect(noticeColumns(notice({ regionLabel: 'Regional' }), null, NOW).update).toMatchObject({
+      regionLabel: null,
+    });
+    expect(noticeColumns(notice(), null, NOW).update).toMatchObject({ regionLabel: null });
+  });
+
   it('drops a budget that cannot be stored instead of storing it wrong', () => {
     const tooBig = noticeColumns(
       notice({ estimatedValue: '1'.repeat(17), currency: 'USD' }),

@@ -73,6 +73,7 @@ const listColumns = {
   deadlinePrecision: notices.deadlinePrecision,
   contactWebUrl: notices.contactWebUrl,
   sourceUrl: notices.sourceUrl,
+  regionLabel: notices.regionLabel,
   projectAmountUsd: projects.totalAmountUsd,
   // A readable public document; uploads never count (they are someone's private copy).
   hasDocuments: sql<boolean>`exists (select 1 from ${noticeDocuments} inner join ${documents} on ${documents.id} = ${noticeDocuments.documentId} where ${noticeDocuments.noticeId} = ${notices.id} and ${documents.status} = 'fetched' and ${documents.ownerOrganizationId} is null)`,

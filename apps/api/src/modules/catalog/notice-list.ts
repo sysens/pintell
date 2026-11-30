@@ -35,6 +35,7 @@ export const noticeListColumns = {
   title: notices.title,
   country: notices.country,
   countries: notices.countries,
+  regionLabel: notices.regionLabel,
   projectId: notices.projectId,
   projectName: notices.projectName,
   bidReference: notices.bidReference,
@@ -72,6 +73,8 @@ export interface NoticeListRow {
   readonly title: string | null;
   readonly country: string | null;
   readonly countries: readonly string[];
+  /** The funder's region name for a regional notice (`notices.region_label`). */
+  readonly regionLabel: string | null;
   readonly projectId: string | null;
   readonly projectName: string | null;
   readonly bidReference: string | null;
@@ -152,6 +155,7 @@ export function toTenderListItem(row: NoticeListRow, now: Date): TenderListItem 
     kind: row.kind,
     title: noticeTitle(row),
     countries: countryList(row.country, row.countries),
+    regionLabel: row.regionLabel,
     projectId: projectIdOrNull(row.projectId),
     projectName: row.projectName,
     referenceNo: row.bidReference,

@@ -71,9 +71,12 @@ export function TenderRow({
       ? null
       : tender.projectName;
   const [firstCountry, ...otherCountries] = tender.countries;
+  // A regional notice with no country shows the funder's region (globe icon) instead.
   const location =
     firstCountry === undefined
-      ? null
+      ? tender.regionLabel === null
+        ? null
+        : upstreamLabel(locale, 'country', tender.regionLabel)
       : otherCountries.length === 0
         ? upstreamLabel(locale, 'country', firstCountry)
         : t('moreCountries', {
@@ -144,9 +147,11 @@ export function TenderRow({
       }
       details={
         <>
-          {location === null || firstCountry === undefined ? null : (
+          {location === null ? null : (
             <ListCardFact
-              icon={<CountryFlag code={countryIso2(firstCountry)} />}
+              icon={
+                <CountryFlag code={firstCountry === undefined ? null : countryIso2(firstCountry)} />
+              }
               label={facts('country')}
             >
               {location}

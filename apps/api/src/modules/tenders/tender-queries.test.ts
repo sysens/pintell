@@ -70,6 +70,19 @@ describe('facetQuery', () => {
     ]);
   });
 
+  it('adds regional notices as one more country value, counted under every other filter', () => {
+    const filters = resolveTenderFilters(
+      tenderFiltersSchema.parse({ country: 'Regional', category: 'it' }),
+    );
+    const query = dialect.sqlToQuery(facetQuery(filters, now, countryGroupDefinitions()));
+    const regional = query.sql
+      .split(' union all ')
+      .find((arm) => arm.includes('"notices"."region_label" is not null having count(*) > 0'));
+    expect(regional).toBeDefined();
+    expect(regional).toContain('"notices"."category" in');
+    expect(query.params).toContain('Regional');
+  });
+
   it('excludes each facet’s own filter and keeps every other one', () => {
     const byName = arms({ country: 'Uzbekistan', source: 'adb', category: 'it', q: 'audit' });
     const countryFilter = 'upper("notices"."country") in';

@@ -28,6 +28,7 @@ import {
 import { documents, noticeDocuments } from '../schema/documents.js';
 import { notices } from '../schema/tenders.js';
 import { type AttributeFilterInput, attributeConditions } from './tender-attribute-filter.js';
+import { countryCondition, groupCondition } from './tender-country-filter.js';
 import {
   containsPattern,
   type ProjectFilterInput,
@@ -201,33 +202,6 @@ function listCondition<Value extends string>(
   build: (values: Value[]) => SQL,
 ): SQL | undefined {
   return values === undefined || values.length === 0 ? undefined : build([...values]);
-}
-
-/**
- * Any selected country, or with `all` each of them — every one tested on both
- * columns, since the primary country is not always among the listed ones.
- * `canonical` is parallel to `typed` (`resolveTenderFilters` maps one to one).
- */
-function countryCondition(
-  typed: readonly string[],
-  canonical: readonly string[],
-  match: FilterMatch | undefined,
-): SQL {
-  if (match === 'all' && typed.length > 1) {
-    const each = typed.map((country, index) =>
-      countryCondition([country], [canonical[index] ?? country], 'any'),
-    );
-    return sql`(${sql.join(each, sql` and `)})`;
-  }
-  const upper = typed.map((country) => country.trim().toUpperCase());
-  const spelled = [...new Set(canonical)];
-  return sql`(upper(${notices.country}) in ${upper} or ${arrayOverlaps(notices.countries, spelled)})`;
-}
-
-function groupCondition(members: readonly string[] | null): SQL {
-  return members === null || members.length === 0
-    ? sql`false`
-    : arrayOverlaps(notices.countries, [...members]);
 }
 
 /** Midnight UTC of a `YYYY-MM-DD` date, `plusDays` later. */

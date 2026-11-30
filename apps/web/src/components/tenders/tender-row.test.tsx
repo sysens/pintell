@@ -28,6 +28,7 @@ const TENDER: TenderListItem = {
   audience: null,
   sectors: ['transport'],
   publishedOn: '2026-09-20',
+  regionLabel: null,
   plannedOpeningOn: null,
   deadline: {
     at: '2099-10-30T12:00:00Z',
@@ -68,6 +69,18 @@ describe('TenderRow', () => {
     expect(screen.getByText(funderName)).toBeTruthy();
     expect(screen.getByText('UNDP').closest('[aria-hidden="true"]')).not.toBeNull();
     expect(container.textContent).not.toContain('World Bank');
+  });
+
+  it("shows a regional notice's region where a country would be, and only when none is named", () => {
+    const { container } = renderWithIntl(
+      <TenderRow tender={{ ...TENDER, countries: [], regionLabel: 'Regional: Pacific' }} />,
+    );
+    expect(container.textContent).toContain('Regional: Pacific');
+    const named = renderWithIntl(
+      <TenderRow tender={{ ...TENDER, regionLabel: 'Regional: Pacific' }} />,
+    );
+    expect(named.container.textContent).not.toContain('Regional: Pacific');
+    expect(named.container.textContent).toContain('Uzbekistan');
   });
 
   it('leaves out the project line when it only repeats the title', () => {

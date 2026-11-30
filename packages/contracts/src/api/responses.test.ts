@@ -28,6 +28,7 @@ const listItem: TenderListItem = {
   audience: 'firm',
   sectors: ['agriculture'],
   publishedOn: '2026-09-01',
+  regionLabel: null,
   plannedOpeningOn: null,
   deadline: {
     at: '2026-10-01T12:00:00Z',

@@ -37,6 +37,13 @@ export const slugSchema = z
 /** A country as published upstream (English short name, e.g. `Uzbekistan`). */
 export const countrySchema = z.string().trim().min(1).max(100);
 
+/**
+ * The `country` filter and facet value for notices the funder files under a region
+ * rather than one country (`notices.region_label`), such as ADB's regional technical
+ * assistance. No upstream spells a country this way.
+ */
+export const REGIONAL_COUNTRY = 'Regional';
+
 /** A focus country group key (`cis_plus`); its label and members come from the domain package. */
 export const countryGroupSchema = z
   .string()

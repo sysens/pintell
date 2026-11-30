@@ -85,12 +85,13 @@ export const notices = pgTable(
 
     // The single country shown to a reader.
     country: text(),
-    // Every country the publisher files the notice under (ADB lists regional
-    // technical assistance under several). Country filters match either column.
+    // Every country the publisher files the notice under (ADB lists regional TA under
+    // several); country filters match either column, and "Regional" matches `regionLabel`.
     countries: text()
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    regionLabel: text(),
     // Soft reference to projects.id with no constraint: notices arrive before
     // their project is mirrored, and the notice sync must never depend on the
     // project API being reachable first.

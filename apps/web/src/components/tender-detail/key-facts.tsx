@@ -104,7 +104,13 @@ export function KeyFacts({ tender, viewer }: { tender: TenderDetail; viewer: Det
       id: 'country',
       label: t('country'),
       icon: <CountryFlag code={country === undefined ? null : countryIso2(country)} />,
-      value: tender.countries.length === 0 ? null : countryList(locale, tender.countries),
+      // A regional notice names no country, or names some under the funder's region.
+      value:
+        tender.countries.length > 0
+          ? countryList(locale, tender.countries)
+          : tender.regionLabel === null
+            ? null
+            : upstreamLabel(locale, 'country', tender.regionLabel),
     },
     {
       id: 'sectors',

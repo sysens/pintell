@@ -18,6 +18,9 @@ export interface TranscribedText {
   readonly pageSpans: readonly TextPageSpan[];
 }
 
+/** What stands between two pages in the text, as the PDF extractor separates them. */
+export const PAGE_BREAK = '\n\n';
+
 /** The line that stands, in the stored text, where a page was not transcribed. */
 export function missingPageLine(page: number): string {
   return `[page ${String(page)} was not transcribed]`;
@@ -74,7 +77,7 @@ export function transcribedText(
     if (text === '') {
       continue;
     }
-    const piece = length === 0 ? text : `\n\n${text}`;
+    const piece = length === 0 ? text : `${PAGE_BREAK}${text}`;
     collector.add(piece);
     length += piece.length;
     if (transcribed !== undefined) {

@@ -236,7 +236,10 @@ export class ScanTranscriber {
       return { pages: [], missing: wholeBatch(batch), meta, failure: stopped };
     }
     // What a cut-off answer finished is kept: those pages were paid for and are whole.
-    const parsed = parsePages(messageText(message), batch.pageCount, { cutOff });
+    const parsed = parsePages(messageText(message), batch.pageCount, {
+      cutOff,
+      firstPage: batch.firstPage,
+    });
     const offset = batch.firstPage - 1;
     const pages = [...parsed.pages].map(([page, text]) => ({
       page: page + offset,

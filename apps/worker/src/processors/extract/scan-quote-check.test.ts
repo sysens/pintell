@@ -118,6 +118,25 @@ describe('ScanQuoteCheck', () => {
     });
   });
 
+  it('reads both pages of a quote that runs over a page break and holds it against the two', async () => {
+    // The drawing on page 2 has no text: pages 1 and 3 follow each other in it.
+    const quote = 'the supervision of works. Team Leader | at least 15 years';
+    const transcriber = secondReading(PAGE_1, PAGE_3);
+    const { check } = setup({ transcriber });
+    await expect(check.check(target, [quote], signal)).resolves.toMatchObject({
+      checks: ['confirmed'],
+      pagesRead: 2,
+    });
+    expect(transcriber.batches[0]?.map((batch) => [batch.firstPage, batch.pageCount])).toEqual([
+      [1, 1],
+      [3, 1],
+    ]);
+    const misread = secondReading(PAGE_1.replace('works', 'roads'), PAGE_3);
+    await expect(
+      setup({ transcriber: misread }).check.check(target, [quote], signal),
+    ).resolves.toMatchObject({ checks: ['differs'] });
+  });
+
   it('answers nothing for a document whose text is not a transcription', async () => {
     const transcriber = new ScriptedTranscriber(scanTranscription());
     const { check, quota } = setup({ text: null, transcriber });

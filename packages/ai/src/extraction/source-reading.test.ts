@@ -52,15 +52,12 @@ const lists = (client: ScriptedClaude, index: number) =>
   Object.keys(client.request(index).output_config?.format?.schema.properties ?? {});
 
 describe('the requests of a reading', () => {
-  it('are the three parts where the schema is compiled, and one where it is not', () => {
+  it('are the three parts for the whole answer, and the one part asked for otherwise', () => {
     const direct = compiled(new ScriptedClaude([]));
     expect(direct.requests()).toEqual(['requirements', 'positions', 'selection']);
     expect(direct.requests('all')).toEqual(['requirements', 'positions', 'selection']);
     expect(direct.requests('positions')).toEqual(['positions']);
     expect(direct.requests('selection')).toEqual(['selection']);
-    const gateway = new RequirementExtractor(new ScriptedClaude([]), {}, { schemaCompiled: false });
-    expect(gateway.requests()).toEqual(['all']);
-    expect(gateway.requests('positions')).toEqual(['positions']);
   });
 });
 
@@ -167,23 +164,6 @@ describe('reading a source in parts', () => {
     expect(client.calls).toBe(1);
     expect(reading.output.expertPositions).toHaveLength(1);
     expect(reading.answered).toBe(1);
-  });
-
-  it('is one request for everything where the schema is not compiled', async () => {
-    const client = new ScriptedClaude([
-      answer({
-        requirements: [requirementRow('general_experience_years', REAL_QUOTE)],
-        expertPositions: [expertRow('Team Leader', 'team-leader', REAL_QUOTE)],
-        scopeSummary: SUMMARY,
-      }),
-    ]);
-    const gateway = new RequirementExtractor(client, {}, { now: () => 0, schemaCompiled: false });
-    const reading = await gateway.read(SOURCE);
-    expect(client.calls).toBe(1);
-    expect(lists(client, 0)).toContain('requirements');
-    expect(lists(client, 0)).toContain('expertPositions');
-    expect(reading.output.requirements).toHaveLength(1);
-    expect(reading.output.expertPositions).toHaveLength(1);
   });
 });
 

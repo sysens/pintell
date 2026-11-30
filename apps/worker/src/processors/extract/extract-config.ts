@@ -1,4 +1,4 @@
-import { type ClaudeClient, type ClaudeRoute, type ModelSettings, priceFor } from '@pintell/ai';
+import { type ClaudeClient, type ModelSettings, priceFor } from '@pintell/ai';
 import { EXTRACTION_DEFAULTS, RequirementExtractor } from '@pintell/ai/extraction';
 import { ScanTranscriber } from '@pintell/ai/transcription';
 import { type EnvSource, EnvValidationError, parseEnv } from '@pintell/server-kit';
@@ -54,19 +54,16 @@ export function extractionModel(settings: Partial<ModelSettings>): string {
 }
 
 /**
- * The extractor for the route the deployment reaches Claude by. Anthropic's
- * API compiles the output schema and refuses the one that holds the whole
- * answer, so there a source is read in parts, three requests for one; a
- * gateway carries the schema as an instruction and reads it in one.
+ * The deployment's extractor, or none without a model. Anthropic's API
+ * compiles the output schema and refuses the one that holds the whole answer,
+ * so a source is read in parts, three requests for one
+ * (`RequirementExtractor.requests`).
  */
 export function createExtractor(
   client: ClaudeClient | null,
   settings: Partial<ModelSettings>,
-  route: ClaudeRoute,
 ): RequirementExtractor | null {
-  return client === null
-    ? null
-    : new RequirementExtractor(client, settings, { schemaCompiled: route !== 'gateway' });
+  return client === null ? null : new RequirementExtractor(client, settings);
 }
 
 /** Scans are transcribed by the model that reads them afterwards: one price list, one setting. */

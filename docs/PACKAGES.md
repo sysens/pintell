@@ -119,7 +119,7 @@ Read the package's `src/index.ts` for the full surface; this page is the short v
 
 ## @pintell/ai
 
-- Every task takes `{ model, effort, maxTokens, refusalFallback }`; default model `claude-opus-5`,
+- Every task takes `{ model, effort, maxTokens, refusalFallback }`; default model `claude-sonnet-5-5`,
   refusal fallback on (turn off for Bedrock/Vertex/Foundry/Batches). Failures are data
   (`{ ok: false, reason }`), never exceptions, except programmer errors (`RangeError`).
 - `/extraction`: `RequirementExtractor.extract()` (drafts, expert positions, evaluation

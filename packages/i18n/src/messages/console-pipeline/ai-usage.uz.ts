@@ -9,7 +9,6 @@ export const pipelineAiUsageUz = {
     window: 'Davr',
     days: '{days, plural, other {# kun}}',
     route: {
-      gateway: 'Claude {gateway} gateway orqali chaqiriladi.',
       anthropic: 'Claude Anthropic API orqali chaqiriladi.',
       none: 'Model sozlanmagan: barcha AI funksiyalari oʻchiq.',
     },

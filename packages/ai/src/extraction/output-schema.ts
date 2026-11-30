@@ -99,8 +99,7 @@ export type AnswerSection = (typeof ANSWER_SECTIONS)[number];
  * that, with or without the summary or the position profile, while the
  * requirement tree alone is most of what one request can carry. No list can
  * be dropped to make room, so a reading that wants everything sends
- * `ANSWER_PARTS`. Where the schema is not compiled (a model gateway carries
- * it as an instruction) `all` is still one request.
+ * `ANSWER_PARTS`.
  */
 export const EXTRACTION_ANSWERS = ['all', 'requirements', 'positions', 'selection'] as const;
 export type ExtractionAnswer = (typeof EXTRACTION_ANSWERS)[number];

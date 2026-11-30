@@ -74,7 +74,7 @@ describe('streamWhile', () => {
 describe('model configuration', () => {
   it('defaults to the capable tier only, with the focus group for records', () => {
     const config = loadModelConfig({});
-    expect(config.chat.deep).toEqual({ model: 'claude-opus-5', effort: 'medium' });
+    expect(config.chat.deep).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
     expect(config.chat.fast).toBeNull();
     expect(config.torLetter.effort).toBe('low');
     expect(config.chatCountryGroup).toBe('cis_plus');

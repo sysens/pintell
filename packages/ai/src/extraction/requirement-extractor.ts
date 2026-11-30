@@ -75,13 +75,6 @@ export type ExtractionResult = AnswerResult;
 export interface ExtractorDependencies {
   /** Monotonic milliseconds, for durations. */
   now?: () => number;
-  /**
-   * Whether the route to the model compiles the output schema into a grammar,
-   * as Anthropic's API does (the default). It refuses the `all` schema as too
-   * large, so there `all` is read in parts. False for a model gateway, which
-   * carries the schema as an instruction: `all` stays one request.
-   */
-  schemaCompiled?: boolean;
 }
 
 /**
@@ -109,12 +102,13 @@ export class RequirementExtractor {
   }
 
   /**
-   * The requests a reading for `answer` sends over one source. What a reading
-   * may bill is counted in these: the worker reserves quota and holds spend
-   * for each of them.
+   * The requests a reading for `answer` sends over one source: `all` in its
+   * parts, since the API refuses the schema that holds the whole answer as too
+   * large to compile. What a reading may bill is counted in these: the worker
+   * reserves quota and holds spend for each of them.
    */
   requests(answer: ExtractionAnswer = 'all'): readonly ExtractionAnswer[] {
-    return answer === 'all' && (this.dependencies.schemaCompiled ?? true) ? ANSWER_PARTS : [answer];
+    return answer === 'all' ? ANSWER_PARTS : [answer];
   }
 
   /**

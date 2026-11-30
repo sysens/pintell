@@ -211,20 +211,6 @@ describe('TranscribeDocumentHandler', () => {
     });
   });
 
-  it('reports a model reached through a gateway as a document it cannot read', async () => {
-    const viaGateway = transcription({
-      pages: [],
-      missingPages: [1, 2],
-      calls: [],
-      failure: { reason: 'not_configured', message: 'a document content block' },
-    });
-    const { handler, searches } = setup({ transcriber: new ScriptedTranscriber(viaGateway) });
-    await expect(handler.handle(forSearch, context)).resolves.toMatchObject({
-      code: 'unsupported_document',
-    });
-    expect(searches.failed).toBe('unsupported_document');
-  });
-
   it('hands on a scan an earlier run transcribed, without paying again', async () => {
     const transcriber = new ScriptedTranscriber(transcription());
     const { handler, jobs, quota } = setup({

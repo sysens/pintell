@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   answer,
-  askedOf,
   emptyReply,
   EXPERIENCE_QUOTE,
   NOTICE_BODY,
@@ -14,7 +13,6 @@ import {
   SUMMARY,
   userText,
 } from './__fixtures__/claude.js';
-import { createExtractor } from './extract-config.js';
 import { referenceYearOf, runPipeline } from './pipeline.js';
 
 const TOR_TEXT =
@@ -143,22 +141,6 @@ describe('runPipeline', () => {
     // All three requests were answered by the provider, so all three are on the books.
     const report = result.outcome.layers.find((layer) => layer.layer === 'L2');
     expect(report?.usage.inputTokens).toBe(PARTS * 1000);
-  });
-
-  it('reads a source with one request where the schema is not compiled', async () => {
-    const claude = new ScriptedClaude(
-      answer({ requirements: [requirementRow('general_experience_years', EXPERIENCE_QUOTE)] }),
-    );
-    const result = await runPipeline({
-      ...base,
-      layers: ['L1', 'L2'],
-      extractor: createExtractor(claude, {}, 'gateway'),
-    });
-    expect(claude.requests).toHaveLength(1);
-    expect(askedOf(claude.requests[0])).toEqual(
-      expect.arrayContaining(['requirements', 'expertPositions', 'evaluationCriteria']),
-    );
-    expect(result.outcome.requirements.filter((item) => item.layer === 'L2')).toHaveLength(1);
   });
 
   it('contains an exception thrown inside a layer as the error of that layer', async () => {

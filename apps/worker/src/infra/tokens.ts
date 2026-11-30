@@ -47,9 +47,6 @@ export const ANALYTICS = Symbol('Analytics');
 /** `ClaudeClient | null`: null without ANTHROPIC_API_KEY. */
 export const CLAUDE_CLIENT = Symbol('ClaudeClient');
 
-/** `ClaudeRoute`: whether Claude is reached through a gateway, Anthropic's API, or not at all. */
-export const CLAUDE_ROUTE = Symbol('ClaudeRoute');
-
 /** `SearchProvider | null` for web-search enrichment, per AI_SEARCH_PROVIDER. */
 export const SEARCH_PROVIDER = Symbol('SearchProvider');
 

@@ -6,21 +6,15 @@ import { ScriptedClaude } from './__fixtures__/claude.js';
 import { createExtractor, extractionModel, extractionModelSettings } from './extract-config.js';
 
 describe('createExtractor', () => {
-  it('reads in parts on the Anthropic API, which refuses the schema of the whole answer', () => {
-    const extractor = createExtractor(new ScriptedClaude(), {}, 'anthropic');
+  it('reads in parts, since the API refuses the schema of the whole answer', () => {
+    const extractor = createExtractor(new ScriptedClaude(), {});
     expect(extractor?.requests()).toEqual(['requirements', 'positions', 'selection']);
-    // An expert search asks for one part, and that is one request on either route.
-    expect(extractor?.requests('positions')).toEqual(['positions']);
-  });
-
-  it('reads in one request through a gateway, which carries the schema as an instruction', () => {
-    const extractor = createExtractor(new ScriptedClaude(), {}, 'gateway');
-    expect(extractor?.requests()).toEqual(['all']);
+    // An expert search asks for one part, and that is one request.
     expect(extractor?.requests('positions')).toEqual(['positions']);
   });
 
   it('is none without a model', () => {
-    expect(createExtractor(null, {}, 'none')).toBeNull();
+    expect(createExtractor(null, {})).toBeNull();
   });
 });
 
@@ -35,7 +29,7 @@ describe('extractionModelSettings', () => {
   });
 
   it('stops the boot for a model without a price, whose runs would count as free', () => {
-    const boot = () => extractionModelSettings({ EXTRACTION_MODEL: 'claude-sonnet-5-5' });
+    const boot = () => extractionModelSettings({ EXTRACTION_MODEL: 'claude-haiku-5-5' });
     expect(boot).toThrow(EnvValidationError);
     expect(boot).toThrow(/EXTRACTION_MODEL: has no published price/);
   });

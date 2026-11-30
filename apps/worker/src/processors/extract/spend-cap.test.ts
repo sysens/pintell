@@ -62,7 +62,7 @@ describe('the spend ceilings', () => {
   });
 
   it('treats a model without a price as a ceiling reached, never as free', async () => {
-    const { guard: spend, ledger } = guard('claude-sonnet-5-5');
+    const { guard: spend, ledger } = guard('claude-haiku-5-5');
     await expect(spend.reached(['L1', 'L2'], now)).resolves.toBe('unpriced');
     await expect(spend.open('extraction').cover([SMALLEST_CALL])).resolves.toBe('unpriced');
     expect(ledger.asked).toEqual([]);
@@ -76,6 +76,6 @@ describe('worstCaseUsd', () => {
       6.25,
     );
     expect(worstCaseUsd('claude-opus-5', [SMALLEST_CALL])).toBe(0.45);
-    expect(worstCaseUsd('claude-sonnet-5-5', [SMALLEST_CALL])).toBeNull();
+    expect(worstCaseUsd('claude-haiku-5-5', [SMALLEST_CALL])).toBeNull();
   });
 });

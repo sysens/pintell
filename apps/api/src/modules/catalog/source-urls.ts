@@ -5,11 +5,11 @@ import { type SQL, sql } from 'drizzle-orm';
 import { httpUrlOrNull } from './wire.js';
 
 /*
- * Public pages of the mirrored publishers. The notices table keeps no source
- * URL, so the page a reader is sent to is rebuilt from the id with the same
- * templates the adapters use (packages/sources: `DEFAULT_WORLDBANK_CONFIG`,
- * ADB `listingUrl`, EBRD `noticeUrlTemplate`); the API does not depend on the
- * sources package. A stored column would remove this duplication.
+ * Public pages of the mirrored publishers. The feed names a notice's own page
+ * (`notices.source_url`, since 2026-11-29) and that comes first. Without one, the
+ * page a reader is sent to is rebuilt from the id with the same templates the
+ * adapters use (packages/sources: `DEFAULT_WORLDBANK_CONFIG`, ADB `listingUrl`,
+ * EBRD `noticeUrlTemplate`); the API does not depend on the sources package.
  */
 const WORLD_BANK_NOTICE =
   'https://projects.worldbank.org/en/projects-operations/procurement-detail/';
@@ -17,6 +17,10 @@ const ADB_LISTING = 'https://selfservice.adb.org/OA_HTML/adb/xxcrs/jsp/Csrn.jsp'
 const EBRD_NOTICE = 'https://ecepp.ebrd.com/delta/viewNotice.html?displayNoticeId=';
 const AIIB_LISTING = 'https://www.aiib.org/en/opportunities/business/project-procurement/list.html';
 const EBRD_PREFIX = 'EBRD-';
+/** ebrd.com notices that ECEPP does not list (`EBRD-COM-<code>`): their own page is the stored one. */
+const EBRD_COM_PREFIX = 'EBRD-COM-';
+const EBRD_COM_LISTING =
+  'https://www.ebrd.com/home/work-with-us/project-procurement/procurement-notices.html';
 
 /*
  * The mirror-only sources (IFI Aggregator, DevAid build): the page each notice
@@ -57,12 +61,20 @@ function mirroredNoticePage(
  * A notice an operator entered without a bank's number (a `MAN-` id), or for
  * a funder we do not sync, has no page to rebuild: the web address the
  * operator gave is the one to check, and null when they gave none.
+ *
+ * The page the feed names for the notice (`storedSourceUrl`: an ADB IFB's PDF,
+ * a CSRN permalink, an ebrd.com notice) wins over all of this.
  */
 export function noticeSourceUrl(
   source: NoticeSource,
   noticeId: string,
   contactWebUrl: string | null,
+  storedSourceUrl: string | null = null,
 ): string | null {
+  const stored = httpUrlOrNull(storedSourceUrl);
+  if (stored !== null) {
+    return stored;
+  }
   if (isManualNoticeId(noticeId)) {
     return httpUrlOrNull(contactWebUrl);
   }
@@ -72,6 +84,9 @@ export function noticeSourceUrl(
     case 'adb':
       return httpUrlOrNull(contactWebUrl) ?? ADB_LISTING;
     case 'ebrd': {
+      if (noticeId.startsWith(EBRD_COM_PREFIX)) {
+        return EBRD_COM_LISTING;
+      }
       const displayId = noticeId.startsWith(EBRD_PREFIX)
         ? noticeId.slice(EBRD_PREFIX.length)
         : noticeId;

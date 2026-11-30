@@ -67,6 +67,9 @@ export const notices = pgTable(
     title: text(),
 
     noticeDate: date({ mode: 'string' }),
+    // A forthcoming call's planned opening (EC), as the feed sends it: `notice_date`
+    // is never in the future (feed audit 6.1, 2026-11-29).
+    plannedOpeningDate: date({ mode: 'string' }),
     submissionDate: date({ mode: 'string' }),
     // The two halves upstream publishes, kept exactly as received: a date and a
     // free-text local clock with no zone.
@@ -107,6 +110,9 @@ export const notices = pgTable(
     contactPhone: text(),
     contactEmail: text(),
     contactWebUrl: text(),
+    // The notice's own page (the IFB PDF, the portal notice) when the feed names one;
+    // "original notice" links prefer it over the contact's site and the per-bank fallback.
+    sourceUrl: text(),
 
     category: tenderCategoryEnum().notNull().default('unknown'),
     // `manual` and `ai` are protected from the periodic rules re-run.

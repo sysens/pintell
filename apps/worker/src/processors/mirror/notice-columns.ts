@@ -51,8 +51,15 @@ function instant(value: string | null): Date | null {
 /**
  * The category block, or null to leave the stored one alone. The aggregator
  * classifies with the rules only; a label a person, a model or an agent set
- * here (`manual`, `ai`, `agent`) is Pintell's and is never overwritten, and
- * `unknown` never replaces a recorded answer (the syncs' rule, `rulesMayOverwrite`).
+ * here (`manual`, `ai`, `agent`) is Pintell's and is never overwritten
+ * (`rulesMayOverwrite`).
+ *
+ * The feed's `unknown` withdraws a `rules` answer: in write mode the feed is the
+ * only rules classifier, so the answer it replaces is its own earlier verdict.
+ * On 2026-11-30 that was 20 AIIB notices, all `construction` at confidence 0.111
+ * from the word "Infrastructure" in the bank's sector label, which the feed
+ * stopped reading (its audit 5.2). An answer without a source stays, as the
+ * syncs kept it.
  */
 function category(
   feed: NoticeDetail,
@@ -63,7 +70,11 @@ function category(
     if (!rulesMayOverwrite(stored.categorySource)) {
       return null;
     }
-    if (feed.category === 'unknown' && stored.category !== 'unknown') {
+    if (
+      feed.category === 'unknown' &&
+      stored.category !== 'unknown' &&
+      stored.categorySource !== 'rules'
+    ) {
       return null;
     }
   }
@@ -109,6 +120,8 @@ export function noticeColumns(
     noticeLanguage: feed.language,
     title: feed.title,
     noticeDate: feed.publishedAt,
+    // Optional in the feed contract (absent from an older feed): absent stores null.
+    plannedOpeningDate: feed.plannedOpeningDate ?? null,
     submissionDate: feed.submissionDate,
     deadlineDate: feed.deadlineDate,
     deadlineTimeRaw: feed.deadlineLocalTime,
@@ -133,6 +146,7 @@ export function noticeColumns(
     contactPhone: feed.contact.phone,
     contactEmail: feed.contact.email,
     contactWebUrl: feed.contact.webUrl,
+    sourceUrl: feed.sourceUrl ?? null,
     bodyHtml: bodyHtml === '' ? null : bodyHtml,
     ...money(feed.estimatedValue, feed.currency),
     budgetType: feed.budgetType,

@@ -43,8 +43,8 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "@ifi/contracts": "file:vendor/ifi/ifi-contracts-0.0.1-1358c70.tgz",
-    "@ifi/crypto": "file:vendor/ifi/ifi-crypto-0.1.1-1358c70.tgz",
-    "@ifi/sdk": "file:vendor/ifi/ifi-sdk-0.1.1-1358c70.tgz"
+    "@ifi/contracts": "file:vendor/ifi/ifi-contracts-0.0.1-be6a89b.tgz",
+    "@ifi/crypto": "file:vendor/ifi/ifi-crypto-0.1.1-be6a89b.tgz",
+    "@ifi/sdk": "file:vendor/ifi/ifi-sdk-0.1.1-be6a89b.tgz"
   }
 }

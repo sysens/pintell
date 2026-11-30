@@ -28,6 +28,7 @@ const TENDER: TenderListItem = {
   audience: null,
   sectors: ['transport'],
   publishedOn: '2026-09-20',
+  plannedOpeningOn: null,
   deadline: {
     at: '2099-10-30T12:00:00Z',
     date: '2099-10-30',

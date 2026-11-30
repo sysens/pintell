@@ -181,6 +181,7 @@ export function adbTender(overrides: Partial<TenderFull> = {}): TenderFull {
     audience: 'firm',
     sectors: ['agriculture', 'water_urban'],
     publishedOn: '2026-09-11',
+    plannedOpeningOn: null,
     deadline: {
       at: '2099-10-09T17:59:00Z',
       date: '2099-10-09',

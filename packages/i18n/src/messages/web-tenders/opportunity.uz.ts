@@ -34,6 +34,7 @@ export const tenderOpportunityUz = {
     deadlineZone: '{zone} vaqti',
     projectCost: 'Loyiha qiymati',
     published: 'Eʼlon qilingan',
+    opens: 'Ochiladi',
     country: 'Mamlakat',
     sectors: 'Soha',
     category: 'Toifa',

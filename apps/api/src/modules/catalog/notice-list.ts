@@ -49,12 +49,14 @@ export const noticeListColumns = {
   currency: notices.currency,
   budgetType: notices.budgetType,
   noticeDate: notices.noticeDate,
+  plannedOpeningDate: notices.plannedOpeningDate,
   deadlineAt: notices.deadlineAt,
   deadlineDate: notices.deadlineDate,
   deadlineTimeRaw: notices.deadlineTimeRaw,
   deadlineTimeZone: notices.deadlineTimeZone,
   deadlinePrecision: notices.deadlinePrecision,
   contactWebUrl: notices.contactWebUrl,
+  sourceUrl: notices.sourceUrl,
   projectAmountUsd: projects.totalAmountUsd,
   hasDocuments: hasReadableDocument(),
 };
@@ -84,12 +86,15 @@ export interface NoticeListRow {
   readonly currency: string | null;
   readonly budgetType: BudgetType | null;
   readonly noticeDate: string | null;
+  readonly plannedOpeningDate: string | null;
   readonly deadlineAt: Date | null;
   readonly deadlineDate: string | null;
   readonly deadlineTimeRaw: string | null;
   readonly deadlineTimeZone: string | null;
   readonly deadlinePrecision: DeadlinePrecision | null;
   readonly contactWebUrl: string | null;
+  /** The notice's own page as the feed sends it (`notices.source_url`). */
+  readonly sourceUrl: string | null;
   readonly projectAmountUsd: string | null;
   readonly hasDocuments: boolean;
 }
@@ -159,11 +164,12 @@ export function toTenderListItem(row: NoticeListRow, now: Date): TenderListItem 
     audience: row.category === 'consulting' ? row.audience : null,
     sectors: [...row.sectors],
     publishedOn: isoDateOrNull(row.noticeDate),
+    plannedOpeningOn: isoDateOrNull(row.plannedOpeningDate),
     deadline: toResolvedDeadline(row),
     projectAmount: moneyOrNull(row.projectAmountUsd, 'USD'),
     budget: toTenderBudget(row),
     hasDocuments: row.hasDocuments,
-    sourceUrl: noticeSourceUrl(row.source, row.id, row.contactWebUrl),
+    sourceUrl: noticeSourceUrl(row.source, row.id, row.contactWebUrl, row.sourceUrl),
   };
 }
 

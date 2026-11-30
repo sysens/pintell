@@ -16,6 +16,22 @@ describe('noticeSourceUrl', () => {
     );
   });
 
+  it("prefers the notice's own page the feed names, and only an http(s) one", () => {
+    const pdf = 'https://www.adb.org/sites/default/files/tenders/ifb-gs01.pdf';
+    expect(noticeSourceUrl('adb', 'ADB-TENDER-1192221', ADB_PROJECT, pdf)).toBe(pdf);
+    expect(noticeSourceUrl('worldbank', 'OP00312345', null, pdf)).toBe(pdf);
+    expect(noticeSourceUrl('adb', 'ADB-TENDER-1', ADB_PROJECT, 'javascript:alert(1)')).toBe(
+      ADB_PROJECT,
+    );
+    expect(noticeSourceUrl('adb', 'ADB-TENDER-1', ADB_PROJECT, null)).toBe(ADB_PROJECT);
+  });
+
+  it('sends an ebrd.com notice without a stored page to the ebrd.com listing, never to ECEPP', () => {
+    expect(noticeSourceUrl('ebrd', 'EBRD-COM-9740-IFT-50601', null)).toBe(
+      'https://www.ebrd.com/home/work-with-us/project-procurement/procurement-notices.html',
+    );
+  });
+
   it('addresses an EBRD notice by its display id, with or without the mirror prefix', () => {
     expect(noticeSourceUrl('ebrd', 'EBRD-12345', null)).toBe(
       'https://ecepp.ebrd.com/delta/viewNotice.html?displayNoticeId=12345',

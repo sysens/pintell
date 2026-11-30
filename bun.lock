@@ -20,7 +20,7 @@
         "@fastify/compress": "^9.3.1",
         "@fastify/cors": "^11.4.3",
         "@fastify/helmet": "^13.2.0",
-        "@ifi/sdk": "file:../../vendor/ifi/ifi-sdk-0.1.1-1358c70.tgz",
+        "@ifi/sdk": "file:../../vendor/ifi/ifi-sdk-0.1.1-be6a89b.tgz",
         "@nestjs/bullmq": "^12.0.2",
         "@nestjs/common": "^12.6.3",
         "@nestjs/core": "^12.6.3",
@@ -166,8 +166,8 @@
       "name": "@pintell/worker",
       "version": "0.0.0",
       "dependencies": {
-        "@ifi/contracts": "file:../../vendor/ifi/ifi-contracts-0.0.1-1358c70.tgz",
-        "@ifi/sdk": "file:../../vendor/ifi/ifi-sdk-0.1.1-1358c70.tgz",
+        "@ifi/contracts": "file:../../vendor/ifi/ifi-contracts-0.0.1-be6a89b.tgz",
+        "@ifi/sdk": "file:../../vendor/ifi/ifi-sdk-0.1.1-be6a89b.tgz",
         "@nestjs/bullmq": "^12.0.2",
         "@nestjs/common": "^12.6.3",
         "@nestjs/core": "^12.6.3",
@@ -410,7 +410,7 @@
       "name": "@pintell/server-kit",
       "version": "0.0.0",
       "dependencies": {
-        "@ifi/sdk": "file:../../vendor/ifi/ifi-sdk-0.1.1-1358c70.tgz",
+        "@ifi/sdk": "file:../../vendor/ifi/ifi-sdk-0.1.1-be6a89b.tgz",
         "@pintell/contracts": "workspace:*",
         "@sentry/node": "^11.20.0",
         "ioredis": "^6.1.0",
@@ -489,9 +489,9 @@
     },
   },
   "overrides": {
-    "@ifi/contracts": "file:vendor/ifi/ifi-contracts-0.0.1-1358c70.tgz",
-    "@ifi/crypto": "file:vendor/ifi/ifi-crypto-0.1.1-1358c70.tgz",
-    "@ifi/sdk": "file:vendor/ifi/ifi-sdk-0.1.1-1358c70.tgz",
+    "@ifi/contracts": "file:vendor/ifi/ifi-contracts-0.0.1-be6a89b.tgz",
+    "@ifi/crypto": "file:vendor/ifi/ifi-crypto-0.1.1-be6a89b.tgz",
+    "@ifi/sdk": "file:vendor/ifi/ifi-sdk-0.1.1-be6a89b.tgz",
   },
   "packages": {
     "7z-wasm": ["7z-wasm@1.2.0", "", { "dependencies": { "readline-sync": "^1.4.10" }, "bin": { "7z-wasm": "bin/cli" } }, "sha512-AZjtWXFleAe5nQ27JYISs70cICjO0zZr4LU45I9pXKcrhG0qiEWgq3Vjwr9JHHihFLuqgc7uSHYVn/z3vXCjdw=="],
@@ -748,11 +748,11 @@
 
     "@humanwhocodes/retry": ["@humanwhocodes/retry@0.4.3", "", {}, "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="],
 
-    "@ifi/contracts": ["@ifi/contracts@vendor/ifi/ifi-contracts-0.0.1-1358c70.tgz", { "dependencies": { "zod": "4.6.5" } }, "sha512-Wk423KYjSnjDpeSlMAZvj0KLnOHe4v6s4FGQLk54S0Qlt0iJiyGiCGgpb4O0N/yhIsKlJxXZCTUCZaRJYqMSkQ=="],
+    "@ifi/contracts": ["@ifi/contracts@vendor/ifi/ifi-contracts-0.0.1-be6a89b.tgz", { "dependencies": { "zod": "4.6.5" } }, "sha512-V0ivh9KFGD30rOM1QAS9Pj31hrBS9/KhsuTok4J5hs5Gs+lDWbp0gsHb1WL8bNdml+c9aEFirAzeAczTnzEH7g=="],
 
-    "@ifi/crypto": ["@ifi/crypto@vendor/ifi/ifi-crypto-0.1.1-1358c70.tgz", { "dependencies": { "@scure/base": "2.4.0", "age-encryption": "0.3.1", "jose": "6.2.12", "zod": "4.6.5" } }, "sha512-+mJhTZX9BCwu8qFbQYZddzNe2UlIfdL/or6M1RV1lue+iOW/T0EBOsReDCtPyQqA5O1i8Lxjgp+KVfsUqnEd5Q=="],
+    "@ifi/crypto": ["@ifi/crypto@vendor/ifi/ifi-crypto-0.1.1-be6a89b.tgz", { "dependencies": { "@scure/base": "2.4.0", "age-encryption": "0.3.1", "jose": "6.2.12", "zod": "4.6.5" } }, "sha512-+mJhTZX9BCwu8qFbQYZddzNe2UlIfdL/or6M1RV1lue+iOW/T0EBOsReDCtPyQqA5O1i8Lxjgp+KVfsUqnEd5Q=="],
 
-    "@ifi/sdk": ["@ifi/sdk@vendor/ifi/ifi-sdk-0.1.1-1358c70.tgz", { "dependencies": { "@ifi/contracts": "0.0.1", "@ifi/crypto": "0.1.1", "zod": "4.6.5" }, "bin": { "ifi-sdk": "./dist/cli.js" } }, "sha512-FO0W1CyIvC2idtrT3Fox4ZD0Dh7+69pvf1vfAgN0Mi2l+tByrmpn9XrVeIKLoP/usGv1trGiHJ+a/ZY8hpmgZQ=="],
+    "@ifi/sdk": ["@ifi/sdk@vendor/ifi/ifi-sdk-0.1.1-be6a89b.tgz", { "dependencies": { "@ifi/contracts": "0.0.1", "@ifi/crypto": "0.1.1", "zod": "4.6.5" }, "bin": { "ifi-sdk": "./dist/cli.js" } }, "sha512-Flqn8t1HtnKFwXxcjwLeS2Xi+nGb/TqaEzGGNbi7kWK3g+pVTeo74VSum6xdeHpjG854A3GqmDUZG+UZtHjzIw=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 

@@ -106,6 +106,7 @@ describe('console notice and document rows', () => {
       lastSyncedAt: NOW,
       updatedAt: NOW,
       adbProjectUrl: null,
+      sourceUrl: null,
     };
     expect(toConsoleNotice(row, NOW)).toMatchObject({
       stage: 'open',

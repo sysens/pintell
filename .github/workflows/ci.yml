@@ -1,8 +1,15 @@
 # Continuous integration for every pull request and every push to main.
 # The legacy pipeline had no pull_request trigger; here the pull request is the gate, and
-# main re-runs everything before any image is published. Images are pushed only when every
+# main checks everything before any image is published. Images are pushed only when every
 # job below passed, which is what makes a published tag mean "this commit is green" and
 # lets deploy.yml refuse anything that was never published (infra/scripts/promote-images.sh).
+#
+# A merge commit whose tree is exactly the tree a green pull request run checked (main did
+# not move in between) does not check it again: `verify` and `database` would run the same
+# files, lockfile and workflow a second time (infra/scripts/tested-in-pr.sh; repository
+# variable REUSE_PR_CHECKS=false turns it off). Its images are still built and published on
+# main: a pull request never publishes, and its front ends are built for staging, without
+# the release's Sentry upload or attestations.
 #
 # Only the images a change can alter are built (infra/scripts/affected-apps.mjs); every other
 # one is the previous green commit's image re-tagged, so an unchanged app costs no build and
@@ -68,11 +75,43 @@ jobs:
       base: ${{ steps.base.outputs.sha }}
       affected: ${{ steps.affected.outputs.apps }}
       images: ${{ steps.images.outputs.include }}
+      # 'true' on main when a green pull request run already checked this exact tree.
+      tested: ${{ steps.tested.outputs.tested || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      # A pull request run checks GitHub's merge of its head into its base. Its tree, kept for
+      # main to compare with the merge commit (tested-in-pr.sh). Recorded before any job ran:
+      # it only counts once the whole run is green, which main checks job by job.
+      - name: Record the tree this run checks
+        if: github.event_name == 'pull_request'
+        run: git rev-parse 'HEAD^{tree}' > tested-tree.txt
+      - name: Keep the tested tree
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-tree
+          path: tested-tree.txt
+          retention-days: 14
+      - name: Already checked in a pull request
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE_PR_CHECKS: ${{ vars.REUSE_PR_CHECKS }}
+          VERIFY_JOB: Format, lines, typecheck, lint, test, build
+          DATABASE_JOB: Migrations, seed, authz schema and integration tests on PostgreSQL
+        # A lookup that fails (API, network) is no reason to skip anything: every check runs.
+        run: |
+          if ! bash infra/scripts/tested-in-pr.sh > tested.txt 2> tested-reasons.txt; then
+            echo "tested=false" > tested.txt
+            echo "the lookup failed: every check runs" >> tested-reasons.txt
+          fi
+          cat tested-reasons.txt
+          { echo "### Checks"; sed 's/^/- /' tested-reasons.txt; } >> "$GITHUB_STEP_SUMMARY"
+          cat tested.txt >> "$GITHUB_OUTPUT"
       - name: Base commit
         id: base
         env:
@@ -131,6 +170,11 @@ jobs:
 
   verify:
     name: Format, lines, typecheck, lint, test, build
+    # Skipped on a merge commit a green pull request run already checked (`changes`). Main's
+    # turbo and package caches are then not saved for that commit; the next run restores the
+    # previous ones, which still hit for every package the merge did not change.
+    needs: changes
+    if: needs.changes.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -248,6 +292,9 @@ jobs:
   # both.
   database:
     name: Migrations, seed, authz schema and integration tests on PostgreSQL
+    # Skipped like `verify`, on a merge commit a green pull request run already checked.
+    needs: changes
+    if: needs.changes.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -370,7 +417,12 @@ jobs:
     name: Image ${{ matrix.app }}${{ matrix.environment && format(' ({0})', matrix.environment) || '' }}
     needs: [changes, verify, database]
     # A pull request that changes no app has no image job at all (an empty matrix is an error).
-    if: needs.changes.outputs.images != '[]'
+    # Each check either passed in this run or was skipped because a green pull request run
+    # checked this exact tree; a failed or cancelled check still stops every image.
+    if: >-
+      ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.images != '[]'
+      && (needs.verify.result == 'success' || (needs.verify.result == 'skipped' && needs.changes.outputs.tested == 'true'))
+      && (needs.database.result == 'success' || (needs.database.result == 'skipped' && needs.changes.outputs.tested == 'true')) }}
     runs-on: ubuntu-24.04
     # Two builds per image (boot test, then publish): the worker's Chromium layers come from
     # the Actions cache, which has been seen to serve them at a few hundred KB/s.

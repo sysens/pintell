@@ -54,6 +54,18 @@ describe('callClaude', () => {
     expect(result).toMatchObject({ ok: false, reason: 'max_tokens' });
   });
 
+  it('says how much of the asked budget a cut-off answer got', async () => {
+    // A gateway that stops below what was asked shows as such, not as a long answer.
+    const request = { ...REQUEST, max_tokens: 16_000 };
+    const cut = message('{"claims": [', { stopReason: 'max_tokens', output: 8192 });
+    const result = await callClaude(new ScriptedClaude([cut]), request, OPTIONS);
+    expect(result).toMatchObject({
+      ok: false,
+      reason: 'max_tokens',
+      message: 'The answer was cut off at max_tokens: 8192 output tokens of 16000 asked.',
+    });
+  });
+
   it('reports a response with no text block as empty', async () => {
     const result = await callClaude(new ScriptedClaude([message(null)]), REQUEST, OPTIONS);
     expect(result).toMatchObject({ ok: false, reason: 'empty_response' });

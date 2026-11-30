@@ -74,12 +74,16 @@ describe('withCallRecorder', () => {
   });
 
   it('records a cut-off answer and a transport failure as failed, and rethrows the error', async () => {
-    const cut = recorded(() => Promise.resolve(message({ stop_reason: 'max_tokens' })));
+    const full = { ...message().usage, output_tokens: 100 };
+    const cut = recorded(() =>
+      Promise.resolve(message({ stop_reason: 'max_tokens', usage: full })),
+    );
     await cut.client.send(request);
     expect(cut.calls[0]).toMatchObject({
       feature: 'other',
       status: 'failed',
       failure: 'max_tokens',
+      detail: 'The answer was cut off at max_tokens: 100 output tokens of 100 asked.',
     });
 
     const limited = new RateLimitError(429, undefined, 'Too many requests', new Headers());

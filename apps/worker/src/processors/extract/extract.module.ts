@@ -9,6 +9,7 @@ import { Injectable, Module } from '@nestjs/common';
 
 import type { WorkerSettings } from '../../config/env.js';
 import { CLAUDE_CLIENT, WORKER_SETTINGS } from '../../infra/tokens.js';
+import { DocumentStore, DrizzleDocumentStore } from '../harvest/document-store.js';
 import {
   type BoundHandler,
   type QueueProcessor,
@@ -37,6 +38,9 @@ import { JudgeSimilarityHandler, SIMILARITY_JUDGE } from './judge-similarity.han
 import { LookupExpertHandler, PEOPLE_DATA, PROJECT_READER } from './lookup-expert.handler.js';
 import { DrizzleExpertLookupStore, ExpertLookupStore } from './lookup-store.js';
 import { TregClient } from './people-data.js';
+import { DrizzlePublicScanStore, PublicScanStore } from './public-scan-store.js';
+import { PublicScanSweep } from './public-scan-sweep.js';
+import { PublicScanTranscription } from './public-scan-transcription.js';
 import { ReadExpertSearchHandler } from './read-expert-search.handler.js';
 import { ScanQuoteCheck } from './scan-quote-check.js';
 import { DrizzleScanStore, ScanStore } from './scan-store.js';
@@ -79,9 +83,9 @@ export class ExtractProcessor implements QueueProcessor {
 
 /**
  * Requirement extraction — the AI pipeline's `extract` queue (L-21..L-31):
- * notice passes, private uploads and the transcription of their scans,
- * summaries, the sweep and the similarity check an organization asks for
- * (M3 §4.3).
+ * notice passes, private uploads, the transcription of scans (an
+ * organization's and the public ones the sweep queues), summaries, the sweep
+ * and the similarity check an organization asks for (M3 §4.3).
  */
 @Module({
   providers: [
@@ -91,6 +95,9 @@ export class ExtractProcessor implements QueueProcessor {
     { provide: SimilarityStore, useClass: DrizzleSimilarityStore },
     { provide: SpendLedger, useClass: DrizzleSpendLedger },
     { provide: ScanStore, useClass: DrizzleScanStore },
+    { provide: PublicScanStore, useClass: DrizzlePublicScanStore },
+    // Which open notices link a document, for handing a transcribed public scan on.
+    { provide: DocumentStore, useClass: DrizzleDocumentStore },
     { provide: EvidenceStore, useClass: DrizzleEvidenceStore },
     { provide: ExpertLookupStore, useClass: DrizzleExpertLookupStore },
     // Parsed once, at boot: a model without a price stops the worker here.
@@ -141,6 +148,8 @@ export class ExtractProcessor implements QueueProcessor {
     SpendGuard,
     FollowUpQueue,
     ScanQuoteCheck,
+    PublicScanSweep,
+    PublicScanTranscription,
     ExtractNoticeHandler,
     ExtractPendingHandler,
     ExtractUploadHandler,

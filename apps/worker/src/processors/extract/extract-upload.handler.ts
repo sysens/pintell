@@ -21,7 +21,8 @@ import {
 import { FollowUpQueue } from './follow-ups.js';
 import { referenceYearOf, runPipeline } from './pipeline.js';
 import { buildRunWrite, type RunWrite } from './run-write.js';
-import { checkQuotedRows, checkSummary, ScanQuoteCheck } from './scan-quote-check.js';
+import { markRows, runRows } from './run-scan-check.js';
+import { checkQuotedRows, ScanQuoteCheck } from './scan-quote-check.js';
 import { type QuotaReservation, UploadQuota, uploadReservationTokens } from './upload-quota.js';
 
 type UploadOutcome =
@@ -225,32 +226,9 @@ export class ExtractUploadHandler {
     payload: JobPayload<'extract-upload'>,
     context: JobContext,
   ): Promise<RunWrite> {
-    const { requirements, experts, criteria, requiredDocuments } = write.rows;
-    const all = [...requirements, ...experts, ...criteria, ...requiredDocuments];
     try {
-      const second = await checkQuotedRows(this.scanCheck, payload, all, context.signal);
-      if (second === null) {
-        return write;
-      }
-      // Laid back in the order the rows were gathered in.
-      let at = 0;
-      const marked = <Row extends object>(rows: readonly Row[]): Row[] =>
-        rows.map((row) => {
-          const scanCheck = second.verdicts[at];
-          at += 1;
-          return scanCheck === undefined ? row : { ...row, scanCheck };
-        });
-      return {
-        ...write,
-        run: { ...write.run, stats: { ...write.run.stats, scanCheck: checkSummary(second) } },
-        rows: {
-          otherKeys: write.rows.otherKeys,
-          requirements: marked(requirements),
-          experts: marked(experts),
-          criteria: marked(criteria),
-          requiredDocuments: marked(requiredDocuments),
-        },
-      };
+      const second = await checkQuotedRows(this.scanCheck, payload, runRows(write), context.signal);
+      return second === null ? write : markRows(write, second.verdicts, second);
     } catch (caught) {
       this.reporter.captureError(ensureError(caught), {
         check: 'scan-quote',

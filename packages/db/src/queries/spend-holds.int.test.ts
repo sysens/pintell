@@ -9,6 +9,7 @@ import { aiCalls } from '../schema/ai-calls.js';
 import { extractionRuns } from '../schema/compliance-runs.js';
 import { publicSpendHolds } from '../schema/spend-holds.js';
 import { notices } from '../schema/tenders.js';
+import { publicExtractionSpend } from './extraction-spend.js';
 import {
   holdPublicSpend,
   publicSpendInFlight,
@@ -88,6 +89,28 @@ describe.skipIf(IT_DATABASE_URL === undefined)('public spend holds against Postg
       expect(await publicSpendInFlight(tx, MARCH)).toEqual({ todayUsd: 3.6, monthUsd: 3.6 });
       // Another month starts from nothing settled.
       expect(await publicSpendInFlight(tx, APRIL)).toEqual({ todayUsd: 0, monthUsd: 0 });
+    }));
+
+  it("counts a public scan's transcription, never an organization's", () =>
+    rolledBack(handle.db, async (tx) => {
+      const call = { model: 'claude-sonnet-5-5', status: 'ok' as const, durationMs: 10 };
+      await tx.insert(aiCalls).values([
+        { ...call, feature: 'public_transcription', costUsd: '0.300000', createdAt: MARCH },
+        { ...call, feature: 'transcription', costUsd: '0.700000', createdAt: MARCH },
+        // Read by its run, never twice from the log.
+        { ...call, feature: 'extraction', costUsd: '0.900000', createdAt: MARCH },
+      ]);
+      expect(await publicSpendInFlight(tx, MARCH)).toEqual({ todayUsd: 0.3, monthUsd: 0.3 });
+      expect(await publicExtractionSpend(tx, MARCH)).toEqual({ todayUsd: 0.3, monthUsd: 0.3 });
+      const held = await holdPublicSpend(tx, {
+        holdId: randomUUID(),
+        feature: 'public_transcription',
+        amountUsd: 4.7,
+        ceilings: CEILINGS,
+        now: MARCH,
+      });
+      expect(held).toEqual({ granted: true });
+      expect(await hold(tx, 0.01)).toEqual({ granted: false, cap: 'daily' });
     }));
 
   it('stops counting a hold nobody grew and lets the sweep delete it', () =>

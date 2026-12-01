@@ -12,7 +12,7 @@ import {
   notifications,
 } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, arrayOverlaps, eq, exists } from 'drizzle-orm';
+import { and, arrayOverlaps, eq, exists, or, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DATABASE } from '../../infra/tokens.js';
@@ -75,6 +75,22 @@ export abstract class DocumentStore {
 
 /** documents.id is a UUID; anything else cannot name a row and must not reach the query. */
 const documentIdSchema = z.uuid();
+
+/** Whether a notice is in the reading scope: a focus notice, or a tender someone asked about. */
+export function inReadScope(db: Database, scope: DocumentReadScope): SQL {
+  const conditions = [
+    scope.members === null ? undefined : arrayOverlaps(notices.countries, [...scope.members]),
+    scope.requested
+      ? exists(
+          db
+            .select({ noticeId: analysisRequests.noticeId })
+            .from(analysisRequests)
+            .where(eq(analysisRequests.noticeId, notices.id)),
+        )
+      : undefined,
+  ].filter((condition) => condition !== undefined);
+  return or(...conditions) ?? sql`false`;
+}
 /** Rows per span insert: 11 parameters each stays far below PostgreSQL's 65 535. */
 const SPAN_CHUNK = 1000;
 
@@ -203,7 +219,6 @@ export class DrizzleDocumentStore extends DocumentStore {
     now: Date,
     scope: DocumentReadScope,
   ): Promise<string[]> {
-    const { members } = scope;
     const rows = await this.db
       .select({ id: notices.id })
       .from(noticeDocuments)
@@ -212,15 +227,7 @@ export class DrizzleDocumentStore extends DocumentStore {
         and(
           eq(noticeDocuments.documentId, documentId),
           isOpenOpportunity(now),
-          members === null ? undefined : arrayOverlaps(notices.countries, [...members]),
-          scope.requestedOnly
-            ? exists(
-                this.db
-                  .select({ noticeId: analysisRequests.noticeId })
-                  .from(analysisRequests)
-                  .where(eq(analysisRequests.noticeId, notices.id)),
-              )
-            : undefined,
+          inReadScope(this.db, scope),
         ),
       );
     return rows.map((row) => row.id);

@@ -93,6 +93,8 @@ type ScriptEntry = ClaudeMessage | Error;
  */
 export class ScriptedClaude implements ClaudeClient {
   readonly requests: ClaudeRequest[] = [];
+  /** The feature each request was sent under, as the usage log would record it. */
+  readonly features: ClaudeSendOptions['feature'][] = [];
   private readonly script: ScriptEntry[];
 
   constructor(
@@ -104,6 +106,7 @@ export class ScriptedClaude implements ClaudeClient {
 
   send(request: ClaudeRequest, options: ClaudeSendOptions = {}): Promise<ClaudeMessage> {
     this.requests.push(request);
+    this.features.push(options.feature);
     const next = this.script.shift();
     if (next === undefined) {
       return Promise.reject(new Error('The code under test made more requests than were scripted'));

@@ -1,4 +1,4 @@
-import { ensureError } from '@pintell/contracts';
+import { type AiFeature, ensureError } from '@pintell/contracts';
 
 import {
   type CallMeta,
@@ -92,6 +92,19 @@ interface BatchOutcome {
   readonly failure: AiFailure | null;
 }
 
+/**
+ * Who pays for a transcription, as its calls are logged: an organization's
+ * upload (`transcription`) or a public scan (`public_transcription`, which
+ * the public spend ceilings count).
+ */
+export type TranscriptionFeature = Extract<AiFeature, 'transcription' | 'public_transcription'>;
+
+export interface TranscribeOptions {
+  readonly signal?: AbortSignal;
+  /** Defaults to `transcription`. */
+  readonly feature?: TranscriptionFeature;
+}
+
 export interface TranscriberDependencies {
   /** Monotonic milliseconds, for durations. */
   now?: () => number;
@@ -153,7 +166,7 @@ export class ScanTranscriber {
 
   async transcribe(
     batches: readonly PageBatch[],
-    options: { signal?: AbortSignal } = {},
+    options: TranscribeOptions = {},
   ): Promise<ScanTranscription> {
     const outcomes = await this.#run(batches, options);
     const again = batches.filter((_, index) => {
@@ -180,10 +193,7 @@ export class ScanTranscriber {
   }
 
   /** Every batch, a few at a time, each outcome at its batch's index. */
-  async #run(
-    batches: readonly PageBatch[],
-    options: { signal?: AbortSignal },
-  ): Promise<BatchOutcome[]> {
+  async #run(batches: readonly PageBatch[], options: TranscribeOptions): Promise<BatchOutcome[]> {
     const outcomes: BatchOutcome[] = [];
     let next = 0;
     const lanes = Math.min(
@@ -202,13 +212,13 @@ export class ScanTranscriber {
     return outcomes;
   }
 
-  async #one(batch: PageBatch, options: { signal?: AbortSignal }): Promise<BatchOutcome> {
+  async #one(batch: PageBatch, options: TranscribeOptions): Promise<BatchOutcome> {
     const now = this.dependencies.now ?? (() => performance.now());
     const started = now();
     let message: ClaudeMessage;
     try {
       message = await this.client.send(this.buildRequest(batch), {
-        feature: 'transcription',
+        feature: options.feature ?? 'transcription',
         ...(options.signal === undefined ? {} : { signal: options.signal }),
       });
     } catch (caught) {

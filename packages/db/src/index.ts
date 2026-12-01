@@ -35,7 +35,12 @@ export {
   type RegisteredDocumentLinks,
 } from './queries/document-links.js';
 export { aiCallSink, type AiCallRow, recordAiCall } from './queries/ai-calls.js';
-export { type ExtractionSpend, publicExtractionSpend } from './queries/extraction-spend.js';
+export {
+  type ExtractionSpend,
+  PUBLIC_CALL_FEATURES,
+  publicExtractionSpend,
+  type PublicSpendFeature,
+} from './queries/extraction-spend.js';
 export {
   ceilingPassed,
   holdPublicSpend,

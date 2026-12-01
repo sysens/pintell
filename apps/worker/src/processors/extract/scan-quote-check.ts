@@ -1,18 +1,28 @@
 import { buffer } from 'node:stream/consumers';
 
-import { totalInputTokens } from '@pintell/ai';
-import type { ScanTranscriber, ScanTranscription } from '@pintell/ai/transcription';
+import type { PageBatch, ScanTranscriber, ScanTranscription } from '@pintell/ai/transcription';
 import { ensureError, type ScanCheck } from '@pintell/contracts';
 import { splitPdfIsolated } from '@pintell/documents/extract';
 import { ObjectStore } from '@pintell/documents/storage';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { Clock } from '../../infra/clock.js';
-import { transcriptionTokens } from './call-estimate.js';
+import { transcriptionCall, transcriptionTokens } from './call-estimate.js';
 import { SCAN_TRANSCRIBER } from './extract-config.js';
-import { compareReadings, quotePages } from './scan-quote-pages.js';
+import { compareReadings, type QuotePages, quotePages } from './scan-quote-pages.js';
 import { ScanStore } from './scan-store.js';
+import { usageOf } from './scan-transcription.js';
+import type { SpendGate } from './spend-cap.js';
 import { UploadQuota } from './upload-quota.js';
+
+/**
+ * Who pays for a second reading: an organization's token quota for its own
+ * upload, or the public spend ceilings through the hold of the notice pass
+ * that read a public scan (its calls are then logged as `public_transcription`).
+ */
+export type CheckTarget = { readonly documentId: string } & (
+  { readonly organizationId: string } | { readonly spend: SpendGate }
+);
 
 /** What the second reading says about each quote, and what it cost. */
 export interface QuoteChecks {
@@ -38,7 +48,7 @@ export interface RowChecks extends QuoteChecks {
  */
 export async function checkQuotedRows(
   checker: Pick<ScanQuoteCheck, 'check'>,
-  target: { readonly documentId: string; readonly organizationId: string },
+  target: CheckTarget,
   rows: readonly { readonly evidenceQuote: string; readonly grounding: string }[],
   signal: AbortSignal,
 ): Promise<RowChecks | null> {
@@ -103,8 +113,9 @@ function unchecked(quotes: readonly string[]): QuoteChecks {
  * Two readings made apart rarely misread the same word the same way: a quote
  * both hold is `confirmed`, one only the first holds `differs`.
  *
- * The check is paid model work for the organization and is charged like the
- * transcription. It never fails the reading it follows: without a budget, a
+ * The check is paid model work and is charged like the transcription: to the
+ * organization for its upload, against the public ceilings for a public scan
+ * (`CheckTarget`). It never fails the reading it follows: without a budget, a
  * model or an answer, the quotes are `unchecked` and are shown as that.
  */
 @Injectable()
@@ -120,7 +131,7 @@ export class ScanQuoteCheck {
 
   /** Null when the document's text is not a transcription: its quotes are the file's own words. */
   async check(
-    target: { readonly documentId: string; readonly organizationId: string },
+    target: CheckTarget,
     quotes: readonly string[],
     signal: AbortSignal,
   ): Promise<QuoteChecks | null> {
@@ -150,6 +161,9 @@ export class ScanQuoteCheck {
     if (batches.length === 0) {
       return unchecked(quotes);
     }
+    if ('spend' in target) {
+      return this.#publicCheck(target.spend, batches, quotes, pages, signal);
+    }
     const reservation = await this.quota.reserve(
       target.organizationId,
       transcriptionTokens(batches.map((batch) => batch.pageCount)),
@@ -165,20 +179,50 @@ export class ScanQuoteCheck {
       await this.quota.release(reservation);
       throw ensureError(caught);
     }
-    const inputTokens = second.calls.reduce((sum, call) => sum + totalInputTokens(call.usage), 0);
-    const outputTokens = second.calls.reduce((sum, call) => sum + call.usage.outputTokens, 0);
+    const usage = usageOf(second);
     if (second.calls.length === 0) {
       await this.quota.release(reservation);
     } else {
-      await this.quota.settle(reservation, inputTokens, outputTokens);
+      await this.quota.settle(reservation, usage.inputTokens, usage.outputTokens);
     }
-    const readings = new Map(second.pages.map((page) => [page.page, page.text]));
-    return {
-      checks: compareReadings(quotes, pages, readings),
-      pagesRead: second.pages.length,
-      inputTokens,
-      outputTokens,
-      costUsd: second.calls.reduce((sum, call) => sum + call.costUsd, 0),
-    };
+    return verdicts(second, quotes, pages);
   }
+
+  /**
+   * A public scan's pages, held on the pass's own hold, which its run drops
+   * when it books its cost; these calls are booked in `ai_calls` as they return.
+   */
+  async #publicCheck(
+    spend: SpendGate,
+    batches: readonly PageBatch[],
+    quotes: readonly string[],
+    pages: readonly (QuotePages | null)[],
+    signal: AbortSignal,
+  ): Promise<QuoteChecks> {
+    if (this.transcriber === null) {
+      return unchecked(quotes);
+    }
+    if ((await spend.cover(batches.map(() => transcriptionCall(1)))) !== null) {
+      return unchecked(quotes);
+    }
+    const second = await this.transcriber.transcribe(batches, {
+      signal,
+      feature: 'public_transcription',
+    });
+    return verdicts(second, quotes, pages);
+  }
+}
+
+/** Each quote held against the second reading of its pages, and what the reading cost. */
+function verdicts(
+  second: ScanTranscription,
+  quotes: readonly string[],
+  pages: readonly (QuotePages | null)[],
+): QuoteChecks {
+  const readings = new Map(second.pages.map((page) => [page.page, page.text]));
+  return {
+    checks: compareReadings(quotes, pages, readings),
+    pagesRead: second.pages.length,
+    ...usageOf(second),
+  };
 }

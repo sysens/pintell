@@ -133,6 +133,19 @@ describe('ExtractNoticeHandler', () => {
     expect(store.runs[1]?.write?.run.stats).toMatchObject({ documentsOffered: 1 });
   });
 
+  it('asks for the scans of a notice it may pay to read, whatever it then decides', async () => {
+    const { handler, scans } = setup({}, new ScriptedClaude(experienceAnswer()));
+    const deep = { ...job, layers: ['L1' as const, 'L2' as const, 'L3' as const] };
+    await expect(handler.handle(deep, context)).resolves.toMatchObject({ status: 'ok' });
+    // Read already: this pass skips, and still has the notice's scans queued.
+    await expect(handler.handle(deep, context)).resolves.toMatchObject({ skipped: 'settled' });
+    expect(scans.notices).toEqual(['OP-1', 'OP-1']);
+    // An automatic follow-up while the switch is off reads with the rules alone.
+    const free = setup({ extraction: false }, new ScriptedClaude());
+    await free.handler.handle(deep, context);
+    expect(free.scans.notices).toEqual([]);
+  });
+
   it('replaces the rows of the layers it re-ran instead of duplicating them', async () => {
     const { handler, store } = setup(
       {},

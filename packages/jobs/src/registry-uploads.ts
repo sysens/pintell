@@ -12,7 +12,8 @@ import {
  *
  * `transcribe-document` comes before a reading when the upload is a scan: it
  * gives the document a text, and queues what `process-upload` would have
- * queued for a readable file. One document is transcribed once, whatever asks.
+ * queued for a readable file. A public scan the extraction sweep queues runs
+ * the same job. One document is transcribed once, whatever asks.
  */
 export const UPLOAD_READING_JOBS = {
   'read-expert-search': defineJob({

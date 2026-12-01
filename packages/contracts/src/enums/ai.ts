@@ -3,7 +3,10 @@ import { z } from 'zod';
 /**
  * What a model call was made for, recorded on every call (`ai_calls`):
  * - `extraction`: reading a notice or a document into requirements (L2, L3, uploads).
- * - `transcription`: turning the pages of a scanned upload into its text, before it is read.
+ * - `transcription`: turning the pages of a scanned upload into its text, before it is read, and
+ *   the second reading of its quotes; paid from the organization's token budget.
+ * - `public_transcription`: the same for a public scan (a tender's own document), held against
+ *   the public spend ceilings, which count these calls.
  * - `chat`: an answer in the tender assistant.
  * - `tor_letter`: a ToR request letter.
  * - `classification`: a notice's category, when the rules were unsure.
@@ -17,6 +20,7 @@ import { z } from 'zod';
 export const AI_FEATURES = [
   'extraction',
   'transcription',
+  'public_transcription',
   'chat',
   'tor_letter',
   'classification',

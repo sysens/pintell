@@ -155,20 +155,30 @@ export const lookupExpertPayload = jobPayload({
 });
 
 /**
- * Transcribes an organization's scanned upload, a PDF without a text layer,
- * page by page with the model, then hands it on as `process-upload` hands on
- * a readable file: to the reading of its expert search, or to the private
- * extraction of its notice. Paid from the organization's token budget.
+ * Transcribes a scan, a PDF without a text layer, page by page with the model,
+ * then hands it on as a readable file of its kind is handed on.
+ *
+ * - An organization's upload (`organizationId`, with its notice or its expert
+ *   search, exactly one): paid from that organization's token budget, then
+ *   read for it as `process-upload` would have queued it.
+ * - A public document (neither): queued by the extraction sweep for the open
+ *   notices of the reading scope linking it, paid from the public spend
+ *   ceilings, then indexed and read for those notices like any fetched
+ *   document.
  */
 export const transcribeDocumentPayload = jobPayload({
   documentId: entityIdSchema,
-  organizationId: entityIdSchema,
+  organizationId: entityIdSchema.optional(),
   noticeId: entityIdSchema.optional(),
   expertSearchId: entityIdSchema.optional(),
 }).refine(
-  (payload) => (payload.noticeId === undefined) !== (payload.expertSearchId === undefined),
+  (payload) =>
+    payload.organizationId === undefined
+      ? payload.noticeId === undefined && payload.expertSearchId === undefined
+      : (payload.noticeId === undefined) !== (payload.expertSearchId === undefined),
   {
-    error: 'A scan belongs to a notice or to an expert search, exactly one.',
+    error:
+      "An organization's scan belongs to a notice or to an expert search, exactly one; a public scan to neither.",
   },
 );
 

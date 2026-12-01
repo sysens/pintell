@@ -43,7 +43,7 @@ export async function noticeRow(db: Executor, noticeId: string): Promise<Extract
 }
 
 /** The link's own kind when the notice named one, else the document's most specific kind. */
-function kindOf(linkKind: DocumentKind, documentKind: DocumentKind): DocumentKind {
+export function kindOf(linkKind: DocumentKind, documentKind: DocumentKind): DocumentKind {
   return linkKind === 'other' ? documentKind : linkKind;
 }
 

@@ -56,8 +56,17 @@ export abstract class ScanStore {
    * false: that the file is a scan remains true.
    */
   abstract saveText(documentId: string, text: ScanText, now: Date): Promise<void>;
-  /** Leaves the scan `no_text` with the reason, in place of the queued note. */
-  abstract fail(documentId: string, reason: string, now: Date): Promise<void>;
+  /**
+   * Leaves the scan `no_text` with the reason, in place of the queued note.
+   * `retryAt`: when the extraction sweep may queue a public scan again (null:
+   * not on its own; an organization's upload is never queued by the sweep).
+   */
+  abstract fail(
+    documentId: string,
+    reason: string,
+    now: Date,
+    retryAt?: Date | null,
+  ): Promise<void>;
   /** The document's text when it is a transcription, with its record; null for any other text. */
   abstract transcribed(documentId: string): Promise<TranscribedScan | null>;
 }
@@ -102,6 +111,7 @@ export class DrizzleScanStore extends ScanStore {
           textChars: text.text.length,
           lastError: text.note,
           lastAttemptAt: now,
+          nextAttemptAt: null,
           // When the text arrived: a private extraction is "already done" only after it.
           fetchedAt: now,
         })
@@ -124,10 +134,15 @@ export class DrizzleScanStore extends ScanStore {
     });
   }
 
-  async fail(documentId: string, reason: string, now: Date): Promise<void> {
+  async fail(
+    documentId: string,
+    reason: string,
+    now: Date,
+    retryAt: Date | null = null,
+  ): Promise<void> {
     await this.db
       .update(documents)
-      .set({ lastError: reason.slice(0, 1000), lastAttemptAt: now })
+      .set({ lastError: reason.slice(0, 1000), lastAttemptAt: now, nextAttemptAt: retryAt })
       .where(and(eq(documents.id, documentId), eq(documents.status, 'no_text')));
   }
 

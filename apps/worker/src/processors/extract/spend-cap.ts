@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { ExtractionLayer } from '@pintell/contracts';
-import { ceilingPassed, isAccountRefusal } from '@pintell/db';
+import { ceilingPassed, isAccountRefusal, type PublicSpendFeature } from '@pintell/db';
 import { type EnvSource, extractionSpendEnv, parseEnv } from '@pintell/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -97,7 +97,7 @@ export class SpendGuard {
   }
 
   /** A hold for one paid job; nothing is held until its first call is covered. */
-  open(feature: 'extraction' | 'similarity'): SpendHold {
+  open(feature: PublicSpendFeature): SpendHold {
     return new SpendHold(feature, async (holdId, calls) => {
       const now = this.clock.now();
       const refusal = this.#refusal(now);
@@ -114,7 +114,11 @@ export class SpendGuard {
     });
   }
 
-  /** Drops a hold whose job books no run (a judgement) or failed before booking one. */
+  /**
+   * Drops a hold whose job books no run (a judgement, a public transcription:
+   * their calls are booked in `ai_calls` as they return) or failed before
+   * booking one.
+   */
   release(hold: SpendHold): Promise<void> {
     return this.ledger.release(hold.id);
   }
@@ -140,7 +144,7 @@ export class SpendHold implements SpendGate {
   readonly id = randomUUID();
 
   constructor(
-    readonly feature: 'extraction' | 'similarity',
+    readonly feature: PublicSpendFeature,
     private readonly grow: (
       holdId: string,
       calls: readonly CallShape[],

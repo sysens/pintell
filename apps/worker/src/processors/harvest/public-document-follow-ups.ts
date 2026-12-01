@@ -29,9 +29,11 @@ export class PublicDocumentFollowUps {
       await this.jobs.enqueue('index', 'index-document', { documentId }, options);
       queued.push('index-document');
     }
-    const scope = documentReadScope(features);
-    const noticeIds =
-      scope === null ? [] : await this.store.openNoticesLinking(documentId, now, scope);
+    const noticeIds = await this.store.openNoticesLinking(
+      documentId,
+      now,
+      documentReadScope(features),
+    );
     if (noticeIds.length > 0) {
       const layers = [...defaultLayers(this.claude !== null)];
       await this.jobs.enqueueMany(

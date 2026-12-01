@@ -10,6 +10,8 @@ import {
 } from '../../../testing/fakes.js';
 import { ExtractNoticeHandler } from '../extract-notice.handler.js';
 import { FollowUpQueue } from '../follow-ups.js';
+import type { PublicScanSweep } from '../public-scan-sweep.js';
+import type { ScanQuoteCheck } from '../scan-quote-check.js';
 import { SpendGuard } from '../spend-cap.js';
 import {
   answer,
@@ -24,8 +26,25 @@ import { MemoryExtractionStore } from './memory-extraction-store.js';
 export const NOW = new Date('2026-09-24T08:00:00.000Z');
 export const CAPS = { dailyUsd: 5, monthlyUsd: 50 };
 
+/** No document of the pass is a transcribed scan: nothing is read a second time. */
+export const NO_SCANS: Pick<ScanQuoteCheck, 'check'> = { check: () => Promise.resolve(null) };
+
+/** Records the notices whose scans a pass asked to have queued. */
+export class RecordingScanQueue implements Pick<PublicScanSweep, 'queueFor'> {
+  readonly notices: string[] = [];
+
+  queueFor(noticeId: string) {
+    this.notices.push(noticeId);
+    return Promise.resolve({ transcriptions: 0, copies: 0 });
+  }
+}
+
 /** An `ExtractNoticeHandler` over memory doubles, with OP-1 stored and room under the ceilings. */
-export function setupNoticeHandler(features: Partial<FeatureFlags>, claude: ScriptedClaude | null) {
+export function setupNoticeHandler(
+  features: Partial<FeatureFlags>,
+  claude: ScriptedClaude | null,
+  scanCheck: Pick<ScanQuoteCheck, 'check'> = NO_SCANS,
+) {
   const store = new MemoryExtractionStore();
   store.notices.set('OP-1', {
     id: 'OP-1',
@@ -38,6 +57,7 @@ export function setupNoticeHandler(features: Partial<FeatureFlags>, claude: Scri
   const clock = new FixedClock(NOW);
   const reporter = new RecordingReporter();
   const leases = new MemoryLeaseStore();
+  const scans = new RecordingScanQueue();
   const spend = new SpendGuard(store.ledger, CAPS, 'claude-opus-5', clock);
   const handler = new ExtractNoticeHandler(
     store,
@@ -49,8 +69,10 @@ export function setupNoticeHandler(features: Partial<FeatureFlags>, claude: Scri
     spend,
     reporter,
     leases,
+    scanCheck,
+    scans,
   );
-  return { store, jobs, clock, handler, reporter, leases, spend };
+  return { store, jobs, clock, handler, reporter, leases, spend, scans };
 }
 
 export const experienceAnswer = (confidence = 0.9) =>

@@ -88,9 +88,8 @@ describe('RequirementCard', () => {
     expect(screen.getByText(/gives different words here/u)).toBeTruthy();
     differs.unmount();
     renderCard(null, { ...REQUIREMENT, scanCheck: 'confirmed' });
-    expect(
-      screen.getByText('From a scan: a second reading of the page gives the same text.'),
-    ).toBeTruthy();
+    // Not "of the page": a quote that runs over a page break was checked against two pages.
+    expect(screen.getByText('From a scan: a second reading gives the same text.')).toBeTruthy();
   });
 
   it('shows the verbatim quote and the engine working on request', () => {

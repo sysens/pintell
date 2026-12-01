@@ -139,10 +139,10 @@ export const complianceCheckUz = {
     awaitingReview:
       'Operator tekshiruvini kutmoqda: bu yerda koʻrsatiladi, lekin xulosa va bahoda hisobga olinmaydi.',
     notApplicable: 'Hisobga olinmaydi: {reason}.',
-    scanConfirmed: 'Skandan: sahifa ikkinchi marta oʻqilganda ham shu matn chiqdi.',
+    scanConfirmed: 'Skandan: ikkinchi marta oʻqilganda ham shu matn chiqdi.',
     scanDiffers:
-      'Skandan: sahifa ikkinchi marta oʻqilganda bu joyda boshqa soʻzlar chiqdi. Tayanishdan oldin bu parchani skan bilan solishtiring.',
-    scanUnchecked: 'Skandan: sahifani ikkinchi marta oʻqish bilan tekshirilmagan.',
+      'Skandan: ikkinchi marta oʻqilganda bu joyda boshqa soʻzlar chiqdi. Tayanishdan oldin bu parchani skan bilan solishtiring.',
+    scanUnchecked: 'Skandan: ikkinchi marta oʻqish bilan tekshirilmagan.',
   },
   requirements: {
     title: 'Talablar ({count})',

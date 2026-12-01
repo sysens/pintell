@@ -43,34 +43,34 @@ Shared fragments come from `@pintell/server-kit` (root `.env.example`). Required
 channel, or neither), `CONSOLE_URL`, `PERMIFY_*`, `DATABASE_POOL_MAX`, `LOG_LEVEL`, `RELEASE`,
 `APP_ENV`, `SERVICE_NAME` (default `worker`).
 
-| Variable                     | Default           | Meaning                                                                                                              |
-| ---------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `WORKER_QUEUES`              | required          | Comma list of queues this process consumes; unknown or repeated names fail the boot.                                 |
-| `WORKER_HEALTH_PORT`         | `9464`            | Port of `GET /health/live`.                                                                                          |
-| `WORKER_SHUTDOWN_TIMEOUT_MS` | `45000`           | How long active jobs may finish after SIGTERM (below the stop grace: worker-core 60 s, worker-ai 120 s → 110000).    |
-| `UPSTREAM_USER_AGENT`        | `Pintell/1.0 (…)` | User agent for every upstream and document host; put a contact URL in it.                                            |
-| `SCHEDULES_ENABLED`          | `true`            | Register recurring job schedulers at boot (off: none touched at all).                                                |
-| `INITIAL_SYNC_ENABLED`       | `true`            | On an empty `notices` table, an `ingest` worker queues one `startup` sync per source.                                |
-| `INGEST_FOCUS_ONLY`          | `true`            | Store only notices of the focus group (World Bank ingest gate).                                                      |
-| `FOCUS_COUNTRY_GROUP`        | `cis_plus`        | The focus group; unknown ⇒ ingest widens (logged), prune refuses.                                                    |
-| `ADB_SYNC_ENABLED`           | `true`            | Schedule the ADB listing sync.                                                                                       |
-| `ADB_BROWSER_ENABLED`        | `true`            | Read ADB project pages in Chromium when IATI lacks a project or its file fails.                                      |
-| `ADB_CMS_BROWSER_ENABLED`    | `true`            | Pass Imperva's check on the ADB CMS in Chromium (Imperva cookies only) when it answers instead of the CMS.           |
-| `ADB_BROWSER_PYTHON`         | `python`          | Python with `nodriver` installed; the worker image sets its own virtualenv path.                                     |
-| `EBRD_SYNC_ENABLED`          | `true`            | Schedule the EBRD listing sync.                                                                                      |
-| `AIIB_SYNC_ENABLED`          | `true`            | Schedule the AIIB static-register sync.                                                                              |
-| `BACKFILL_ENABLED`           | `true`            | Schedule and run archive backfill slices.                                                                            |
-| `HARVEST_ENABLED`            | `true`            | Schedule discovery and fetch linked documents.                                                                       |
-| `INGEST_ENABLED`             | `true`            | Pintell's own aggregation (`AGGREGATE_JOBS`); must be `false` with `MIRROR_MODE=write`.                              |
-| `MIRROR_MODE`                | `off`             | IFI Aggregator mirror: `off`, `shadow` (compare), `write` (apply); `IFI_*` required unless off (docs/MIRROR.md).     |
-| `AI_CLASSIFY_ENABLED`        | `false`           | Paid: escalate unsure rule classifications to Claude.                                                                |
-| `ENRICHMENT_AI_ENABLED`      | `false`           | Paid: winner websites and team-lead profiles via web search.                                                         |
-| `EXTRACTION_ENABLED`         | `false`           | Paid: model layers for every focus notice and the `extract-pending` schedule. Off: L1 only, model layers on request. |
-| `INDEXING_ENABLED`           | `false`           | Paid: `index-pending` schedule and `index-*` follow-ups.                                                             |
-| `RFP_IN_TOR_COMPLIANCE`      | `true`            | Read RFP sections as part of the ToR for compliance (the API shows them the same way).                               |
-| `AI_SEARCH_PROVIDER`         | `auto`            | `auto` = Gemini or nothing; `gemini`; `anthropic` (billed search).                                                   |
-| `EXTRACTION_MODEL`           | `claude-opus-5`   | Claude model for L2/L3 and summaries; must be priced in `MODEL_PRICES` or the boot fails (`extract-config.ts`).      |
-| `EMBEDDING_TEXTS_PER_MINUTE` | `0`               | Texts per minute this process embeds (shared by its jobs); `0` = unpaced.                                            |
+| Variable                     | Default             | Meaning                                                                                                              |
+| ---------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `WORKER_QUEUES`              | required            | Comma list of queues this process consumes; unknown or repeated names fail the boot.                                 |
+| `WORKER_HEALTH_PORT`         | `9464`              | Port of `GET /health/live`.                                                                                          |
+| `WORKER_SHUTDOWN_TIMEOUT_MS` | `45000`             | How long active jobs may finish after SIGTERM (below the stop grace: worker-core 60 s, worker-ai 120 s → 110000).    |
+| `UPSTREAM_USER_AGENT`        | `Pintell/1.0 (…)`   | User agent for every upstream and document host; put a contact URL in it.                                            |
+| `SCHEDULES_ENABLED`          | `true`              | Register recurring job schedulers at boot (off: none touched at all).                                                |
+| `INITIAL_SYNC_ENABLED`       | `true`              | On an empty `notices` table, an `ingest` worker queues one `startup` sync per source.                                |
+| `INGEST_FOCUS_ONLY`          | `true`              | Store only notices of the focus group (World Bank ingest gate).                                                      |
+| `FOCUS_COUNTRY_GROUP`        | `cis_plus`          | The focus group; unknown ⇒ ingest widens (logged), prune refuses.                                                    |
+| `ADB_SYNC_ENABLED`           | `true`              | Schedule the ADB listing sync.                                                                                       |
+| `ADB_BROWSER_ENABLED`        | `true`              | Read ADB project pages in Chromium when IATI lacks a project or its file fails.                                      |
+| `ADB_CMS_BROWSER_ENABLED`    | `true`              | Pass Imperva's check on the ADB CMS in Chromium (Imperva cookies only) when it answers instead of the CMS.           |
+| `ADB_BROWSER_PYTHON`         | `python`            | Python with `nodriver` installed; the worker image sets its own virtualenv path.                                     |
+| `EBRD_SYNC_ENABLED`          | `true`              | Schedule the EBRD listing sync.                                                                                      |
+| `AIIB_SYNC_ENABLED`          | `true`              | Schedule the AIIB static-register sync.                                                                              |
+| `BACKFILL_ENABLED`           | `true`              | Schedule and run archive backfill slices.                                                                            |
+| `HARVEST_ENABLED`            | `true`              | Schedule discovery and fetch linked documents.                                                                       |
+| `INGEST_ENABLED`             | `true`              | Pintell's own aggregation (`AGGREGATE_JOBS`); must be `false` with `MIRROR_MODE=write`.                              |
+| `MIRROR_MODE`                | `off`               | IFI Aggregator mirror: `off`, `shadow` (compare), `write` (apply); `IFI_*` required unless off (docs/MIRROR.md).     |
+| `AI_CLASSIFY_ENABLED`        | `false`             | Paid: escalate unsure rule classifications to Claude.                                                                |
+| `ENRICHMENT_AI_ENABLED`      | `false`             | Paid: winner websites and team-lead profiles via web search.                                                         |
+| `EXTRACTION_ENABLED`         | `false`             | Paid: model layers for every focus notice and the `extract-pending` schedule. Off: L1 only, model layers on request. |
+| `INDEXING_ENABLED`           | `false`             | Paid: `index-pending` schedule and `index-*` follow-ups.                                                             |
+| `RFP_IN_TOR_COMPLIANCE`      | `true`              | Read RFP sections as part of the ToR for compliance (the API shows them the same way).                               |
+| `AI_SEARCH_PROVIDER`         | `auto`              | `auto` = Gemini or nothing; `gemini`; `anthropic` (billed search).                                                   |
+| `EXTRACTION_MODEL`           | `claude-sonnet-5-5` | Claude model for L2/L3 and summaries; must be priced in `MODEL_PRICES` or the boot fails (`extract-config.ts`).      |
+| `EMBEDDING_TEXTS_PER_MINUTE` | `0`                 | Texts per minute this process embeds (shared by its jobs); `0` = unpaced.                                            |
 
 Tunables (`src/config/tunables.ts`, listed in the root `.env.example`) are all optional and
 default to the shipped values: `*_INTERVAL_MINUTES` retime a schedule on its own minute offset
@@ -157,9 +157,7 @@ merged into one; a part that fails leaves the others' rows in place and its erro
 Spend holds and quota reservations count every request (`sourceCalls`, `planCalls`): a full
 reading holds three prompts and three output budgets where it held one, and bills the text
 three times (each schema has its own prompt cache). An expert search asks `positions` alone,
-`summarise-notice` asks `selection` alone: one request each. Through a model gateway
-(`LLM_GATEWAY_URL`) the schema travels as an instruction, nothing is compiled, and the whole
-answer stays one request. A test in `@pintell/ai` (`answer-schemas.test.ts`) holds each part's
+`summarise-notice` asks `selection` alone: one request each. A test in `@pintell/ai` (`answer-schemas.test.ts`) holds each part's
 schema under the measured limit, so a field added to one fails there and not in production.
 
 - **`extract-notice`** `{ noticeId, layers, force, reason }`: the model layers (L2, L3) run
@@ -190,6 +188,9 @@ schema under the measured limit, so a field added to one fails there and not in 
   each through its PDF input, and the pages become `document_texts.text` with
   `source = 'transcribed'` and the record of what made them (`transcription`: model, pages,
   missing pages, tokens, cost); the document turns `fetched` and `has_text_layer` stays false.
+  Printed page numbers and running headers or footers are left out of the pages (the prompt asks
+  for it, and a line at a page's edge that holds nothing but that page's own number is taken out
+  besides), so a sentence that runs on to the next page reads on in the text and in its quotes.
   Charged to the organization's monthly tokens: the worst case is reserved before the first
   request, the real usage settled after the last; the calls are logged as `transcription`. A page
   no answer gave is marked in the text, listed in the record and named in `last_error`
@@ -199,6 +200,8 @@ schema under the measured limit, so a field added to one fails there and not in 
   `read-expert-search` has read a transcribed scan, the pages its quotes come from are read a
   second time, each alone (`ScanQuoteCheck`, charged the same way), and every position stores
   whether that reading holds its quote too (`scanCheck`: `confirmed`, `differs` or `unchecked`).
+  A quote that runs over a page break is held against the second readings of both its pages,
+  laid end to end as the text lays out the first.
   A transcription can put a plausible word where the page prints another; two readings made
   apart rarely do it alike.
 - **`summarise-notice`**: only for a notice with requirements and no summary, with

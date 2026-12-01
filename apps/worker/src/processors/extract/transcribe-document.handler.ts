@@ -1,6 +1,6 @@
 import { buffer } from 'node:stream/consumers';
 
-import { type AiFailure, isTransientFailure, totalInputTokens } from '@pintell/ai';
+import { isTransientFailure, totalInputTokens } from '@pintell/ai';
 import {
   type ScanTranscriber,
   type ScanTranscription,
@@ -35,12 +35,6 @@ interface Attempt {
   readonly scan: StoredScan;
   readonly payload: JobPayload<'transcribe-document'>;
   readonly context: JobContext;
-}
-
-/** The error code an organization is shown when its scan could not be transcribed. */
-function failureCode(failure: AiFailure | null): ErrorCode {
-  // A gateway carries text only; no retry will make it carry a PDF.
-  return failure?.reason === 'not_configured' ? 'unsupported_document' : 'service_unavailable';
 }
 
 function usageOf(transcription: ScanTranscription): {
@@ -170,7 +164,7 @@ export class TranscribeDocumentHandler {
         // Nothing was billed and the provider may answer later: the queue asks again.
         throw new Error(`Scan ${scan.id} was not transcribed (${detail}).`);
       }
-      return this.#fail(attempt, failureCode(failure), detail);
+      return this.#fail(attempt, 'service_unavailable', detail);
     }
     const text = transcribedText(transcription, split.pageCount);
     const model = transcription.calls[0]?.model ?? 'unknown';

@@ -32,10 +32,13 @@ const NO_USAGE = {
   costUsd: 0,
 };
 
-function answered(message: ClaudeMessage): Omit<AiCallRecord, 'feature' | 'durationMs'> {
+function answered(
+  message: ClaudeMessage,
+  asked: number,
+): Omit<AiCallRecord, 'feature' | 'durationMs'> {
   const { usage, costUsd } = costOfLines(usageLines(message));
   // A server-tool turn paused on purpose (web search) is continued by its caller, not failed.
-  const stop = message.stop_reason === 'pause_turn' ? null : failureForStop(message);
+  const stop = message.stop_reason === 'pause_turn' ? null : failureForStop(message, asked);
   const answersInText = message.stop_reason !== 'tool_use' && message.stop_reason !== 'pause_turn';
   const empty = stop === null && answersInText && messageText(message).trim() === '';
   return {
@@ -84,7 +87,7 @@ export function withCallRecorder(
         write(thrown(ensureError(caught), request.model));
         throw caught;
       }
-      write(answered(message));
+      write(answered(message, request.max_tokens));
       return message;
     },
   };

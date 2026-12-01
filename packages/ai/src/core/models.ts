@@ -1,12 +1,13 @@
 import type Anthropic from '@anthropic-ai/sdk';
 
 /**
- * Default Claude model for every task in this package. Callers override it per
- * task (extraction, chat tiers, classification, enrichment); no cheaper model is
- * ever chosen here on the caller's behalf — the legacy chat ran on Haiku and its
- * Uzbek came back ungrammatical, a failure no schema can catch.
+ * Default Claude model for every task in this package, the deployment's chosen
+ * model (Sonnet 5.5). Callers override it per task (extraction, chat tiers,
+ * classification, enrichment); no cheaper model is ever chosen here on the
+ * caller's behalf — the legacy chat ran on Haiku and its Uzbek came back
+ * ungrammatical, a failure no schema can catch.
  */
-export const DEFAULT_CLAUDE_MODEL = 'claude-opus-5';
+export const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-5';
 
 export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
 
@@ -48,6 +49,7 @@ const MODELS_WITH_EFFORT = [
   'claude-opus-5-5',
   'claude-fable-5',
   'claude-fable-5-1',
+  'claude-sonnet-5-5',
   'claude-sonnet-5',
   'claude-opus-4-8',
   'claude-opus-4-7',
@@ -63,6 +65,7 @@ const MODELS_WITH_EFFORT = [
 const MODELS_WITH_REFUSAL_FALLBACK = [
   'claude-opus-5',
   'claude-opus-5-5',
+  'claude-sonnet-5-5',
   'claude-fable-5-1',
 ] as const;
 

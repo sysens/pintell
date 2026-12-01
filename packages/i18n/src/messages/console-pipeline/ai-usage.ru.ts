@@ -9,7 +9,6 @@ export const pipelineAiUsageRu = {
     window: 'Период',
     days: '{days, plural, one {# день} few {# дня} many {# дней} other {# дня}}',
     route: {
-      gateway: 'Claude вызывается через шлюз {gateway}.',
       anthropic: 'Claude вызывается через API Anthropic.',
       none: 'Модель не настроена: все функции ИИ выключены.',
     },

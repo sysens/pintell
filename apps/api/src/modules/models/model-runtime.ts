@@ -29,8 +29,6 @@ export class ModelRuntime {
   static fromConfig(config: ModelConfig, calls: AiCallSink | null = null): ModelRuntime {
     const client = createConfiguredClaudeClient({
       anthropicApiKey: config.anthropicApiKey,
-      gatewayUrl: config.gatewayUrl,
-      gatewayApiKey: config.gatewayApiKey,
       timeoutMs: config.timeoutMs,
       // A reader is waiting: one retry, then the failure is reported in-band.
       maxRetries: 1,

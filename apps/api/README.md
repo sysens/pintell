@@ -123,26 +123,26 @@ retrieved passages as an unwritten answer (`unanswered: model_unavailable`) with
 the quota; without `GEMINI_API_KEY` search and chat run lexical-only and say so
 (`degradedReason`).
 
-| Variable                | Default         | Used for                                                          |
-| ----------------------- | --------------- | ----------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`     | —               | chat answers, ToR letters                                         |
-| `GEMINI_API_KEY`        | —               | query embeddings (search, chat, answer cache)                     |
-| `CHAT_MODEL`            | `claude-opus-5` | the capable tier (every question the router does not call lookup) |
-| `CHAT_EFFORT`           | `medium`        | effort of the capable tier (`low`…`max`)                          |
-| `CHAT_FAST_MODEL`       | unset (off)     | lookup tier; unset keeps every question on `CHAT_MODEL`           |
-| `CHAT_FAST_EFFORT`      | `low`           | effort of the lookup tier                                         |
-| `CHAT_MAX_TOKENS`       | `8000`          | output cap per answer, also reserved from the quota               |
-| `CHAT_COUNTRY_GROUP`    | `cis_plus`      | region of the "open tenders" record; `all` = every country        |
-| `TOR_LETTER_MODEL`      | `claude-opus-5` | ToR request letters                                               |
-| `TOR_LETTER_EFFORT`     | `low`           | letters are short prose; low keeps the first token quick          |
-| `TOR_LETTER_MAX_TOKENS` | `4000`          | output cap per letter, also reserved                              |
-| `AI_REFUSAL_FALLBACK`   | `true`          | server-side refusal fallback; off on Bedrock/Vertex/Foundry       |
-| `ANTHROPIC_TIMEOUT_MS`  | `120000`        | per-call timeout of an interactive model call                     |
-| `RERANK_BACKEND`        | `none`          | `cohere` reorders chat passages; a failure keeps retrieval order  |
-| `COHERE_API_KEY`        | —               | required when `RERANK_BACKEND=cohere` (boot fails without it)     |
-| `RERANK_MODEL`          | `rerank-v3.5`   | Cohere rerank model                                               |
-| `RERANK_TIMEOUT_MS`     | `5000`          | per-call timeout; the answer never waits longer for a reorder     |
-| `RERANK_TOP_N`          | `5`             | passages kept after reranking                                     |
+| Variable                | Default             | Used for                                                          |
+| ----------------------- | ------------------- | ----------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`     | —                   | chat answers, ToR letters                                         |
+| `GEMINI_API_KEY`        | —                   | query embeddings (search, chat, answer cache)                     |
+| `CHAT_MODEL`            | `claude-sonnet-5-5` | the capable tier (every question the router does not call lookup) |
+| `CHAT_EFFORT`           | `medium`            | effort of the capable tier (`low`…`max`)                          |
+| `CHAT_FAST_MODEL`       | unset (off)         | lookup tier; unset keeps every question on `CHAT_MODEL`           |
+| `CHAT_FAST_EFFORT`      | `low`               | effort of the lookup tier                                         |
+| `CHAT_MAX_TOKENS`       | `8000`              | output cap per answer, also reserved from the quota               |
+| `CHAT_COUNTRY_GROUP`    | `cis_plus`          | region of the "open tenders" record; `all` = every country        |
+| `TOR_LETTER_MODEL`      | `claude-sonnet-5-5` | ToR request letters                                               |
+| `TOR_LETTER_EFFORT`     | `low`               | letters are short prose; low keeps the first token quick          |
+| `TOR_LETTER_MAX_TOKENS` | `4000`              | output cap per letter, also reserved                              |
+| `AI_REFUSAL_FALLBACK`   | `true`              | server-side refusal fallback; off on Bedrock/Vertex/Foundry       |
+| `ANTHROPIC_TIMEOUT_MS`  | `120000`            | per-call timeout of an interactive model call                     |
+| `RERANK_BACKEND`        | `none`              | `cohere` reorders chat passages; a failure keeps retrieval order  |
+| `COHERE_API_KEY`        | —                   | required when `RERANK_BACKEND=cohere` (boot fails without it)     |
+| `RERANK_MODEL`          | `rerank-v3.5`       | Cohere rerank model                                               |
+| `RERANK_TIMEOUT_MS`     | `5000`              | per-call timeout; the answer never waits longer for a reorder     |
+| `RERANK_TOP_N`          | `5`                 | passages kept after reranking                                     |
 
 Paid streams (`POST /v1/chat/stream`, `POST /v1/tenders/:id/tor-request-letter`) are
 `@RateLimit('chat')`, reserve the worst case (estimated prompt + max output) before the stream

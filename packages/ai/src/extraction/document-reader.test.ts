@@ -6,6 +6,7 @@ import { answer, requirementRow, SUMMARY } from './__fixtures__/answers.js';
 import { BACKGROUND, QUALIFICATION_SECTION, REAL_QUOTE } from './__fixtures__/texts.js';
 import { readDocument } from './document-reader.js';
 import { planDocument } from './documents.js';
+import type { ExtractionAnswer } from './output-schema.js';
 import { RequirementExtractor } from './requirement-extractor.js';
 
 const ROLES = ['team-leader'];
@@ -17,29 +18,31 @@ async function read(
   text: string,
   options = {},
   excludeKeys: string[] = [],
+  answer: ExtractionAnswer = 'requirements',
 ) {
-  // One request per chunk, as where the schema is not compiled: these are
-  // about chunks. Reading in parts is in source-reading.test.ts.
-  const extractor = new RequirementExtractor(client, {}, { now: () => 0, schemaCompiled: false });
+  // One request per chunk, a single part asked for: these are about chunks.
+  // Reading the whole answer in its three parts is in source-reading.test.ts.
+  const extractor = new RequirementExtractor(client, {}, { now: () => 0 });
   return readDocument(extractor, {
     plan: planDocument(text, options),
     roleSlugs: ROLES,
     excludeKeys,
+    answer,
   });
 }
 
 describe('reading a whole document', () => {
-  it('makes one request, asks for the summary and reads it back', async () => {
-    const client = new ScriptedClaude([
-      answer({
-        requirements: [requirementRow('general_experience_years', REAL_QUOTE)],
-        scopeSummary: SUMMARY,
-      }),
-    ]);
-    const reading = await read(client, `${BACKGROUND} ${QUALIFICATION_SECTION}`);
+  it('makes one request for a part, asks for the summary and reads it back', async () => {
+    const client = new ScriptedClaude([answer({ scopeSummary: SUMMARY })]);
+    const reading = await read(
+      client,
+      `${BACKGROUND} ${QUALIFICATION_SECTION}`,
+      {},
+      [],
+      'selection',
+    );
     expect(client.calls).toBe(1);
     expect(client.userText(0)).toContain('complete text of a tender document');
-    expect(reading.output.requirements).toHaveLength(1);
     expect(reading.output.scopeSummary).toEqual(SUMMARY);
     expect(reading.failure).toBeNull();
   });
@@ -96,7 +99,7 @@ describe('reading chunks', () => {
 
   it('frames each chunk as a part and asks it for no summary', async () => {
     const client = new ScriptedClaude(Array.from({ length: 6 }, () => answer()));
-    await read(client, LONG, CHUNKED);
+    await read(client, LONG, CHUNKED, [], 'selection');
     expect(client.userText(0)).toMatch(/This is part \d+ of \d+\./);
     expect(client.userText(0)).toContain('This call does not ask for a scope summary.');
   });

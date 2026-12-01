@@ -79,7 +79,7 @@ export async function callClaude(
   }
 
   const meta = describeCall(message, options.promptVersion, Math.round(now() - started));
-  const stopFailure = failureForStop(message);
+  const stopFailure = failureForStop(message, request.max_tokens);
   if (stopFailure !== null) {
     return { ok: false, ...stopFailure, meta };
   }
@@ -125,7 +125,12 @@ export function messageText(message: Pick<ClaudeMessage, 'content'>): string {
   return text;
 }
 
-export function failureForStop(message: ClaudeMessage): AiFailure | null {
+/**
+ * Why the answer stopped short, if it did. A cut-off names the output it got
+ * and, when the caller passes it, the budget it asked: a provider or gateway
+ * that stops below what was asked shows in the record as `8192 of 16000`.
+ */
+export function failureForStop(message: ClaudeMessage, asked?: number): AiFailure | null {
   switch (message.stop_reason) {
     case 'refusal': {
       const category = message.stop_details?.category ?? 'unspecified';
@@ -134,8 +139,14 @@ export function failureForStop(message: ClaudeMessage): AiFailure | null {
         message: `The model declined the request (category: ${category}).`,
       };
     }
-    case 'max_tokens':
-      return { reason: 'max_tokens', message: 'The answer was cut off at max_tokens.' };
+    case 'max_tokens': {
+      const got = String(message.usage.output_tokens);
+      const budget =
+        asked === undefined
+          ? `${got} output tokens`
+          : `${got} output tokens of ${String(asked)} asked`;
+      return { reason: 'max_tokens', message: `The answer was cut off at max_tokens: ${budget}.` };
+    }
     case 'model_context_window_exceeded':
       return {
         reason: 'context_window_exceeded',

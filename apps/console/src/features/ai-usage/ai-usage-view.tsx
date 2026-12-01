@@ -115,7 +115,7 @@ export function AiUsageView() {
       ) : (
         <>
           <div className="text-muted-foreground flex flex-col gap-0.5 text-sm">
-            <p>{t(`route.${data.route}`, { gateway: data.gateway ?? '' })}</p>
+            <p>{t(`route.${data.route}`)}</p>
             <p>
               <span
                 className={data.extraction.automatic ? 'text-foreground font-semibold' : undefined}

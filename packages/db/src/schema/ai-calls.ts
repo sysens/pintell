@@ -9,8 +9,9 @@ import { aiCallStatusEnum, aiFeatureEnum } from './enums.js';
  * whether it worked: the operator's view of what AI is doing and costing
  * (console "AI usage"). Written beside the call, never read to decide
  * anything — extraction runs and organization quotas keep their own books.
- * The model is the id the answer named (`cleanapis.com/claude-sonnet-5`
- * through a gateway); a call that never reached a model keeps the requested id.
+ * The model is the id the answer named; a call that never reached a model
+ * keeps the requested id. Rows written through the retired model gateway carry
+ * its prefix (`cleanapis.com/claude-sonnet-5`).
  */
 export const aiCalls = pgTable(
   'ai_calls',

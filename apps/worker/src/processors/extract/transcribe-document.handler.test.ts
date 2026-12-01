@@ -121,8 +121,9 @@ describe('TranscribeDocumentHandler', () => {
   });
 
   it('cuts a long scan into batches of pages, each read by its own request', async () => {
-    const first = Array.from({ length: 10 }, (_, index) => `page ${String(index + 1)}`);
-    const claude = new ScriptedClaude(pagesReply(...first), pagesReply('page 11', 'page 12'));
+    // Not "page 1": a line with nothing but the page's own number is left out as its page number.
+    const first = Array.from({ length: 10 }, (_, index) => `section ${String(index + 1)}`);
+    const claude = new ScriptedClaude(pagesReply(...first), pagesReply('section 11', 'section 12'));
     const { handler, scans, quota } = setup({
       pages: 12,
       scan: scan({ pageCount: 12 }),
@@ -135,7 +136,7 @@ describe('TranscribeDocumentHandler', () => {
       followUps: ['extract-upload', 'index-document'],
     });
     expect(claude.requests).toHaveLength(2);
-    expect(scans.saved?.text.split('\n\n')).toEqual([...first, 'page 11', 'page 12']);
+    expect(scans.saved?.text.split('\n\n')).toEqual([...first, 'section 11', 'section 12']);
     expect(quota.settled[0]?.reserved).toBe(transcriptionTokens([10, 2]));
   });
 
@@ -208,20 +209,6 @@ describe('TranscribeDocumentHandler', () => {
       type: 'document_failed',
       payload: { documentId: DOCUMENT, noticeId: 'OP00000001', code: 'service_unavailable' },
     });
-  });
-
-  it('reports a model reached through a gateway as a document it cannot read', async () => {
-    const viaGateway = transcription({
-      pages: [],
-      missingPages: [1, 2],
-      calls: [],
-      failure: { reason: 'not_configured', message: 'a document content block' },
-    });
-    const { handler, searches } = setup({ transcriber: new ScriptedTranscriber(viaGateway) });
-    await expect(handler.handle(forSearch, context)).resolves.toMatchObject({
-      code: 'unsupported_document',
-    });
-    expect(searches.failed).toBe('unsupported_document');
   });
 
   it('hands on a scan an earlier run transcribed, without paying again', async () => {

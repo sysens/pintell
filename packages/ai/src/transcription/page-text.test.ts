@@ -52,6 +52,19 @@ describe('parsePages', () => {
     expect(parsePages('Terms of Reference', 2).missing).toEqual([1, 2]);
   });
 
+  it('leaves out a printed page number by the page’s number in the document', () => {
+    const answered = answer([1, 'за последние 10\n\n6'], [2, 'лет; опыт участия\n\n7']);
+    // Pages 6 and 7 of the document, sent as a PDF of their own.
+    expect([...parsePages(answered, 2, { firstPage: 6 }).pages]).toEqual([
+      [1, 'за последние 10'],
+      [2, 'лет; опыт участия'],
+    ]);
+    // Read as the document's first two pages, the same lines are no page numbers of theirs.
+    expect(parsePages(answered, 2).pages.get(1)).toBe('за последние 10\n\n6');
+    // A page with nothing but its number has no text.
+    expect(parsePages(answer([1, '[no text]\n4']), 1, { firstPage: 4 }).pages.get(1)).toBe('');
+  });
+
   it('only reads a marker that stands alone on its line', () => {
     const parsed = parsePages(`${pageMarker(1)}\nSee ${pageMarker(2)} for details`, 2);
     expect(parsed.pages.get(1)).toBe(`See ${pageMarker(2)} for details`);

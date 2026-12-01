@@ -83,7 +83,6 @@ export function consoleSettings(overrides: Partial<ConsoleSettings> = {}): Conso
     rfpInTorCompliance: true,
     modelAvailable: true,
     aiRoute: 'anthropic',
-    aiGateway: null,
     embeddingsAvailable: false,
     staleSyncMinutes: 60,
     extractionDailyCapUsd: 5,

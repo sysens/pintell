@@ -49,9 +49,8 @@ export type AiUsageCall = z.infer<typeof aiUsageCallSchema>;
 export const aiUsageSchema = z.object({
   checkedAt: isoDateTimeSchema,
   windowDays: z.number().int().min(1).max(90),
-  /** How this deployment reaches Claude, and the gateway's host when through one. */
-  route: z.enum(['gateway', 'anthropic', 'none']),
-  gateway: z.string().nullable(),
+  /** How this deployment reaches Claude: Anthropic's API, or not at all. */
+  route: z.enum(['anthropic', 'none']),
   /** Automatic extraction and its ceilings; spend is public extraction's, summaries included. */
   extraction: z.object({
     automatic: z.boolean(),

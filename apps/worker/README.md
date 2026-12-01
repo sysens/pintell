@@ -179,7 +179,10 @@ schema under the measured limit, so a field added to one fails there and not in 
   `stats.scanCheck` counts them (its cost is there too, and in `ai_calls`, not in the run's
   `cost_usd`). A pass that may run the paid layers with L3 asked for has its notice's public
   scans queued for transcription first (`PublicScanSweep.queueFor`), whatever it then decides:
-  the way a tender someone asked about gets its scans read while the sweep is off. Follow-ups (never fail the job): `recompute-scores` per organization holding a
+  the way a tender someone asked about gets its scans read while the sweep is off. While any scan
+  of the notice is being transcribed, the pass leaves L3 out (`awaitsScans`; `awaiting_scans`
+  when L3 was all it had to read): the last scan to finish hands the notice on and L3 reads every
+  document once. Follow-ups (never fail the job): `recompute-scores` per organization holding a
   compliance/match score for the notice, `index-notice` if the body has no index entry
   (`INDEXING_ENABLED`), `summarise-notice` when verified rows exist but no summary.
 - **`extract-upload`**: L3 on the private document only, seeded with the public established keys;

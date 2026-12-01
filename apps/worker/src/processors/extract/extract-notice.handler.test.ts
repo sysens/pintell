@@ -146,6 +146,23 @@ describe('ExtractNoticeHandler', () => {
     expect(free.scans.notices).toEqual([]);
   });
 
+  it('leaves L3 to the last scan of the notice while its scans are being transcribed', async () => {
+    const { handler, store, scans } = setup({}, new ScriptedClaude(experienceAnswer()));
+    scans.awaiting = true;
+    const deep = { ...job, layers: ['L1' as const, 'L2' as const, 'L3' as const] };
+    await expect(handler.handle(deep, context)).resolves.toMatchObject({
+      status: 'ok',
+      layers: 'L1,L2',
+      awaitsScans: true,
+    });
+    // Asked for L3 alone, it reads nothing now: the hand-on of the last scan reads it once.
+    await expect(handler.handle({ ...deep, layers: ['L3'] }, context)).resolves.toEqual({
+      skipped: 'awaiting_scans',
+      layers: 'L3',
+    });
+    expect(store.runs.map((run) => run.layers)).toEqual([['L1', 'L2']]);
+  });
+
   it('replaces the rows of the layers it re-ran instead of duplicating them', async () => {
     const { handler, store } = setup(
       {},

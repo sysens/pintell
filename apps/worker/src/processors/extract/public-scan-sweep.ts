@@ -23,7 +23,13 @@ export interface SweptScans {
   readonly copies: number;
 }
 
-const NONE: SweptScans = { transcriptions: 0, copies: 0 };
+/** One notice's scans queued, and whether any of them is being transcribed now. */
+export interface NoticeScans extends SweptScans {
+  /** Some scan of the notice is queued for transcription: its reading of documents can wait. */
+  readonly awaiting: boolean;
+}
+
+const NONE: NoticeScans = { transcriptions: 0, copies: 0, awaiting: false };
 
 /**
  * Public scans queued for transcription (`transcribe-document` with no
@@ -57,14 +63,19 @@ export class PublicScanSweep {
   }
 
   /**
-   * One notice's scans, when it is in the scope. Never fails the pass that
-   * asks: a scan left unqueued is the sweep's, or the next pass's.
+   * One notice's scans, when it is in the scope, and whether any is being
+   * transcribed now (queued by this pass or earlier). Never fails the pass
+   * that asks: a scan left unqueued is the sweep's, or the next pass's, and
+   * the pass then reads what it has.
    */
-  async queueFor(noticeId: string, context: JobContext): Promise<SweptScans> {
+  async queueFor(noticeId: string, context: JobContext): Promise<NoticeScans> {
     try {
       const now = this.clock.now();
       const scope = documentReadScope(this.settings.features);
-      return await this.#queue(await this.store.scopeNotices(now, scope, noticeId), now, context);
+      const notices = await this.store.scopeNotices(now, scope, noticeId);
+      const queued = await this.#queue(notices, now, context);
+      const awaiting = notices.length > 0 && (await this.store.noticeAwaitsScans(noticeId, now));
+      return { ...queued, awaiting };
     } catch (caught) {
       const error = ensureError(caught);
       context.log.error({ err: error, noticeId }, 'public scans not queued');

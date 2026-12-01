@@ -32,10 +32,12 @@ export const NO_SCANS: Pick<ScanQuoteCheck, 'check'> = { check: () => Promise.re
 /** Records the notices whose scans a pass asked to have queued. */
 export class RecordingScanQueue implements Pick<PublicScanSweep, 'queueFor'> {
   readonly notices: string[] = [];
+  /** Whether the notice has a scan being transcribed, as the store would say. */
+  awaiting = false;
 
   queueFor(noticeId: string) {
     this.notices.push(noticeId);
-    return Promise.resolve({ transcriptions: 0, copies: 0 });
+    return Promise.resolve({ transcriptions: 0, copies: 0, awaiting: this.awaiting });
   }
 }
 

@@ -3,13 +3,14 @@ import { TRANSCRIPTION_QUEUED_PREFIX } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
 import { documents, isOpenOpportunity, noticeDocuments, notices } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, between, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, between, eq, exists, gt, inArray, isNull, like, ne, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { DATABASE } from '../../infra/tokens.js';
 import { inReadScope } from '../harvest/document-store.js';
 import type { DocumentReadScope } from '../shared/focus.js';
 import { kindOf } from './extraction-reads.js';
-import type { LinkedFile, ScopeNotice } from './public-scan-rules.js';
+import { type LinkedFile, PUBLIC_SCAN_LOST_MS, type ScopeNotice } from './public-scan-rules.js';
 
 /** Open notices weighed per sweep at most; the live set is a few dozen. */
 const NOTICE_CAP = 500;
@@ -31,6 +32,11 @@ export abstract class PublicScanStore {
    * being read). False when the row is no scan to queue any more.
    */
   abstract markQueued(documentId: string, pages: number, now: Date): Promise<boolean>;
+  /**
+   * Notices linking this document that link another public scan still being
+   * transcribed (queued, its mark not yet old enough to count as lost).
+   */
+  abstract noticesAwaitingScans(documentId: string, now: Date): Promise<Set<string>>;
 }
 
 /** A public PDF with pages and no text layer, as short as a transcription reads. */
@@ -125,5 +131,29 @@ export class DrizzlePublicScanStore extends PublicScanStore {
       .where(and(eq(documents.id, documentId), publicScan()))
       .returning({ id: documents.id });
     return updated.length > 0;
+  }
+
+  async noticesAwaitingScans(documentId: string, now: Date): Promise<Set<string>> {
+    const sibling = alias(noticeDocuments, 'sibling');
+    const rows = await this.db
+      .selectDistinct({ noticeId: noticeDocuments.noticeId })
+      .from(noticeDocuments)
+      .innerJoin(
+        sibling,
+        and(
+          eq(sibling.noticeId, noticeDocuments.noticeId),
+          ne(sibling.documentId, noticeDocuments.documentId),
+        ),
+      )
+      .innerJoin(documents, eq(documents.id, sibling.documentId))
+      .where(
+        and(
+          eq(noticeDocuments.documentId, documentId),
+          publicScan(),
+          like(documents.lastError, `${TRANSCRIPTION_QUEUED_PREFIX}%`),
+          gt(documents.lastAttemptAt, new Date(now.getTime() - PUBLIC_SCAN_LOST_MS)),
+        ),
+      );
+    return new Set(rows.map((row) => row.noticeId));
   }
 }

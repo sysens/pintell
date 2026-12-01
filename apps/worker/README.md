@@ -219,7 +219,9 @@ schema under the measured limit, so a field added to one fails there and not in 
   `public_transcription`), and the calls are logged as `public_transcription`, which the
   ceilings read from `ai_calls` (`PUBLIC_CALL_FEATURES` in `@pintell/db`). The text is handed on
   as a fetched public document is (`PublicDocumentFollowUps`: `index-document`, `extract-notice`
-  with `new_document`). Nobody waits on it, so a failure stays on the row for the operator:
+  with `new_document`), except to a notice another of whose scans is still queued
+  (`noticesAwaitingScans`): the last of them to finish, transcribed or failed, hands that notice
+  on, so a tender with three scans is read again once. Nobody waits on it, so a failure stays on the row for the operator:
   `no_text` with `last_error` `<reason>: transcription: <detail>`. A failure that cost nothing
   (`out_of_scope`, `spend_cap`, an unanswered request after the queue's two attempts, no model)
   sets `next_attempt_at` six hours on, when the sweep may queue it again; a billed one, or a file

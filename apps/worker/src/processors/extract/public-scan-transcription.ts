@@ -18,6 +18,7 @@ import { documentReadScope } from '../shared/focus.js';
 import { transcriptionCall } from './call-estimate.js';
 import { SCAN_TRANSCRIBER } from './extract-config.js';
 import { PUBLIC_SCAN_RETRY_MS } from './public-scan-rules.js';
+import { PublicScanStore } from './public-scan-store.js';
 import { ScanStore, type StoredScan } from './scan-store.js';
 import {
   emptyTranscription,
@@ -38,7 +39,10 @@ import { SpendGuard } from './spend-cap.js';
  *   calls are logged as `public_transcription`, which the ceilings count.
  * - The text is handed on as a fetched public document is
  *   (`PublicDocumentFollowUps`): indexed, and read for the open notices of the
- *   scope linking it.
+ *   scope linking it. A notice another of whose scans is still being
+ *   transcribed is left to that one: the last scan to finish, read or failed,
+ *   hands the notice on, so a tender with three scans is read again once, not
+ *   three times.
  * - Nobody waits on it, so a failure is recorded on the row for the operator
  *   (`<reason>: transcription: <detail>`). A failure that cost nothing (no
  *   model, the provider unreachable, a ceiling reached, no notice in scope
@@ -58,6 +62,8 @@ export class PublicScanTranscription {
     private readonly transcriber: Pick<ScanTranscriber, 'transcribe'> | null,
     private readonly spend: SpendGuard,
     private readonly clock: Clock,
+    @Inject(PublicScanStore)
+    private readonly queued: Pick<PublicScanStore, 'noticesAwaitingScans'>,
     jobs: JobProducer,
     @Inject(WORKER_SETTINGS) private readonly settings: WorkerSettings,
     @Inject(CLAUDE_CLIENT) claude: ClaudeClient | null,
@@ -74,7 +80,7 @@ export class PublicScanTranscription {
         return { skipped: 'has_text' };
       }
       // Transcribed by a run that stopped before handing on: hand on, pay nothing.
-      const followUps = await this.#public.queue(scan.id, this.clock.now(), context);
+      const followUps = await this.#handOn(scan, context, true);
       return { skipped: 'already_transcribed', followUps };
     }
     if (!awaitsTranscription(scan) || scan.storageKey === null) {
@@ -131,10 +137,21 @@ export class PublicScanTranscription {
     }
     const { scanText, pagesRead, model } = scanTextOf(transcription, split.pageCount);
     await this.scans.saveText(scan.id, scanText, this.clock.now());
-    const followUps = await this.#public.queue(scan.id, this.clock.now(), context);
+    const followUps = await this.#handOn(scan, context, true);
     const result = { ...transcribedResult(scanText, pagesRead, model, followUps), public: true };
     context.log.info({ documentId: scan.id, ...result, note: scanText.note }, 'scan transcribed');
     return result;
+  }
+
+  /**
+   * Indexing (`index`: the scan has a text now) and a new reading of the open
+   * notices of the scope linking it, but for those still waiting on another
+   * of their scans.
+   */
+  async #handOn(scan: StoredScan, context: JobContext, index: boolean): Promise<string[]> {
+    const now = this.clock.now();
+    const except = await this.queued.noticesAwaitingScans(scan.id, now);
+    return this.#public.queue(scan.id, now, context, { index, except });
   }
 
   /** The scan stays `no_text` with the reason; `retry`: the sweep may queue it again later. */
@@ -148,6 +165,8 @@ export class PublicScanTranscription {
     const now = this.clock.now();
     const retryAt = retry ? new Date(now.getTime() + PUBLIC_SCAN_RETRY_MS) : null;
     await this.scans.fail(scan.id, `${reason}: transcription: ${detail}`, now, retryAt);
+    // The scans of its notices that finished first were left to this one.
+    await this.#handOn(scan, context, false);
     context.log.warn(
       { documentId: scan.id, reason, detail, retryAt },
       'public scan not transcribed',

@@ -1,5 +1,6 @@
 import { intervalPattern } from './intervals.js';
 import { JOB_DEFINITIONS, type JobInput, type JobName, type JobQueueOf } from './types.js';
+import { RADAR_SCHEDULES } from './schedules-radar.js';
 
 /**
  * Environment switch a schedule belongs to. The worker maps each feature to its
@@ -18,6 +19,7 @@ export const SCHEDULE_FEATURES = [
   'cache',
   'quota',
   'mirror',
+  'radar',
 ] as const;
 export type ScheduleFeature = (typeof SCHEDULE_FEATURES)[number];
 
@@ -191,6 +193,7 @@ export const RECURRING_SCHEDULES: readonly AnyRecurringSchedule[] = [
     feature: 'fx',
     paid: false,
   }),
+  ...RADAR_SCHEDULES,
   // The banks update their debarment lists rarely: weekly, Sunday night.
   schedule({
     id: 'refresh-sanctions',

@@ -6,6 +6,8 @@ import {
   partnersResponseSchema,
   projectResponseSchema,
   similarAwardsResponseSchema,
+  tenderRadarResponseSchema,
+  type TenderRadarResponse,
   teamLeadDetailSchema,
   teamLeadListResponseSchema,
   tenderAuthoritiesSchema,
@@ -105,6 +107,11 @@ export function tendersApi(t: Transport) {
           signal: options?.signal,
         },
         similarAwardsResponseSchema,
+      ),
+    radar: (id: string, options?: CallOptions): Promise<TenderRadarResponse> =>
+      t.json(
+        { method: 'GET', path: API_ROUTES.tenders.radar(id), signal: options?.signal },
+        tenderRadarResponseSchema,
       ),
     experts: (id: string, options?: CallOptions): Promise<TenderExperts> =>
       t.json(

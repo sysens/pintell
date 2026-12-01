@@ -82,4 +82,8 @@ export class MemoryMirrorStore extends MirrorStore {
     this.focusAsked.push({ ids: documentIds, countries });
     return Promise.resolve(documentIds.filter((id) => this.focus.has(id)));
   }
+
+  radarTargets(): Promise<{ projectIds: string[]; noticeIds: string[] }> {
+    return Promise.resolve({ projectIds: [], noticeIds: [] });
+  }
 }

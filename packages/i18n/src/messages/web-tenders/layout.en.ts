@@ -32,6 +32,7 @@ export const tenderLayoutEn = {
     keyExperts: 'Key experts',
     costEstimate: 'Cost estimate',
     award: 'Contract award',
+    radar: 'Risk signals',
     documents: 'Documents',
     contacts: 'Contacts',
     project: 'Parent project',

@@ -47,6 +47,7 @@ import {
 } from './payloads/operations.js';
 import { CONTACT_JOBS } from './registry-contact.js';
 import { MIRROR_JOBS } from './registry-mirror.js';
+import { RADAR_JOBS } from './registry-radar.js';
 import { UPLOAD_READING_JOBS } from './registry-uploads.js';
 
 const ALL = '*';
@@ -293,4 +294,5 @@ export const JOBS = {
   }),
   ...CONTACT_JOBS,
   ...MIRROR_JOBS,
+  ...RADAR_JOBS,
 };

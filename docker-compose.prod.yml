@@ -278,6 +278,9 @@ services:
       MIRROR_SEED_SINCE: ${MIRROR_SEED_SINCE:-}
       ADB_BROWSER_ENABLED: ${ADB_BROWSER_ENABLED:-true}
       ADB_CMS_BROWSER_ENABLED: ${ADB_CMS_BROWSER_ENABLED:-true}
+      # The tender risk radar (docs/RADAR.md): daily run over every World Bank project on the
+      # enrich queue, free (public Bank data only). false stops its jobs and schedules.
+      RADAR_ENABLED: ${RADAR_ENABLED:-true}
       NODE_OPTIONS: --max-old-space-size=${WORKER_CORE_HEAP_MB:-640}
       DATABASE_POOL_MAX: ${WORKER_CORE_DB_POOL_MAX:-10}
       SENTRY_DSN: ${SENTRY_DSN_WORKER:-}

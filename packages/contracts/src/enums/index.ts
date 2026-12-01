@@ -6,3 +6,4 @@ export * from './notice-ids.js';
 export * from './opportunity.js';
 export * from './platform.js';
 export * from './tenders.js';
+export * from './radar.js';

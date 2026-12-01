@@ -39,4 +39,5 @@ export const MIGRATION_TAGS: readonly string[] = [
   '0032_notice_source_url',
   '0033_notice_region_label',
   '0034_public_transcription',
+  '0035_tender_radar',
 ];

@@ -31,6 +31,7 @@ function paidFlag(feature: ScheduleFeature, flags: FeatureFlags): boolean {
     case 'cache':
     case 'quota':
     case 'mirror':
+    case 'radar':
       // A paid entry in an area with no spending switch stays off: turning on
       // a paid path must be a decision somebody typed, never a default.
       return false;
@@ -56,6 +57,8 @@ function areaFlag(entry: AnyRecurringSchedule, flags: FeatureFlags): boolean {
       return flags.indexing;
     case 'mirror':
       return flags.mirror !== 'off';
+    case 'radar':
+      return flags.radar;
     case 'enrichment':
     case 'fx':
     case 'alerts':

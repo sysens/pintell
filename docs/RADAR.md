@@ -1,0 +1,147 @@
+# Tender risk radar
+
+The radar asks, for a World Bank notice, the questions a bid manager should ask before
+spending on a bid: is this procurement run the way the Bank's rules say, what does the
+buyer's record show, and is the project itself in trouble. Each answer is a deterministic
+check over published data — no model, no guess — and every finding quotes the text it
+rests on. A signal is a question to raise with the buyer, **never a finding of
+wrongdoing**, and the page says so.
+
+It replaces the TenderRadar prototype (s-urunov-dev/TenderRadar): every check it had is
+here, with the defects found while checking both against ten tenders fixed (see
+_Verification_).
+
+## Model
+
+A **result** is one check's outcome on one notice or project
+(`packages/contracts/src/api/tenders/radar.ts`):
+
+- `scope` — what it judges: `notice` (this notice), `award` (its award), `buyer` (the
+  project's procurement record), `project` (the project's health).
+- `basis` — what it measures against: a written Bank `rule`, `peer` awards of the same
+  country, or two published `fact`s that should agree.
+- `outcome` — `signal`; `clear` (ran on its data, found nothing; `checked` names that
+  data); `not_checked` (data missing — **never shown as clean**, the `reason` says what is
+  missing); `not_applicable` (the question does not arise, e.g. an individual consultant
+  has no EOI minimum).
+- `severity` — `high`, `medium`, `low`, `info` (context, not risk).
+- `findings` — each with a `kind` (a message template), `facts` (the numbers and names that
+  fill it), a `confidence` and `evidence`.
+
+`confidence`: `verified` (printed in the quoted source), `inferred` (a pattern drawn from
+such facts), `human_check` (a possible match a person must confirm: a similar name,
+criteria that may be tailored, a price that reads as a recording error).
+
+`evidence` quotes are verbatim; `highlights` are exact substrings of the quote. A check
+over the stored results of the ten tenders found all 686 text quotes in their source.
+
+## Checks
+
+Thresholds are the Procurement Regulations for IPF Borrowers (7th edition, September 2025) where a rule exists, else a stated peer baseline.
+
+| Code                      | Scope   | Signals when                                                                                                                                                                                                        | Severity                                                                                                                                      |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `submission_period`       | notice  | firm EOI under 10 business days (Annex XII 7.1 e); international RFB under 30 (5.36). Weekends only are left out, so the count is an upper bound. Amended in place without the first date restated: not applicable. | ≤5 high, 6–7 medium, 8–9 low                                                                                                                  |
+| `deadline_text`           | notice  | the deadline in the text (EN/FR/ES/PT/RU) differs from the field                                                                                                                                                    | text earlier than the field high, later medium; time only low                                                                                 |
+| `reference_text`          | notice  | the reference in the text differs from the field                                                                                                                                                                    | low                                                                                                                                           |
+| `contact_email_text`      | notice  | the e-mail in the text differs from the field                                                                                                                                                                       | medium                                                                                                                                        |
+| `webmail_contact`         | notice  | contact on gmail/mail.ru/… instead of the agency's domain                                                                                                                                                           | low–medium                                                                                                                                    |
+| `amendment`               | notice  | the text says amended / extended                                                                                                                                                                                    | info                                                                                                                                          |
+| `retender`                | notice  | the same package number advertised again with no award in between, or with a re-bid mark (`-RB`, ` 2RB`, `(2nd)`); not a bare `/2`, which P162263 uses for sub-packages                                             | info; method changed low; reduced (e.g. QCBS→CQS) medium                                                                                      |
+| `restrictive_criteria`    | notice  | ≥10 years, many similar assignments, one-country experience, local licence, a floor on turnover, revenue or liquid assets; "advantage" and "or similar countries" left out                                          | low, medium when two kinds; human check                                                                                                       |
+| `regulations_edition`     | notice  | cites an older edition than the buyer cited before                                                                                                                                                                  | info / low                                                                                                                                    |
+| `single_bid`              | award   | one distinct bid in a competitive method; CQS left out                                                                                                                                                              | ≥US$1m medium, ≥100k low, else info                                                                                                           |
+| `lowest_bid_not_awarded`  | award   | a lower evaluated bid, not rejected; not where the notice prints rated scores                                                                                                                                       | ≥20% medium, else low                                                                                                                         |
+| `price_above_evaluated`   | award   | signed over evaluated by >5%; a VAT-sized or repeated uplift is tax (low, inferred); an exact whole multiple is a recording error (info, human check); prices in two currencies are not compared                    | ≥25% high, ≥10% medium, else low                                                                                                              |
+| `price_above_estimate`    | award   | the evaluated bid (signed price only without one) >20% over the award's own estimate (5.61)                                                                                                                         | ≥50% medium, else low                                                                                                                         |
+| `mass_rejection`          | award   | ≥4 bids, ≥60% rejected, price-based methods only                                                                                                                                                                    | ≥80% medium, else low                                                                                                                         |
+| `sanctioned_participant`  | award   | a bidder or JV member on the debarment list on the award date; role read from the notice text                                                                                                                       | awarded high, evaluated medium, rejected low; a level lower when the countries differ; low when the listing is not shown to bind Bank tenders |
+| `direct_selection`        | award   | DIR/CDS over US$100k; a UN agency is info                                                                                                                                                                           | ≥US$1m medium, else low                                                                                                                       |
+| `supplier_concentration`  | buyer   | a firm with >40% of the awarded value over ≥3 contracts (OCP R058); repeat winners otherwise `incumbent`, info                                                                                                      | medium                                                                                                                                        |
+| `direct_selection_share`  | buyer   | >30% of awards non-competitive (individuals left out)                                                                                                                                                               | ≥50% high, else medium                                                                                                                        |
+| `single_bid_share`        | buyer   | ≥8 competitive awards, share ≥40%, ≥ country + 15 points and ≥1.5× country                                                                                                                                          | medium                                                                                                                                        |
+| `short_submission_share`  | buyer   | ≥5 EOIs checked, ≥30% short                                                                                                                                                                                         | ≥50% high, else medium                                                                                                                        |
+| `mass_rejection_share`    | buyer   | ≥5 price-based awards, share ≥20%, ≥ country + 15 points and ≥1.5× country; without a country baseline ≥30%                                                                                                         | medium; low without a baseline                                                                                                                |
+| `retender_frequency`      | buyer   | packages advertised again in three years                                                                                                                                                                            | info; ≥3 and ≥10% of notices low; any method reduced medium                                                                                   |
+| `sanctioned_participants` | buyer   | the award check over the project's past awards                                                                                                                                                                      | as above                                                                                                                                      |
+| `award_anomalies`         | buyer   | the award checks over past awards, worst ten shown; tax-like uplifts, whole multiples, UN agencies and small single bids not counted                                                                                | worst finding                                                                                                                                 |
+| `isr_rating`              | project | PDO or IP rating fell, or is MU or worse                                                                                                                                                                            | fell into MU or worse high, else medium                                                                                                       |
+| `disbursement_lag`        | project | per live line: under 60% of the pace time implies, <50% with ≤18 months left                                                                                                                                        | high / medium                                                                                                                                 |
+| `closing_extension`       | project | live lines' closing moved past the original                                                                                                                                                                         | ≥24 months high, ≥6 medium                                                                                                                    |
+| `cancellation`            | project | part of a live line cancelled                                                                                                                                                                                       | ≥20% high, ≥5% medium, else low                                                                                                               |
+| `idle_financing`          | project | effective ≥12 months, <5% disbursed                                                                                                                                                                                 | ≥25% of financing high, else medium                                                                                                           |
+| `team_lead_change`        | project | the TTL in the ISRs changed (never from the projects API, which is stale)                                                                                                                                           | info, human check                                                                                                                             |
+| `inspection_panel`        | project | an Inspection Panel case names the project id                                                                                                                                                                       | medium                                                                                                                                        |
+
+Peer baselines are computed from Pintell's own World Bank awards per country (single
+bids, mass rejection) and cached for a day.
+
+## Data
+
+| Input                    | Source                                                                                                                                                                                                                                   | Refresh                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Notices, award notices   | `notices` (mirrored from the feed)                                                                                                                                                                                                       | on every mirror pull                                              |
+| Award bidders and prices | **the award notice's HTML, read with `parseAwardText`**; the stored rows are the fallback. The feed's parser misses "Evaluated Firm(s)" (OP00412999 and OP00378324 read as single bids; OP00203275's rivals filed under the winner's JV) | per run                                                           |
+| Prices per currency      | the award text's own "Evaluated Bid Price USD …" / "Signed Contract price UZS …"; stored rows keep one currency per award                                                                                                                | per run                                                           |
+| Cost estimates           | the Bank's procurement notices API, `bid_estimate_amount` (`notice_estimates`)                                                                                                                                                           | with the project's run, when due                                  |
+| ISRs                     | the project's ISR documents among `project_documents`, fetched through the SSRF-safe fetcher and read as PDF text (`project_isr_reports`, the latest four)                                                                               | when a newer report is listed; a failed read retried after a week |
+| Debarment list           | the IDB consolidated list, which carries the WBG, ADB, AfDB and EBRD cross-debarments (`sanctions_entries`)                                                                                                                              | weekly; older than 14 days means `stale_sanctions_list`           |
+| Inspection Panel         | the Panel's case register (`panel_cases`)                                                                                                                                                                                                | weekly, Mondays                                                   |
+| FX                       | `fx_rates`                                                                                                                                                                                                                               | daily                                                             |
+
+## Runs
+
+- `radar-project` (queue `enrich`): one project's notices and project results. The mirror
+  follow-ups enqueue it for every project a pull touched; `radar-notices` covers notices
+  without a project.
+- `radar-sweep` daily at 05:17 UTC: every World Bank project, so dates and baselines move.
+- `refresh-panel-cases` weekly.
+- `RADAR_ENABLED` (worker, default on) turns the feature off.
+- By hand: `bun run radar:run -- P162263 P158372` (add `--panel` to refresh the Panel
+  register, `--refresh` to refetch ISRs) against the database in `DATABASE_URL`.
+
+`RADAR_RULES_VERSION` (`packages/domain/src/radar/catalog.ts`) goes up whenever a rule or
+threshold changes what a check reports. The API answers `pending` for a row computed
+under older rules rather than showing it, and the next run replaces it.
+
+## API and page
+
+`GET /v1/tenders/:id/radar` (members): `unsupported` for other banks, `pending` before a
+run, else the notice's results followed by its project's, with the sources' freshness.
+
+The tender page shows a **Risk signals** block after the award: signals by level, then
+one section per scope with ledger rows (level, check, what was found, basis), each
+finding as a sentence filled from its facts and its source texts one click away with the
+decisive words marked. Checks that found nothing and checks that could not run are
+folded under one line each, with the reason. Messages are in
+`packages/i18n/src/messages/enums/radar*.ts` and `web-tenders/radar.*.ts`.
+
+## Verification
+
+Ten tenders TenderRadar shipped as samples (OP00438519, OP00453992, OP00460945,
+OP00463901, OP00467875, OP00468190, OP00468339, OP00475091, OP00477739, OP00477947; nine
+projects) were run through both and every signal checked by hand against the notice, the
+award texts, the ISRs and the lists. `verification-cases.test.ts` pins the cases found:
+
+- TenderRadar flagged a disbursement lag on a project ahead of pace (OP00468190), took a
+  TTL change from the stale projects API, flagged conflict-of-interest boilerplate, and
+  judged repeat winners as risk. Dropped or made context here.
+- Found and fixed while checking: rivals misparsed into a winner's JV (Royal Dizayn read as
+  an awarded firm); mixed-currency awards read as a 12,000-fold rise (OP00353889); an
+  upstream price typo read as a lost lowest bid (OP00269829); a bare "/2" read as a
+  re-tender and different packages sharing a serial joined (P158372, P162263); an award
+  in between not separating two contracts (P178286); single bids counted from rows that
+  dropped the evaluated firms (P178286, P181086); an IDB-only sanction rated as binding
+  Bank tenders (Tractebel); one mass-rejection threshold for countries whose norm is 6%
+  and 22%; prices printed at exactly twice the evaluated one counted as rises; prices never
+  read from the text because the page prints a full stop after each label, which put a
+  project's awarded value in the billions of dollars.
+
+## Limits
+
+- World Bank only: the other banks publish no award lists, ISRs or estimates in a form
+  the checks can use.
+- Business days leave out weekends, not public holidays.
+- Contract amendments after signature are not published as data.
+- The IDB list does not say which of the IDB's own sanctions the Bank enforces.
+- Address, phone and beneficial-owner links between bidders are not checked.

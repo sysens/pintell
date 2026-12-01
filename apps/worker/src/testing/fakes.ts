@@ -51,6 +51,7 @@ export const TEST_FEATURES: FeatureFlags = {
   extraction: false,
   rfpInTorCompliance: true,
   indexing: false,
+  radar: true,
   ingest: true,
   mirror: 'off',
 };

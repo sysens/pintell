@@ -28,6 +28,7 @@ describe('blockAccess', () => {
       'key-experts': 'hidden',
       'cost-estimate': 'hidden',
       award: 'hidden',
+      radar: 'hidden',
       documents: 'hidden',
       contacts: 'hidden',
       project: 'hidden',

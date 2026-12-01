@@ -13,8 +13,14 @@ export const AWARD_DATE_LABELS = [
 export const DURATION_LABEL = 'duration of contract';
 /** `awarded firm` covers both `Awarded Firm(s):` and `Awarded Firm/Individual:`. */
 export const AWARDED_LABELS = ['awarded bidder', 'awarded firm'] as const;
-export const EVALUATED_LABEL = 'evaluated bidder';
-export const REJECTED_LABEL = 'rejected bidder';
+/**
+ * Goods and works notices print `Evaluated Bidder(s)`; consulting notices
+ * `Evaluated Firm(s)` and `Rejected Firm(s)`. Reading only the first put every
+ * evaluated and rejected consultant into the winner's joint venture (625 of
+ * 17,355 stored awards, December 2026).
+ */
+export const EVALUATED_LABELS = ['evaluated bidder', 'evaluated firm'] as const;
+export const REJECTED_LABELS = ['rejected bidder', 'rejected firm'] as const;
 export const OWNERSHIP_LABEL = 'beneficial ownership details';
 export const REJECTION_REASON_LABEL = 'reason for rejection';
 
@@ -24,6 +30,8 @@ export type PriceField = 'bidPriceOpening' | 'evaluatedPrice' | 'contractPrice';
 export const PRICE_LABELS: readonly (readonly [string, PriceField])[] = [
   ['bid price at opening', 'bidPriceOpening'],
   ['evaluated bid price', 'evaluatedPrice'],
+  // Consulting notices name the evaluated price this way.
+  ['final evaluation price', 'evaluatedPrice'],
   ['signed contract price', 'contractPrice'],
   ['contract price', 'contractPrice'],
 ];
@@ -43,8 +51,8 @@ export const AMOUNT_LABEL = 'amount';
  */
 export const SECTION_HEADINGS: readonly string[] = [
   ...AWARDED_LABELS,
-  EVALUATED_LABEL,
-  REJECTED_LABEL,
+  ...EVALUATED_LABELS,
+  ...REJECTED_LABELS,
   OWNERSHIP_LABEL,
 ];
 

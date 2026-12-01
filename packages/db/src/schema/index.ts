@@ -21,6 +21,7 @@ export * from './jv-partners.js';
 export * from './mirror.js';
 export * from './people.js';
 export * from './projects.js';
+export * from './radar.js';
 export * from './retrieval.js';
 export * from './sanctions.js';
 export * from './similarity.js';

@@ -41,7 +41,13 @@ describe('planSchedules', () => {
   it('keeps paid enrichment off until ENRICHMENT_AI_ENABLED is on', () => {
     const off = planSchedules(['enrich'], TEST_FEATURES);
     expect(ids(off.remove)).toEqual(['enrich-team-leads', 'enrich-websites']);
-    expect(ids(off.upsert)).toEqual(['classify', 'parse-awards', 'sync-projects']);
+    expect(ids(off.upsert)).toEqual([
+      'classify',
+      'parse-awards',
+      'radar-sweep',
+      'refresh-panel-cases',
+      'sync-projects',
+    ]);
     const on = planSchedules(['enrich'], { ...TEST_FEATURES, enrichmentAi: true });
     expect(on.remove).toEqual([]);
   });

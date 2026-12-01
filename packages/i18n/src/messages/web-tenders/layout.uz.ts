@@ -34,6 +34,7 @@ export const tenderLayoutUz = {
     keyExperts: 'Asosiy ekspertlar',
     costEstimate: 'Xarajatlar smetasi',
     award: 'Shartnoma berilishi',
+    radar: 'Xavf signallari',
     documents: 'Hujjatlar',
     contacts: 'Aloqa',
     project: 'Loyiha',

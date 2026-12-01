@@ -111,6 +111,11 @@ Grouped by module under `packages/db/src/schema/`:
   `owner_organization_id` when extracted from a private upload), `expert_positions`,
   `evaluation_criteria`, `required_documents`, `notice_summaries`, `vendor_profiles`,
   `declarations`, `compliance_scores` (cache only).
+- **radar** — `notice_radars` and `project_radars` (results JSONB validated on write and
+  read, `rules_version`, computed time), `project_isr_reports` (each project's
+  Implementation Status and Results Reports as parsed), `panel_cases` (the Inspection
+  Panel register), `notice_estimates` (cost estimates from the Bank's API): see
+  [RADAR.md](RADAR.md).
 - **retrieval** — `chunks` (text, offsets, page, `embedding vector(768)`, tsvector),
   `indexed_sources`, `answer_cache`, `similar_awards`, `chat_conversations`, `chat_messages`.
 - **accounts** — `users`, `organizations`, `organization_members`, `quota_policy`,
@@ -274,7 +279,7 @@ shows it, or the bank's abbreviation until one is stored.
 | `harvest`     | `discover-links`, `fetch-document`, `process-upload`                                                                                                                         | 4, per-host delay, exponential retry                                    |
 | `extract`     | `extract-notice` (L1→L2→L3), `extract-upload` (L3 on a private document), `summarise-notice`, `extract-pending` (sweep)                                                      | 2, token budget per run                                                 |
 | `index`       | `index-notice`, `index-document`, `compute-neighbours`, `index-pending` (sweep), `warm-vector-indexes`, `reindex-scope` and `recompute-neighbours` (operator, batch-chained) | 2, embedding rate limit in texts/minute                                 |
-| `enrich`      | `classify`, `parse-awards`, `sync-projects` (sweep), `enrich-websites`, `enrich-team-leads`                                                                                  | 1                                                                       |
+| `enrich`      | `classify`, `parse-awards`, `sync-projects` (sweep), `enrich-websites`, `enrich-team-leads`, `radar-project`, `radar-notices`, `radar-sweep`, `refresh-panel-cases`          | 1                                                                       |
 | `notify`      | `operator-new-organization`, `contact-request` (the closed site's contact form), `saved-search-digest`, `deadline-reminder`                                                  | 5                                                                       |
 | `maintenance` | `prune-out-of-scope` (operator, dry run first), `expire-answer-cache`, `recompute-scores`, `reclaim-token-reservations` (hourly, always on)                                  | 1                                                                       |
 | `mirror`      | `mirror-pull` (every 2 min and on webhook, when `MIRROR_MODE` is not `off`), `mirror-document-bytes`                                                                         | 1, one puller across replicas (lease)                                   |

@@ -27,6 +27,7 @@ import {
   type ExpertRow,
   type RequirementGroupView,
 } from './opportunity-rows';
+import { radarView, type RadarView } from './radar-view';
 
 /** A named contact a vendor can actually reach. */
 export function hasContact(contact: ContactPerson | null): contact is ContactPerson {
@@ -130,6 +131,8 @@ export interface OpportunityView {
   cost: CostView | null;
   documents: DocumentGroup[];
   contacts: ContactGroup[];
+  /** The risk radar; null when it does not cover the notice. */
+  radar: RadarView | null;
   present: ReadonlySet<OpportunityBlockId>;
 }
 
@@ -158,6 +161,7 @@ export function opportunityView(
     cost: costView(opportunity?.costEstimate ?? null),
     documents: heldDocuments(panels),
     contacts: contactTiers(full?.contacts ?? []),
+    radar: radarView(panels?.radar ?? null),
   };
   const scope = viewer === 'member' ? view.terms !== null : tender.excerpt !== null;
   const flags: Readonly<Record<OpportunityBlockId, boolean>> = {
@@ -170,6 +174,7 @@ export function opportunityView(
     'key-experts': view.experts.length > 0,
     'cost-estimate': view.cost !== null,
     award: (full?.award ?? null) !== null,
+    radar: view.radar !== null,
     documents: view.documents.length > 0 || (full !== null && full.tor.state !== 'none'),
     contacts: view.contacts.length > 0,
     project: full !== null && (full.project !== null || tender.projectId !== null),

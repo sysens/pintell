@@ -10,6 +10,8 @@ import { opportunityEnumsEn } from './messages/enums/opportunity.en.js';
 import { platformEnumsEn } from './messages/enums/platform.en.js';
 import { productEnumsEn } from './messages/enums/product.en.js';
 import { profileEnumsEn } from './messages/enums/profile.en.js';
+import { radarFindingEnumsEn } from './messages/enums/radar-findings.en.js';
+import { radarEnumsEn } from './messages/enums/radar.en.js';
 import { tenderEnumsEn } from './messages/enums/tenders.en.js';
 import { FIELD_ISSUE_CODES } from './messages/errors/en.js';
 
@@ -45,6 +47,8 @@ describe('catalogue structure', () => {
       platformEnumsEn,
       productEnumsEn,
       profileEnumsEn,
+      radarEnumsEn,
+      radarFindingEnumsEn,
     ].flatMap((part) => Object.keys(part));
     expect(new Set(groups).size).toBe(groups.length);
     expect(Object.keys(CANONICAL_MESSAGES.enums)).toHaveLength(groups.length);
@@ -124,6 +128,15 @@ const ENUM_SOURCES: Readonly<Record<keyof typeof CANONICAL_MESSAGES.enums, reado
   requirementTier: contracts.REQUIREMENT_TIERS,
   ambiguityFlag: contracts.AMBIGUITY_FLAGS,
   jvEvaluation: contracts.JV_EVALUATIONS,
+  radarCode: contracts.RADAR_CODES,
+  radarCodeHint: contracts.RADAR_CODES,
+  radarReason: contracts.RADAR_REASONS,
+  radarSeverity: contracts.RADAR_SEVERITIES,
+  radarConfidence: contracts.RADAR_CONFIDENCES,
+  radarScope: contracts.RADAR_SCOPES,
+  radarBasis: contracts.RADAR_BASES,
+  radarEvidenceKind: contracts.RADAR_EVIDENCE_KINDS,
+  radarFinding: contracts.RADAR_FINDING_KINDS,
   opportunityKind: contracts.OPPORTUNITY_KINDS,
   opportunityKindShort: contracts.OPPORTUNITY_KINDS,
   sector: contracts.SECTORS,

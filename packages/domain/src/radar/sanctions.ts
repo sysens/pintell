@@ -1,0 +1,134 @@
+import { gramSimilarity, nameKey, trigrams } from '../compliance/sanctions/names.js';
+
+/** One debarment list entry with the dates the radar needs. */
+export interface RadarSanction {
+  readonly id: string;
+  readonly name: string;
+  readonly aliases: readonly string[];
+  readonly source: string;
+  readonly sanctionedBy: string | null;
+  readonly country: string | null;
+  readonly practice: string | null;
+  /** `YYYY-MM-DD`; null when the list does not say. */
+  readonly from: string | null;
+  /** `YYYY-MM-DD`; null while the debarment is ongoing. */
+  readonly until: string | null;
+}
+
+interface Spelling {
+  readonly key: string;
+  readonly grams: ReadonlySet<string>;
+}
+
+export interface PreparedSanction {
+  readonly entry: RadarSanction;
+  readonly spellings: readonly Spelling[];
+}
+
+/**
+ * Keys shorter than this are compared for equality only, and below
+ * `MIN_KEY_LENGTH` not at all: "AO" or "UZ" names nobody.
+ */
+const FUZZY_KEY_LENGTH = 6;
+const MIN_KEY_LENGTH = 4;
+/**
+ * A similar name is shown for a person to check, never as a match. 0.9 on
+ * trigrams keeps "HEBEI CONSTRUCTION GROUP" next to "HEBEI CONSTRUCTION
+ * GROUP CORP" and off "HEBEI ROAD CONSTRUCTION"; OpenSanctions finds anything
+ * below about 0.8 floods the review queue with namesakes.
+ */
+export const SIMILAR_NAME_SCORE = 0.9;
+
+function spelling(name: string): Spelling | null {
+  const key = nameKey(name);
+  return key.length < MIN_KEY_LENGTH ? null : { key, grams: trigrams(key) };
+}
+
+/**
+ * Every spelling a list entry goes by. Lists append a registration number or
+ * a short name in brackets ("Royal Dizayn Loyiha (TIN No. 300898378)",
+ * "Hebei Construction Group Corporation Limited (\"Hebei Construction\")"),
+ * which no award notice prints, so the name without the brackets counts
+ * too. The IDB file writes a missing alias as the text "NULL".
+ */
+export function entrySpellings(entry: Pick<RadarSanction, 'name' | 'aliases'>): string[] {
+  const bare = entry.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  const aliases = entry.aliases.filter(
+    (alias) => alias.trim() !== '' && alias.trim().toUpperCase() !== 'NULL',
+  );
+  return [...new Set([entry.name, bare, ...aliases])];
+}
+
+export function prepareRadarSanctions(entries: readonly RadarSanction[]): PreparedSanction[] {
+  return entries.map((entry) => ({
+    entry,
+    spellings: entrySpellings(entry).flatMap((name) => spelling(name) ?? []),
+  }));
+}
+
+export interface ParticipantMatch {
+  readonly entry: RadarSanction;
+  /** 1 for the same name once legal forms and transliteration are set aside. */
+  readonly score: number;
+  /** Whether the list and the notice name the same country; null when either is silent. */
+  readonly sameCountry: boolean | null;
+  /** Whether the debarment covered `date` (the award or notice date). */
+  readonly debarredOnDate: boolean | null;
+  /** Whether it covers `today`. */
+  readonly debarredToday: boolean;
+}
+
+function countryKey(country: string | null): string {
+  return (country ?? '').toLowerCase().replace(/[^a-z]/g, '');
+}
+
+function covers(entry: RadarSanction, date: string): boolean {
+  return (
+    (entry.from === null || entry.from <= date) && (entry.until === null || entry.until >= date)
+  );
+}
+
+/**
+ * The list entries a participant's name comes close to, best first. An
+ * entry that ended before the notice date and before today bars nobody here.
+ */
+export function matchParticipant(
+  participant: { readonly name: string; readonly country: string | null },
+  entries: readonly PreparedSanction[],
+  dates: { readonly on: string | null; readonly today: string },
+): ParticipantMatch[] {
+  const own = spelling(participant.name);
+  if (own === null) {
+    return [];
+  }
+  const matches: ParticipantMatch[] = [];
+  for (const { entry, spellings } of entries) {
+    let best = 0;
+    for (const listed of spellings) {
+      const score =
+        listed.key === own.key
+          ? 1
+          : own.key.length < FUZZY_KEY_LENGTH || listed.key.length < FUZZY_KEY_LENGTH
+            ? 0
+            : gramSimilarity(own.grams, listed.grams);
+      best = Math.max(best, score);
+    }
+    if (best < SIMILAR_NAME_SCORE) {
+      continue;
+    }
+    const debarredOnDate = dates.on === null ? null : covers(entry, dates.on);
+    const debarredToday = covers(entry, dates.today);
+    if (debarredOnDate === false && !debarredToday) {
+      continue;
+    }
+    const [mine, theirs] = [countryKey(participant.country), countryKey(entry.country)];
+    matches.push({
+      entry,
+      score: Math.round(best * 100) / 100,
+      sameCountry: mine === '' || theirs === '' ? null : mine === theirs,
+      debarredOnDate,
+      debarredToday,
+    });
+  }
+  return matches.sort((left, right) => right.score - left.score);
+}

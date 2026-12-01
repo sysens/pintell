@@ -5,6 +5,7 @@ import { tenderLayoutUz } from './layout.uz.js';
 import { tenderListUz } from './list.uz.js';
 import { tenderOpportunityUz } from './opportunity.uz.js';
 import { tenderPanelsUz } from './panels.uz.js';
+import { tenderRadarUz } from './radar.uz.js';
 
 export const webTendersUz = {
   ...tenderListUz,
@@ -13,4 +14,5 @@ export const webTendersUz = {
   ...tenderFeedUz,
   ...tenderLayoutUz,
   ...tenderOpportunityUz,
+  ...tenderRadarUz,
 } as const satisfies Messages<'webTenders'>;

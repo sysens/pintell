@@ -21,6 +21,10 @@
     "./text": {
       "types": "./dist/text/index.d.ts",
       "default": "./dist/text/index.js"
+    },
+    "./radar": {
+      "types": "./dist/radar/index.d.ts",
+      "default": "./dist/radar/index.js"
     }
   },
   "scripts": {

@@ -4,6 +4,8 @@ import { opportunityEnumsEn } from './opportunity.en.js';
 import { platformEnumsEn } from './platform.en.js';
 import { productEnumsEn } from './product.en.js';
 import { profileEnumsEn } from './profile.en.js';
+import { radarFindingEnumsEn } from './radar-findings.en.js';
+import { radarEnumsEn } from './radar.en.js';
 import { tenderEnumsEn } from './tenders.en.js';
 
 /**
@@ -20,4 +22,6 @@ export const enumsEn = {
   ...platformEnumsEn,
   ...productEnumsEn,
   ...profileEnumsEn,
+  ...radarEnumsEn,
+  ...radarFindingEnumsEn,
 } as const;

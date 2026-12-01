@@ -34,6 +34,7 @@ export const tenderLayoutRu = {
     keyExperts: 'Ключевые эксперты',
     costEstimate: 'Смета',
     award: 'Присуждение контракта',
+    radar: 'Сигналы риска',
     documents: 'Документы',
     contacts: 'Контакты',
     project: 'Проект',

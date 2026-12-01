@@ -27,6 +27,7 @@ export const PRODUCT_ROUTES = {
     detail: tender,
     documents: (id: string): string => `${tender(id)}/documents`,
     similarAwards: (id: string): string => `${tender(id)}/similar-awards`,
+    radar: (id: string): string => `${tender(id)}/radar`,
     requirements: (id: string): string => `${tender(id)}/requirements`,
     experts: (id: string): string => `${tender(id)}/experts`,
     summary: (id: string): string => `${tender(id)}/summary`,

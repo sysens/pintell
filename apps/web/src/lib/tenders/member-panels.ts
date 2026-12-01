@@ -6,6 +6,7 @@ import type {
   TenderDocuments,
   TenderExperts,
   TenderFull,
+  TenderRadarResponse,
   TenderRequirements,
   TenderScopeSummary,
 } from '@pintell/contracts';
@@ -21,6 +22,8 @@ export interface MemberPanels {
   documents: TenderDocuments | null;
   /** The parent project with its other notices; null when it is not mirrored. */
   project: ProjectDetail | null;
+  /** The risk radar's checks of the notice, its award, buyer and project. */
+  radar: TenderRadarResponse | null;
 }
 
 async function mirroredProject(api: ApiClient, tender: TenderFull): Promise<ProjectDetail | null> {
@@ -39,12 +42,13 @@ async function mirroredProject(api: ApiClient, tender: TenderFull): Promise<Proj
  */
 export async function loadMemberPanels(tender: TenderFull): Promise<MemberPanels> {
   const api = await createServerApi({ access: 'member' });
-  const [requirements, summary, experts, documents, project] = await Promise.all([
+  const [requirements, summary, experts, documents, project, radar] = await Promise.all([
     settle('tender.requirements', api.compliance.requirements(tender.id)),
     settle('tender.summary', api.compliance.summary(tender.id)),
     settle('tender.experts', api.tenders.experts(tender.id)),
     settle('tender.documents', api.tenders.documents(tender.id)),
     settle('tender.project', mirroredProject(api, tender)),
+    settle('tender.radar', api.tenders.radar(tender.id)),
   ]);
-  return { requirements, summary, experts, documents, project };
+  return { requirements, summary, experts, documents, project, radar };
 }

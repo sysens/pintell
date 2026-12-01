@@ -111,7 +111,7 @@ describe('applySchedulePlan', () => {
     };
     const plan = planSchedules(['notify', 'ingest'], { ...TEST_FEATURES, ebrdSync: false });
     const result = await applySchedulePlan(plan, queueFor, silentLogger());
-    expect(result.removed).toEqual(['sync-ebrd']);
+    expect(result.removed).toEqual(['sync-ebrd', 'capture-ebrd-files']);
     const notify = queues.get('notify');
     expect(notify?.upserts.find((entry) => entry.id === 'saved-search-digest-weekly')).toEqual({
       id: 'saved-search-digest-weekly',
@@ -119,7 +119,7 @@ describe('applySchedulePlan', () => {
       name: 'saved-search-digest',
       data: { frequency: 'weekly' },
     });
-    expect(queues.get('ingest')?.removed).toEqual(['sync-ebrd']);
+    expect(queues.get('ingest')?.removed).toEqual(['sync-ebrd', 'capture-ebrd-files']);
   });
 
   it('registers the deployment cadence and batch size of a tuned schedule', async () => {

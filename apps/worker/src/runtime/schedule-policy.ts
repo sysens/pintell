@@ -50,6 +50,8 @@ function areaFlag(entry: AnyRecurringSchedule, flags: FeatureFlags): boolean {
     case 'backfill':
       return flags.backfill;
     case 'harvest':
+      // ECEPP files are stored like any harvested document, and signing in is its own decision.
+      if (entry.job === 'capture-ebrd-files') return flags.harvest && flags.ebrdFiles;
       return flags.harvest;
     case 'extraction':
       return flags.extraction;

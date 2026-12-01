@@ -15,6 +15,7 @@ import {
 } from '@pintell/db/schema';
 import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 
+import { feedMayUnlink } from './document-plan.js';
 import { resolveDocuments } from './document-resolution.js';
 import { documentReferences, noticeReferences } from './references.js';
 import type {
@@ -87,8 +88,7 @@ export class DrizzleMirrorReads implements MirrorReads {
       documentId: row.documentId,
       kind: row.kind,
       linkText: row.linkText,
-      // An organization's upload and an operator's console upload are never the feed's.
-      removable: row.owner === null && row.sourceKey?.startsWith('console:') !== true,
+      removable: feedMayUnlink(row.owner, row.sourceKey),
       label: row.url ?? row.sha256 ?? row.documentId,
     }));
   }

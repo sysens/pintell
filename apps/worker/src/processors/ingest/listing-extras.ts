@@ -174,4 +174,44 @@ export class ListingExtras {
     queued.push('extract-notice');
     return queued;
   }
+
+  /**
+   * Files linked to a notice again without a new download (held from an
+   * earlier capture, unlinked meanwhile). Their fetch time predates the
+   * notice's last L3 read, so an ordinary pass would count L3 as read
+   * (`pendingDecision`): each such open notice of the reading scope gets L3
+   * alone, forced. Only for notices none of whose files was downloaded this
+   * run: a download already makes L3 unread, and reads every linked file.
+   */
+  async relinkFollowUps(
+    relinked: readonly SavedCapture[],
+    context: JobContext,
+    now: Date,
+  ): Promise<string[]> {
+    if (this.claude === null || relinked.length === 0) {
+      return [];
+    }
+    const scope = documentReadScope(this.settings.features);
+    const noticeIds = new Set<string>();
+    for (const { documentId, noticeId } of relinked) {
+      if (noticeIds.has(noticeId)) continue;
+      const linking = await this.documents.openNoticesLinking(documentId, now, scope);
+      if (linking.includes(noticeId)) noticeIds.add(noticeId);
+    }
+    if (noticeIds.size === 0) {
+      return [];
+    }
+    await this.jobs.enqueueMany(
+      'extract',
+      'extract-notice',
+      [...noticeIds].map((noticeId) => ({
+        noticeId,
+        layers: ['L3' as const],
+        reason: 'new_document' as const,
+        force: true,
+      })),
+      { requestId: context.requestId },
+    );
+    return ['extract-notice'];
+  }
 }

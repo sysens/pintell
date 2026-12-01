@@ -9,8 +9,10 @@ import type { JobName } from './types.js';
  *
  * Not listed, because Pintell still owns them: `refresh-source-logos` (the
  * aggregator serves logo metadata but not the bytes), `fetch-document` (also
- * reads the URLs a vendor submits and an operator's manual-notice links), and
- * `classify` (it never overwrites the feed's rules, only escalates to a model).
+ * reads the URLs a vendor submits and an operator's manual-notice links),
+ * `classify` (it never overwrites the feed's rules, only escalates to a model),
+ * and `capture-ebrd-files` (it writes no notice, only links to a mirrored EBRD
+ * notice the section files the aggregator cannot reach behind ECEPP's sign-in).
  */
 export const AGGREGATE_JOBS: ReadonlySet<JobName> = new Set<JobName>([
   'sync-worldbank',

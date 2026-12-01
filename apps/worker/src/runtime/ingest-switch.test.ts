@@ -52,6 +52,7 @@ describe('the ingest switch', () => {
     });
     expect(ids(plan.remove)).toEqual([
       'backfill-slice',
+      'capture-ebrd-files',
       'discover-links',
       'enrich-team-leads',
       'enrich-websites',
@@ -71,6 +72,16 @@ describe('the ingest switch', () => {
       'refresh-panel-cases',
       'refresh-source-logos',
     ]);
+  });
+
+  it('keeps the ECEPP file capture, which only links files to notices the mirror wrote', () => {
+    const plan = planSchedules(['ingest'], {
+      ...TEST_FEATURES,
+      ingest: false,
+      mirror: 'write',
+      ebrdFiles: true,
+    });
+    expect(ids(plan.upsert)).toEqual(['capture-ebrd-files', 'refresh-source-logos']);
   });
 
   it('schedules the fallback pull whenever the mirror is on', () => {

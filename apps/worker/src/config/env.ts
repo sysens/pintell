@@ -111,6 +111,13 @@ export const workerEnvSchema = z
     ADB_CMS_BROWSER_ENABLED: envBoolean(true),
     ADB_BROWSER_PYTHON: z.string().trim().min(1).default('python'),
     EBRD_SYNC_ENABLED: envBoolean(true),
+    /**
+     * Read the ECEPP section files of open EBRD notices the mirror holds and link
+     * them (`capture-ebrd-files`). Off by default: it signs in to ECEPP, registers
+     * the account's interest in exercises it opens, and the files it links are
+     * read with the model when extraction is on (docs/ECEPP-OPPORTUNITY.md).
+     */
+    EBRD_FILES_ENABLED: envBoolean(false),
     AIIB_SYNC_ENABLED: envBoolean(true),
     EBRD_EMAIL: ebrdCredentialsSchema.shape.email.optional(),
     EBRD_PASSWORD: ebrdCredentialsSchema.shape.password.optional(),
@@ -181,6 +188,8 @@ export interface FeatureFlags {
   readonly focusCountryGroup: string;
   readonly adbSync: boolean;
   readonly ebrdSync: boolean;
+  /** ECEPP section files of open EBRD notices, linked by `capture-ebrd-files`. */
+  readonly ebrdFiles: boolean;
   readonly aiibSync: boolean;
   readonly backfill: boolean;
   readonly harvest: boolean;
@@ -260,6 +269,7 @@ export function workerSettings(env: WorkerEnv): WorkerSettings {
       focusCountryGroup: env.FOCUS_COUNTRY_GROUP,
       adbSync: env.ADB_SYNC_ENABLED,
       ebrdSync: env.EBRD_SYNC_ENABLED,
+      ebrdFiles: env.EBRD_FILES_ENABLED,
       aiibSync: env.AIIB_SYNC_ENABLED,
       backfill: env.BACKFILL_ENABLED,
       harvest: env.HARVEST_ENABLED,

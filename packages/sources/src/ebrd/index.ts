@@ -32,7 +32,11 @@ export {
 } from './otp-mailbox.js';
 export {
   type EbrdExerciseReader,
+  type ExerciseCapture,
   ebrdFileKey,
+  ebrdFileKeyPrefix,
+  exerciseAttachments,
+  noticeExercise,
   sectionAttachments,
   sectionKind,
 } from './exercise-documents.js';

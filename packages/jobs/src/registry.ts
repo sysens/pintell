@@ -46,6 +46,7 @@ import {
   syncProjectsPayload,
 } from './payloads/operations.js';
 import { CONTACT_JOBS } from './registry-contact.js';
+import { ECEPP_FILE_JOBS } from './registry-ecepp.js';
 import { MIRROR_JOBS } from './registry-mirror.js';
 import { RADAR_JOBS } from './registry-radar.js';
 import { UPLOAD_READING_JOBS } from './registry-uploads.js';
@@ -97,6 +98,7 @@ export const JOBS = {
     dedupe: () => [ALL],
     overrides: listingBackoff,
   }),
+  ...ECEPP_FILE_JOBS,
   'backfill-slice': defineJob({
     queue: 'ingest',
     payload: backfillSlicePayload,

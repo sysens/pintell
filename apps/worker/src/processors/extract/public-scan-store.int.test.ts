@@ -162,5 +162,9 @@ describe.skipIf(SERVER_URL === '')('the public scan store (PostgreSQL)', () => {
     // A mark old enough to belong to a lost job keeps nobody waiting.
     const later = new Date(NOW.getTime() + PUBLIC_SCAN_LOST_MS + 1000);
     expect(await store.noticesAwaitingScans(ids.text, later)).toEqual(new Set());
+    // The notice as its pass asks: some scan of it is still being transcribed.
+    expect(await store.noticeAwaitsScans('EBRD-UZ', NOW)).toBe(true);
+    expect(await store.noticeAwaitsScans('EBRD-UZ', later)).toBe(false);
+    expect(await store.noticeAwaitsScans('EBRD-MN', NOW)).toBe(false);
   });
 });

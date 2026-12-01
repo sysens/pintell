@@ -50,8 +50,9 @@ export function noticePassLease(noticeId: string): { key: string; ttlMs: number 
  * notice has now (L-30), unless forced; past a spend ceiling only the free
  * rule layer runs; persists the pass in one short transaction after every
  * model call has returned. Its public scans are queued for transcription
- * (`PublicScanSweep.queueFor`); a shown quote from a transcribed one is read
- * a second time on its page first (`checkPublicScans`).
+ * (`PublicScanSweep.queueFor`), and while any is being transcribed L3 is left
+ * to the last of them; a shown quote from a transcribed one is read a second
+ * time on its page first (`checkPublicScans`).
  */
 @Injectable()
 export class ExtractNoticeHandler {
@@ -100,15 +101,21 @@ export class ExtractNoticeHandler {
       return { skipped: 'extraction_disabled' };
     }
     const cap = this.extractor === null ? null : await this.spend.reached(wanted, this.clock.now());
-    const layers = affordableLayers(wanted, cap);
-    if (layers.length === 0) {
+    const affordable = affordableLayers(wanted, cap);
+    if (affordable.length === 0) {
       return { skipped: 'spend_cap', cap, layers: wanted.join(',') };
     }
-    const readsDocuments = layers.includes('L3');
-    if (paid && readsDocuments && this.extractor !== null) {
-      // Its scans are given a text and the notice is read again then, whatever this pass decides.
-      await this.scans.queueFor(notice.id, context);
+    // Its scans are queued for a text; while any is being transcribed, L3
+    // waits for the last of them, which hands the notice on to be read once.
+    const awaitsScans =
+      paid && affordable.includes('L3') && this.extractor !== null
+        ? (await this.scans.queueFor(notice.id, context)).awaiting
+        : false;
+    const layers = awaitsScans ? affordable.filter((layer) => layer !== 'L3') : affordable;
+    if (layers.length === 0) {
+      return { skipped: 'awaiting_scans', layers: affordable.join(',') };
     }
+    const readsDocuments = layers.includes('L3');
     const linked = await this.store.linkedDocuments(notice.id, readsDocuments);
     const runs = await this.store.publicRuns(notice.id);
     const state: ReadState = {
@@ -144,8 +151,9 @@ export class ExtractNoticeHandler {
       await this.#steps(notice, write.write, paid, context),
       context,
     );
-    context.log.info({ ...passSummary(write.runId, write.write) }, 'notice extracted');
-    return { ...passSummary(write.runId, write.write), followUps: queued };
+    const summary = { ...passSummary(write.runId, write.write), awaitsScans };
+    context.log.info(summary, 'notice extracted');
+    return { ...summary, followUps: queued };
   }
 
   /**

@@ -65,6 +65,11 @@ class MemoryPublicScans extends PublicScanStore {
     return Promise.resolve(new Set());
   }
 
+  /** As the store answers once the scans just queued are marked. */
+  noticeAwaitsScans(): Promise<boolean> {
+    return Promise.resolve(this.marked.length > 0);
+  }
+
   markQueued(documentId: string, pages: number): Promise<boolean> {
     if (this.taken.has(documentId)) {
       return Promise.resolve(false);
@@ -142,14 +147,17 @@ describe('PublicScanSweep', () => {
     await expect(sweep.queueFor('ADB-1', context)).resolves.toEqual({
       transcriptions: 1,
       copies: 0,
+      awaiting: true,
     });
     expect(store.asked).toEqual(['ADB-1']);
     expect(jobs.named('transcribe-document')[0]?.inputs).toEqual([{ documentId: SCAN }]);
     store.failWith = new Error('the database is down');
     const broken = setup(store);
+    // Nothing known to be on its way: the pass reads what it has.
     await expect(broken.sweep.queueFor('ADB-1', context)).resolves.toEqual({
       transcriptions: 0,
       copies: 0,
+      awaiting: false,
     });
     expect(broken.reporter.errors.map((entry) => entry.tags)).toEqual([
       { followUp: 'transcribe-document', noticeId: 'ADB-1' },

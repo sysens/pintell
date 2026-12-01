@@ -37,6 +37,17 @@ export abstract class PublicScanStore {
    * transcribed (queued, its mark not yet old enough to count as lost).
    */
   abstract noticesAwaitingScans(documentId: string, now: Date): Promise<Set<string>>;
+  /** Whether the notice links a public scan still being transcribed (as `noticesAwaitingScans`). */
+  abstract noticeAwaitsScans(noticeId: string, now: Date): Promise<boolean>;
+}
+
+/** A public scan queued for transcription, its mark not yet old enough to count as lost. */
+function inFlight(now: Date) {
+  return and(
+    publicScan(),
+    like(documents.lastError, `${TRANSCRIPTION_QUEUED_PREFIX}%`),
+    gt(documents.lastAttemptAt, new Date(now.getTime() - PUBLIC_SCAN_LOST_MS)),
+  );
 }
 
 /** A public PDF with pages and no text layer, as short as a transcription reads. */
@@ -146,14 +157,17 @@ export class DrizzlePublicScanStore extends PublicScanStore {
         ),
       )
       .innerJoin(documents, eq(documents.id, sibling.documentId))
-      .where(
-        and(
-          eq(noticeDocuments.documentId, documentId),
-          publicScan(),
-          like(documents.lastError, `${TRANSCRIPTION_QUEUED_PREFIX}%`),
-          gt(documents.lastAttemptAt, new Date(now.getTime() - PUBLIC_SCAN_LOST_MS)),
-        ),
-      );
+      .where(and(eq(noticeDocuments.documentId, documentId), inFlight(now)));
     return new Set(rows.map((row) => row.noticeId));
+  }
+
+  async noticeAwaitsScans(noticeId: string, now: Date): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: documents.id })
+      .from(noticeDocuments)
+      .innerJoin(documents, eq(documents.id, noticeDocuments.documentId))
+      .where(and(eq(noticeDocuments.noticeId, noticeId), inFlight(now)))
+      .limit(1);
+    return row !== undefined;
   }
 }

@@ -136,10 +136,10 @@ export const complianceCheckEn = {
     awaitingReview:
       'Awaiting an operator’s review: shown here, not counted in your verdict or score.',
     notApplicable: 'Not counted: {reason}.',
-    scanConfirmed: 'From a scan: a second reading of the page gives the same text.',
+    scanConfirmed: 'From a scan: a second reading gives the same text.',
     scanDiffers:
-      'From a scan: a second reading of the page gives different words here. Check this passage against the scan before relying on it.',
-    scanUnchecked: 'From a scan: not checked by a second reading of the page.',
+      'From a scan: a second reading gives different words here. Check this passage against the scan before relying on it.',
+    scanUnchecked: 'From a scan: not checked by a second reading.',
   },
   requirements: {
     title: 'Requirements ({count})',

@@ -31,6 +31,8 @@ export interface LinkedDocument {
   readonly status: DocumentStatus;
   readonly textChars: number;
   readonly fetchedAt: Date | null;
+  /** When it was linked to this notice (`notice_documents.discovered_at`). */
+  readonly linkedAt: Date;
   /** Loaded only when asked for, and only for documents that pass `isUsableDocument`. */
   readonly text: string | null;
 }
@@ -98,11 +100,16 @@ export function isUsableDocument(document: {
   return document.status === 'fetched' && document.textChars >= MIN_USEFUL_CHARS;
 }
 
-/** When the newest usable document was fetched, or null when there is none. */
-export function latestUsableFetch(documents: readonly LinkedDocument[]): Date | null {
+/**
+ * When the newest usable document reached the notice, or null when there is
+ * none: the later of its fetch and its link, as `latestUsableDocumentArrivals`
+ * reads it for the sweep. A file fetched long ago and linked today is new.
+ */
+export function latestUsableArrival(documents: readonly LinkedDocument[]): Date | null {
   let latest: number | null = null;
   for (const document of documents) {
-    const at = document.fetchedAt?.getTime() ?? null;
+    const fetched = document.fetchedAt?.getTime() ?? null;
+    const at = fetched === null ? null : Math.max(fetched, document.linkedAt.getTime());
     if (at !== null && isUsableDocument(document) && (latest === null || at > latest)) {
       latest = at;
     }

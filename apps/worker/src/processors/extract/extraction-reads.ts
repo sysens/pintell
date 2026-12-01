@@ -1,6 +1,6 @@
 import { MIN_USEFUL_CHARS, type VocabularyEntry } from '@pintell/ai/extraction';
 import type { DocumentKind } from '@pintell/contracts';
-import { type Executor, latestUsableDocumentFetches, publicExtractionRuns } from '@pintell/db';
+import { type Executor, latestUsableDocumentArrivals, publicExtractionRuns } from '@pintell/db';
 import {
   documents,
   documentTexts,
@@ -76,6 +76,7 @@ export async function linkedDocumentRows(
       status: documents.status,
       textChars: documents.textChars,
       fetchedAt: documents.fetchedAt,
+      linkedAt: noticeDocuments.discoveredAt,
     })
     .from(noticeDocuments)
     .innerJoin(documents, eq(documents.id, noticeDocuments.documentId))
@@ -94,6 +95,7 @@ export async function linkedDocumentRows(
     status: row.status,
     textChars: row.textChars,
     fetchedAt: row.fetchedAt,
+    linkedAt: row.linkedAt,
     text: texts.get(row.id) ?? null,
   }));
 }
@@ -144,8 +146,8 @@ export function activeKeyRows(db: Executor): Promise<VocabularyEntry[]> {
 }
 
 /**
- * Open focus opportunities, newest first, with their public runs and the
- * fetch time of their newest usable mirrored document — the inputs of
+ * Open focus opportunities, newest first, with their public runs and when
+ * their newest usable public document reached them (fetched and linked) — the inputs of
  * `pendingDecision`, read in three queries for the whole batch.
  */
 export async function readCandidateRows(
@@ -163,11 +165,11 @@ export async function readCandidateRows(
     return [];
   }
   const runs = await publicRunRows(db, ids);
-  const fetched = await latestUsableDocumentFetches(db, ids, MIN_USEFUL_CHARS);
+  const arrived = await latestUsableDocumentArrivals(db, ids, MIN_USEFUL_CHARS);
   return ids.map((noticeId) => ({
     noticeId,
     runs: runs.get(noticeId) ?? [],
-    latestDocumentAt: fetched.get(noticeId) ?? null,
+    latestDocumentAt: arrived.get(noticeId) ?? null,
   }));
 }
 

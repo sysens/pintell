@@ -4,14 +4,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { IT_DATABASE_URL, openItDatabase, rolledBack } from '../__fixtures__/it-database.js';
 import type { DatabaseHandle, Executor } from '../client.js';
 import { extractionRuns } from '../schema/compliance-runs.js';
+import { documents, noticeDocuments } from '../schema/documents.js';
 import { notices } from '../schema/tenders.js';
-import { publicExtractionRuns } from './extraction-state.js';
+import { latestUsableDocumentArrivals, publicExtractionRuns } from './extraction-state.js';
 
 // A month of its own, far from anything another suite writes.
 const MAY = new Date('2031-05-10T10:00:00.000Z');
 const REFUSED = 'IT-RUNS-REFUSED';
 const BROKEN = 'IT-RUNS-BROKEN';
 const MIXED = 'IT-RUNS-MIXED';
+const ARRIVED = 'IT-RUNS-ARRIVED';
+const hoursAfterMay = (hours: number): Date => new Date(MAY.getTime() + hours * 3_600_000);
 
 /** The gateway's answer on every request from 2026-11-24 to 2026-12-01, as the worker stored it. */
 const NO_BALANCE =
@@ -47,7 +50,7 @@ describe.skipIf(IT_DATABASE_URL === undefined)('the read history against Postgre
     await handle.db
       .insert(notices)
       .values(
-        [REFUSED, BROKEN, MIXED].map((id) => ({
+        [REFUSED, BROKEN, MIXED, ARRIVED].map((id) => ({
           id,
           source: 'worldbank' as const,
           lastSyncedAt: MAY,
@@ -160,5 +163,37 @@ describe.skipIf(IT_DATABASE_URL === undefined)('the read history against Postgre
       expect(await publicExtractionRuns(tx, [BROKEN])).toMatchObject([
         { layers: ['L1', 'L2'], status: 'failed', failedLayers: [] },
       ]);
+    }));
+
+  it('dates a usable document by the later of its fetch and its link to the notice', () =>
+    rolledBack(handle.db, async (tx) => {
+      const usable = { status: 'fetched' as const, textChars: 900, fetchedAt: MAY };
+      const rows = await tx
+        .insert(documents)
+        .values([
+          // Captured long ago, linked again later: new to the notice when linked.
+          { ...usable, origin: 'captured', sourceKey: 'it-arrival:held' },
+          // Linked first, fetched later: new when fetched.
+          {
+            ...usable,
+            origin: 'mirrored',
+            url: 'https://it-arrival.example/late.pdf',
+            urlHash: 'it-arrival-late',
+            fetchedAt: hoursAfterMay(2),
+          },
+          // A cover page is not a usable document, however late it came.
+          { ...usable, origin: 'captured', sourceKey: 'it-arrival:thin', textChars: 10 },
+        ])
+        .returning({ id: documents.id });
+      const [held, late, thin] = rows.map((row) => row.id);
+      if (held === undefined || late === undefined || thin === undefined) throw new Error('rows');
+      await tx.insert(noticeDocuments).values([
+        { noticeId: ARRIVED, documentId: held, discoveredAt: hoursAfterMay(3) },
+        { noticeId: ARRIVED, documentId: late, discoveredAt: hoursAfterMay(1) },
+        { noticeId: ARRIVED, documentId: thin, discoveredAt: hoursAfterMay(6) },
+      ]);
+      const arrived = await latestUsableDocumentArrivals(tx, [ARRIVED, BROKEN], 200);
+      expect(arrived.get(ARRIVED)).toEqual(hoursAfterMay(3));
+      expect(arrived.has(BROKEN)).toBe(false);
     }));
 });

@@ -20,7 +20,7 @@ export const RUNNING_STALE_MS = 30 * 60_000;
 export interface AnalysisInputs {
   /** The notice's public extraction runs, any status. */
   readonly runs: readonly RunRecord[];
-  /** The newest usable public document's fetch time. */
+  /** When the newest usable public document reached the notice (fetched, linked). */
   readonly latestDocumentAt: Date | null;
   /** The newest request of any organization for the notice. */
   readonly lastRequestAt: Date | null;

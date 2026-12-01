@@ -59,7 +59,7 @@ export {
   failedLayers,
   failedLayersColumn,
   isAccountRefusal,
-  latestUsableDocumentFetches,
+  latestUsableDocumentArrivals,
   publicExtractionRuns,
   type StoredExtractionRun,
 } from './queries/extraction-state.js';

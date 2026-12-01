@@ -42,7 +42,7 @@ export interface PendingSelection {
 /**
  * Pure: the notices a sweep reads, newest first, at most `limit`, each with
  * only the layers it still lacks — a degraded run's lost L2, or L3 for a
- * usable document fetched since. The same `pendingDecision` the per-notice
+ * usable document fetched or linked since. The same `pendingDecision` the per-notice
  * job applies, so a notice the sweep offers is never one the job then skips.
  */
 export function selectDue(

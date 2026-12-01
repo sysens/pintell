@@ -22,9 +22,6 @@ import {
   refreshFxPayload,
   refreshSanctionsPayload,
   refreshSourceLogosPayload,
-  syncAdbPayload,
-  syncAiibPayload,
-  syncEbrdPayload,
   syncProjectPayload,
   syncWorldbankPayload,
   syncWorldbankPipelinePayload,
@@ -46,7 +43,7 @@ import {
   syncProjectsPayload,
 } from './payloads/operations.js';
 import { CONTACT_JOBS } from './registry-contact.js';
-import { ECEPP_FILE_JOBS } from './registry-ecepp.js';
+import { LISTING_JOBS } from './registry-listings.js';
 import { MIRROR_JOBS } from './registry-mirror.js';
 import { RADAR_JOBS } from './registry-radar.js';
 import { UPLOAD_READING_JOBS } from './registry-uploads.js';
@@ -57,9 +54,6 @@ const once: JobOverrides = { attempts: 1 };
 const sweep = () => [] as const;
 /** Where a batch chain resumes; its first batch has no cursor. */
 const cursor = (afterId: string | undefined): string => afterId ?? 'start';
-const listingBackoff: JobOverrides = {
-  backoff: { type: 'exponential', delay: 180_000, jitter: 0.2 },
-};
 
 /**
  * Every job the worker knows, keyed by BullMQ job name. A producer can only
@@ -79,26 +73,7 @@ export const JOBS = {
     payload: syncWorldbankPipelinePayload,
     dedupe: () => [ALL],
   }),
-  // A forced profile refresh is its own work: a waiting routine walk must not swallow it.
-  'sync-adb': defineJob({
-    queue: 'ingest',
-    payload: syncAdbPayload,
-    dedupe: (p) => [p.refreshProfiles ? 'refresh' : 'listing'],
-    overrides: listingBackoff,
-  }),
-  'sync-ebrd': defineJob({
-    queue: 'ingest',
-    payload: syncEbrdPayload,
-    dedupe: (p) => [p.refreshProfiles ? 'refresh' : 'listing'],
-    overrides: listingBackoff,
-  }),
-  'sync-aiib': defineJob({
-    queue: 'ingest',
-    payload: syncAiibPayload,
-    dedupe: () => [ALL],
-    overrides: listingBackoff,
-  }),
-  ...ECEPP_FILE_JOBS,
+  ...LISTING_JOBS,
   'backfill-slice': defineJob({
     queue: 'ingest',
     payload: backfillSlicePayload,

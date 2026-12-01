@@ -25,7 +25,8 @@ export interface EbrdOpportunity {
  */
 export interface EbrdSessionEvent {
   readonly kind: 'relogin' | 'dropped';
-  readonly request: 'listing' | 'notice' | 'download' | 'login';
+  /** `responses`: the Response Manager; `exercise`: an accessed exercise's pages. */
+  readonly request: 'listing' | 'notice' | 'download' | 'login' | 'responses' | 'exercise';
   readonly page: EceppPageDiagnosis;
 }
 

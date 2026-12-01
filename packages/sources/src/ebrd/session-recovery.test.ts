@@ -124,6 +124,34 @@ describe('ECEPP session recovery', () => {
   });
 });
 
+describe('ECEPP Response Manager in a dropped session', () => {
+  const MANAGER = '/delta/suppliers/select/addToList.html';
+  const RESPONSES = `<title>Response Manager | ECEPP</title><table id="responses"><tr>
+    <td>202612141000</td><td>Kyrgyz Republic</td><td>42568600</td>
+    <td><a href="/delta/select/questionnaireResponse.html?id=47818592">Bishkek Water</a></td>
+  </tr></table>`;
+
+  it('signs in again instead of reading a signed-out page as a Response Manager with no rows', async () => {
+    agent.get(ORIGIN).intercept({ path: MANAGER }).reply(200, SIGNED_OUT);
+    agent.get(ORIGIN).intercept({ path: MANAGER }).reply(200, RESPONSES);
+    expect(await client.accessedExercises()).toEqual([
+      { eceppId: '42568600', exerciseId: '47818592', name: 'Bishkek Water' },
+    ]);
+    expect(posts).toBe(2);
+    expect(events.map((event) => [event.kind, event.request, event.page.kind])).toEqual([
+      ['relogin', 'responses', 'signed-out'],
+    ]);
+  });
+
+  it('fails the read, and drops the session, when a fresh sign-in is still not served it', async () => {
+    agent.get(ORIGIN).intercept({ path: MANAGER }).reply(200, SIGNED_OUT).times(2);
+    await expect(client.accessedExercises()).rejects.toThrow(
+      'unexpected page after a fresh sign-in',
+    );
+    expect(events.map((event) => [event.kind, event.request])).toEqual([['dropped', 'responses']]);
+  });
+});
+
 describe('diagnosePage', () => {
   it('keeps session tokens and e-mail addresses out of what it reports', () => {
     const page = diagnosePage({

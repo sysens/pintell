@@ -151,7 +151,7 @@ export class CaptureEbrdFilesHandler {
         failures = 0;
         await this.checks.record(notice.id, this.clock.now());
         if (outcome.kind === 'read') walk.read += 1;
-        else walk.noExercise += 1;
+        else walk.noExercise.push(notice.id);
         walk.unlinked += outcome.unlinked;
         walk.linked.push(
           ...outcome.linked.map((documentId) => ({ documentId, noticeId: notice.id })),

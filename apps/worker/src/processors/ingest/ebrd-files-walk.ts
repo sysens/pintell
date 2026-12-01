@@ -17,8 +17,9 @@ export interface Walk {
   readonly files: CapturedFileRun;
   /** Documents newly linked to a notice this run. */
   readonly linked: SavedCapture[];
+  /** Notices read without an exercise (none on the page, or no ECEPP ID), by id. */
+  readonly noExercise: string[];
   read: number;
-  noExercise: number;
   failed: number;
   unlinked: number;
   /** Why the run ended before its last due notice; null when it read them all. */
@@ -30,8 +31,8 @@ export function startWalk(capture: Omit<ExerciseCapture, 'stats'>, files: Captur
     capture: { ...capture, stats: createRunStats('ebrd') },
     files,
     linked: [],
+    noExercise: [],
     read: 0,
-    noExercise: 0,
     failed: 0,
     unlinked: 0,
     stopped: null,
@@ -43,7 +44,8 @@ export function walkResult(walk: Walk, followUps: readonly string[]): JsonObject
   const { stats } = walk.capture;
   return {
     read: walk.read,
-    noExercise: walk.noExercise,
+    noExercise: walk.noExercise.length,
+    ...(walk.noExercise.length === 0 ? {} : { noExerciseIds: [...walk.noExercise] }),
     failed: walk.failed,
     ...(walk.stopped === null ? {} : { stopped: walk.stopped }),
     filesCaptured: stats.filesCaptured,

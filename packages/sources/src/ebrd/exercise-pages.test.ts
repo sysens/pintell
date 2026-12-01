@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isResponseManager,
+  isSignedInExercisePage,
   parseAccessedExercises,
   parseSectionFiles,
   parseSectionMenu,
@@ -74,5 +76,24 @@ describe('ECEPP exercise pages', () => {
     );
     expect(files[1]?.fileId).toBe('36306162:0');
     expect(sectionListId(FILES)).toBe('36306257');
+  });
+
+  it('tells the signed-in Response Manager and exercise pages from what a dropped session is served', () => {
+    const manager = `${ORIGIN}/delta/suppliers/select/addToList.html`;
+    const responses = `<title>Response Manager | ECEPP</title><table id="responses">${RESPONSES}</table>`;
+    const signedOut =
+      '<title>Search Opportunities | ECEPP</title><a href="/delta/mainMenu.html">Login / Register</a>';
+    const at = (url: string, text: string) => ({
+      url,
+      text,
+      status: 200,
+      contentType: 'text/html',
+    });
+    expect(isResponseManager(at(manager, responses))).toBe(true);
+    expect(isResponseManager(at(manager, '<table id="responses"></table>'))).toBe(true);
+    expect(isResponseManager(at(manager, signedOut))).toBe(false);
+    expect(isSignedInExercisePage(at(PAGE, MENU))).toBe(true);
+    expect(isSignedInExercisePage(at(PAGE, signedOut))).toBe(false);
+    expect(isSignedInExercisePage(at(manager, MENU))).toBe(false);
   });
 });

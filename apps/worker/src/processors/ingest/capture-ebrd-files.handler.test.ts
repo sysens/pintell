@@ -226,6 +226,17 @@ describe('CaptureEbrdFilesHandler', () => {
     });
   });
 
+  it('names the notices it found no exercise for, and reads them again only after a day', async () => {
+    const reader = new ScriptedExercises([], new Map());
+    const { run, checks } = setup({ reader });
+
+    const result = await run();
+
+    expect(reader.opened).toEqual(['41178046']);
+    expect(result).toMatchObject({ read: 0, noExercise: 1, noExerciseIds: [NOTICE], linked: 0 });
+    expect(checks.checks.get(NOTICE)).toEqual(NOW);
+  });
+
   it('reads the ECEPP ID off the notice page when the stored copy has none', async () => {
     const asked: string[] = [];
     const { run } = setup({

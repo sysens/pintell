@@ -118,6 +118,16 @@ export class EbrdHttpSession {
     return this.read(url, 'portal', signal);
   }
 
+  /** A page only a signed-in session is served; any other answer signs in afresh, once. */
+  readSignedIn(
+    url: string,
+    request: 'responses' | 'exercise',
+    accept: (page: HttpResponse) => boolean,
+    signal?: AbortSignal,
+  ): Promise<HttpResponse> {
+    return this.readParsed(url, request, (page) => (accept(page) ? page : null), signal);
+  }
+
   /**
    * One file by GET in the signed-in session (see `downloadEbrdFile`): a dropped
    * session is signed in again once, any other page fails as a session failure.

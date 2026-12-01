@@ -274,8 +274,8 @@ function isSessionFailure(error: Error): boolean {
   );
 }
 
+const SESSION_REQUESTS = ['listing', 'notice', 'download', 'responses', 'exercise'] as const;
+
 function sessionRequest(context: string): EbrdSessionEvent['request'] {
-  return context === 'listing' || context === 'notice' || context === 'download'
-    ? context
-    : 'login';
+  return SESSION_REQUESTS.find((request) => request === context) ?? 'login';
 }

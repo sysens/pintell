@@ -166,6 +166,13 @@ uploads). It is not in `AGGREGATE_JOBS`, so it runs with `INGEST_ENABLED=false`.
   the failed ones are tried again next hour. The job is not retried by BullMQ
   (`attempts: 1`): the hourly schedule is the retry, so a broken sign-in asks for at most
   one round of codes an hour.
+- **A dropped session.** ECEPP answers a session it no longer honours with a public page, not a
+  login form. The Response Manager (`table#responses`) and an exercise's pages are therefore
+  accepted only as a signed-in session is served them; anything else signs in afresh and asks
+  once more (`EbrdHttpSession.readSignedIn`), and an Access Opportunity answered signed out
+  fails the notice for the next run. Before this, an hour-old session read the Response
+  Manager as empty: on 2026-12-01 a run opened eight exercises the account already held and
+  found no exercise for ten more. The run's result names such notices (`noExerciseIds`).
 - **Slow downloads.** Unchanged files are never downloaded; a file is tried through at most
   two proxies (`FILE_PROXY_ATTEMPTS`), archives under the larger ceiling, and the run stops
   starting notices after 20 minutes.

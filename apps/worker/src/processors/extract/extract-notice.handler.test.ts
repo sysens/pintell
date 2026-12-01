@@ -125,11 +125,36 @@ describe('ExtractNoticeHandler', () => {
         status: 'fetched',
         textChars: tor.length,
         fetchedAt: new Date('2026-09-24T08:30:00.000Z'),
+        linkedAt: new Date('2026-09-24T08:00:00.000Z'),
         text: tor,
       },
     ]);
     const second = await handler.handle(deep, context);
     expect(second).toMatchObject({ status: 'ok' });
+    expect(store.runs[1]?.write?.run.stats).toMatchObject({ documentsOffered: 1 });
+  });
+
+  it('reads again when a document fetched long before the last run is linked after it', async () => {
+    const tor = 'The Consultant shall have a minimum of 5 years of experience. '.repeat(8);
+    const claude = new ScriptedClaude(experienceAnswer(), answer(), answer());
+    const { handler, store, clock } = setup({}, claude);
+    const deep = { ...job, layers: ['L1' as const, 'L2' as const, 'L3' as const] };
+    await handler.handle(deep, context);
+    clock.current = new Date('2026-09-24T09:00:00.000Z');
+    // Captured in September, unlinked by the mirror, linked again after the run.
+    const held = {
+      id: '0190c5a4-0000-7000-8000-000000000002',
+      kind: 'rfp_section' as const,
+      url: null,
+      status: 'fetched' as const,
+      textChars: tor.length,
+      fetchedAt: new Date('2026-09-01T00:00:00.000Z'),
+      text: tor,
+    };
+    store.documents.set('OP-1', [{ ...held, linkedAt: new Date('2026-09-24T07:00:00.000Z') }]);
+    await expect(handler.handle(deep, context)).resolves.toMatchObject({ skipped: 'settled' });
+    store.documents.set('OP-1', [{ ...held, linkedAt: new Date('2026-09-24T08:30:00.000Z') }]);
+    await expect(handler.handle(deep, context)).resolves.toMatchObject({ status: 'ok' });
     expect(store.runs[1]?.write?.run.stats).toMatchObject({ documentsOffered: 1 });
   });
 

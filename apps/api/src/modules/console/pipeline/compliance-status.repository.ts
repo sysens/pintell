@@ -99,12 +99,17 @@ export class ComplianceStatusRepository {
     return rows.map(({ failed, ...run }) => ({ ...run, failedLayers: failedLayers(failed) }));
   }
 
-  /** When each active notice's newest readable public document was fetched. */
+  /**
+   * When each active notice's newest readable public document reached it: the
+   * later of its fetch and its link, as the worker's already-read decision reads it.
+   */
   async latestDocuments(condition: SQL): Promise<Map<string, Date>> {
     const rows = await this.database.db
       .select({
         noticeId: noticeDocuments.noticeId,
-        fetchedAt: isoInstant(sql`max(${documents.fetchedAt})`),
+        fetchedAt: isoInstant(
+          sql`max(greatest(${documents.fetchedAt}, ${noticeDocuments.discoveredAt}))`,
+        ),
       })
       .from(noticeDocuments)
       .innerJoin(documents, eq(documents.id, noticeDocuments.documentId))

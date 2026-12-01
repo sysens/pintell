@@ -142,11 +142,12 @@ EBRD notices.
 5. Links them to the notice, and unlinks an `ebrd:` file the exercise no longer offers
    (never when the read found no file at all: a page whose layout changed must not unlink
    everything). Files of the other sections are not registered: only the session opens them.
-6. Hands the notices on to be read: a downloaded file like any captured file (`index-document`
-   when indexing is on, `extract-notice` for open notices of the reading scope); a file only
-   linked again gets `extract-notice` with `layers: ['L3'], force: true`, because its fetch
-   time predates the notice's last L3 and an ordinary pass would count L3 as read. What was
-   linked before a run broke is handed on as well.
+6. Hands the notices on to be read like any captured file (`index-document` when indexing is
+   on, `extract-notice` for open notices of the reading scope). A file only linked again is new
+   to its notice by its link time: the already-read decision takes the later of a document's
+   fetch and its link (`latestUsableDocumentArrivals`), so an ordinary pass reads it, and the
+   `extract-pending` sweep picks it up if that pass is lost. What was linked before a run broke
+   is handed on as well.
 
 It never writes a notice row. The mirror leaves `ebrd:` links in place
 (`feedMayUnlink` in `apps/worker/src/processors/mirror/document-plan.ts`, beside `console:`
@@ -186,11 +187,11 @@ queue with `{ "trigger": "operator", "noticeIds": ["EBRD-46863246"] }`.
 
 The job spends nothing itself. The readings it queues are paid and follow the extraction
 rules: every open focus notice under `EXTRACTION_ENABLED=true`, a tender an organization
-asked about in any case, within `EXTRACTION_DAILY_CAP_USD` and `EXTRACTION_MONTHLY_CAP_USD`.
-The first run links files to about 32 notices. On 2026-12-01 an L3 reading alone averaged
-$0.07 in production, and the hand-made proof on `EBRD-41178046` cost $0.37 for two passes;
-L3 reads at most three documents a notice, so expect roughly $2–6 in all, spread over days
-by the daily cap if it is reached.
+asked about in any case, within `EXTRACTION_DAILY_CAP_USD` and `EXTRACTION_MONTHLY_CAP_USD`
+(on 2026-12-01 production set them to $100,000 and $1,000,000, so they bound nothing). The
+first run linked files to about 32 notices. The trial reading of `EBRD-37043155` (two files,
+22k characters) cost $0.22; L3 reads at most three documents a notice, so expect roughly
+$0.10–0.40 a notice.
 
 ### Not covered
 

@@ -27,9 +27,10 @@ export interface ReadState {
   readonly requested: readonly ExtractionLayer[];
   readonly runs: readonly RunRecord[];
   /**
-   * When the newest *usable* document linked to the notice was fetched (the
-   * caller applies the same readability test the harvester and L3 use), or
-   * null when it has none.
+   * When the newest *usable* document reached the notice: the later of its
+   * fetch and its link to the notice (the caller applies the same readability
+   * test the harvester and L3 use), or null when it has none. A file fetched
+   * long ago and linked today is new to the notice.
    */
   readonly latestDocumentAt: Date | null;
 }
@@ -73,7 +74,7 @@ function lastRead(state: ReadState, layer: ExtractionLayer): Date | null {
 
 /**
  * Whether `layer` still has to be read: never read, or — for L3 — a usable
- * document fetched after it was. Measured on the legacy server (2026-08-14):
+ * document fetched or linked after it was. Measured on the legacy server (2026-08-14):
  * extraction ran on the sync while the harvester reached the Terms of
  * Reference minutes later, so every notice with a mirrored document had it
  * arrive after its run — five of five — and the corpus held 13 L3

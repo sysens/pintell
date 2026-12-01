@@ -3,7 +3,7 @@ import { MIN_USEFUL_CHARS } from '@pintell/ai/extraction';
 import {
   type DatabaseHandle,
   type Executor,
-  latestUsableDocumentFetches,
+  latestUsableDocumentArrivals,
   publicExtractionRuns,
 } from '@pintell/db';
 import {
@@ -78,9 +78,9 @@ export class AnalysisRepository {
 
   async readInputs(noticeId: string): Promise<AnalysisReadInputs> {
     const { db } = this.database;
-    const [runs, fetched, requests] = await Promise.all([
+    const [runs, arrived, requests] = await Promise.all([
       publicExtractionRuns(db, [noticeId]),
-      latestUsableDocumentFetches(db, [noticeId], MIN_USEFUL_CHARS),
+      latestUsableDocumentArrivals(db, [noticeId], MIN_USEFUL_CHARS),
       db
         .select({ at: max(analysisRequests.requestedAt) })
         .from(analysisRequests)
@@ -93,7 +93,7 @@ export class AnalysisRepository {
         createdAt: run.createdAt,
         failedLayers: run.failedLayers,
       })),
-      latestDocumentAt: fetched.get(noticeId) ?? null,
+      latestDocumentAt: arrived.get(noticeId) ?? null,
       lastRequestAt: requests[0]?.at ?? null,
     };
   }

@@ -20,6 +20,7 @@ const TOR = {
   status: 'fetched' as const,
   textChars: tor.length,
   fetchedAt: new Date('2026-09-20T08:30:00.000Z'),
+  linkedAt: new Date('2026-09-20T08:00:00.000Z'),
   text: tor,
 };
 

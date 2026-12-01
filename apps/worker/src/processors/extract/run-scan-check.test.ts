@@ -54,6 +54,7 @@ function setup(check: ScriptedCheck) {
       status: 'fetched' as const,
       textChars: text.length,
       fetchedAt: new Date('2026-09-24T07:00:00.000Z'),
+      linkedAt: new Date('2026-09-24T07:00:00.000Z'),
       text,
     })),
   );

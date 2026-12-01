@@ -208,25 +208,16 @@ export class CaptureEbrdFilesHandler {
   }
 
   /**
-   * Downloaded files are read like any new document. Files only linked again
-   * (held, no download) need L3 forced, unless their notice also had a
-   * download this run, whose reading takes every linked file along.
+   * Downloaded and newly linked files are read like any new document. A file
+   * only linked again (held, no download) is new to its notice by its link
+   * time, which the already-read decision counts (`latestUsableArrival`), so
+   * a reading that is lost is picked up again by the sweep.
    */
-  async #handOn(walk: Walk, context: JobContext): Promise<string[]> {
-    const now = this.clock.now();
-    const downloaded = new Set(walk.files.saved.map((capture) => capture.noticeId));
-    const saved = new Set(walk.files.saved.map((capture) => capture.documentId));
-    const relinked = walk.linked.filter(
-      (capture) => !saved.has(capture.documentId) && !downloaded.has(capture.noticeId),
-    );
-    const queued = [
-      ...(await this.extras.captureFollowUps(walk.files.saved, context, {
-        now,
-        extracting: new Set(),
-      })),
-      ...(await this.extras.relinkFollowUps(relinked, context, now)),
-    ];
-    return [...new Set(queued)];
+  #handOn(walk: Walk, context: JobContext): Promise<string[]> {
+    return this.extras.captureFollowUps([...walk.files.saved, ...walk.linked], context, {
+      now: this.clock.now(),
+      extracting: new Set(),
+    });
   }
 
   /**

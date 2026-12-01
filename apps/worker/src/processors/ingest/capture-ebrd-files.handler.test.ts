@@ -129,9 +129,9 @@ describe('CaptureEbrdFilesHandler', () => {
     expect(rows.linkedKeys(NOTICE)).toEqual([KEY('4117:0'), KEY('6001:0')]);
     expect(result).toMatchObject({ due: 1, read: 1, filesUnchanged: 2, filesCaptured: 0 });
     expect(result).toMatchObject({ linked: 2, unlinked: 0 });
-    // Held since October: only a forced L3 reads files fetched before its last reading.
+    // Held since October: new to the notice by their link time, read without force.
     expect(jobs.named('extract-notice')[0]?.inputs).toEqual([
-      { noticeId: NOTICE, layers: ['L3'], reason: 'new_document', force: true },
+      { noticeId: NOTICE, layers: ['L1', 'L2', 'L3'], reason: 'new_document' },
     ]);
     expect(checks.checks.get(NOTICE)).toEqual(NOW);
   });

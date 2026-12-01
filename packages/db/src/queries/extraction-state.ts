@@ -3,7 +3,7 @@ import {
   type ExtractionLayer,
   type ExtractionRunStatus,
 } from '@pintell/contracts';
-import { and, eq, gte, inArray, isNull, max, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 
 import type { Executor } from '../client.js';
 import { extractionRuns } from '../schema/compliance-runs.js';
@@ -146,11 +146,13 @@ export async function publicExtractionRuns(
 }
 
 /**
- * When each notice's newest usable public document was fetched: fetched, with
- * at least `minChars` of text (the harvester's own verdict). Notices without
- * one are absent.
+ * When each notice's newest usable public document reached it: fetched, with
+ * at least `minChars` of text (the harvester's own verdict), at the later of
+ * its fetch and its link to the notice. A file fetched long ago and linked
+ * today (an ECEPP file captured before the mirror unlinked it, a document two
+ * notices share) is new to this notice. Notices without one are absent.
  */
-export async function latestUsableDocumentFetches(
+export async function latestUsableDocumentArrivals(
   db: Executor,
   noticeIds: readonly string[],
   minChars: number,
@@ -159,7 +161,14 @@ export async function latestUsableDocumentFetches(
     return new Map();
   }
   const rows = await db
-    .select({ noticeId: noticeDocuments.noticeId, fetchedAt: max(documents.fetchedAt) })
+    .select({
+      noticeId: noticeDocuments.noticeId,
+      // A raw aggregate comes back as the driver's text: parsed, as a column's would be.
+      arrivedAt:
+        sql<Date | null>`max(greatest(${documents.fetchedAt}, ${noticeDocuments.discoveredAt}))`.mapWith(
+          (value: string | Date | null): Date | null => (value === null ? null : new Date(value)),
+        ),
+    })
     .from(noticeDocuments)
     .innerJoin(documents, eq(documents.id, noticeDocuments.documentId))
     .where(
@@ -171,11 +180,11 @@ export async function latestUsableDocumentFetches(
       ),
     )
     .groupBy(noticeDocuments.noticeId);
-  const fetched = new Map<string, Date>();
+  const arrived = new Map<string, Date>();
   for (const row of rows) {
-    if (row.fetchedAt !== null) {
-      fetched.set(row.noticeId, row.fetchedAt);
+    if (row.arrivedAt !== null) {
+      arrived.set(row.noticeId, row.arrivedAt);
     }
   }
-  return fetched;
+  return arrived;
 }

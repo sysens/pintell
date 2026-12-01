@@ -17,7 +17,7 @@ import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
 import {
   type ExtractionNotice,
   ExtractionStore,
-  latestUsableFetch,
+  latestUsableArrival,
   type LinkedDocument,
 } from './extraction-store.js';
 import { type FollowUpStep, FollowUpQueue } from './follow-ups.js';
@@ -121,7 +121,7 @@ export class ExtractNoticeHandler {
     const state: ReadState = {
       requested: layers,
       runs,
-      latestDocumentAt: latestUsableFetch(linked),
+      latestDocumentAt: latestUsableArrival(linked),
     };
     const force = payload.force && cap === null;
     const decision = pendingDecision(state, force);

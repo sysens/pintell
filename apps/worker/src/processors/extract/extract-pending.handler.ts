@@ -19,6 +19,7 @@ import type { JobContext, JobResult } from '../../runtime/handler.js';
 import { focusScope } from '../shared/focus.js';
 import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
 import { ExtractionStore, type ReadCandidate } from './extraction-store.js';
+import { PublicScanSweep, type SweptScans } from './public-scan-sweep.js';
 import { affordableLayers, SpendGuard } from './spend-cap.js';
 
 /**
@@ -72,7 +73,10 @@ export function selectDue(
  * this catches what they missed and every notice whose documents arrived
  * after its last run. Bounded to the tenders a vendor can still bid on, and
  * to a known focus group — an unknown group widens what is stored, never
- * what is spent.
+ * what is spent. While documents are read (L3 affordable), it also queues
+ * the public scans those notices would read for transcription
+ * (`PublicScanSweep`): once transcribed, they are read like any document
+ * fetched since the last run.
  */
 @Injectable()
 export class ExtractPendingHandler {
@@ -83,6 +87,7 @@ export class ExtractPendingHandler {
     @Inject(WORKER_SETTINGS) private readonly settings: WorkerSettings,
     @Inject(REQUIREMENT_EXTRACTOR) private readonly extractor: RequirementExtractor | null,
     private readonly spend: SpendGuard,
+    @Inject(PublicScanSweep) private readonly scans: Pick<PublicScanSweep, 'queue'>,
   ) {}
 
   async handle(payload: JobPayload<'extract-pending'>, context: JobContext): Promise<JobResult> {
@@ -109,6 +114,8 @@ export class ExtractPendingHandler {
       limit: CANDIDATE_CAP,
     });
     const selection = selectDue(candidates, layers, payload.force, payload.limit);
+    const scans: SweptScans | null =
+      this.extractor !== null && layers.includes('L3') ? await this.scans.queue(context) : null;
     if (selection.due.length > 0) {
       await this.jobs.enqueueMany(
         'extract',
@@ -131,6 +138,7 @@ export class ExtractPendingHandler {
       exhausted: selection.counts.exhausted,
       due: selection.counts.read,
       spendCap: cap,
+      scans: scans === null ? null : { transcriptions: scans.transcriptions, copies: scans.copies },
     };
   }
 }

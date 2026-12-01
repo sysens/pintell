@@ -16,8 +16,9 @@ import {
   ScriptedTranscriber,
   storedScan,
 } from './__fixtures__/scans.js';
-import { transcriptionTokens } from './call-estimate.js';
+import { type CallShape, transcriptionCall, transcriptionTokens } from './call-estimate.js';
 import { ScanQuoteCheck } from './scan-quote-check.js';
+import type { SpendGate } from './spend-cap.js';
 import type { TranscribedScan } from './scan-store.js';
 
 const PAGE_1 = 'Terms of Reference for the supervision of works.';
@@ -184,5 +185,32 @@ describe('ScanQuoteCheck', () => {
       checks: ['unchecked', 'unchecked'],
     });
     expect(quota.released).toEqual([transcriptionTokens([1, 1])]);
+  });
+
+  it("reads a public scan's pages on the pass's hold, logged as public, never from a quota", async () => {
+    const covered: (readonly CallShape[])[] = [];
+    const gate = (cap: 'daily' | null): SpendGate => ({
+      cover: (calls) => {
+        covered.push(calls);
+        return Promise.resolve(cap);
+      },
+    });
+    const transcriber = secondReading(PAGE_1, PAGE_3);
+    const { check, quota } = setup({ transcriber });
+    const open = { documentId: SCAN_DOCUMENT, spend: gate(null) };
+    await expect(check.check(open, QUOTES, signal)).resolves.toMatchObject({
+      checks: ['confirmed', 'confirmed'],
+      costUsd: 0.16,
+    });
+    expect(covered).toEqual([[transcriptionCall(1), transcriptionCall(1)]]);
+    expect(transcriber.features).toEqual(['public_transcription']);
+    expect(quota.settled).toEqual([]);
+    // Past a ceiling the quotes stay unchecked, and nothing is read.
+    const capped = secondReading(PAGE_1, PAGE_3);
+    const past = setup({ transcriber: capped });
+    await expect(
+      past.check.check({ documentId: SCAN_DOCUMENT, spend: gate('daily') }, QUOTES, signal),
+    ).resolves.toMatchObject({ checks: ['unchecked', 'unchecked'], costUsd: 0 });
+    expect(capped.batches).toEqual([]);
   });
 });

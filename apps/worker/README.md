@@ -172,7 +172,12 @@ schema under the measured limit, so a field added to one fails there and not in 
   expert positions (role slug kept only if in `expert_types`), evaluation criteria, required
   documents and `notice_summaries`. Public rows of the layers the run **completed without an
   error** are replaced; a failed layer keeps its earlier rows. Keys of layers not re-run seed the
-  pass. Follow-ups (never fail the job): `recompute-scores` per organization holding a
+  pass. When a document the shown rows quote is a transcribed public scan, the pages of those
+  quotes are read a second time before the run is written (`checkPublicScans`, the same
+  `ScanQuoteCheck` as an upload's), held on the pass's own spend hold and logged as
+  `public_transcription`; each row stores the verdict in `scan_check` and the run's
+  `stats.scanCheck` counts them (its cost is there too, and in `ai_calls`, not in the run's
+  `cost_usd`). Follow-ups (never fail the job): `recompute-scores` per organization holding a
   compliance/match score for the notice, `index-notice` if the body has no index entry
   (`INDEXING_ENABLED`), `summarise-notice` when verified rows exist but no summary.
 - **`extract-upload`**: L3 on the private document only, seeded with the public established keys;
@@ -195,8 +200,7 @@ schema under the measured limit, so a field added to one fails there and not in 
   request, the real usage settled after the last; the calls are logged as `transcription`. A page
   no answer gave is marked in the text, listed in the record and named in `last_error`
   (`transcription_gaps: …`), never filled in. Then it queues what `process-upload` queues for a
-  readable file. Needs Anthropic's own API (a gateway carries text only). Public documents are
-  not transcribed. The record also keeps where each page stands in the text (`pageSpans`): when
+  readable file. Needs Anthropic's own API (a gateway carries text only). The record also keeps where each page stands in the text (`pageSpans`): when
   `read-expert-search` has read a transcribed scan, the pages its quotes come from are read a
   second time, each alone (`ScanQuoteCheck`, charged the same way), and every position stores
   whether that reading holds its quote too (`scanCheck`: `confirmed`, `differs` or `unchecked`).
@@ -204,6 +208,18 @@ schema under the measured limit, so a field added to one fails there and not in 
   laid end to end as the text lays out the first.
   A transcription can put a plausible word where the page prints another; two readings made
   apart rarely do it alike.
+  A **public scan** (payload `{ documentId }`, no organization) is queued by `extract-pending`
+  and transcribed by `PublicScanTranscription`: the document must still be linked by an open
+  notice of the reading scope (`documentReadScope`), the whole worst case is held against the
+  public spend ceilings before the first request (`SpendGuard`, feature
+  `public_transcription`), and the calls are logged as `public_transcription`, which the
+  ceilings read from `ai_calls` (`PUBLIC_CALL_FEATURES` in `@pintell/db`). The text is handed on
+  as a fetched public document is (`PublicDocumentFollowUps`: `index-document`, `extract-notice`
+  with `new_document`). Nobody waits on it, so a failure stays on the row for the operator:
+  `no_text` with `last_error` `<reason>: transcription: <detail>`. A failure that cost nothing
+  (`out_of_scope`, `spend_cap`, an unanswered request after the queue's two attempts, no model)
+  sets `next_attempt_at` six hours on, when the sweep may queue it again; a billed one, or a file
+  that cannot be read, is not retried on its own.
 - **`summarise-notice`**: only for a notice with requirements and no summary, with
   `EXTRACTION_ENABLED` and a key. The extractor has no summary-only mode: the one Module 1
   request that carries the summary is made (the `selection` answer) and only the summary and
@@ -212,6 +228,15 @@ schema under the measured limit, so a field added to one fails there and not in 
 - **`extract-pending`**: open focus opportunities (known focus group only), `pendingDecision`
   per notice (a document newer than the last successful run makes it due when L3 is asked for),
   at most `limit` `extract-notice` jobs at the deepest layer set the deployment can pay for.
+  While L3 is affordable and a model is configured it also queues public scans for
+  transcription (`PublicScanSweep`): public PDFs without a text layer (1–150 pages) linked by an
+  open notice of the reading scope, never tried, due for a retry or whose queued mark is six
+  hours old (a lost job), and only those the notice's reading would take (`scansWorthReading`:
+  ranked as `selectNoticeDocuments` ranks documents, a page counted as 3,000 characters, at
+  most three documents a notice). At most ten a sweep, soonest deadline first; each is marked
+  `transcription_queued: …` (the API shows it as queued) and queued as `transcribe-document`
+  `{ documentId }`. A mirrored scan whose bytes are still at the aggregator gets
+  `mirror-document-bytes` (`read`) instead, at most five a sweep, and a later sweep queues it.
 - **`index-notice`**: canonical body → `decide()` → `chunkSentences` → `indexSource` (`award`
   for Contract Award notices) → `stampClassification`; an open opportunity then gets
   `compute-neighbours`. A current source is passed without chunks (re-stamped, marked checked).

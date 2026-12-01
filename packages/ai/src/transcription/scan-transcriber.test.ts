@@ -61,6 +61,13 @@ describe('ScanTranscriber', () => {
     expect(result.calls).toHaveLength(2);
   });
 
+  it("logs an organization's transcription apart from a public scan's", async () => {
+    const claude = new ScriptedClaude([message(pages('one')), message(pages('two'))]);
+    await transcriber(claude).transcribe([batch(1, 1)]);
+    await transcriber(claude).transcribe([batch(1, 1)], { feature: 'public_transcription' });
+    expect(claude.features).toEqual(['transcription', 'public_transcription']);
+  });
+
   it('leaves out the page numbers a page prints, by its number in the document', async () => {
     const claude = new ScriptedClaude([message(pages('за последние 10\n\n6', 'лет; опыт\n\n7'))]);
     const result = await transcriber(claude).transcribe([batch(6, 2)]);

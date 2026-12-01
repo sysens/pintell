@@ -12,6 +12,7 @@ import { ScriptedClaude } from './__fixtures__/claude.js';
 import { MemoryExtractionStore } from './__fixtures__/memory-extraction-store.js';
 import { CANDIDATE_CAP, ExtractPendingHandler, selectDue } from './extract-pending.handler.js';
 import type { ReadCandidate } from './extraction-store.js';
+import type { SweptScans } from './public-scan-sweep.js';
 import { SpendGuard } from './spend-cap.js';
 
 const now = new Date('2026-09-24T08:00:00.000Z');
@@ -39,7 +40,18 @@ const candidates: ReadCandidate[] = [
   },
 ];
 
+/** Counts the sweeps that reached the public scans' step. */
+class CountingScanSweep {
+  sweeps = 0;
+
+  queue(): Promise<SweptScans> {
+    this.sweeps += 1;
+    return Promise.resolve({ transcriptions: 1, copies: 0 });
+  }
+}
+
 function setup(extraction: boolean, withModel: boolean, group = 'cis_plus') {
+  const scans = new CountingScanSweep();
   const store = new MemoryExtractionStore();
   store.candidates = candidates;
   const jobs = new RecordingJobProducer();
@@ -51,8 +63,9 @@ function setup(extraction: boolean, withModel: boolean, group = 'cis_plus') {
     testSettings({ extraction, focusCountryGroup: group }),
     withModel ? new RequirementExtractor(new ScriptedClaude()) : null,
     new SpendGuard(store.ledger, { dailyUsd: 5, monthlyUsd: 50 }, 'claude-opus-5', clock),
+    scans,
   );
-  return { store, jobs, handler };
+  return { store, jobs, handler, scans };
 }
 
 describe('selectDue', () => {
@@ -102,7 +115,7 @@ describe('ExtractPendingHandler', () => {
   });
 
   it('queues the due open focus notices at the deepest layers it can pay for', async () => {
-    const { handler, jobs, store } = setup(true, true);
+    const { handler, jobs, store, scans } = setup(true, true);
     const result = await handler.handle({ limit: 25, force: false }, context);
     expect(store.candidateQueries[0]).toMatchObject({ now, limit: CANDIDATE_CAP });
     expect(store.candidateQueries[0]?.members).toContain('Uzbekistan');
@@ -116,19 +129,23 @@ describe('ExtractPendingHandler', () => {
       queued: 2,
       settled: 1,
       exhausted: 1,
+      scans: { transcriptions: 1, copies: 0 },
     });
+    // The public scans those notices would read are queued in the same sweep.
+    expect(scans.sweeps).toBe(1);
   });
 
-  it('reads with L1 alone without a model key', async () => {
-    const { handler, jobs } = setup(true, false);
+  it('reads with L1 alone without a model key, and transcribes nothing', async () => {
+    const { handler, jobs, scans } = setup(true, false);
     await handler.handle({ limit: 1, force: false }, context);
     expect(jobs.named('extract-notice')[0]?.inputs).toEqual([
       { noticeId: 'NEW', layers: ['L1'], force: false, reason: 'schedule' },
     ]);
+    expect(scans.sweeps).toBe(0);
   });
 
   it('offers only the rule layer past a spend ceiling, so no queued job is skipped', async () => {
-    const { handler, jobs, store } = setup(true, true);
+    const { handler, jobs, store, scans } = setup(true, true);
     store.ledger.settled = { todayUsd: 1, monthUsd: 60 };
     const result = await handler.handle({ limit: 25, force: false }, context);
     // A deeper pass already covers the rule layer; only the unread notice is
@@ -136,7 +153,8 @@ describe('ExtractPendingHandler', () => {
     expect(jobs.named('extract-notice')[0]?.inputs).toEqual([
       { noticeId: 'NEW', layers: ['L1'], force: false, reason: 'schedule' },
     ]);
-    expect(result).toMatchObject({ layers: 'L1', spendCap: 'monthly' });
+    expect(result).toMatchObject({ layers: 'L1', spendCap: 'monthly', scans: null });
+    expect(scans.sweeps).toBe(0);
   });
 
   it('spends nothing when the focus group is unknown', async () => {

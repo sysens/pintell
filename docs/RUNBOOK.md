@@ -368,6 +368,39 @@ follows (`GET /v1/console/jobs/<queue>/<id>`; finished jobs are kept a day).
 - Cadences, batch sizes, page caps and harvest limits are env tunables (`.env.example`,
   "Worker tunables"); a changed interval takes effect when the worker restarts.
 
+## A public scan that is not read
+
+**See**: a tender's document page shows a file as queued for a long time, or a tender whose
+only Terms of Reference is a scan has no requirements from it.
+
+A public PDF without a text layer is transcribed only when an open notice of the reading scope
+links it (`EXTRACTION_ENABLED` and the focus group), and only when that notice's reading would
+take it (at most three documents a notice; a drawing set behind readable Terms of Reference is
+left alone). The `extract-pending` sweep queues it; its result counts them (`scans`). What
+became of each one is on the document row:
+
+```sql
+-- Public scans of open notices and where their transcription stands.
+SELECT d.id, d.page_count, d.status, d.last_error, d.last_attempt_at, d.next_attempt_at,
+       (d.storage_key IS NOT NULL) AS stored, t.source, t.transcription->>'costUsd' AS cost_usd
+FROM documents d
+JOIN notice_documents nd ON nd.document_id = d.id
+JOIN notices n ON n.id = nd.notice_id AND n.deadline_at >= now()
+LEFT JOIN document_texts t ON t.document_id = d.id
+WHERE d.owner_organization_id IS NULL AND d.format = 'pdf' AND d.has_text_layer = false
+ORDER BY d.last_attempt_at DESC NULLS LAST;
+```
+
+- `transcription_queued: …`: queued or being read; a mark six hours old is queued again.
+- `<reason>: transcription: <detail>` with `next_attempt_at` set: it cost nothing
+  (`out_of_scope`, `spend_cap`, the provider did not answer) and the sweep tries again then.
+- The same without `next_attempt_at`: billed and gave no page, or a file that cannot be split;
+  not retried on its own. To try once more, set `last_error = 'no usable text layer'` on the row.
+- `fetched` with `source = 'transcribed'`: read; `transcription_gaps: …` names missing pages.
+
+Its spend shows on the console's AI usage page as "Scan transcription (tender documents)" and
+counts toward the public ceilings with extraction.
+
 ## Token allowance held by orphaned reservations
 
 **See**: an organization is refused with `quota_exhausted` while its settled usage is well
@@ -379,8 +412,9 @@ Every hold is a row in `token_reservations` until its request settles or release
 takes exactly their tokens off the total, however busy the organization is otherwise; each
 reclaim is logged as `orphaned token reservations reclaimed` (a process died mid-request).
 The same job deletes stale rows of `public_spend_holds`: the worst-case dollar cost each
-public extraction, summary or similarity call holds against the daily and monthly ceilings
-until its run settles. A hold older than two hours already stops counting toward the
+public extraction, summary, similarity call or public scan transcription holds against the
+daily and monthly ceilings until its run settles (a transcription's calls are booked in
+`ai_calls` as `public_transcription`). A hold older than two hours already stops counting toward the
 ceilings, so a crashed worker can delay public extraction by at most that long.
 
 ```sql

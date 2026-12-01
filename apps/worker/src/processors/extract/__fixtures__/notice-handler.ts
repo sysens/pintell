@@ -10,6 +10,7 @@ import {
 } from '../../../testing/fakes.js';
 import { ExtractNoticeHandler } from '../extract-notice.handler.js';
 import { FollowUpQueue } from '../follow-ups.js';
+import type { ScanQuoteCheck } from '../scan-quote-check.js';
 import { SpendGuard } from '../spend-cap.js';
 import {
   answer,
@@ -24,8 +25,15 @@ import { MemoryExtractionStore } from './memory-extraction-store.js';
 export const NOW = new Date('2026-09-24T08:00:00.000Z');
 export const CAPS = { dailyUsd: 5, monthlyUsd: 50 };
 
+/** No document of the pass is a transcribed scan: nothing is read a second time. */
+export const NO_SCANS: Pick<ScanQuoteCheck, 'check'> = { check: () => Promise.resolve(null) };
+
 /** An `ExtractNoticeHandler` over memory doubles, with OP-1 stored and room under the ceilings. */
-export function setupNoticeHandler(features: Partial<FeatureFlags>, claude: ScriptedClaude | null) {
+export function setupNoticeHandler(
+  features: Partial<FeatureFlags>,
+  claude: ScriptedClaude | null,
+  scanCheck: Pick<ScanQuoteCheck, 'check'> = NO_SCANS,
+) {
   const store = new MemoryExtractionStore();
   store.notices.set('OP-1', {
     id: 'OP-1',
@@ -49,6 +57,7 @@ export function setupNoticeHandler(features: Partial<FeatureFlags>, claude: Scri
     spend,
     reporter,
     leases,
+    scanCheck,
   );
   return { store, jobs, clock, handler, reporter, leases, spend };
 }

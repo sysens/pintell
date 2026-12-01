@@ -2,6 +2,7 @@ import {
   type Database,
   type ExtractionSpend,
   holdPublicSpend,
+  type PublicSpendFeature,
   publicSpendInFlight,
   releasePublicSpendHold,
   type SpendCeilings,
@@ -13,7 +14,7 @@ import { DATABASE } from '../../infra/tokens.js';
 export interface HoldRequest {
   /** The holder's id: its first call takes the hold, every later one grows it. */
   readonly holdId: string;
-  readonly feature: 'extraction' | 'similarity';
+  readonly feature: PublicSpendFeature;
   readonly amountUsd: number;
   readonly ceilings: SpendCeilings;
   readonly now: Date;

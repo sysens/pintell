@@ -1,14 +1,9 @@
 import type { CallMeta } from '@pintell/ai';
-import type { PageBatch, ScanTranscription } from '@pintell/ai/transcription';
+import type { PageBatch, ScanTranscription, TranscribeOptions } from '@pintell/ai/transcription';
 import { type ErrorCode, TRANSCRIPTION_QUEUED_PREFIX } from '@pintell/contracts';
 
 import { ExpertSearchStore, type PendingSearch } from '../expert-search-store.js';
-import {
-  ScanStore,
-  type ScanText,
-  type StoredScan,
-  type TranscribedScan,
-} from '../scan-store.js';
+import { ScanStore, type ScanText, type StoredScan, type TranscribedScan } from '../scan-store.js';
 
 export const SCAN_ORG = 'org_acme';
 export const SCAN_DOCUMENT = '0190c5a4-0000-7000-8000-0000000000d1';
@@ -17,6 +12,8 @@ export const SCAN_DOCUMENT = '0190c5a4-0000-7000-8000-0000000000d1';
 export class MemoryScans extends ScanStore {
   saved: ScanText | null = null;
   failed: string | null = null;
+  /** When a failed public scan may be queued again. */
+  retryAt: Date | null = null;
   /** What `transcribed` answers: the scan's text once it has one. */
   text: TranscribedScan | null = null;
 
@@ -37,8 +34,9 @@ export class MemoryScans extends ScanStore {
     return Promise.resolve();
   }
 
-  fail(_id: string, reason: string): Promise<void> {
+  fail(_id: string, reason: string, _now: Date, retryAt: Date | null = null): Promise<void> {
     this.failed = reason;
+    this.retryAt = retryAt;
     return Promise.resolve();
   }
 }
@@ -81,11 +79,17 @@ export function storedScan(overrides: Partial<StoredScan> = {}): StoredScan {
 /** A transcriber that answers from a script and records the batches it was given. */
 export class ScriptedTranscriber {
   readonly batches: PageBatch[][] = [];
+  /** Who each transcription was logged for (`TranscribeOptions.feature`). */
+  readonly features: TranscribeOptions['feature'][] = [];
 
   constructor(private readonly reply: ScanTranscription | Error) {}
 
-  transcribe(batches: readonly PageBatch[]): Promise<ScanTranscription> {
+  transcribe(
+    batches: readonly PageBatch[],
+    options: TranscribeOptions = {},
+  ): Promise<ScanTranscription> {
     this.batches.push([...batches]);
+    this.features.push(options.feature);
     return this.reply instanceof Error ? Promise.reject(this.reply) : Promise.resolve(this.reply);
   }
 }

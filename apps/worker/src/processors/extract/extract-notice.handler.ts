@@ -24,7 +24,9 @@ import { type FollowUpStep, FollowUpQueue } from './follow-ups.js';
 import { chooseDocuments, seedKeysFor } from './notice-sources.js';
 import { layerAlerts, passSummary } from './pass-report.js';
 import { referenceYearOf, runPipeline } from './pipeline.js';
+import { checkPublicScans } from './run-scan-check.js';
 import { buildRunWrite, type RunWrite } from './run-write.js';
+import { ScanQuoteCheck } from './scan-quote-check.js';
 import { affordableLayers, type CapReached, SpendGuard } from './spend-cap.js';
 
 /**
@@ -46,7 +48,8 @@ export function noticePassLease(noticeId: string): { key: string; ttlMs: number 
  * upload. Skips what is already read at this depth over the sources the
  * notice has now (L-30), unless forced; past a spend ceiling only the free
  * rule layer runs; persists the pass in one short transaction after every
- * model call has returned.
+ * model call has returned. A shown quote from a transcribed public scan is
+ * read a second time on its page first (`checkPublicScans`).
  */
 @Injectable()
 export class ExtractNoticeHandler {
@@ -60,6 +63,7 @@ export class ExtractNoticeHandler {
     private readonly spend: SpendGuard,
     private readonly reporter: ErrorReporter,
     private readonly leases: LeaseStore,
+    @Inject(ScanQuoteCheck) private readonly scanCheck: Pick<ScanQuoteCheck, 'check'>,
   ) {}
 
   /**
@@ -215,6 +219,12 @@ export class ExtractNoticeHandler {
       await this.store.failRun(runId, message, this.clock.now(), hold.id);
       throw error;
     }
+    write = await checkPublicScans(this.scanCheck, write, hold, {
+      signal: context.signal,
+      onError: (error) => {
+        this.reporter.captureError(error, { check: 'scan-quote', noticeId: notice.id });
+      },
+    });
     await this.store.finishRun(runId, write, hold.id);
     return { runId, write };
   }

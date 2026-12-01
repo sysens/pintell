@@ -33,7 +33,9 @@ export interface StoredRun {
   error: string | null;
 }
 
-const layerReports = z.array(z.object({ layer: extractionLayerSchema, error: z.string().nullable() }));
+const layerReports = z.array(
+  z.object({ layer: extractionLayerSchema, error: z.string().nullable() }),
+);
 const layerList = z.array(extractionLayerSchema);
 
 /** As the database reads them from `stats`: the layers that reported an error. */

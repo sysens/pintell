@@ -60,6 +60,13 @@ function setup(options: {
     options.transcriber === undefined
       ? new ScriptedTranscriber(transcription())
       : options.transcriber;
+  const publicScans = {
+    scans: [] as StoredScan[],
+    transcribe(public_: StoredScan) {
+      this.scans.push(public_);
+      return Promise.resolve({ status: 'public' });
+    },
+  };
   const handler = new TranscribeDocumentHandler(
     scans,
     searches,
@@ -69,8 +76,9 @@ function setup(options: {
     new FixedClock(new Date('2026-11-20T09:00:00Z')),
     transcriber,
     quota,
+    publicScans,
   );
-  return { handler, scans, searches, store, jobs, quota, transcriber };
+  return { handler, scans, searches, store, jobs, quota, transcriber, publicScans };
 }
 
 /** A model reply holding the given pages under their markers. */
@@ -243,5 +251,15 @@ describe('TranscribeDocumentHandler', () => {
   it('never transcribes a document for an organization that does not own it', async () => {
     const { handler } = setup({ scan: scan({ ownerOrganizationId: 'org_other' }) });
     await expect(handler.handle(forSearch, context)).rejects.toBeInstanceOf(UnrecoverableError);
+  });
+
+  it('leaves a scan queued for no organization to the public transcription', async () => {
+    const { handler, publicScans, quota } = setup({});
+    await expect(handler.handle({ documentId: DOCUMENT }, context)).resolves.toEqual({
+      status: 'public',
+    });
+    expect(publicScans.scans.map((found) => found.id)).toEqual([DOCUMENT]);
+    expect(quota.settled).toEqual([]);
+    expect(quota.released).toEqual([]);
   });
 });

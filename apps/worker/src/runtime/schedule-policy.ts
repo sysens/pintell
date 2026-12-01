@@ -3,6 +3,8 @@ import {
   type AnyRecurringSchedule,
   type QueueName,
   RECURRING_SCHEDULES,
+  RETIRED_SCHEDULERS,
+  type RetiredScheduler,
   type ScheduleFeature,
 } from '@pintell/jobs';
 
@@ -12,6 +14,8 @@ import type { FeatureFlags } from '../config/env.js';
 export interface SchedulePlan {
   readonly upsert: readonly AnyRecurringSchedule[];
   readonly remove: readonly AnyRecurringSchedule[];
+  /** Schedulers of deleted jobs, removed so a registration left in Redis stops firing. */
+  readonly retired: readonly RetiredScheduler[];
 }
 
 /** The flag that pays for a schedule, or null when nothing may switch it on. */
@@ -50,8 +54,6 @@ function areaFlag(entry: AnyRecurringSchedule, flags: FeatureFlags): boolean {
     case 'backfill':
       return flags.backfill;
     case 'harvest':
-      // ECEPP files are stored like any harvested document, and signing in is its own decision.
-      if (entry.job === 'capture-ebrd-files') return flags.harvest && flags.ebrdFiles;
       return flags.harvest;
     case 'extraction':
       return flags.extraction;
@@ -94,20 +96,23 @@ export function isScheduleEnabled(entry: AnyRecurringSchedule, flags: FeatureFla
  * switching a flag off stops the schedule instead of leaving the last
  * registration firing forever. With SCHEDULES_ENABLED off nothing is touched
  * at all: one replica started without schedules must not delete the ones
- * every other replica relies on.
+ * every other replica relies on. A deleted job's scheduler (`RETIRED_SCHEDULERS`)
+ * is removed by the process that consumes its queue.
  */
 export function planSchedules(
   queues: readonly QueueName[],
   flags: FeatureFlags,
   entries: readonly AnyRecurringSchedule[] = RECURRING_SCHEDULES,
+  retired: readonly RetiredScheduler[] = RETIRED_SCHEDULERS,
 ): SchedulePlan {
   if (!flags.schedules) {
-    return { upsert: [], remove: [] };
+    return { upsert: [], remove: [], retired: [] };
   }
   const consumed = new Set(queues);
   const mine = entries.filter((entry) => consumed.has(entry.queue));
   return {
     upsert: mine.filter((entry) => isScheduleEnabled(entry, flags)),
     remove: mine.filter((entry) => !isScheduleEnabled(entry, flags)),
+    retired: retired.filter((entry) => consumed.has(entry.queue)),
   };
 }

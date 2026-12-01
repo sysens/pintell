@@ -5,19 +5,18 @@ import { RECURRING_SCHEDULES } from './schedules.js';
 import { isJobName, jobNamesOf } from './types.js';
 
 describe('AGGREGATE_JOBS', () => {
-  it('names real jobs, and every ingest job but the logo refresh and the ECEPP files', () => {
+  it('names real jobs, and every ingest job but the logo refresh', () => {
     for (const name of AGGREGATE_JOBS) {
       expect(isJobName(name)).toBe(true);
     }
     expect(jobNamesOf('ingest').filter((name) => !AGGREGATE_JOBS.has(name))).toEqual([
-      'capture-ebrd-files',
       'refresh-source-logos',
     ]);
   });
 
   it('keeps the work Pintell still owns out of the switch', () => {
     const owned = ['fetch-document', 'process-upload', 'classify', 'mirror-pull'] as const;
-    for (const name of [...owned, 'capture-ebrd-files'] as const) {
+    for (const name of owned) {
       expect(AGGREGATE_JOBS.has(name)).toBe(false);
     }
   });

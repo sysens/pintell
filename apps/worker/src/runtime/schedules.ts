@@ -27,7 +27,8 @@ export interface ScheduleSyncResult {
 /**
  * Applies a plan with `upsertJobScheduler` (idempotent: every replica may run
  * it at boot, and the scheduler id is stable, so no duplicate is ever created)
- * and `removeJobScheduler` for entries switched off. `tunings` carry the
+ * and `removeJobScheduler` for entries switched off and for the schedulers of
+ * deleted jobs (`plan.retired`). `tunings` carry the
  * deployment's cadences and batch sizes; an upsert replaces a stored
  * scheduler's pattern, so a changed interval takes effect on the next boot.
  */
@@ -48,7 +49,7 @@ export async function applySchedulePlan(
     upserted.push(args.schedulerId);
   }
   const removed: string[] = [];
-  for (const entry of plan.remove) {
+  for (const entry of [...plan.remove, ...plan.retired]) {
     if (await queueFor(entry.queue).removeJobScheduler(entry.id)) {
       removed.push(entry.id);
     }

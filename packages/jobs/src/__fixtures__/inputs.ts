@@ -7,7 +7,6 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'sync-adb': { trigger: 'operator', pages: 3 },
   'sync-ebrd': { trigger: 'startup' },
   'sync-aiib': { trigger: 'startup' },
-  'capture-ebrd-files': { trigger: 'schedule' },
   'backfill-slice': {},
   'sync-project': { projectId: 'P123456' },
   'refresh-fx': { date: '2026-09-01' },

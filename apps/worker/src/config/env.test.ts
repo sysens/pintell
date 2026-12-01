@@ -150,7 +150,6 @@ describe('worker env', () => {
       focusCountryGroup: 'cis_plus',
       adbSync: true,
       ebrdSync: true,
-      ebrdFiles: false,
       aiibSync: true,
       backfill: true,
       harvest: true,

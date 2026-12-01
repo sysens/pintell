@@ -1,11 +1,5 @@
-import { digestIds } from './digest-ids.js';
 import { defineJob, type JobOverrides } from './job-definition.js';
-import {
-  captureEbrdFilesPayload,
-  syncAdbPayload,
-  syncAiibPayload,
-  syncEbrdPayload,
-} from './payloads/ingest.js';
+import { syncAdbPayload, syncAiibPayload, syncEbrdPayload } from './payloads/ingest.js';
 
 const listingBackoff: JobOverrides = {
   backoff: { type: 'exponential', delay: 180_000, jitter: 0.2 },
@@ -35,15 +29,5 @@ export const LISTING_JOBS = {
     payload: syncAiibPayload,
     dedupe: () => ['*'],
     overrides: listingBackoff,
-  }),
-  // docs/ECEPP-OPPORTUNITY.md, "Mirrored notices". Beside sync-ebrd on the
-  // ingest queue: one worker process holds one ECEPP session, and the account
-  // allows one at a time. The schedule is the retry, so a run that could not
-  // sign in is not repeated by BullMQ (each repeat asks for another emailed code).
-  'capture-ebrd-files': defineJob({
-    queue: 'ingest',
-    payload: captureEbrdFilesPayload,
-    dedupe: (p) => [p.noticeIds === undefined ? 'due' : digestIds(p.noticeIds)],
-    overrides: { attempts: 1 },
   }),
 };

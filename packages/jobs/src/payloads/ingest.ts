@@ -48,18 +48,6 @@ export const syncEbrdPayload = jobPayload({
   refreshProfiles,
 });
 
-/**
- * The section files of open EBRD notices, read behind ECEPP's sign-in and
- * linked to notices the mirror owns (docs/ECEPP-OPPORTUNITY.md, "Mirrored
- * notices"). Without `noticeIds` the worker takes the notices that are due;
- * with them, exactly those open notices, whenever they were last checked, and
- * even with `EBRD_FILES_ENABLED` off (an operator trying one notice first).
- */
-export const captureEbrdFilesPayload = jobPayload({
-  trigger: syncTriggerSchema,
-  noticeIds: z.array(entityIdSchema).min(1).max(50).optional(),
-});
-
 /** AIIB's whole procurement register is one ETag-revalidated static file. */
 export const syncAiibPayload = jobPayload({
   trigger: syncTriggerSchema,

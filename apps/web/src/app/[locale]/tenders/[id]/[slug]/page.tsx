@@ -73,7 +73,7 @@ export default async function TenderPage({ params }: Props) {
     <>
       <DetailHeader tender={tender} viewer={viewer} />
       <div className="bg-canvas flex-1">
-        <Container className="grid items-start gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:py-8 xl:grid-cols-[11rem_minmax(0,1fr)_20rem]">
+        <Container className="grid grid-cols-1 items-start gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:py-8 xl:grid-cols-[11rem_minmax(0,1fr)_20rem]">
           <OpportunityBody
             tender={tender}
             view={view}

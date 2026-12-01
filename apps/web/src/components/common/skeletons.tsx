@@ -76,7 +76,7 @@ export function DetailPageSkeleton() {
         </Container>
       </div>
       <div className="bg-canvas">
-        <Container className="grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Container className="grid grid-cols-1 gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex flex-col gap-5">
             <Skeleton className="h-64 w-full" />
             <Skeleton className="h-48 w-full" />

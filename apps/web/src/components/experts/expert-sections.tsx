@@ -172,7 +172,7 @@ export function SkillsSection({ expert }: { expert: Expert }) {
   }
   return (
     <DetailSection id="skills" title={t('skills')}>
-      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_16rem]">
         {terms.length === 0 ? null : (
           <div className="flex flex-wrap content-start gap-1.5">
             {terms.map((term) => (

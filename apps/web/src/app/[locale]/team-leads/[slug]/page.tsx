@@ -123,7 +123,7 @@ export default async function TeamLeadPage({ params }: Props) {
       />
       <div className="bg-background flex-1">
         <Container className="flex flex-col gap-5 pb-12 sm:pb-16">
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="flex min-w-0 flex-col gap-5">
               {lead.bio === null && lead.summary === null ? null : (
                 <DetailSection title={t('aboutTitle')}>

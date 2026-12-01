@@ -9,7 +9,7 @@ export default function Loading() {
     <div className="flex-1" aria-busy="true">
       <div className="relative isolate border-b">
         <div aria-hidden="true" className="bg-dot-grid absolute inset-0 -z-10" />
-        <Container className="grid gap-12 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:py-20 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+        <Container className="grid grid-cols-1 gap-12 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:py-20 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
           <div className="flex flex-col gap-6">
             <Skeleton className="h-6 w-56 rounded-full" />
             <Skeleton className="h-14 w-full max-w-2xl" />

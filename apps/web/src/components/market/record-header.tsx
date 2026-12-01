@@ -38,6 +38,16 @@ const FACT_COLUMNS: Readonly<Record<number, string>> = {
   6: 'sm:grid-cols-3 xl:grid-cols-6',
 };
 
+/**
+ * The stage's cells carry their values in the wide face, which needs room: at
+ * most three to a row, two below lg, one on a narrow phone.
+ */
+const STAGE_COLUMNS: Readonly<Record<number, string>> = {
+  2: 'min-[26rem]:grid-cols-2',
+  3: 'min-[26rem]:grid-cols-2 lg:grid-cols-3',
+  4: 'min-[26rem]:grid-cols-2 xl:grid-cols-4',
+};
+
 /** How a record's title block is drawn: on the white band, or on the black stage. */
 export type RecordTone = 'light' | 'stage';
 
@@ -61,15 +71,21 @@ export function RecordFacts({
   }
   const columns = FACT_COLUMNS[facts.length] ?? 'sm:grid-cols-3';
   if (tone === 'stage') {
+    const stageColumns = STAGE_COLUMNS[facts.length] ?? 'min-[26rem]:grid-cols-2 lg:grid-cols-3';
     return (
-      <dl aria-label={label === '' ? undefined : label} className={cn('grid grid-cols-2', columns)}>
+      <dl
+        aria-label={label === '' ? undefined : label}
+        className={cn('grid grid-cols-1', stageColumns)}
+      >
         {facts.map((fact) => (
+          // The value's size follows its own cell (a container), not the screen: a country, a
+          // sum or a company name of any length fits, and a word longer than the cell breaks.
           <div
             key={fact.id}
-            className="corner-ticks -mr-px -mb-px flex min-w-0 flex-col gap-3 p-4 sm:p-5"
+            className="corner-ticks @container -mr-px -mb-px flex min-w-0 flex-col gap-3 p-4 sm:p-5"
           >
             <dt className="label-mono text-muted-foreground order-2">{fact.label}</dt>
-            <dd className="text-display text-heading order-1 text-[2rem] leading-none tabular-nums sm:text-[2.5rem]">
+            <dd className="text-display text-heading order-1 text-[length:clamp(1.125rem,8cqi,2.5rem)] leading-[1.05] break-words tabular-nums">
               {fact.value ?? <span className="text-muted-foreground">—</span>}
             </dd>
           </div>

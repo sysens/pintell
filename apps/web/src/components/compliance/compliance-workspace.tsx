@@ -110,7 +110,7 @@ export function ComplianceWorkspace({
       </div>
       <SourceStrip tenderId={tenderId} />
       <AnalysisCard tenderId={tenderId} />
-      <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="flex min-w-0 flex-col gap-5">
           {data === undefined ? (
             assessment.error === null ? (

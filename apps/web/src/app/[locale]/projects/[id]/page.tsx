@@ -168,7 +168,7 @@ export default async function ProjectPage({ params }: Props) {
         ]}
       />
       <div className="bg-background flex-1">
-        <Container className="grid items-start gap-5 pb-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:pb-16">
+        <Container className="grid grid-cols-1 items-start gap-5 pb-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:pb-16">
           <div className="flex min-w-0 flex-col gap-5">
             <PanelFrame
               id="project-notices"

@@ -80,6 +80,7 @@ export const webChatUz = {
     open: '“{title}” ni javob yonida ochish',
     record: 'tenderga oʻtish',
     recordList: 'ochiq tenderlarga oʻtish',
+    recordRadar: 'tenderning xavf signallariga oʻtish',
   },
   dock: {
     title: 'Manba',

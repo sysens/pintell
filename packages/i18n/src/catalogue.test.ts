@@ -211,4 +211,9 @@ describe('decision card messages', () => {
     expect(Object.keys(decision.gateReason).sort()).toEqual([...contracts.GATE_REASONS].sort());
     expect(Object.keys(decision.advice).sort()).toEqual([...contracts.RECOMMENDATIONS].sort());
   });
+
+  it('asks the buyer a question for every radar check', () => {
+    const { question } = CANONICAL_MESSAGES.webCompliance.decision.radar;
+    expect(Object.keys(question).sort()).toEqual([...contracts.RADAR_CODES].sort());
+  });
 });

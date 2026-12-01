@@ -6,6 +6,7 @@ import { silentLog } from '../../../common/logging/log-sink.js';
 import { loadModelConfig } from '../../models/model-config.js';
 import { ModelRuntime } from '../../models/model-runtime.js';
 import { QuotaLedger, type ScriptedClaude } from '../../models/testing/claude-fakes.js';
+import { FixedRadar } from '../../radar/testing/radar-fakes.js';
 import { ChatMemory } from '../chat-memory.service.js';
 import { ChatOrchestrator } from '../chat-orchestrator.js';
 import type { PreparedTurn } from '../chat-turn.js';
@@ -58,6 +59,8 @@ export interface ChatHarness {
   readonly retriever: FakeRetriever;
   readonly cache: FakeAnswerCache;
   readonly records: FakeRecords;
+  /** The scoped tender's radar; `unsupported` unless a test sets it. */
+  readonly radar: FixedRadar;
   readonly conversations: FakeConversations;
   readonly ledger: QuotaLedger;
   orchestrator(
@@ -72,6 +75,8 @@ export function chatHarness(): ChatHarness {
   const retriever = new FakeRetriever();
   const cache = new FakeAnswerCache();
   const records = new FakeRecords();
+  const radar = new FixedRadar();
+  radar.response = { state: 'unsupported' };
   const conversations = new FakeConversations();
   const ledger = new QuotaLedger();
   retriever.response = {
@@ -82,6 +87,7 @@ export function chatHarness(): ChatHarness {
     retriever,
     cache,
     records,
+    radar,
     conversations,
     ledger,
     orchestrator(claude, options = {}) {
@@ -96,6 +102,7 @@ export function chatHarness(): ChatHarness {
         runtime,
         retriever,
         records,
+        radar,
         memory,
         new ChatWriter(runtime, ledger, memory, silentLog),
         silentLog,

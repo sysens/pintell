@@ -231,6 +231,7 @@ export { BANK_ELIGIBILITY, BANK_REGISTRATION, MEMBERS_REVIEWED_ON } from './gate
 export { combineMemberGates } from './gates/combine.js';
 export { countryCode } from './gates/countries.js';
 export { type CardCriterion, decisionCard, type DecisionInput } from './gates/decision.js';
+export { decisionRadar } from './gates/decision-radar.js';
 export {
   type GateInput,
   type GateScreening,

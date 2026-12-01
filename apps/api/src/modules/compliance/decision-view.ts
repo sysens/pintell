@@ -1,4 +1,4 @@
-import type { DecisionCard, OrganizationKind } from '@pintell/contracts';
+import type { DecisionCard, DecisionRadar, OrganizationKind } from '@pintell/contracts';
 import {
   type Bid,
   combineMemberGates,
@@ -13,7 +13,8 @@ import type { NoticeFacts } from './requirements.repository.js';
 
 /**
  * The decision card of the assessment (M3 §4): the system gates read against
- * every member of the bid, and the counted criteria by tier. None before anything
+ * every member of the bid, the counted criteria by tier, and the risk radar's
+ * questions for the buyer (null when it could not be read). None before anything
  * was extracted: a card of gates alone would advise on criteria nobody read.
  */
 export function decisionFor(
@@ -23,6 +24,7 @@ export function decisionFor(
   bidderKind: OrganizationKind | null,
   now: Date,
   screening: GateScreening | null = null,
+  radar: DecisionRadar | null = null,
 ): DecisionCard | null {
   if (run.final.status === 'unrated') {
     return null;
@@ -53,5 +55,5 @@ export function decisionFor(
       verdict: entry.result.verdict,
       unknownReason: entry.result.verdict === 'unknown' ? entry.result.unknownReason : null,
     }));
-  return decisionCard({ gates, criteria, tenderRules: notice.tenderRules });
+  return decisionCard({ gates, criteria, tenderRules: notice.tenderRules, radar });
 }

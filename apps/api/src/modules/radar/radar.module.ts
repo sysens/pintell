@@ -13,5 +13,7 @@ import { RadarService } from './radar.service.js';
 @Module({
   controllers: [RadarController, ProjectRadarController, CompanyRadarController],
   providers: [RadarRepository, RadarService, CompanyRadarRepository, CompanyRadarService],
+  // The decision card and the tender chat read a notice's radar as its page does.
+  exports: [RadarService],
 })
 export class RadarModule {}

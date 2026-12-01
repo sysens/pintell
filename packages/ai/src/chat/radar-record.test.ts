@@ -1,0 +1,152 @@
+import type { RadarResult, TenderRadarResponse } from '@pintell/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { buildChatRequest } from './build-request.js';
+import { RADAR_RECORD_MAX_CHARS, radarRecord } from './radar-record.js';
+import { CHAT_SYSTEM_PROMPT } from './system-prompt.js';
+
+const AWARD_URL =
+  'https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00412999';
+
+const result = (overrides: Partial<RadarResult>): RadarResult => ({
+  code: 'deadline_text',
+  scope: 'notice',
+  basis: 'fact',
+  outcome: 'clear',
+  severity: null,
+  reason: null,
+  checked: {},
+  findings: [],
+  ...overrides,
+});
+
+const singleBid = result({
+  code: 'single_bid',
+  scope: 'award',
+  basis: 'rule',
+  outcome: 'signal',
+  severity: 'medium',
+  findings: [
+    {
+      kind: 'single_bid',
+      severity: 'medium',
+      confidence: 'verified',
+      facts: { winner: 'Royal Dizayn', method: 'RFB', usd: 1_200_000 },
+      evidence: [
+        {
+          kind: 'award_text',
+          quote: 'Bidder Name: Royal Dizayn  Evaluated Bid Price: USD 1,200,000',
+          highlights: ['Royal Dizayn'],
+          noticeId: 'OP00412999',
+          url: AWARD_URL,
+          locator: null,
+          page: null,
+        },
+      ],
+    },
+  ],
+});
+
+const shortPeriod = result({
+  code: 'submission_period',
+  basis: 'rule',
+  outcome: 'signal',
+  severity: 'high',
+  findings: [
+    {
+      kind: 'submission_period_short',
+      severity: 'high',
+      confidence: 'verified',
+      facts: { businessDays: 4, minimum: 10, published: '2026-09-07' },
+      evidence: [],
+    },
+  ],
+});
+
+const ready = (results: RadarResult[]): TenderRadarResponse => ({
+  state: 'ready',
+  computedAt: '2026-12-01T05:17:00.000Z',
+  rulesVersion: 2,
+  projectId: 'P162263',
+  results,
+  sources: {
+    noticesCompared: 3,
+    awardsCompared: 2,
+    sanctionsFetchedAt: null,
+    isrDate: null,
+    isrSequence: null,
+    panelFetchedAt: null,
+  },
+});
+
+describe('radarRecord', () => {
+  it('lists every signal worst first with its facts, quote and link, and closes the list', () => {
+    const missing = result({
+      code: 'isr_rating',
+      scope: 'project',
+      outcome: 'not_checked',
+      reason: 'no_isr',
+    });
+    const record = radarRecord('OP00463901', ready([singleBid, result({}), shortPeriod, missing]));
+    expect(record).toMatchObject({ noticeId: 'OP00463901', section: 'radar' });
+    const { content } = record;
+    expect(content.indexOf('[high] submission_period')).toBeLessThan(
+      content.indexOf('[medium] single_bid'),
+    );
+    expect(content).toContain('businessDays=4; minimum=10; published=2026-09-07.');
+    expect(content).toContain(
+      `"Bidder Name: Royal Dizayn Evaluated Bid Price: USD 1,200,000" — ${AWARD_URL}`,
+    );
+    expect(content).toContain('never a finding of wrongdoing');
+    expect(content).toContain('No other check raised a signal.');
+    expect(content).toContain('Ran and found nothing (1): deadline_text.');
+    expect(content).toContain('so not clean (1): isr_rating (no_isr).');
+  });
+
+  it('says the radar found nothing only when it ran', () => {
+    const { content } = radarRecord('OP00463901', ready([result({})]));
+    expect(content).toContain('No check raised a signal.');
+    expect(content).not.toContain('Signals raised');
+  });
+
+  it('says a pending or unsupported radar did not check the tender, never that it is clean', () => {
+    const pending = radarRecord('OP00463901', { state: 'pending' }).content;
+    expect(pending).toContain('has not checked OP00463901');
+    expect(pending).toContain('not a clean result');
+    const unsupported = radarRecord('OP00463901', { state: 'unsupported' }).content;
+    expect(unsupported).toContain('World Bank notices only');
+    expect(unsupported).toContain('says nothing about risk');
+  });
+
+  it('summarises a heavily flagged tender within its budget, naming what it left out', () => {
+    const long = 'x'.repeat(400);
+    const many = Array.from({ length: 40 }, (_, index) =>
+      result({
+        ...singleBid,
+        findings: singleBid.findings.map((finding) => ({
+          ...finding,
+          facts: { note: `${long}${String(index)}` },
+        })),
+      }),
+    );
+    const { content } = radarRecord('OP00463901', ready(many));
+    expect(content.length).toBeLessThanOrEqual(RADAR_RECORD_MAX_CHARS);
+    expect(content).toMatch(/…and \d+ more signals \(single_bid/u);
+  });
+
+  it('reaches the model as a numbered record under the rule that keeps signals questions', () => {
+    const built = buildChatRequest({
+      question: 'Is there anything risky about this tender?',
+      passages: [],
+      records: [radarRecord('OP00463901', ready([shortPeriod]))],
+      localeHint: 'en',
+    });
+    expect(JSON.stringify(built.request.messages)).toContain(
+      '[0] (record — OP00463901 — Risk radar of this tender',
+    );
+    expect(CHAT_SYSTEM_PROMPT).toContain('never findings of wrongdoing');
+    expect(CHAT_SYSTEM_PROMPT).toContain(
+      'Present something as a risk signal only if that record lists it',
+    );
+  });
+});

@@ -58,6 +58,7 @@ export {
   SELECTION_OVERFETCH,
   wordOverlap,
 } from './selection.js';
+export { RADAR_RECORD_MAX_CHARS, radarRecord } from './radar-record.js';
 export {
   assembleSources,
   type ChatPassage,

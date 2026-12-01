@@ -130,6 +130,17 @@ level ("Risk: High") linking to that block; the project page shows the project's
 and the company page the company's. Messages are in
 `packages/i18n/src/messages/enums/radar*.ts` and `web-tenders/radar.*.ts`.
 
+The decision card of the compliance check (`POST /v1/tenders/:id/assessment`,
+`decision.radar`) reads the same view: high and medium signals are listed as questions to
+put to the buyer, each with its worst finding and a link to this block, and they turn a
+"submit" into "ask the client before you submit" — never anything stronger, and advice
+that already asks something of the firm stands. `pending`, `unsupported` and a radar that
+could not be read are said as such, never as "no risk". The tender chat gets the radar as
+a citable record (`packages/ai/src/chat/radar-record.ts`: every signal with its facts, a
+quote and its link, the clear and unchecked checks by name, or the pending/unsupported
+state); its citation leads to this block, and the prompt (v8) keeps the model to the
+signals the record lists and to the radar's framing.
+
 ## Verification
 
 Ten tenders TenderRadar shipped as samples (OP00438519, OP00453992, OP00460945,

@@ -1,4 +1,4 @@
-import type { ChunkSourceType } from '@pintell/contracts';
+import type { ChunkSourceType, RecordSection } from '@pintell/contracts';
 
 import { compressPassage, PASSAGE_MAX_CHARS } from './compress.js';
 
@@ -25,6 +25,8 @@ export interface ChatRecord {
   noticeId: string | null;
   title: string;
   content: string;
+  /** The part of the tender page the record speaks for, where its citation leads; absent for the page. */
+  section?: RecordSection;
 }
 
 export type ChatSource = ({ kind: 'passage' } & ChatPassage) | ({ kind: 'record' } & ChatRecord);

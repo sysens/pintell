@@ -1,10 +1,12 @@
 import type { AssessedRequirement, Assessment, DecisionCard as Decision } from '@pintell/contracts';
 import { fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithIntl } from '@/testing/render';
 
 import { DecisionCard } from './decision-card';
+
+vi.mock('@/i18n/navigation', () => import('@/testing/navigation-mock'));
 
 function requirement(id: string, en: string): AssessedRequirement {
   return {
@@ -92,7 +94,9 @@ const DECISION: Decision = {
 };
 
 function renderCard(decision: Decision = DECISION) {
-  return renderWithIntl(<DecisionCard decision={decision} groups={GROUPS} />);
+  return renderWithIntl(
+    <DecisionCard decision={decision} groups={GROUPS} radarHref="/tenders/OP00001/x#radar" />,
+  );
 }
 
 describe('DecisionCard', () => {

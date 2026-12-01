@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { retrievalQuery, selectPassages } from '@pintell/ai/chat';
-import type {
-  ChatAnswer,
-  ChatSource,
-  ChatStreamEvent,
-  ChatUnansweredReason,
+import { type ChatRecord, radarRecord, retrievalQuery, selectPassages } from '@pintell/ai/chat';
+import {
+  type ChatAnswer,
+  type ChatSource,
+  type ChatStreamEvent,
+  type ChatUnansweredReason,
+  ensureError,
 } from '@pintell/contracts';
 import {
   type AnswerScope,
@@ -19,6 +20,7 @@ import { InjectPinoLogger } from 'nestjs-pino';
 import { AppError } from '../../common/errors/app-error.js';
 import type { LogSink } from '../../common/logging/log-sink.js';
 import { ModelRuntime } from '../models/model-runtime.js';
+import { RadarService } from '../radar/radar.service.js';
 import { logRetrievalFailures } from '../search/search.service.js';
 import { ChatMemory, type FinishedAnswer, NO_USAGE } from './chat-memory.service.js';
 import {
@@ -70,6 +72,7 @@ export class ChatOrchestrator {
     private readonly runtime: ModelRuntime,
     private readonly retriever: Retriever,
     private readonly records: RecordSources,
+    private readonly radar: RadarService,
     private readonly memory: ChatMemory,
     private readonly writer: ChatWriter,
     @InjectPinoLogger(ChatOrchestrator.name) private readonly logger: LogSink,
@@ -160,16 +163,20 @@ export class ChatOrchestrator {
       );
     }
     const passages = reranked.items;
-    const live = await this.records.forChat({
-      noticeId: turn.noticeId,
-      ...(category === null ? {} : { category }),
-    });
+    const [live, radar] = await Promise.all([
+      this.records.forChat({
+        noticeId: turn.noticeId,
+        ...(category === null ? {} : { category }),
+      }),
+      this.radarRecord(turn.noticeId),
+    ]);
     for (const error of live.errors) {
       this.logger.warn({ err: error }, 'chat record lookup failed; answering without it');
     }
+    const records = radar === null ? live.records : [...live.records, radar];
     const sources = [
       ...passages.map((hit, index) => toChatSource(hit, index)),
-      ...live.records.map((record, index) => recordSource(record, passages.length + index)),
+      ...records.map((record, index) => recordSource(record, passages.length + index)),
     ];
     yield stage('reading', { sources: passages.length });
     const base = { retrieval: retrieved.mode, degradedReason: retrieved.degradedReason };
@@ -198,7 +205,7 @@ export class ChatOrchestrator {
         client: turn.client,
         hold,
         passages,
-        records: live.records,
+        records,
         sources,
         scope,
         embedding,
@@ -207,5 +214,26 @@ export class ChatOrchestrator {
       signal,
       progress,
     );
+  }
+
+  /**
+   * The scoped tender's risk radar as a record, as its page shows it: current
+   * rules only, pending and unsupported stated rather than left out (an absent
+   * radar would read as a clean one). Like the other records it is optional
+   * to the answer: a failed read costs the record, not the reply.
+   */
+  private async radarRecord(noticeId: string | null): Promise<ChatRecord | null> {
+    if (noticeId === null) {
+      return null;
+    }
+    try {
+      return radarRecord(noticeId, await this.radar.forNotice(noticeId));
+    } catch (error) {
+      this.logger.warn(
+        { err: ensureError(error), noticeId },
+        'chat radar lookup failed; answering without it',
+      );
+      return null;
+    }
   }
 }

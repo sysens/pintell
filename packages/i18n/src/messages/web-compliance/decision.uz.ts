@@ -1,4 +1,5 @@
 import type { LocaleMessages } from '../../types.js';
+import { decisionRadarUz } from './decision-radar.uz.js';
 import type { complianceDecisionEn } from './decision.en.js';
 
 export const complianceDecisionUz = {
@@ -108,6 +109,7 @@ export const complianceDecisionUz = {
       showQuotes: 'Tender matnini koʻrsatish ({count})',
       hideQuotes: 'Tender matnini yashirish',
     },
+    radar: decisionRadarUz,
     disclaimer:
       'Faqat maʼlumot uchun: REOI matni bilan solishtirib tekshiring. Ariza uchun javobgarlik firmangizda. Gʻalaba ehtimoli koʻrsatilmaydi: qisqa roʻyxat profillari bizga nomaʼlum boʻlgan firmalarni solishtiradi.',
   },

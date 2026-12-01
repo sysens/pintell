@@ -80,6 +80,7 @@ export const webChatEn = {
     open: 'open “{title}” beside the answer',
     record: 'go to the tender',
     recordList: 'go to the open tenders',
+    recordRadar: 'go to the tender’s risk signals',
   },
   dock: {
     title: 'Source',

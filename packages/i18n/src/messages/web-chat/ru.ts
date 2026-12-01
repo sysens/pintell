@@ -80,6 +80,7 @@ export const webChatRu = {
     open: 'открыть «{title}» рядом с ответом',
     record: 'перейти к тендеру',
     recordList: 'перейти к открытым тендерам',
+    recordRadar: 'перейти к сигналам риска тендера',
   },
   dock: {
     title: 'Источник',

@@ -184,6 +184,19 @@ describe('reading a document in parts', () => {
     expect(reading.output.scopeSummary).toEqual(SUMMARY);
   });
 
+  it('asks a whole document for no summary when the caller keeps none', async () => {
+    const client = new ScriptedClaude([requirements(), positions(), selection()]);
+    await readDocument(compiled(client), {
+      plan: planDocument(SOURCE.sourceText),
+      roleSlugs: ROLES,
+      withScopeSummary: false,
+    });
+    expect(client.calls).toBe(3);
+    expect(lists(client, 2)).toContain('evaluationCriteria');
+    expect(lists(client, 2)).not.toContain('scopeSummary');
+    expect(client.userText(2)).toContain('This call does not ask for a scope summary.');
+  });
+
   it('reads every chunk with three requests and merges what they repeat', async () => {
     const client = new ScriptedClaude([
       requirements(),

@@ -161,6 +161,8 @@ export class ExtractUploadHandler {
       layers: ['L3'],
       createdAt: this.clock.now(),
     });
+    // A private upload keeps no scope summary (the notice's own is public), so none is asked for.
+    const withSummary = false;
     let write: RunWrite;
     try {
       const result = await runPipeline({
@@ -175,6 +177,7 @@ export class ExtractUploadHandler {
         extractor: this.extractor,
         signal: context.signal,
         onLayerFailure: layerAlerts(this.reporter, payload.noticeId, context),
+        withSummary,
       });
       write = buildRunWrite(result, {
         noticeId: payload.noticeId,
@@ -185,7 +188,7 @@ export class ExtractUploadHandler {
         },
         knownRoles: new Set(roleSlugs),
         finishedAt: this.clock.now(),
-        withSummary: false,
+        withSummary,
         stats: { reason: 'upload', seedKeys: seeds.keys.size + seeds.ruleKeys.size },
       });
     } catch (caught) {

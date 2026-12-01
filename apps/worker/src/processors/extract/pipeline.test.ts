@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   answer,
+  askedOf,
   emptyReply,
   EXPERIENCE_QUOTE,
   NOTICE_BODY,
@@ -81,6 +82,25 @@ describe('runPipeline', () => {
     // Each of the three requests read its own cached prompt.
     expect(result.readings[0]?.cacheReadTokens).toBe(PARTS * 400);
     expect(report?.usage.inputTokens).toBe(PARTS * 1000);
+  });
+
+  it('asks for the summary once, and not at all where the pass keeps none', async () => {
+    const asked = async (withSummary: boolean | undefined) => {
+      const claude = new ScriptedClaude(
+        answer({ requirements: [requirementRow('general_experience_years', EXPERIENCE_QUOTE)] }),
+      );
+      await runPipeline({
+        ...base,
+        layers: ['L1', 'L2'],
+        extractor: extractorFor(claude),
+        withSummary,
+      });
+      expect(claude.requests).toHaveLength(PARTS);
+      return claude.requests.flatMap(askedOf).filter((list) => list === 'scopeSummary').length;
+    };
+    expect(await asked(undefined)).toBe(1);
+    expect(await asked(true)).toBe(1);
+    expect(await asked(false)).toBe(0);
   });
 
   it('spends nothing on a body with no requirement language', async () => {

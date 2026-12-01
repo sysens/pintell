@@ -44,6 +44,13 @@ export interface RunnerOptions {
   readonly onInterrupted?: ((layer: ModelLayer) => void) | undefined;
   /** What documents are read for: everything (the default) or the expert positions alone. */
   readonly answer?: ExtractionAnswer | undefined;
+  /** False where the pass stores no scope summary, so none is paid for; asked for by default. */
+  readonly withSummary?: boolean | undefined;
+}
+
+/** The summary option of a request: left to the extractor's default unless the pass keeps none. */
+function summaryOption(options: RunnerOptions): { withScopeSummary?: false } {
+  return options.withSummary === false ? { withScopeSummary: false } : {};
 }
 
 /**
@@ -147,6 +154,7 @@ async function readNoticeBody(
       keys: options.keys,
       excludeKeys: [...call.excludeKeys],
       referenceYear: call.referenceYear,
+      ...summaryOption(options),
     },
     signalOption(options.signal),
   );
@@ -223,6 +231,7 @@ async function readLinkedDocument(
       keys: options.keys,
       excludeKeys: [...call.excludeKeys],
       ...(options.answer === undefined ? {} : { answer: options.answer }),
+      ...summaryOption(options),
     },
     signalOption(options.signal),
   );

@@ -19,6 +19,12 @@ export interface DocumentReadRequest {
   keys?: KeyCatalogue;
   /** What is asked of every chunk: everything (the default) or one part of it. */
   answer?: ExtractionAnswer;
+  /**
+   * Ask for the scope summary. Left out, a document read whole is asked for
+   * one and a chunk is not (`ExtractionRequest.withScopeSummary`); false
+   * where the caller keeps no summary, which then costs nothing.
+   */
+  withScopeSummary?: boolean;
 }
 
 export interface DocumentReading {
@@ -75,6 +81,9 @@ export async function readDocument(
         excludeKeys: request.excludeKeys ?? [],
         ...(request.keys === undefined ? {} : { keys: request.keys }),
         ...(request.answer === undefined ? {} : { answer: request.answer }),
+        ...(request.withScopeSummary === undefined
+          ? {}
+          : { withScopeSummary: request.withScopeSummary }),
         chunk: plan.wholeDocument ? null : { index: chunk.index, total: chunk.total },
       },
       options,

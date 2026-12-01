@@ -47,9 +47,45 @@ const interruptedLayersColumn = sql<
 >`jsonb_path_query_array(${extractionRuns.stats}, '$.interruptedLayers[*]')`;
 
 /**
+ * Failure reasons that are the model account's, not the tender's: no balance,
+ * a revoked key, a key without access. A layer refused for one of these was
+ * never tried on the tender, and every notice is refused the same way until
+ * the account is put right.
+ */
+export const ACCOUNT_REFUSALS = [
+  'payment_required',
+  'authentication',
+  'permission_denied',
+] as const;
+
+/** A layer's or run's error as the worker writes it: the reason, a colon, the detail. */
+const ACCOUNT_REFUSAL = new RegExp(`(?:^|: )(?:${ACCOUNT_REFUSALS.join('|')}): `);
+
+/** Whether a run's or layer's error says the account was refused (`L2: payment_required: 402 …`). */
+export function isAccountRefusal(error: string | null): boolean {
+  return error !== null && ACCOUNT_REFUSAL.test(error);
+}
+
+/**
+ * The run's layers the account was refused at (`stats.layers[].error` starting
+ * with an `ACCOUNT_REFUSALS` reason). Counted like an interruption: from
+ * 2026-11-24 to 2026-12-01 the model gateway answered every request "402
+ * insufficient balance", each hourly sweep wrote a failed run, and three of
+ * them left a notice `exhausted` (about 60 open tenders, never read again).
+ */
+const refusedLayersColumn = sql<string[] | null>`(
+  select coalesce(jsonb_agg(entry ->> 'layer'), '[]'::jsonb)
+  from jsonb_array_elements(
+    case when jsonb_typeof(${extractionRuns.stats} -> 'layers') = 'array'
+      then ${extractionRuns.stats} -> 'layers' else '[]'::jsonb end
+  ) as entry
+  where entry ->> 'error' ~ ${`^(${ACCOUNT_REFUSALS.join('|')}): `}
+)`;
+
+/**
  * A run as the read history counts it. A layer that was cut off is neither
- * read nor tried — the shutdown or the ceiling stopped it, not the tender —
- * so it never brings a notice closer to `exhausted`; a run with nothing else
+ * read nor tried — the shutdown, the ceiling or a refused account stopped it,
+ * not the tender — so it never brings a notice closer to `exhausted`; a run with nothing else
  * drops out of the history entirely. What its other layers read still
  * counts, and when the cut was the run's only trouble those layers count as
  * cleanly read (a rule pass that found nothing is not a failed one).
@@ -91,6 +127,7 @@ export async function publicExtractionRuns(
       createdAt: extractionRuns.createdAt,
       failed: failedLayersColumn,
       interrupted: interruptedLayersColumn,
+      refused: refusedLayersColumn,
     })
     .from(extractionRuns)
     .where(
@@ -100,11 +137,10 @@ export async function publicExtractionRuns(
         eq(extractionRuns.purpose, 'extraction'),
       ),
     );
-  return rows.flatMap(({ failed, interrupted, ...run }) => {
-    const counted = countedRun(
-      { ...run, failedLayers: failedLayers(failed) },
-      failedLayers(interrupted),
-    );
+  return rows.flatMap(({ failed, interrupted, refused, ...run }) => {
+    const counted = countedRun({ ...run, failedLayers: failedLayers(failed) }, [
+      ...new Set([...failedLayers(interrupted), ...failedLayers(refused)]),
+    ]);
     return counted === null ? [] : [counted];
   });
 }

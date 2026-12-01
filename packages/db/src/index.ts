@@ -49,9 +49,11 @@ export {
   STALE_SPEND_HOLD_AGE_MS,
 } from './queries/spend-holds.js';
 export {
+  ACCOUNT_REFUSALS,
   countedRun,
   failedLayers,
   failedLayersColumn,
+  isAccountRefusal,
   latestUsableDocumentFetches,
   publicExtractionRuns,
   type StoredExtractionRun,

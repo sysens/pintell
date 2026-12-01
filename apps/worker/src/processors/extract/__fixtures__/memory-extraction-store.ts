@@ -6,7 +6,7 @@ import {
   type ExtractionRunStatus,
   type JsonObject,
 } from '@pintell/contracts';
-import { countedRun } from '@pintell/db';
+import { countedRun, isAccountRefusal } from '@pintell/db';
 import { isCompletedRun, layerLabel, type RunRecord } from '@pintell/domain/compliance';
 import { z } from 'zod';
 
@@ -44,10 +44,14 @@ function failedOf(run: StoredRun): ExtractionLayer[] {
     : [];
 }
 
-/** As the database reads them from `stats`: the layers cut off rather than tried. */
+/** As the database reads them from `stats`: the layers cut off, or refused for the account, rather than tried. */
 function interruptedOf(run: StoredRun): ExtractionLayer[] {
   const layers = layerList.safeParse(run.write?.run.stats.interruptedLayers ?? []);
-  return layers.success ? layers.data : [];
+  const reports = layerReports.safeParse(run.write?.run.stats.layers ?? []);
+  const refused = reports.success
+    ? reports.data.flatMap((report) => (isAccountRefusal(report.error) ? [report.layer] : []))
+    : [];
+  return [...new Set([...(layers.success ? layers.data : []), ...refused])];
 }
 
 export interface SentNotification {

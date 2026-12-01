@@ -157,4 +157,22 @@ export class DrizzleMirrorStore extends MirrorStore {
       );
     return rows.map((row) => row.id);
   }
+
+  async radarTargets(
+    noticeIds: readonly string[],
+  ): Promise<{ projectIds: string[]; noticeIds: string[] }> {
+    if (noticeIds.length === 0) {
+      return { projectIds: [], noticeIds: [] };
+    }
+    const rows = await this.db
+      .select({ id: notices.id, projectId: notices.projectId })
+      .from(notices)
+      .where(and(inArray(notices.id, [...noticeIds]), eq(notices.source, 'worldbank')));
+    return {
+      projectIds: [
+        ...new Set(rows.flatMap((row) => (row.projectId === null ? [] : [row.projectId]))),
+      ],
+      noticeIds: rows.filter((row) => row.projectId === null).map((row) => row.id),
+    };
+  }
 }

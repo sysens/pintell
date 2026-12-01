@@ -7,3 +7,4 @@ export * from './list.js';
 export * from './projects.js';
 export * from './stats.js';
 export * from './team-leads.js';
+export * from './radar.js';

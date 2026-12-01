@@ -24,6 +24,7 @@ const NO_PANELS: MemberPanels = {
   experts: null,
   documents: null,
   project: null,
+  radar: null,
 };
 
 describe('opportunityView', () => {

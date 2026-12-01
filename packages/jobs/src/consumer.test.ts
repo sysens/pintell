@@ -70,7 +70,14 @@ describe('job routing', () => {
       harvest: ['discover-links', 'fetch-document', 'process-upload'],
       extract: ['extract-notice', 'extract-upload', 'summarise-notice', 'judge-similarity'],
       index: ['index-notice', 'index-document', 'compute-neighbours'],
-      enrich: ['classify', 'parse-awards', 'enrich-websites', 'enrich-team-leads'],
+      enrich: [
+        'classify',
+        'parse-awards',
+        'enrich-websites',
+        'enrich-team-leads',
+        'radar-project',
+        'radar-sweep',
+      ],
       notify: [
         'operator-new-organization',
         'saved-search-digest',

@@ -19,6 +19,15 @@ import {
   EnrichWebsitesHandler,
   WebsiteStore,
 } from './enrich-websites.handler.js';
+import type { WorkerSettings } from '../../config/env.js';
+import { WORKER_SETTINGS } from '../../infra/tokens.js';
+import { RadarProjectHandler } from '../radar/radar-project.handler.js';
+import { HttpRadarSources, RadarSources } from '../radar/radar-sources.js';
+import {
+  RadarNoticesHandler,
+  RadarSweepHandler,
+  RefreshPanelCasesHandler,
+} from '../radar/radar-sweeps.handler.js';
 import { ParseAwardsHandler } from './parse-awards.handler.js';
 import {
   DrizzleProjectSweepStore,
@@ -37,6 +46,10 @@ export class EnrichProcessor implements QueueProcessor {
     projects: SyncProjectsHandler,
     websites: EnrichWebsitesHandler,
     teamLeads: EnrichTeamLeadsHandler,
+    radarProject: RadarProjectHandler,
+    radarNotices: RadarNoticesHandler,
+    radarSweep: RadarSweepHandler,
+    panelCases: RefreshPanelCasesHandler,
   ) {
     this.handlers = queueProcessor('enrich', {
       classify: (payload, context) => classify.handle(payload, context),
@@ -44,11 +57,15 @@ export class EnrichProcessor implements QueueProcessor {
       'sync-projects': (payload, context) => projects.handle(payload, context),
       'enrich-websites': (payload, context) => websites.handle(payload, context),
       'enrich-team-leads': (payload, context) => teamLeads.handle(payload, context),
+      'radar-project': (payload, context) => radarProject.handle(payload, context),
+      'radar-notices': (payload) => radarNotices.handle(payload),
+      'radar-sweep': (payload, context) => radarSweep.handle(payload, context),
+      'refresh-panel-cases': (payload, context) => panelCases.handle(payload, context),
     }).handlers;
   }
 }
 
-/** Classification, award parsing and contact enrichment (L-10..L-16). */
+/** Classification, award parsing, contact enrichment (L-10..L-16) and the tender risk radar. */
 @Module({
   providers: [
     { provide: ClassifyStore, useClass: DrizzleClassifyStore },
@@ -61,6 +78,15 @@ export class EnrichProcessor implements QueueProcessor {
     SyncProjectsHandler,
     EnrichWebsitesHandler,
     EnrichTeamLeadsHandler,
+    {
+      provide: RadarSources,
+      useFactory: (settings: WorkerSettings) => new HttpRadarSources(settings.userAgent),
+      inject: [WORKER_SETTINGS],
+    },
+    RadarProjectHandler,
+    RadarNoticesHandler,
+    RadarSweepHandler,
+    RefreshPanelCasesHandler,
     EnrichProcessor,
     { provide: queueProcessorToken('enrich'), useExisting: EnrichProcessor },
   ],

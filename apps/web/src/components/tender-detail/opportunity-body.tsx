@@ -22,6 +22,7 @@ import { MemberTools } from './member-tools';
 import { OriginalNoticeBlock } from './original-notice-block';
 import { PreviewGate } from './preview-gate';
 import { ProjectCard } from './project-card';
+import { RadarBlock } from './radar-block';
 import { ScopeBlock } from './scope-block';
 import { SectionNav } from './section-nav';
 import { SubmissionBlock } from './submission-block';
@@ -37,6 +38,7 @@ const NAV_LABELS = {
   'key-experts': 'keyExperts',
   'cost-estimate': 'costEstimate',
   award: 'award',
+  radar: 'radar',
   documents: 'documents',
   contacts: 'contacts',
   project: 'project',
@@ -125,6 +127,7 @@ export function OpportunityBody({
             />
           )}
           {award === null ? null : <AwardCard award={award} viewer={viewer} />}
+          {view.radar === null ? null : <RadarBlock view={view.radar} viewer={viewer} />}
           {full === null || !has('documents') ? null : (
             <DocumentsBlock
               groups={view.documents}

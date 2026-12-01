@@ -2,6 +2,7 @@ import type { Type } from '@nestjs/common';
 
 import { AlertsModule } from './alerts/alerts.module.js';
 import { AwardsModule } from './awards/awards.module.js';
+import { RadarModule } from './radar/radar.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { CompaniesModule } from './companies/companies.module.js';
 import { ComplianceModule } from './compliance/compliance.module.js';
@@ -44,6 +45,7 @@ export const FEATURE_MODULES: readonly Type[] = [
   AlertsModule,
   TendersModule,
   AwardsModule,
+  RadarModule,
   CompaniesModule,
   TeamLeadsModule,
   ProjectsModule,

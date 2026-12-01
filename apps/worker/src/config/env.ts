@@ -136,6 +136,11 @@ export const workerEnvSchema = z
     RFP_IN_TOR_COMPLIANCE: envBoolean(true),
     /** Automatic embedding: the index-pending sweep and index follow-ups (paid). */
     INDEXING_ENABLED: envBoolean(false),
+    /**
+     * The tender risk radar (docs/RADAR.md): its daily sweep and weekly Panel
+     * refresh. No model calls; it reads World Bank pages, so it can be paused.
+     */
+    RADAR_ENABLED: envBoolean(true),
     /** `auto` is Gemini or nothing; Claude web search is billed and must be chosen by name. */
     AI_SEARCH_PROVIDER: z.enum(['auto', ...SEARCH_PROVIDERS]).default('auto'),
     ...mirrorWorkerEnvSchema.shape,
@@ -184,6 +189,7 @@ export interface FeatureFlags {
   readonly extraction: boolean;
   readonly rfpInTorCompliance: boolean;
   readonly indexing: boolean;
+  readonly radar: boolean;
   /** Pintell's own aggregation (`INGEST_ENABLED`, `AGGREGATE_JOBS`). */
   readonly ingest: boolean;
   readonly mirror: MirrorMode;
@@ -262,6 +268,7 @@ export function workerSettings(env: WorkerEnv): WorkerSettings {
       extraction: env.EXTRACTION_ENABLED,
       rfpInTorCompliance: env.RFP_IN_TOR_COMPLIANCE,
       indexing: env.INDEXING_ENABLED,
+      radar: env.RADAR_ENABLED,
       ingest: env.INGEST_ENABLED,
       mirror: env.MIRROR_MODE,
     },

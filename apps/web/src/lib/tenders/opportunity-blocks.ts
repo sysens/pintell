@@ -13,6 +13,7 @@ export const OPPORTUNITY_BLOCKS = [
   'key-experts',
   'cost-estimate',
   'award',
+  'radar',
   'documents',
   'contacts',
   'project',

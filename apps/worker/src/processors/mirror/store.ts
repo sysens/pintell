@@ -292,4 +292,8 @@ export abstract class MirrorStore {
     now: Date,
     countries: readonly string[] | null,
   ): Promise<string[]>;
+  /** World Bank projects of `noticeIds`, and those notices that name none (the radar's runs). */
+  abstract radarTargets(
+    noticeIds: readonly string[],
+  ): Promise<{ projectIds: string[]; noticeIds: string[] }>;
 }

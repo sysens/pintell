@@ -1,0 +1,115 @@
+import type { IsrReport } from './isr-types.js';
+import type { PreparedSanction } from './sanctions.js';
+
+/** One notice as the radar reads it. Dates are `YYYY-MM-DD`. */
+export interface RadarNotice {
+  readonly id: string;
+  readonly noticeType: string | null;
+  readonly noticeDate: string | null;
+  readonly deadlineDate: string | null;
+  /** Upstream's free-text clock (`16:00`); no zone. */
+  readonly deadlineTime: string | null;
+  readonly methodCode: string | null;
+  readonly methodName: string | null;
+  readonly procurementGroup: string | null;
+  readonly bidReference: string | null;
+  readonly title: string | null;
+  readonly contactEmail: string | null;
+  /** The notice body as plain text (block breaks as newlines); empty when unpublished. */
+  readonly bodyText: string;
+  readonly country: string | null;
+  readonly url: string | null;
+}
+
+export type BidderRole = 'awarded' | 'evaluated' | 'rejected';
+
+export interface RadarBidder {
+  readonly role: BidderRole;
+  readonly name: string;
+  readonly country: string | null;
+  /** The evaluated price where published, else the read-out one. */
+  readonly price: number | null;
+  readonly currency: string | null;
+  readonly rejectionReason: string | null;
+  readonly jvMembers: readonly string[];
+}
+
+/** A contract award notice with its parsed bidder lists. */
+export interface RadarAward {
+  readonly notice: RadarNotice;
+  readonly currency: string | null;
+  readonly bidOpeningPrice: number | null;
+  readonly evaluatedPrice: number | null;
+  readonly contractPrice: number | null;
+  readonly awardDate: string | null;
+  readonly bidders: readonly RadarBidder[];
+}
+
+export interface RadarProject {
+  readonly id: string;
+  readonly name: string | null;
+  readonly country: string | null;
+  readonly implementingAgency: string | null;
+  readonly teamLead: string | null;
+  readonly approvalDate: string | null;
+  readonly closingDate: string | null;
+}
+
+/** An Inspection Panel case naming the project. */
+export interface PanelCase {
+  readonly id: string;
+  readonly title: string;
+  readonly country: string | null;
+  readonly year: number | null;
+  readonly stage: string | null;
+  readonly url: string;
+  readonly projectIds: readonly string[];
+}
+
+/** A cost estimate the World Bank publishes on a notice (`bid_estimate_amount`). */
+export interface NoticeEstimate {
+  readonly amount: number;
+  readonly currency: string;
+}
+
+/** A share among a country's World Bank awards, and how many awards it rests on. */
+export interface PeerShare {
+  readonly share: number;
+  readonly sample: number;
+}
+
+export interface RadarPeers {
+  /** Keyed by country; the World Bank's own baseline per country (Fazekas: it varies by 21 points). */
+  readonly singleBidShareByCountry: ReadonlyMap<string, PeerShare>;
+  /**
+   * Keyed by country: price-based awards that rejected three in five of four
+   * or more bids (Uzbekistan 22%, Tajikistan 6% in November 2026).
+   */
+  readonly massRejectionShareByCountry: ReadonlyMap<string, PeerShare>;
+}
+
+export interface RadarInput {
+  /** `YYYY-MM-DD`: the day the radar runs, passed in so a long-running worker never freezes it. */
+  readonly today: string;
+  readonly notice: RadarNotice;
+  readonly project: RadarProject | null;
+  /** Every notice of the project, this one included; empty without a project. */
+  readonly projectNotices: readonly RadarNotice[];
+  /** Every award notice of the project with its bidders. */
+  readonly projectAwards: readonly RadarAward[];
+  /** This notice's own award when it is one, else null. */
+  readonly ownAward: RadarAward | null;
+  readonly sanctions: {
+    readonly entries: readonly PreparedSanction[];
+    /** When the stored list was fetched; null before the first refresh. */
+    readonly fetchedAt: string | null;
+  };
+  /** Parsed ISRs, newest first; null when the project has none disclosed. */
+  readonly isrReports: readonly IsrReport[] | null;
+  /** Inspection Panel cases naming the project; null when the case list has never been fetched. */
+  readonly panelCases: readonly PanelCase[] | null;
+  readonly estimates: ReadonlyMap<string, NoticeEstimate>;
+  /** US dollars per unit of `currency` on or before `date`; null without a rate. */
+  readonly usdRate: (currency: string, date: string) => number | null;
+  readonly peers: RadarPeers;
+}

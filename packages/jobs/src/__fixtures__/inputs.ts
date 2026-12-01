@@ -65,6 +65,10 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'recompute-scores': {},
   'screen-organizations': {},
   'reclaim-token-reservations': {},
+  'radar-project': { projectId: 'P162263' },
+  'radar-notices': { noticeIds: ['OP00477947'] },
+  'radar-sweep': {},
+  'refresh-panel-cases': {},
   'mirror-pull': { trigger: 'webhook' },
   'mirror-document-bytes': {
     documentId: '0192f5a8-7c1e-7d40-9a51-3b2f6c8e1d00',

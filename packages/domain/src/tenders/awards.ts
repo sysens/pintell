@@ -9,8 +9,8 @@ import {
   AWARD_DATE_LABELS,
   AWARDED_LABELS,
   DURATION_LABEL,
-  EVALUATED_LABEL,
-  REJECTED_LABEL,
+  EVALUATED_LABELS,
+  REJECTED_LABELS,
   findDate,
   toLines,
   valueAfter,
@@ -35,9 +35,11 @@ import {
  * 1–3 were the legacy parser (3 = Small Assignment template). 4 is this port:
  * bids grouped by price block (joint-venture members and per-bid prices),
  * anonymous awardees flagged, repeated awarded sections (lots) kept rather than
- * overwritten, inline label values read, invalid amounts refused.
+ * overwritten, inline label values read, invalid amounts refused. 6 reads
+ * consulting notices' `Evaluated Firm(s)`, `Rejected Firm(s)` and `Final
+ * Evaluation Price` (the feed's own parser counts to 5, so this skips it).
  */
-export const AWARD_PARSER_VERSION = 4;
+export const AWARD_PARSER_VERSION = 6;
 
 export type AwardTemplate = 'contract_award' | 'small_assignment';
 
@@ -108,7 +110,8 @@ export function isJointVenture(bid: AwardBid): boolean {
 /** The awarded heading, which `Evaluated Bidder(s)` would also match on "bidder". */
 function isAwardedHeading(lowered: string): boolean {
   return (
-    !lowered.includes(EVALUATED_LABEL) && AWARDED_LABELS.some((label) => lowered.includes(label))
+    !EVALUATED_LABELS.some((label) => lowered.includes(label)) &&
+    AWARDED_LABELS.some((label) => lowered.includes(label))
   );
 }
 
@@ -154,10 +157,10 @@ function sectionOf(lowered: string): Section | null {
   if (isAwardedHeading(lowered)) {
     return 'awarded';
   }
-  if (lowered.includes(EVALUATED_LABEL)) {
+  if (EVALUATED_LABELS.some((label) => lowered.includes(label))) {
     return 'evaluated';
   }
-  return lowered.includes(REJECTED_LABEL) ? 'rejected' : null;
+  return REJECTED_LABELS.some((label) => lowered.includes(label)) ? 'rejected' : null;
 }
 
 /** Parses an award notice body (HTML or plain text). */

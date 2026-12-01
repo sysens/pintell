@@ -158,6 +158,7 @@ describe('worker env', () => {
       extraction: false,
       rfpInTorCompliance: true,
       indexing: false,
+      radar: true,
       ingest: true,
       mirror: 'off',
     });

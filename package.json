@@ -24,6 +24,7 @@
     "storage:lifecycle": "bun --env-file=.env packages/documents/src/storage/lifecycle-cli.ts",
     "ebrd:opportunity": "bun run --cwd packages/sources build && node --env-file=.env packages/sources/dist/ebrd/opportunity-cli.js",
     "report:grounding": "bun --env-file=.env apps/worker/src/scripts/report-grounding.ts",
+    "radar:run": "node --env-file=.env apps/worker/dist/scripts/radar-run.js",
     "eval:m3": "bun apps/worker/src/scripts/eval-m3.ts",
     "eval:representative": "bun --env-file=.env packages/search/src/scripts/eval-representative.ts",
     "format": "prettier --write .",

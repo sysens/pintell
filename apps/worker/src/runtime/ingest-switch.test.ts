@@ -65,7 +65,12 @@ describe('the ingest switch', () => {
       'sync-worldbank',
       'sync-worldbank-pipeline',
     ]);
-    expect(ids(plan.upsert)).toEqual(['classify', 'refresh-source-logos']);
+    expect(ids(plan.upsert)).toEqual([
+      'classify',
+      'radar-sweep',
+      'refresh-panel-cases',
+      'refresh-source-logos',
+    ]);
   });
 
   it('schedules the fallback pull whenever the mirror is on', () => {

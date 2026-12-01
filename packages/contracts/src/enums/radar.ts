@@ -13,6 +13,12 @@ import { z } from 'zod';
  */
 export const RADAR_RULES_VERSION = 2;
 
+/**
+ * The Inspection Panel register is refreshed weekly; older than this, the
+ * daily sweep refreshes it first and the operator console marks it stale.
+ */
+export const RADAR_PANEL_STALE_DAYS = 8;
+
 /** What a radar judges: this notice, its award, the buyer's history, the project. */
 export const RADAR_SCOPES = ['notice', 'award', 'buyer', 'project'] as const;
 export const radarScopeSchema = z.enum(RADAR_SCOPES);

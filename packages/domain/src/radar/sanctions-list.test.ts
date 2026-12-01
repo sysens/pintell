@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { listConfirmedAt, newestPerListing } from './sanctions-list.js';
+import { listConfirmedAt, listFreshness, newestPerListing } from './sanctions-list.js';
 
 const row = (id: string, fetchedAt: string, overrides: { until?: string | null } = {}) => ({
   id,
@@ -36,5 +36,19 @@ describe('radar sanctions list', () => {
     expect(listConfirmedAt(rows, { cursorMode: 'shadow', caughtUpAt: caughtUp })).toEqual(rowsAt);
     expect(listConfirmedAt(rows, null)).toEqual(rowsAt);
     expect(listConfirmedAt([], { cursorMode: 'write', caughtUpAt: caughtUp })).toBeNull();
+  });
+
+  it('screens against a list for fourteen calendar days after its UTC date, then stops', () => {
+    const confirmed = '2026-11-17T23:59:00.000Z';
+    expect(listFreshness(confirmed, '2026-11-17')).toEqual({
+      ageDays: 0,
+      daysLeft: 14,
+      stopsOn: '2026-12-02',
+      stale: false,
+    });
+    expect(listFreshness(confirmed, '2026-12-01')).toMatchObject({ daysLeft: 0, stale: false });
+    expect(listFreshness(confirmed, '2026-12-02')).toMatchObject({ daysLeft: -1, stale: true });
+    expect(listFreshness(null, '2026-12-02')).toBeNull();
+    expect(listFreshness('not a date', '2026-12-02')).toBeNull();
   });
 });

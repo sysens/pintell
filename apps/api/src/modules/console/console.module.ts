@@ -67,6 +67,8 @@ import { IndexActionsService } from './pipeline/index-actions.service.js';
 import { IndexCoverageRepository } from './pipeline/index-coverage.repository.js';
 import { PipelineController } from './pipeline/pipeline.controller.js';
 import { PipelineStatusService } from './pipeline/pipeline-status.service.js';
+import { RadarStatusRepository } from './pipeline/radar-status.repository.js';
+import { RadarStatusService } from './pipeline/radar-status.service.js';
 import { ExtractionHealthRepository } from './pipeline/extraction-health.repository.js';
 import { CategoriesRepository } from './review/categories.repository.js';
 import { CategoriesService } from './review/categories.service.js';
@@ -116,6 +118,8 @@ import { ConsoleSettingsModule } from './shared/console-settings.js';
     IndexCoverageRepository,
     PipelineStatusService,
     IndexActionsService,
+    RadarStatusRepository,
+    RadarStatusService,
     IngestionRepository,
     CoverageRepository,
     MaintenanceService,

@@ -13,5 +13,6 @@ export * from './notices.js';
 export * from './organizations.js';
 export * from './overview.js';
 export * from './pipeline.js';
+export * from './radar-status.js';
 export * from './review.js';
 export * from './review-summaries.js';

@@ -2,6 +2,7 @@ import { pipelineAiUsageEn } from './ai-usage.en.js';
 import { pipelineComplianceEn } from './compliance.en.js';
 import { pipelineExplorerEn } from './explorer.en.js';
 import { pipelineNoticesEn } from './notices.en.js';
+import { pipelineRadarEn } from './radar.en.js';
 import { pipelineSearchIndexEn } from './search-index.en.js';
 import { pipelineSharedEn } from './shared.en.js';
 
@@ -13,6 +14,7 @@ import { pipelineSharedEn } from './shared.en.js';
 export const consolePipelineEn = {
   meta: {
     aiUsage: 'AI usage',
+    radar: 'Risk radar',
     compliance: 'Compliance extraction',
     index: 'Search index',
     notices: 'Notices',
@@ -22,6 +24,7 @@ export const consolePipelineEn = {
   ...pipelineSharedEn,
   ...pipelineComplianceEn,
   ...pipelineAiUsageEn,
+  ...pipelineRadarEn,
   ...pipelineSearchIndexEn,
   ...pipelineNoticesEn,
   ...pipelineExplorerEn,

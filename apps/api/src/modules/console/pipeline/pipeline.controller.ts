@@ -17,6 +17,8 @@ import {
   complianceStatusSchema,
   type ConsoleIndexStatus,
   consoleIndexStatusSchema,
+  type ConsoleRadarStatus,
+  consoleRadarStatusSchema,
   type JobAccepted,
   jobAcceptedSchema,
   type NeighboursActionBody,
@@ -31,6 +33,7 @@ import { Actor, type ConsoleActor } from '../shared/actor.js';
 import { AiUsageService } from './ai-usage.service.js';
 import { IndexActionsService } from './index-actions.service.js';
 import { PipelineStatusService } from './pipeline-status.service.js';
+import { RadarStatusService } from './radar-status.service.js';
 
 /** Extraction and retrieval-index status screens (safe to poll) and index operations. */
 @Controller('console')
@@ -39,6 +42,7 @@ export class PipelineController {
     private readonly status: PipelineStatusService,
     private readonly indexActions: IndexActionsService,
     private readonly aiUsageService: AiUsageService,
+    private readonly radarStatus: RadarStatusService,
   ) {}
 
   @Get('compliance')
@@ -54,6 +58,14 @@ export class PipelineController {
   @SerializeOptions({ schema: aiUsageSchema })
   aiUsage(@Query({ schema: aiUsageQuerySchema }) query: AiUsageQuery): Promise<AiUsage> {
     return this.aiUsageService.usage(query.days);
+  }
+
+  /** The tender risk radar: the daily sweep, stored results and the lists it screens against. */
+  @Get('radar')
+  @RequireConsoleModule('compliance')
+  @SerializeOptions({ schema: consoleRadarStatusSchema })
+  radar(): Promise<ConsoleRadarStatus> {
+    return this.radarStatus.status();
   }
 
   @Get('index')

@@ -18,6 +18,8 @@ export function notificationHref(notification: Notification): string | null {
           });
     case 'deadline_reminder':
       return routes.tenderById(notification.data.noticeId);
+    case 'radar_signal':
+      return `${routes.tenderById(notification.data.noticeId)}#radar`;
     case 'document_ready':
     case 'document_failed':
       return routes.tenderTool(notification.data.noticeId, 'compliance');

@@ -6,6 +6,13 @@ import { z } from 'zod';
  * signal is a question to ask before bidding, never a finding of wrongdoing.
  */
 
+/**
+ * Bumped whenever a threshold or a rule changes what a radar reports, so a
+ * stored result computed under older rules is recomputed rather than shown,
+ * and lists and filters read only results computed under these rules.
+ */
+export const RADAR_RULES_VERSION = 2;
+
 /** What a radar judges: this notice, its award, the buyer's history, the project. */
 export const RADAR_SCOPES = ['notice', 'award', 'buyer', 'project'] as const;
 export const radarScopeSchema = z.enum(RADAR_SCOPES);
@@ -70,6 +77,15 @@ export type RadarOutcome = z.infer<typeof radarOutcomeSchema>;
 export const RADAR_SEVERITIES = ['high', 'medium', 'low', 'info'] as const;
 export const radarSeveritySchema = z.enum(RADAR_SEVERITIES);
 export type RadarSeverity = z.infer<typeof radarSeveritySchema>;
+
+/**
+ * The tender list's radar filter: tenders whose own or award checks raised at
+ * least this level (`medium` keeps medium and high). Lower levels are context
+ * and filter nothing out.
+ */
+export const RADAR_LEVEL_FILTERS = ['high', 'medium'] as const;
+export const radarLevelFilterSchema = z.enum(RADAR_LEVEL_FILTERS);
+export type RadarLevelFilter = z.infer<typeof radarLevelFilterSchema>;
 
 /**
  * `verified`: the fact is printed in the quoted source. `inferred`: a

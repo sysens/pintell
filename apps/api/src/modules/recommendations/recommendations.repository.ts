@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ConsultingAudience, TenderCategory } from '@pintell/contracts';
-import type { DatabaseHandle } from '@pintell/db';
+import { type DatabaseHandle, noticeRadarLevel } from '@pintell/db';
 import {
   documents,
   extractionRuns,
@@ -77,6 +77,7 @@ const listColumns = {
   projectAmountUsd: projects.totalAmountUsd,
   // A readable public document; uploads never count (they are someone's private copy).
   hasDocuments: sql<boolean>`exists (select 1 from ${noticeDocuments} inner join ${documents} on ${documents.id} = ${noticeDocuments.documentId} where ${noticeDocuments.noticeId} = ${notices.id} and ${documents.status} = 'fetched' and ${documents.ownerOrganizationId} is null)`,
+  radarLevel: noticeRadarLevel(),
 };
 
 /** Open for bids now and already published: the public feed's predicates. */

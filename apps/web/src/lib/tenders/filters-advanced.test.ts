@@ -34,6 +34,7 @@ const ADVANCED: Partial<TenderQuery> = {
   modifiedFrom: '2026-09-01',
   budgetMin: 50_000,
   budgetMax: 2_000_000,
+  radar: 'medium',
 };
 
 describe('the advanced filters in the URL', () => {

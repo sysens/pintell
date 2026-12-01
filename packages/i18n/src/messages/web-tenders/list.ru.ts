@@ -45,6 +45,7 @@ export const tenderListRu = {
       statuses: 'Статусы',
       authorities: 'Заказчики',
       eligibility: 'Кто может участвовать',
+      radar: 'Сигналы риска',
       modifiedFrom: 'Изменено после',
       publishedFrom: 'Опубликовано с',
       publishedTo: 'Опубликовано по',
@@ -81,6 +82,7 @@ export const tenderListRu = {
       organisation: 'Организация',
       individual: 'Индивидуальный консультант',
     },
+    radarLevels: { any: 'Любые', medium: 'Средний или высокий', high: 'Высокий' },
     categories: {
       supply: 'Товары',
       construction: 'Работы',
@@ -143,6 +145,7 @@ export const tenderListRu = {
     language: 'Язык',
     authority: 'Заказчик',
     eligibility: 'Кто может участвовать',
+    radar: 'Сигналы риска',
     modifiedFrom: 'Изменено после',
     budgetMin: 'Бюджет от',
     budgetMax: 'Бюджет до',
@@ -167,5 +170,6 @@ export const tenderListRu = {
       '{country} и ещё {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}',
     moreSectors: '+{count}',
     documents: 'Есть документы',
+    radar: 'Риск: {level}',
   },
 } as const satisfies LocaleMessages<typeof tenderListEn>;

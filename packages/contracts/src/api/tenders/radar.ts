@@ -90,3 +90,11 @@ export const tenderRadarResponseSchema = z.discriminatedUnion('state', [
   }),
 ]);
 export type TenderRadarResponse = z.infer<typeof tenderRadarResponseSchema>;
+
+/**
+ * The radar of one project: the buyer's record and the project's health, the
+ * same for every notice of the project. Same shape as a notice's radar;
+ * `unsupported` for a project of another bank.
+ */
+export const projectRadarResponseSchema = tenderRadarResponseSchema;
+export type ProjectRadarResponse = TenderRadarResponse;

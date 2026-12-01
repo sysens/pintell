@@ -41,6 +41,7 @@ export async function advancedFilterLabels(locale: Locale): Promise<AdvancedFilt
       match: advanced.match,
       groups: { regions: advanced.groups.regions, countries: advanced.groups.countries },
       eligibilities: advanced.eligibilities,
+      radarLevels: advanced.radarLevels,
       budget: {
         min: advanced.budget.min,
         max: advanced.budget.max,

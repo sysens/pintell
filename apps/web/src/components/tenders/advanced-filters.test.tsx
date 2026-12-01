@@ -48,6 +48,7 @@ const LABELS: AdvancedFilterLabels = {
     match: advanced.match,
     groups: advanced.groups,
     eligibilities: advanced.eligibilities,
+    radarLevels: advanced.radarLevels,
     budget: {
       min: advanced.budget.min,
       max: advanced.budget.max,

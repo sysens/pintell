@@ -7,7 +7,14 @@ export interface RadarSanction {
   readonly aliases: readonly string[];
   readonly source: string;
   readonly sanctionedBy: string | null;
+  /** The address the list gives. */
   readonly country: string | null;
+  /**
+   * Where the firm is registered or the person is a national. It can differ
+   * from the address (a Georgian firm listed at a Baku address), and either is
+   * the country a notice may print.
+   */
+  readonly nationality: string | null;
   readonly practice: string | null;
   /** `YYYY-MM-DD`; null when the list does not say. */
   readonly from: string | null;
@@ -70,7 +77,10 @@ export interface ParticipantMatch {
   readonly entry: RadarSanction;
   /** 1 for the same name once legal forms and transliteration are set aside. */
   readonly score: number;
-  /** Whether the list and the notice name the same country; null when either is silent. */
+  /**
+   * Whether the notice's country is the list's address or nationality; null
+   * when either side is silent.
+   */
   readonly sameCountry: boolean | null;
   /** Whether the debarment covered `date` (the award or notice date). */
   readonly debarredOnDate: boolean | null;
@@ -80,6 +90,12 @@ export interface ParticipantMatch {
 
 function countryKey(country: string | null): string {
   return (country ?? '').toLowerCase().replace(/[^a-z]/g, '');
+}
+
+function sameCountry(participant: string | null, entry: RadarSanction): boolean | null {
+  const mine = countryKey(participant);
+  const theirs = [entry.country, entry.nationality].map(countryKey).filter((key) => key !== '');
+  return mine === '' || theirs.length === 0 ? null : theirs.includes(mine);
 }
 
 function covers(entry: RadarSanction, date: string): boolean {
@@ -121,11 +137,10 @@ export function matchParticipant(
     if (debarredOnDate === false && !debarredToday) {
       continue;
     }
-    const [mine, theirs] = [countryKey(participant.country), countryKey(entry.country)];
     matches.push({
       entry,
       score: Math.round(best * 100) / 100,
-      sameCountry: mine === '' || theirs === '' ? null : mine === theirs,
+      sameCountry: sameCountry(participant.country, entry),
       debarredOnDate,
       debarredToday,
     });

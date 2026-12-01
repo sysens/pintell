@@ -14,6 +14,7 @@ export const PICK_KEYS = [
   'authority',
   'language',
   'eligibility',
+  'radar',
   'budgetMin',
   'budgetMax',
 ] as const satisfies readonly (keyof TenderQuery)[];
@@ -35,6 +36,7 @@ export function picksFromQuery(query: TenderQuery): AdvancedPicks {
     authority: query.authority,
     language: query.language,
     eligibility: query.eligibility,
+    radar: query.radar,
     budgetMin: query.budgetMin,
     budgetMax: query.budgetMax,
   };

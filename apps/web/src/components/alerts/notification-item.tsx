@@ -10,6 +10,7 @@ import {
   FileWarningIcon,
   GaugeIcon,
   HistoryIcon,
+  RadarIcon,
   SearchIcon,
   ShieldXIcon,
   type LucideIcon,
@@ -35,12 +36,14 @@ const KIND: Readonly<Record<NotificationKind, { icon: LucideIcon; tone: string }
   organization_rejected: { icon: ShieldXIcon, tone: 'text-destructive-foreground' },
   quota_warning: { icon: GaugeIcon, tone: 'text-warning-foreground' },
   profile_freshness: { icon: HistoryIcon, tone: 'text-warning-foreground' },
+  radar_signal: { icon: RadarIcon, tone: 'text-warning-foreground' },
 };
 
 /** The notification as one sentence, built here from its kind and data. */
 function useNotificationText(): (notification: Notification) => string {
   const t = useTranslations('webAlerts.notification');
   const errors = useTranslations('errors.code');
+  const radarCodes = useTranslations('enums.radarCode');
   const locale = useLocale();
   const timeZone = useTimeZone() ?? 'Asia/Tashkent';
   return (notification) => {
@@ -76,6 +79,11 @@ function useNotificationText(): (notification: Notification) => string {
         return t('quota', { percent: notification.data.usedPercent });
       case 'profile_freshness':
         return t('freshness', { count: notification.data.items.length });
+      case 'radar_signal':
+        return t('radarSignal', {
+          title: notification.data.title,
+          checks: notification.data.codes.map((code) => radarCodes(code)).join(', '),
+        });
     }
   };
 }

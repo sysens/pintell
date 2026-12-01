@@ -29,6 +29,28 @@ export const tenderRadarUz = {
     isr: 'Amalga oshirish hisoboti № {sequence}, sana: {date}',
     millions: '{amount} mln AQSh dollari',
     noValue: '—',
+    company: {
+      title: 'Xavf signallari',
+      description:
+        'Firma nomi chetlatilganlar roʻyxati bilan solishtirildi va u qatnashgan, radar belgilagan shartnomalar koʻrsatildi. Signal — aniqlab olinadigan savol, qonunbuzarlik isboti emas.',
+      sanctionsTitle: 'Chetlatilganlar roʻyxati',
+      sanctionsNone: 'Roʻyxatda bu nom yoʻq (roʻyxat sanasi: {date}).',
+      noList: 'Chetlatilganlar roʻyxati yuklanmagan.',
+      active: 'Bugun roʻyxatda',
+      ended: 'Muddati tugagan',
+      barsBank: 'Jahon banki tenderlarida ishtirokni taqiqlaydi.',
+      notEstablished: 'Jahon banki tenderlarini taqiqlashi aniqlanmagan.',
+      similar: 'Oʻxshash nom: bu aynan oʻsha firma ekanini inson tasdiqlashi kerak.',
+      otherCountry: 'Boshqa davlat bilan roʻyxatga olingan.',
+      awardsTitle: 'Radar belgilagan shartnomalar',
+      awardsSummary:
+        '{checked, plural, other {Radar bu firmaning # ta shartnomasini oʻqidi}}; {flagged, plural, =0 {belgilangani yoʻq} other {# tasi belgilangan}}.',
+      awardsNotRead: 'Radar bu firmaning Jahon banki shartnomalarini hali oʻqimagan.',
+    },
+    projectDescription:
+      'Buyurtmachining xaridlar tarixi va loyiha holati Bank qoidalari, shu davlatdagi oʻxshash loyihalar va loyihaning oʻz hisobotlari bilan tekshirildi. Signal — topshirishdan oldin aniqlab olinadigan savol, qonunbuzarlik isboti emas.',
+    projectPending:
+      'Radar bu loyihani hali tekshirmagan. U har kuni barcha Jahon banki loyihalarini tekshiradi.',
     period: '{from} – {until}',
     periodOpen: '{from} – muddatsiz',
   },

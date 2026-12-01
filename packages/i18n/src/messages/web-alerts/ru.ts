@@ -65,6 +65,7 @@ export const webAlertsRu = {
     savedSearchMatch:
       '{count, plural, one {«{name}»: # новый тендер подходит под поиск.} few {«{name}»: # новых тендера подходят под поиск.} many {«{name}»: # новых тендеров подходят под поиск.} other {«{name}»: # нового тендера подходят под поиск.}}',
     deadline: 'Срок подачи по «{title}» — {date}, {time}.',
+    radarSignal: 'Радар отметил высокий риск в «{title}»: {checks}.',
     documentReady: '{name}: обработка завершена.',
     documentReadyFound:
       '{count, plural, one {{name}: обработано, найдено # требование.} few {{name}: обработано, найдено # требования.} many {{name}: обработано, найдено # требований.} other {{name}: обработано, найдено # требования.}}',

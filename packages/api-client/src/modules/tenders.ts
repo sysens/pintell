@@ -2,8 +2,10 @@ import {
   API_ROUTES,
   awardListResponseSchema,
   companyDetailSchema,
+  companyRadarSchema,
   companyListResponseSchema,
   partnersResponseSchema,
+  projectRadarResponseSchema,
   projectResponseSchema,
   similarAwardsResponseSchema,
   tenderRadarResponseSchema,
@@ -20,11 +22,13 @@ import {
   type AwardListResponse,
   type awardListQuerySchema,
   type CompanyDetail,
+  type CompanyRadar,
   type companyDetailQuerySchema,
   type CompanyListResponse,
   type companyListQuerySchema,
   type partnersQuerySchema,
   type PartnersResponse,
+  type ProjectRadarResponse,
   type ProjectResponse,
   type similarAwardsQuerySchema,
   type SimilarAwardsResponse,
@@ -160,6 +164,12 @@ export function marketApi(t: Transport) {
           },
           companyDetailSchema,
         ),
+      /** The company against the debarment list and its flagged awards (docs/RADAR.md). */
+      radar: (slug: string, options?: CallOptions): Promise<CompanyRadar> =>
+        t.json(
+          { method: 'GET', path: API_ROUTES.companies.radar(slug), signal: options?.signal },
+          companyRadarSchema,
+        ),
     },
     teamLeads: {
       list: (
@@ -182,6 +192,12 @@ export function marketApi(t: Transport) {
         t.json(
           { method: 'GET', path: API_ROUTES.projects.detail(id), signal: options?.signal },
           projectResponseSchema,
+        ),
+      /** The buyer's record and the project's health (docs/RADAR.md). */
+      radar: (id: string, options?: CallOptions): Promise<ProjectRadarResponse> =>
+        t.json(
+          { method: 'GET', path: API_ROUTES.projects.radar(id), signal: options?.signal },
+          projectRadarResponseSchema,
         ),
     },
   };

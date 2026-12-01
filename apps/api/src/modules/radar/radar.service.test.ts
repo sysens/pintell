@@ -37,8 +37,13 @@ class FakeRadar extends RadarRepository {
   constructor(
     private readonly stored: StoredNoticeRadar | null,
     private readonly projectRow: StoredProjectRadar | null = null,
+    private readonly source: string | null = 'worldbank',
   ) {
     super(STUB_DATABASE);
+  }
+
+  override projectSource(): Promise<string | null> {
+    return Promise.resolve(this.source);
   }
 
   override notice(): Promise<StoredNoticeRadar | null> {
@@ -116,5 +121,20 @@ describe('RadarService', () => {
       'submission_period',
     ]);
     expect(response).toMatchObject({ sources: { noticesCompared: 0, isrDate: null } });
+  });
+
+  it('serves a project`s own radar: 404 unknown, unsupported for another bank, pending before a run', async () => {
+    await expect(
+      new RadarService(new FakeRadar(null, null, null)).forProject('P1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(await new RadarService(new FakeRadar(null, project, 'adb')).forProject('P1')).toEqual({
+      state: 'unsupported',
+    });
+    expect(await new RadarService(new FakeRadar(null, null)).forProject('P1')).toEqual({
+      state: 'pending',
+    });
+    const response = await new RadarService(new FakeRadar(null, project)).forProject('P178286');
+    expect(tenderRadarResponseSchema.parse(response)).toEqual(response);
+    expect(response).toMatchObject({ state: 'ready', projectId: 'P178286', sources: SOURCES });
   });
 });

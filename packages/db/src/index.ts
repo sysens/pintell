@@ -76,6 +76,7 @@ export {
   tenderFilterWhere,
   withoutFilters,
 } from './queries/tender-filters.js';
+export { noticeRadarLevel, radarLevelCondition } from './queries/tender-radar-filter.js';
 export { tenderOrderBy } from './queries/tender-order.js';
 export { noticeSearchQuery, searchCondition, searchedIds } from './queries/tender-search.js';
 export { AWARD_NOTICE_TYPE, stageCondition, stageExpression } from './queries/tender-stage.js';

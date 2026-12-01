@@ -10,24 +10,46 @@ import type { JobContext, JobResult } from '../../runtime/handler.js';
 import { RadarProjectHandler } from './radar-project.handler.js';
 import { readNotices } from './radar-reads.js';
 import { RadarSources } from './radar-sources.js';
-import { replacePanelCases, saveNoticeRadars, worldBankProjectIds } from './radar-writes.js';
+import {
+  panelFetchedAt,
+  replacePanelCases,
+  saveNoticeRadars,
+  worldBankProjectIds,
+} from './radar-writes.js';
 
 /** Fewer cases than this is a broken page, not a register the Panel emptied. */
 const MIN_PANEL_CASES = 100;
 
+/** The Panel register is refreshed weekly; older than this, the sweep refreshes it first. */
+const PANEL_STALE_MS = 8 * 86_400_000;
+
 /**
  * The daily pass: one `radar-project` per World Bank project with a notice,
  * deduplicated, so dates ("days left", the three-year window) and peer
- * baselines move every day.
+ * baselines move every day. An empty or overdue Inspection Panel register is
+ * refreshed ahead of the projects (one queue, one job at a time), so a first
+ * deployment does not wait for Monday's refresh to check any project.
  */
 @Injectable()
 export class RadarSweepHandler {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly jobs: JobProducer,
+    private readonly clock: Clock,
   ) {}
 
   async handle(_payload: JobPayload<'radar-sweep'>, context: JobContext): Promise<JobResult> {
+    const panelAt = await panelFetchedAt(this.db);
+    const panelDue =
+      panelAt === null || this.clock.now().getTime() - panelAt.getTime() > PANEL_STALE_MS;
+    if (panelDue) {
+      await this.jobs.enqueue(
+        'enrich',
+        'refresh-panel-cases',
+        {},
+        { requestId: context.requestId },
+      );
+    }
     const projects = await worldBankProjectIds(this.db);
     await this.jobs.enqueueMany(
       'enrich',
@@ -35,7 +57,7 @@ export class RadarSweepHandler {
       projects.map((projectId) => ({ projectId, refresh: false })),
       { requestId: context.requestId },
     );
-    return { queued: projects.length };
+    return { queued: projects.length, panelRefreshed: panelDue };
   }
 }
 
@@ -48,7 +70,7 @@ export class RadarNoticesHandler {
     private readonly clock: Clock,
   ) {}
 
-  async handle(payload: JobPayload<'radar-notices'>): Promise<JobResult> {
+  async handle(payload: JobPayload<'radar-notices'>, context: JobContext): Promise<JobResult> {
     const now = this.clock.now();
     const notices = (await readNotices(this.db, payload.noticeIds)).filter(
       (notice) => notice.projectId === null,
@@ -69,7 +91,8 @@ export class RadarNoticesHandler {
       return { noticeId: notice.id, projectId: null, results, topSeverity: topSeverity(results) };
     });
     await saveNoticeRadars(this.db, rows, RADAR_RULES_VERSION, now);
-    return { computed: rows.length };
+    const alerted = await this.project.alert(rows, now, context);
+    return { computed: rows.length, alerted };
   }
 }
 

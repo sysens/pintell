@@ -54,4 +54,13 @@ describe('notificationHref', () => {
       }),
     ).toBeNull();
   });
+
+  it('opens a tender flagged by the radar at its risk block', () => {
+    const radar: Notification = {
+      ...base,
+      kind: 'radar_signal',
+      data: { noticeId: 'OP00463901', title: 'Feasibility study', codes: ['submission_period'] },
+    };
+    expect(notificationHref(radar)).toBe('/tenders/OP00463901#radar');
+  });
 });

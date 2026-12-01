@@ -17,6 +17,7 @@ import { MembersOnly } from '@/components/common/members-only';
 import { Container } from '@/components/layout/container';
 import { CompanyAwards } from '@/components/market/company-awards';
 import { usdValue } from '@/components/market/companies-table';
+import { CompanyRadarPanel } from '@/components/market/company-radar';
 import { DetailSection } from '@/components/market/detail-section';
 import { RecordAvatar } from '@/components/market/record-avatar';
 import { RecordHeader } from '@/components/market/record-header';
@@ -28,7 +29,7 @@ import { resolveLocale } from '@/i18n/params';
 import { formatCalendarDate } from '@/lib/format/dates';
 import { formatNumber } from '@/lib/format/numbers';
 import { upstreamLabel } from '@/lib/i18n/upstream';
-import { loadCompany } from '@/lib/market/load';
+import { loadCompany, loadCompanyRadar } from '@/lib/market/load';
 import { awardsHref, companyHref, parseCompanyAwardsQuery } from '@/lib/market/query';
 import { routes } from '@/lib/routes';
 import { pageMetadata } from '@/lib/seo/metadata';
@@ -80,6 +81,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
     );
   }
   const { company, byCategory, byCountry, byRole, awards } = result.data;
+  const radar = await loadCompanyRadar(slug);
   const { enums } = getMessages(locale);
   const date = (value: string | null) =>
     value === null ? null : formatCalendarDate(value, locale);
@@ -182,6 +184,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="flex min-w-0 flex-col gap-5">
               <CompanyAwards slug={slug} awards={awards} query={query} />
+              {radar === null ? null : <CompanyRadarPanel radar={radar} />}
               {tallies.length === 0 ? null : (
                 <DetailSection title={t('company.profileTitle')}>
                   <div className="grid gap-6 md:grid-cols-3">

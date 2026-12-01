@@ -3,6 +3,7 @@ import type {
   ConsultingSubcategory,
   FilterMatch,
   NoticeSource,
+  RadarLevelFilter,
   Sector,
   TenderCategory,
   TenderEligibility,
@@ -43,6 +44,8 @@ export interface TenderQuery {
   status: TenderStatus[];
   /** Who may respond: a firm or an individual consultant. */
   eligibility?: TenderEligibility;
+  /** Tenders the risk radar flagged at least this seriously. */
+  radar?: RadarLevelFilter;
   /** Notice languages, as the `languages` facet names them. */
   language: string[];
   /** Contracting authorities, as `GET /v1/tenders/authorities` names them. */

@@ -17,6 +17,7 @@ import { ExternalLink } from '@/components/common/external-link';
 import { MembersOnly } from '@/components/common/members-only';
 import { Container } from '@/components/layout/container';
 import { PendingRefresh } from '@/components/market/pending-refresh';
+import { ProjectRadarPanel } from '@/components/market/project-radar';
 import { ProjectDocuments } from '@/components/market/project-documents';
 import { RecordHeader } from '@/components/market/record-header';
 import { PanelFrame } from '@/components/tender-detail/panel-frame';
@@ -28,10 +29,11 @@ import { resolveLocale } from '@/i18n/params';
 import { formatCalendarDate } from '@/lib/format/dates';
 import { formatMoney } from '@/lib/format/numbers';
 import { upstreamLabel } from '@/lib/i18n/upstream';
-import { loadProject } from '@/lib/market/load';
+import { loadProject, loadProjectRadar } from '@/lib/market/load';
 import { routes } from '@/lib/routes';
 import { pageMetadata } from '@/lib/seo/metadata';
 import { EMPTY_TENDER_QUERY, tendersHref } from '@/lib/tenders/filters';
+import { radarView } from '@/lib/tenders/radar-view';
 
 type Props = PageProps<'/[locale]/projects/[id]'>;
 
@@ -86,6 +88,7 @@ export default async function ProjectPage({ params }: Props) {
     );
   }
   const project = result.data.project;
+  const radar = radarView(await loadProjectRadar(id));
   const date = (value: string | null) =>
     value === null ? null : formatCalendarDate(value, locale);
   const money = project.totalAmount === null ? null : formatMoney(project.totalAmount, locale);
@@ -205,6 +208,7 @@ export default async function ProjectPage({ params }: Props) {
                 </>
               )}
             </PanelFrame>
+            {radar === null ? null : <ProjectRadarPanel view={radar} />}
             <PanelFrame
               id="project-documents"
               title={t('documentsTitle')}

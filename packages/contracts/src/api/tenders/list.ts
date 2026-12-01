@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { budgetTypeSchema, opportunityKindSchema, sectorSchema } from '../../enums/opportunity.js';
+import { radarSeveritySchema } from '../../enums/radar.js';
 import {
   consultingAudienceSchema,
   consultingSubcategorySchema,
@@ -96,6 +97,13 @@ export const tenderListItemSchema = z.object({
   hasDocuments: z.boolean(),
   /** The notice's own page at its publisher; null for a notice entered by hand with none. */
   sourceUrl: httpUrlSchema.nullable(),
+  /**
+   * The most serious level the risk radar raised on this notice and its award
+   * (docs/RADAR.md); null when nothing was raised, the radar has not run yet,
+   * or it does not cover the bank. Optional: a cached page and the lists
+   * that do not carry it (search hits) read as "no level".
+   */
+  radarLevel: radarSeveritySchema.nullable().optional(),
 });
 export type TenderListItem = z.infer<typeof tenderListItemSchema>;
 

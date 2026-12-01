@@ -9,41 +9,11 @@ import {
   panelCases,
   projectDocuments,
   projectIsrReports,
-  sanctionsEntries,
 } from '@pintell/db/schema';
-import type { NoticeEstimate, PanelCase, PeerShare, RadarSanction } from '@pintell/domain/radar';
+import type { NoticeEstimate, PanelCase, PeerShare } from '@pintell/domain/radar';
 import { and, desc, eq, inArray, isNotNull, max, sql } from 'drizzle-orm';
 
 /** The supporting data a radar run reads besides notices and awards. */
-
-export async function readSanctions(
-  db: Database,
-): Promise<{ entries: RadarSanction[]; fetchedAt: string | null }> {
-  const [rows, [latest]] = await Promise.all([
-    db
-      .select({
-        id: sanctionsEntries.id,
-        name: sanctionsEntries.name,
-        aliases: sanctionsEntries.aliases,
-        source: sanctionsEntries.source,
-        sanctionedBy: sanctionsEntries.sanctionedBy,
-        country: sanctionsEntries.country,
-        nationality: sanctionsEntries.nationality,
-        practice: sanctionsEntries.practice,
-        from: sanctionsEntries.fromDate,
-        until: sanctionsEntries.untilDate,
-      })
-      .from(sanctionsEntries),
-    db.select({ fetchedAt: max(sanctionsEntries.fetchedAt) }).from(sanctionsEntries),
-  ]);
-  return {
-    entries: rows.map(({ nationality, country, ...row }) => ({
-      ...row,
-      country: country ?? nationality,
-    })),
-    fetchedAt: latest?.fetchedAt?.toISOString() ?? null,
-  };
-}
 
 export const ISR_DOC_TYPE = 'Implementation Status and Results Report';
 

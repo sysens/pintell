@@ -61,6 +61,7 @@ export const webAlertsUz = {
     savedSearchMatch:
       '{count, plural, other {“{name}”: qidiruvingizga # ta yangi tender mos keldi.}}',
     deadline: '“{title}” tenderining muddati: {date}, soat {time}.',
+    radarSignal: '“{title}” tenderida radar yuqori xavf signali chiqardi: {checks}.',
     documentReady: '{name} ishlab chiqildi.',
     documentReadyFound: '{count, plural, other {{name} ishlab chiqildi: # ta talab topildi.}}',
     documentFailed: '{name} ishlab chiqilmadi: {reason}',

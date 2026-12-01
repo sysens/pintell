@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { staleFactKindSchema } from '../../enums/compliance.js';
 import { alertFrequencySchema } from '../../enums/platform.js';
+import { radarCodeSchema } from '../../enums/radar.js';
 import { errorCodeSchema } from '../../primitives/errors.js';
 import { cursorPageSchema, cursorQuerySchema } from '../../primitives/pagination.js';
 import {
@@ -118,6 +119,17 @@ export const notificationSchema = z.discriminatedUnion('kind', [
     ...notificationBase,
     kind: z.literal('quota_warning'),
     data: z.object({ period: periodSchema, usedPercent: z.number().int().min(0).max(100) }),
+  }),
+  z.object({
+    ...notificationBase,
+    kind: z.literal('radar_signal'),
+    /** A tender the organization checked got a high risk signal (docs/RADAR.md). */
+    data: z.object({
+      noticeId: noticeIdSchema,
+      title: z.string(),
+      /** The checks that raised it, as the radar names them. */
+      codes: z.array(radarCodeSchema).min(1).max(5),
+    }),
   }),
   z.object({
     ...notificationBase,

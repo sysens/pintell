@@ -59,6 +59,7 @@ export const webAlertsEn = {
     savedSearchMatch:
       '{count, plural, one {“{name}”: # new tender matches your search.} other {“{name}”: # new tenders match your search.}}',
     deadline: 'The deadline of “{title}” is {date} at {time}.',
+    radarSignal: 'The risk radar raised a high signal on “{title}”: {checks}.',
     documentReady: '{name} was processed.',
     documentReadyFound:
       '{count, plural, one {{name} was processed: # requirement found.} other {{name} was processed: # requirements found.}}',

@@ -56,6 +56,7 @@ export const PRODUCT_ROUTES = {
   companies: {
     list: `${API_PREFIX}/companies`,
     detail: (slug: string): string => `${API_PREFIX}/companies/${pathSegment(slug)}`,
+    radar: (slug: string): string => `${API_PREFIX}/companies/${pathSegment(slug)}/radar`,
   },
   teamLeads: {
     list: `${API_PREFIX}/team-leads`,
@@ -63,6 +64,7 @@ export const PRODUCT_ROUTES = {
   },
   projects: {
     detail: (id: string): string => `${API_PREFIX}/projects/${pathSegment(id)}`,
+    radar: (id: string): string => `${API_PREFIX}/projects/${pathSegment(id)}/radar`,
   },
   sources: {
     /** The bank's logo as an image, from our own storage (public). */

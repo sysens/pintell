@@ -2,11 +2,8 @@ import type { RadarBasis, RadarCode, RadarScope } from '@pintell/contracts';
 
 import { REGULATION_RULES, type RegulationRule } from './regulations.js';
 
-/**
- * Bumped whenever a threshold or a rule changes what a radar reports, so a
- * stored result computed under older rules is recomputed rather than shown.
- */
-export const RADAR_RULES_VERSION = 1;
+/** Kept in the contracts: the database's list queries read it too (docs/RADAR.md). */
+export { RADAR_RULES_VERSION } from '@pintell/contracts';
 
 export interface RadarCatalogEntry {
   readonly scope: RadarScope;

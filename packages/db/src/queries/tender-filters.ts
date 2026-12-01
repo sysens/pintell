@@ -4,6 +4,7 @@ import type {
   FilterMatch,
   NoticeSource,
   OpportunityKind,
+  RadarLevelFilter,
   Sector,
   TenderCategory,
   TenderStage,
@@ -34,6 +35,7 @@ import {
   type ProjectFilterInput,
   projectCondition,
 } from './tender-project-filter.js';
+import { radarLevelCondition } from './tender-radar-filter.js';
 import { searchCondition } from './tender-search.js';
 import { stageCondition } from './tender-stage.js';
 
@@ -79,6 +81,7 @@ export interface TenderFilterInput extends ProjectFilterInput, AttributeFilterIn
   readonly countryContains?: string | undefined;
   readonly noticeStatus?: string | undefined;
   readonly hasDeadline?: boolean | undefined;
+  readonly radar?: RadarLevelFilter | undefined;
 }
 
 /**
@@ -173,6 +176,7 @@ export function tenderFilterConditions(filters: TenderFilterInput, now: Date): S
     filters.hasDeadline === undefined
       ? undefined
       : (filters.hasDeadline ? isNotNull : isNull)(notices.deadlineDate),
+    filters.radar === undefined ? undefined : radarLevelCondition(filters.radar),
     projectCondition(filters),
     ...attributeConditions(filters, now),
   ];

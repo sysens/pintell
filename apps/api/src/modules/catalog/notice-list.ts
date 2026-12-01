@@ -1,18 +1,19 @@
-import type {
-  BudgetType,
-  ConsultingAudience,
-  ConsultingSubcategory,
-  DeadlinePrecision,
-  NoticeProvenance,
-  NoticeSource,
-  OpportunityKind,
-  ResolvedDeadline,
-  Sector,
-  TenderBudget,
-  TenderCategory,
-  TenderListItem,
+import {
+  type BudgetType,
+  type ConsultingAudience,
+  type ConsultingSubcategory,
+  type DeadlinePrecision,
+  type NoticeProvenance,
+  type NoticeSource,
+  type OpportunityKind,
+  type ResolvedDeadline,
+  radarSeveritySchema,
+  type Sector,
+  type TenderBudget,
+  type TenderCategory,
+  type TenderListItem,
 } from '@pintell/contracts';
-import { hasReadableDocument } from '@pintell/db';
+import { hasReadableDocument, noticeRadarLevel } from '@pintell/db';
 import { notices, projects } from '@pintell/db/schema';
 import { formatLocalClock, parseLocalTime, tenderStage } from '@pintell/domain/tenders';
 
@@ -60,6 +61,7 @@ export const noticeListColumns = {
   sourceUrl: notices.sourceUrl,
   projectAmountUsd: projects.totalAmountUsd,
   hasDocuments: hasReadableDocument(),
+  radarLevel: noticeRadarLevel(),
 };
 
 export interface NoticeListRow {
@@ -100,6 +102,8 @@ export interface NoticeListRow {
   readonly sourceUrl: string | null;
   readonly projectAmountUsd: string | null;
   readonly hasDocuments: boolean;
+  /** The radar's top level under the current rules (`noticeRadarLevel`); absent where not selected. */
+  readonly radarLevel?: string | null;
 }
 
 type DeadlineColumns = Pick<
@@ -174,6 +178,7 @@ export function toTenderListItem(row: NoticeListRow, now: Date): TenderListItem 
     budget: toTenderBudget(row),
     hasDocuments: row.hasDocuments,
     sourceUrl: noticeSourceUrl(row.source, row.id, row.contactWebUrl, row.sourceUrl),
+    radarLevel: radarSeveritySchema.safeParse(row.radarLevel).data ?? null,
   };
 }
 

@@ -15,6 +15,7 @@ const VALUE_KEYS = [
   'publishedTo',
   'modifiedFrom',
   'eligibility',
+  'radar',
   'budgetMin',
   'budgetMax',
   'countryMatch',

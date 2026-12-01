@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { ExtractionLayer } from '@pintell/contracts';
-import { ceilingPassed } from '@pintell/db';
+import { ceilingPassed, isAccountRefusal } from '@pintell/db';
 import { type EnvSource, extractionSpendEnv, parseEnv } from '@pintell/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -30,15 +30,12 @@ export type CapReached = 'daily' | 'monthly' | 'provider' | 'unpriced';
 /** How long the paid layers rest after the provider refused the account. */
 export const PROVIDER_PAUSE_MS = 30 * 60_000;
 
-const ACCOUNT_REFUSAL = /(payment_required|authentication|permission_denied):/;
-
 /**
  * A failure that is the account's, not the tender's: reading on would fail
- * the same way for every notice and spend each one's attempts on nothing.
+ * the same way for every notice. Its runs cost the notices no attempt either
+ * (`@pintell/db` `publicExtractionRuns` reads such a layer as interrupted).
  */
-export function isAccountRefusal(error: string | null): boolean {
-  return error !== null && ACCOUNT_REFUSAL.test(error);
-}
+export { isAccountRefusal } from '@pintell/db';
 
 export function spendCaps(source?: EnvSource): SpendCaps {
   const env = parseEnv(extractionSpendEnv, source);

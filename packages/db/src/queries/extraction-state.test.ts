@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { countedRun, type StoredExtractionRun } from './extraction-state.js';
+import { countedRun, isAccountRefusal, type StoredExtractionRun } from './extraction-state.js';
 
 const run = (overrides: Partial<StoredExtractionRun> = {}): StoredExtractionRun => ({
   noticeId: 'OP-1',
@@ -41,5 +41,26 @@ describe('countedRun', () => {
 
   it('leaves a run that was all interruption out of the history', () => {
     expect(countedRun(run({ layers: ['L3'], status: 'failed' }), ['L3'])).toBeNull();
+  });
+});
+
+describe('isAccountRefusal', () => {
+  it('knows the account’s refusals, as a run and as a layer write them', () => {
+    expect(isAccountRefusal('L3: payment_required: 402 Insufficient balance')).toBe(true);
+    expect(isAccountRefusal('payment_required: 402 {"error":{"type":"insufficient_funds"}}')).toBe(
+      true,
+    );
+    expect(isAccountRefusal('L2: authentication: invalid x-api-key')).toBe(true);
+    expect(isAccountRefusal('permission_denied: 403 no access to this model')).toBe(true);
+  });
+
+  it('leaves every other failure to count', () => {
+    expect(isAccountRefusal('L2: server_error: 502 Unable to read from stream')).toBe(false);
+    expect(isAccountRefusal('L3: invalid_json: Unterminated string')).toBe(false);
+    expect(isAccountRefusal('L2: bad_request: 400 mentions payment_required:in passing')).toBe(
+      false,
+    );
+    expect(isAccountRefusal('Error: connection lost')).toBe(false);
+    expect(isAccountRefusal(null)).toBe(false);
   });
 });

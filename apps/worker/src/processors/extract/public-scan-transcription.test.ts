@@ -48,6 +48,8 @@ function setup(
     readonly transcriber?: Pick<ScanTranscriber, 'transcribe'> | null;
     readonly linking?: readonly string[];
     readonly settledUsd?: number;
+    /** Notices that still wait on another of their scans. */
+    readonly awaiting?: readonly string[];
   } = {},
 ) {
   const scans = new MemoryScans(options.scan ?? publicScan());
@@ -76,6 +78,9 @@ function setup(
       ? new ScriptedTranscriber(transcription())
       : options.transcriber;
   const jobs = new RecordingJobProducer();
+  const queued = {
+    noticesAwaitingScans: () => Promise.resolve(new Set(options.awaiting ?? [])),
+  };
   const service = new PublicScanTranscription(
     scans,
     documents,
@@ -83,6 +88,7 @@ function setup(
     transcriber,
     spend,
     clock,
+    queued,
     jobs,
     testSettings({ extraction: true, indexing: true }),
     // A configured model: the notices are read again at every layer.
@@ -113,6 +119,29 @@ describe('PublicScanTranscription', () => {
       { noticeId: 'OP-1', layers: ['L1', 'L2', 'L3'], reason: 'new_document' },
       { noticeId: 'OP-2', layers: ['L1', 'L2', 'L3'], reason: 'new_document' },
     ]);
+  });
+
+  it('leaves a notice that waits on another of its scans to that scan', async () => {
+    const { service, jobs } = setup({ awaiting: ['OP-2'] });
+    await expect(service.transcribe(publicScan(), context)).resolves.toMatchObject({
+      status: 'transcribed',
+    });
+    expect(jobs.named('index-document')[0]?.inputs).toEqual([{ documentId: DOCUMENT }]);
+    // Read again once, by whichever scan of OP-2 finishes last.
+    expect(jobs.named('extract-notice')[0]?.inputs).toEqual([
+      { noticeId: 'OP-1', layers: ['L1', 'L2', 'L3'], reason: 'new_document' },
+    ]);
+  });
+
+  it('hands the notices on when the last scan they waited on fails, without indexing it', async () => {
+    const failure = { reason: 'invalid_output' as const, message: 'no page markers' };
+    const empty = transcription({ pages: [], missingPages: [1, 2], failure });
+    const { service, jobs } = setup({ transcriber: new ScriptedTranscriber(empty) });
+    await expect(service.transcribe(publicScan(), context)).resolves.toMatchObject({
+      status: 'failed',
+    });
+    expect(jobs.named('index-document')).toEqual([]);
+    expect(jobs.named('extract-notice')[0]?.inputs).toHaveLength(2);
   });
 
   it('pays nothing for a scan no open notice of the scope links any more, and looks again later', async () => {

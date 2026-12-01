@@ -14,6 +14,7 @@ import { eq } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { PUBLIC_SCAN_LOST_MS } from './public-scan-rules.js';
 import { DrizzlePublicScanStore } from './public-scan-store.js';
 
 // The public scans the extraction sweep weighs, against a real PostgreSQL: a
@@ -150,5 +151,16 @@ describe.skipIf(SERVER_URL === '')('the public scan store (PostgreSQL)', () => {
       lastAttemptAt: NOW,
     });
     expect(await store.markQueued(ids.text, 5, NOW)).toBe(false);
+  });
+
+  it('names the notices still waiting on another of their scans', async () => {
+    await store.markQueued(ids.scan, 5, NOW);
+    // The ToR beside the queued scan: its notice waits for the scan.
+    expect(await store.noticesAwaitingScans(ids.text, NOW)).toEqual(new Set(['EBRD-UZ']));
+    // A scan never waits on itself.
+    expect(await store.noticesAwaitingScans(ids.scan, NOW)).toEqual(new Set());
+    // A mark old enough to belong to a lost job keeps nobody waiting.
+    const later = new Date(NOW.getTime() + PUBLIC_SCAN_LOST_MS + 1000);
+    expect(await store.noticesAwaitingScans(ids.text, later)).toEqual(new Set());
   });
 });

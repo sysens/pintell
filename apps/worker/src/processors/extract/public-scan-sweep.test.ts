@@ -61,6 +61,10 @@ class MemoryPublicScans extends PublicScanStore {
     return Promise.resolve(this.notices);
   }
 
+  noticesAwaitingScans(): Promise<Set<string>> {
+    return Promise.resolve(new Set());
+  }
+
   markQueued(documentId: string, pages: number): Promise<boolean> {
     if (this.taken.has(documentId)) {
       return Promise.resolve(false);

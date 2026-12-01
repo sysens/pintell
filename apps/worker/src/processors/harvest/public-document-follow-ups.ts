@@ -7,6 +7,14 @@ import type { JobContext } from '../../runtime/handler.js';
 import { documentReadScope } from '../shared/focus.js';
 import type { DocumentStore } from './document-store.js';
 
+/** How a document is handed on; the defaults are a newly readable document's. */
+export interface HandOn {
+  /** Queue `index-document` for it (false when the document itself has no new text). */
+  readonly index?: boolean;
+  /** Notices left out: read later, when what they still wait for arrives. */
+  readonly except?: ReadonlySet<string>;
+}
+
 /**
  * What a readable public document is handed on to, whether the harvest
  * fetched it or an operator uploaded it: indexing when its switch is on, and
@@ -21,19 +29,22 @@ export class PublicDocumentFollowUps {
     private readonly claude: ClaudeClient | null,
   ) {}
 
-  async queue(documentId: string, now: Date, context: JobContext): Promise<string[]> {
+  async queue(
+    documentId: string,
+    now: Date,
+    context: JobContext,
+    handOn: HandOn = {},
+  ): Promise<string[]> {
     const { features } = this.settings;
     const options = { requestId: context.requestId };
     const queued: string[] = [];
-    if (features.indexing) {
+    if (features.indexing && handOn.index !== false) {
       await this.jobs.enqueue('index', 'index-document', { documentId }, options);
       queued.push('index-document');
     }
-    const noticeIds = await this.store.openNoticesLinking(
-      documentId,
-      now,
-      documentReadScope(features),
-    );
+    const noticeIds = (
+      await this.store.openNoticesLinking(documentId, now, documentReadScope(features))
+    ).filter((noticeId) => handOn.except?.has(noticeId) !== true);
     if (noticeIds.length > 0) {
       const layers = [...defaultLayers(this.claude !== null)];
       await this.jobs.enqueueMany(

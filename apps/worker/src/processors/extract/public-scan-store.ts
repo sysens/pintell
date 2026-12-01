@@ -1,17 +1,12 @@
 import { TRANSCRIPTION_LIMITS } from '@pintell/ai/transcription';
 import { TRANSCRIPTION_QUEUED_PREFIX } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
-import {
-  analysisRequests,
-  documents,
-  isOpenOpportunity,
-  noticeDocuments,
-  notices,
-} from '@pintell/db/schema';
+import { documents, isOpenOpportunity, noticeDocuments, notices } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, arrayOverlaps, asc, between, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, between, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
+import { inReadScope } from '../harvest/document-store.js';
 import type { DocumentReadScope } from '../shared/focus.js';
 import { kindOf } from './extraction-reads.js';
 import type { LinkedFile, ScopeNotice } from './public-scan-rules.js';
@@ -23,9 +18,14 @@ const NOTICE_CAP = 500;
 export abstract class PublicScanStore {
   /**
    * Open notices of the reading scope that link a public scan, soonest
-   * deadline first, each with every public document it links.
+   * deadline first, each with every public document it links; `noticeId`
+   * narrows it to that one notice.
    */
-  abstract scopeNotices(now: Date, scope: DocumentReadScope): Promise<ScopeNotice[]>;
+  abstract scopeNotices(
+    now: Date,
+    scope: DocumentReadScope,
+    noticeId?: string,
+  ): Promise<ScopeNotice[]>;
   /**
    * Marks a public scan queued for transcription (the API then shows it as
    * being read). False when the row is no scan to queue any more.
@@ -50,23 +50,19 @@ export class DrizzlePublicScanStore extends PublicScanStore {
     super();
   }
 
-  async scopeNotices(now: Date, scope: DocumentReadScope): Promise<ScopeNotice[]> {
-    const { members } = scope;
+  async scopeNotices(
+    now: Date,
+    scope: DocumentReadScope,
+    noticeId?: string,
+  ): Promise<ScopeNotice[]> {
     const open = await this.db
       .select({ noticeId: notices.id, deadlineAt: notices.deadlineAt })
       .from(notices)
       .where(
         and(
+          noticeId === undefined ? undefined : eq(notices.id, noticeId),
           isOpenOpportunity(now),
-          members === null ? undefined : arrayOverlaps(notices.countries, [...members]),
-          scope.requestedOnly
-            ? exists(
-                this.db
-                  .select({ noticeId: analysisRequests.noticeId })
-                  .from(analysisRequests)
-                  .where(eq(analysisRequests.noticeId, notices.id)),
-              )
-            : undefined,
+          inReadScope(this.db, scope),
           exists(
             this.db
               .select({ id: noticeDocuments.documentId })

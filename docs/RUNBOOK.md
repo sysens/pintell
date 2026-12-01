@@ -374,10 +374,12 @@ follows (`GET /v1/console/jobs/<queue>/<id>`; finished jobs are kept a day).
 only Terms of Reference is a scan has no requirements from it.
 
 A public PDF without a text layer is transcribed only when an open notice of the reading scope
-links it (`EXTRACTION_ENABLED` and the focus group), and only when that notice's reading would
-take it (at most three documents a notice; a drawing set behind readable Terms of Reference is
-left alone). The `extract-pending` sweep queues it; its result counts them (`scans`). What
-became of each one is on the document row:
+links it (a tender an organization asked to have analysed, in any country; with
+`EXTRACTION_ENABLED`, every notice of the focus group too), and only when that notice's reading
+would take it (at most three documents a notice; a drawing set behind readable Terms of
+Reference is left alone). The `extract-pending` sweep queues it (its result counts them,
+`scans`), and so does every paid pass of the notice, which is the only way in while
+`EXTRACTION_ENABLED` is off. What became of each one is on the document row:
 
 ```sql
 -- Public scans of open notices and where their transcription stands.

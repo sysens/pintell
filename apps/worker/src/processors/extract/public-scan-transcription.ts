@@ -30,7 +30,7 @@ import { SpendGuard } from './spend-cap.js';
 /**
  * Gives a public scan a text: a document of an open notice in the reading
  * scope (`documentReadScope`) that came without a text layer, queued by the
- * extraction sweep (`PublicScanSweep`). The transcription is the one an
+ * extraction sweep or a notice pass (`PublicScanSweep`). The transcription is the one an
  * organization's upload gets; what differs is who pays and where it goes.
  *
  * - Its worst case is held against the public spend ceilings before the
@@ -81,10 +81,7 @@ export class PublicScanTranscription {
       return { skipped: 'not_queued', status: scan.status };
     }
     const scope = documentReadScope(this.settings.features);
-    const linking =
-      scope === null
-        ? []
-        : await this.documents.openNoticesLinking(scan.id, this.clock.now(), scope);
+    const linking = await this.documents.openNoticesLinking(scan.id, this.clock.now(), scope);
     if (linking.length === 0) {
       return this.#fail(scan, 'out_of_scope', 'no open notice in the reading scope', true, context);
     }

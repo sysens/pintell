@@ -3,7 +3,13 @@ import { join } from 'node:path';
 
 import { TRANSCRIPTION_QUEUED_PREFIX } from '@pintell/contracts';
 import { createDatabase, type DatabaseHandle } from '@pintell/db';
-import { documents, noticeDocuments, notices } from '@pintell/db/schema';
+import {
+  analysisRequests,
+  documents,
+  noticeDocuments,
+  notices,
+  organizations,
+} from '@pintell/db/schema';
 import { eq } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,7 +33,8 @@ const MIGRATIONS = join(
   'migrations',
 );
 const NOW = new Date('2026-12-01T09:00:00.000Z');
-const FOCUS = { members: ['Uzbekistan', 'Kazakhstan'], requestedOnly: false };
+const FOCUS = { members: ['Uzbekistan', 'Kazakhstan'], requested: false };
+const REQUESTED = { members: null, requested: true };
 
 describe.skipIf(SERVER_URL === '')('the public scan store (PostgreSQL)', () => {
   const name = `pintell_public_scan_it_${randomBytes(4).toString('hex')}`;
@@ -114,8 +121,22 @@ describe.skipIf(SERVER_URL === '')('the public scan store (PostgreSQL)', () => {
       }),
       expect.objectContaining({ id: ids.text, status: 'fetched', textChars: 5_000 }),
     ]);
-    // Asked for by no organization, a tender outside the focus is not in a requested-only scope.
-    expect(await store.scopeNotices(NOW, { members: null, requestedOnly: true })).toEqual([]);
+    // Asked for by no organization, a tender outside the focus is in no requested scope.
+    expect(await store.scopeNotices(NOW, REQUESTED)).toEqual([]);
+  });
+
+  it('adds a tender an organization asked about, whatever its country, and reads one notice alone', async () => {
+    await handle.db.insert(organizations).values({ id: 'org_scan_it', name: 'Scan Test' });
+    await handle.db
+      .insert(analysisRequests)
+      .values({ organizationId: 'org_scan_it', noticeId: 'EBRD-MN' });
+    const both = await store.scopeNotices(NOW, { ...FOCUS, requested: true });
+    expect(both.map((notice) => notice.noticeId)).toEqual(['EBRD-MN', 'EBRD-UZ']);
+    const one = await store.scopeNotices(NOW, REQUESTED, 'EBRD-MN');
+    expect(one.map((notice) => [notice.noticeId, notice.files.map((file) => file.id)])).toEqual([
+      ['EBRD-MN', [ids.elsewhere]],
+    ]);
+    expect(await store.scopeNotices(NOW, FOCUS, 'EBRD-MN')).toEqual([]);
   });
 
   it('marks a scan queued, and only a scan', async () => {

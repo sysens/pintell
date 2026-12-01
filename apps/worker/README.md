@@ -177,7 +177,9 @@ schema under the measured limit, so a field added to one fails there and not in 
   `ScanQuoteCheck` as an upload's), held on the pass's own spend hold and logged as
   `public_transcription`; each row stores the verdict in `scan_check` and the run's
   `stats.scanCheck` counts them (its cost is there too, and in `ai_calls`, not in the run's
-  `cost_usd`). Follow-ups (never fail the job): `recompute-scores` per organization holding a
+  `cost_usd`). A pass that may run the paid layers with L3 asked for has its notice's public
+  scans queued for transcription first (`PublicScanSweep.queueFor`), whatever it then decides:
+  the way a tender someone asked about gets its scans read while the sweep is off. Follow-ups (never fail the job): `recompute-scores` per organization holding a
   compliance/match score for the notice, `index-notice` if the body has no index entry
   (`INDEXING_ENABLED`), `summarise-notice` when verified rows exist but no summary.
 - **`extract-upload`**: L3 on the private document only, seeded with the public established keys;
@@ -209,8 +211,10 @@ schema under the measured limit, so a field added to one fails there and not in 
   A transcription can put a plausible word where the page prints another; two readings made
   apart rarely do it alike.
   A **public scan** (payload `{ documentId }`, no organization) is queued by `extract-pending`
-  and transcribed by `PublicScanTranscription`: the document must still be linked by an open
-  notice of the reading scope (`documentReadScope`), the whole worst case is held against the
+  or by a paid notice pass and transcribed by `PublicScanTranscription`: the document must
+  still be linked by an open notice of the reading scope (`documentReadScope`: a tender an
+  organization asked about, in any country, or under `EXTRACTION_ENABLED` a focus notice; the
+  scope a fetched public document is read again for, too), the whole worst case is held against the
   public spend ceilings before the first request (`SpendGuard`, feature
   `public_transcription`), and the calls are logged as `public_transcription`, which the
   ceilings read from `ai_calls` (`PUBLIC_CALL_FEATURES` in `@pintell/db`). The text is handed on
@@ -230,7 +234,8 @@ schema under the measured limit, so a field added to one fails there and not in 
   at most `limit` `extract-notice` jobs at the deepest layer set the deployment can pay for.
   While L3 is affordable and a model is configured it also queues public scans for
   transcription (`PublicScanSweep`): public PDFs without a text layer (1–150 pages) linked by an
-  open notice of the reading scope, never tried, due for a retry or whose queued mark is six
+  open notice of the reading scope (a focus notice, or a tender an organization asked about in
+  any country), never tried, due for a retry or whose queued mark is six
   hours old (a lost job), and only those the notice's reading would take (`scansWorthReading`:
   ranked as `selectNoticeDocuments` ranks documents, a page counted as 3,000 characters, at
   most three documents a notice). At most ten a sweep, soonest deadline first; each is marked

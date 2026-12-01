@@ -106,7 +106,7 @@ describe('PublicScanTranscription', () => {
     // Checked before paying, then read again for the open notices of the scope that link
     // it, as a fetched document is.
     const members = expect.arrayContaining(['Uzbekistan']) as string[];
-    const scope = { members, requestedOnly: false };
+    const scope = { members, requested: true };
     expect(scopes).toEqual([scope, scope]);
     expect(jobs.named('index-document')[0]?.inputs).toEqual([{ documentId: DOCUMENT }]);
     expect(jobs.named('extract-notice')[0]?.inputs).toEqual([

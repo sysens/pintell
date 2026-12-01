@@ -128,7 +128,7 @@ export class ListingExtras {
 
   /**
    * Captured files are read like any fetched document: indexed, and the open
-   * focus notices linking them extracted again — they are those notices' ToR
+   * notices of the reading scope linking them extracted again — they are those notices' ToR
    * and RFP, which is what extraction reads first. A notice already queued for
    * extraction this run (a new one) is not queued twice: it reads its files then.
    */
@@ -151,7 +151,7 @@ export class ListingExtras {
       queued.push('index-document');
     }
     const scope = documentReadScope(features);
-    if (scope === null || documentIds.length === 0) {
+    if (documentIds.length === 0) {
       return queued;
     }
     const noticeIds = new Set<string>();

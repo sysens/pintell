@@ -73,7 +73,7 @@ export async function FitShowcase() {
           </h2>
           <p className="max-w-xl text-base leading-snug text-white/80 sm:text-lg">{t('lead')}</p>
         </div>
-        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)_minmax(0,1fr)]">
           <Features keys={FEATURES[0]} className="order-2 lg:order-1 lg:text-right" />
           <figure className="bg-card text-card-foreground order-1 rounded-md p-5 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.6)] sm:p-6 lg:order-2">
             <figcaption className="label-mono text-muted-foreground">

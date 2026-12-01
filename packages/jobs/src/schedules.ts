@@ -144,6 +144,17 @@ export const RECURRING_SCHEDULES: readonly AnyRecurringSchedule[] = [
     feature: 'enrichment',
     paid: true,
   }),
+  // ECEPP section files of the open EBRD notices the mirror holds. Hourly: a
+  // notice is read when it first appears and then once a day, so most ticks
+  // find nothing due and never sign in (docs/ECEPP-OPPORTUNITY.md).
+  schedule({
+    id: 'capture-ebrd-files',
+    job: 'capture-ebrd-files',
+    payload: { trigger: 'schedule' },
+    pattern: '26 * * * *',
+    feature: 'harvest',
+    paid: false,
+  }),
   // Borrower-hosted documents vanish when a tender closes, hence the short cycle.
   schedule({
     id: 'discover-links',

@@ -119,6 +119,25 @@ export function textChanged(state: DocumentState, local: LocalDocument | null): 
   );
 }
 
+/**
+ * Source keys of files Pintell puts on a notice itself, which the feed never
+ * lists: an operator's console upload, and the ECEPP section files
+ * `capture-ebrd-files` reads behind EBRD's sign-in (the aggregator does not
+ * sign in, so it lists only the portal's "respond" link). Before this rule the
+ * first update of every EBRD notice after the switch to write mode unlinked
+ * the files Pintell's own sync had captured (2026-11-26).
+ */
+const PINTELL_HELD_KEYS = ['console:', 'ebrd:'] as const;
+
+/** Whether the feed may unlink a document from a notice it no longer lists it on. */
+export function feedMayUnlink(owner: string | null, sourceKey: string | null): boolean {
+  if (owner !== null) {
+    // An organization's upload is never the feed's.
+    return false;
+  }
+  return sourceKey === null || !PINTELL_HELD_KEYS.some((prefix) => sourceKey.startsWith(prefix));
+}
+
 export interface FeedLink {
   readonly documentId: string;
   readonly kind: LinkWrite['kind'];

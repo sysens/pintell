@@ -41,8 +41,13 @@ export function sectionKind(label: string): DocumentKind | null {
   return READ_SECTIONS.find(([pattern]) => pattern.test(label))?.[1] ?? null;
 }
 
+/** What every captured file of the notice's exercise is keyed under. */
+export function ebrdFileKeyPrefix(noticeId: string): string {
+  return `ebrd:${noticeId}:`;
+}
+
 export function ebrdFileKey(noticeId: string, file: EceppSectionFile): string {
-  return `ebrd:${noticeId}:${file.fileId}`;
+  return `${ebrdFileKeyPrefix(noticeId)}${file.fileId}`;
 }
 
 interface PlannedDownload {

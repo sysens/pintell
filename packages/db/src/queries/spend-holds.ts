@@ -1,12 +1,18 @@
-import type { AiFeature } from '@pintell/contracts';
-import { and, eq, gte, isNull, lt, type SQL, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lt, type SQL, sql } from 'drizzle-orm';
 
 import type { Executor } from '../client.js';
 import { excluded } from '../helpers/upsert.js';
 import { aiCalls } from '../schema/ai-calls.js';
 import { extractionRuns } from '../schema/compliance-runs.js';
 import { publicSpendHolds } from '../schema/spend-holds.js';
-import { type ExtractionSpend, startOfUtcDate, startOfUtcMonth, usd } from './extraction-spend.js';
+import {
+  type ExtractionSpend,
+  PUBLIC_CALL_FEATURES,
+  type PublicSpendFeature,
+  startOfUtcDate,
+  startOfUtcMonth,
+  usd,
+} from './extraction-spend.js';
 
 /**
  * How long a hold counts without growing: far beyond one model call (the
@@ -24,7 +30,7 @@ export interface SpendCeilings {
 export interface SpendHoldInput {
   /** The holder's own id: the first call takes the hold, every later one grows it. */
   readonly holdId: string;
-  readonly feature: Extract<AiFeature, 'extraction' | 'similarity'>;
+  readonly feature: PublicSpendFeature;
   /** What the next call may bill at most. */
   readonly amountUsd: number;
   readonly ceilings: SpendCeilings;
@@ -45,11 +51,11 @@ function settledSince(db: Executor, since: Date): SQL {
     .select({ total: sql`coalesce(sum(${extractionRuns.costUsd}), 0)` })
     .from(extractionRuns)
     .where(and(isNull(extractionRuns.ownerOrganizationId), gte(extractionRuns.createdAt, since)));
-  const judge = db
+  const calls = db
     .select({ total: sql`coalesce(sum(${aiCalls.costUsd}), 0)` })
     .from(aiCalls)
-    .where(and(eq(aiCalls.feature, 'similarity'), gte(aiCalls.createdAt, since)));
-  return sql`(${runs}) + (${judge})`;
+    .where(and(inArray(aiCalls.feature, [...PUBLIC_CALL_FEATURES]), gte(aiCalls.createdAt, since)));
+  return sql`(${runs}) + (${calls})`;
 }
 
 /**

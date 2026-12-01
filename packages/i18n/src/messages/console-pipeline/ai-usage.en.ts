@@ -44,7 +44,8 @@ export const pipelineAiUsageEn = {
     },
     features: {
       extraction: 'Requirement extraction',
-      transcription: 'Scan transcription',
+      transcription: 'Scan transcription (uploads)',
+      public_transcription: 'Scan transcription (tender documents)',
       chat: 'Assistant chat',
       tor_letter: 'ToR request letter',
       similarity: 'Similar-work check',

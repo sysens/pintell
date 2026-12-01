@@ -47,7 +47,8 @@ export const pipelineAiUsageUz = {
     },
     features: {
       extraction: 'Talablarni ajratish',
-      transcription: 'Skanlarni matnga oʻgirish',
+      transcription: 'Skanlarni matnga oʻgirish (yuklamalar)',
+      public_transcription: 'Skanlarni matnga oʻgirish (tender hujjatlari)',
       chat: 'Yordamchi chat',
       tor_letter: 'ToR soʻrov xati',
       similarity: 'Oʻxshash ish tekshiruvi',

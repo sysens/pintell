@@ -46,7 +46,8 @@ export const pipelineAiUsageRu = {
     },
     features: {
       extraction: 'Извлечение требований',
-      transcription: 'Распознавание сканов',
+      transcription: 'Распознавание сканов (загрузки)',
+      public_transcription: 'Распознавание сканов (документы тендеров)',
       chat: 'Чат ассистента',
       tor_letter: 'Письмо-запрос ТЗ',
       similarity: 'Проверка аналогичного опыта',

@@ -1,10 +1,25 @@
-import { and, eq, gte, isNull, sql } from 'drizzle-orm';
+import type { AiFeature } from '@pintell/contracts';
+import { and, gte, inArray, isNull, sql } from 'drizzle-orm';
 
 import type { Executor } from '../client.js';
 import { aiCalls } from '../schema/ai-calls.js';
 import { extractionRuns } from '../schema/compliance-runs.js';
 
-/** What public AI work (extraction and the similarity check) has cost this UTC day and month. */
+/**
+ * Public model calls that write no extraction run, so their cost is read from
+ * `ai_calls`: the similarity judge, and the transcription of public scans with
+ * the second reading of their quotes. An organization's transcription is
+ * `transcription` and is never counted here: its token quota governs it.
+ */
+export const PUBLIC_CALL_FEATURES = [
+  'similarity',
+  'public_transcription',
+] as const satisfies readonly AiFeature[];
+
+/** What a hold on public spend is taken for: a run's calls, or calls booked in `ai_calls`. */
+export type PublicSpendFeature = 'extraction' | (typeof PUBLIC_CALL_FEATURES)[number];
+
+/** What public AI work (extraction, the similarity check, public scans) has cost this UTC day and month. */
 export interface ExtractionSpend {
   readonly todayUsd: number;
   readonly monthUsd: number;
@@ -25,9 +40,9 @@ export function usd(value: string | null | undefined): number {
 
 /**
  * The spend the extraction ceilings are checked against: every public run,
- * summaries included — they are the same paid calls — plus the similarity
- * judge's calls, which stop at the same ceiling but write no run, so they are
- * read from `ai_calls`. Never an organization's upload, which its own token
+ * summaries included — they are the same paid calls — plus the calls that
+ * stop at the same ceiling but write no run (`PUBLIC_CALL_FEATURES`), read
+ * from `ai_calls`. Never an organization's upload, which its own token
  * quota governs. The console reports the ceiling from it; the worker checks
  * the ceiling against the same spend plus what jobs in flight still hold
  * (`publicSpendInFlight`), since a running pass books its cost only at its end.
@@ -53,7 +68,9 @@ export async function publicExtractionSpend(db: Executor, now: Date): Promise<Ex
         month: sql<string | null>`sum(${aiCalls.costUsd})::text`,
       })
       .from(aiCalls)
-      .where(and(eq(aiCalls.feature, 'similarity'), gte(aiCalls.createdAt, month))),
+      .where(
+        and(inArray(aiCalls.feature, [...PUBLIC_CALL_FEATURES]), gte(aiCalls.createdAt, month)),
+      ),
   ]);
   return {
     todayUsd: usd(runs[0]?.today) + usd(judge[0]?.today),

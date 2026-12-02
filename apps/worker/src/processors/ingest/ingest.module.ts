@@ -9,18 +9,11 @@ import {
 import { DocumentStore, DrizzleDocumentStore } from '../harvest/document-store.js';
 import { DrizzleLinkStore, LinkStore } from '../harvest/link-store.js';
 import { BackfillSliceHandler } from './backfill-slice.handler.js';
-import { CaptureEbrdFilesHandler } from './capture-ebrd-files.handler.js';
 import {
   CapturedDocumentStore,
   CapturedFiles,
   DrizzleCapturedDocumentStore,
 } from './captured-files.js';
-import {
-  DrizzleEbrdFilesStore,
-  EbrdFileChecks,
-  EbrdFilesStore,
-  RedisEbrdFileChecks,
-} from './ebrd-files-store.js';
 import { FollowUpDispatcher } from './follow-ups.js';
 import { AiibFeedStateStore, RedisAiibFeedStateStore } from './aiib-feed-state.js';
 import { DrizzleForecastStore, ForecastStore } from './forecast-store.js';
@@ -69,7 +62,6 @@ export class IngestProcessor implements QueueProcessor {
     fx: RefreshFxHandler,
     logos: RefreshSourceLogosHandler,
     sanctions: RefreshSanctionsHandler,
-    ebrdFiles: CaptureEbrdFilesHandler,
   ) {
     this.handlers = queueProcessor('ingest', {
       'sync-worldbank': (payload, context) => worldBank.handle(payload, context),
@@ -77,7 +69,6 @@ export class IngestProcessor implements QueueProcessor {
       'sync-adb': (payload, context) => listing.adb(payload, context),
       'sync-ebrd': (payload, context) => listing.ebrd(payload, context),
       'sync-aiib': (payload, context) => aiib.handle(payload, context),
-      'capture-ebrd-files': (payload, context) => ebrdFiles.handle(payload, context),
       'backfill-slice': (payload, context) => backfill.handle(payload, context),
       'sync-project': (payload, context) => project.handle(payload, context),
       'refresh-fx': (payload, context) => fx.handle(payload, context),
@@ -102,8 +93,6 @@ export class IngestProcessor implements QueueProcessor {
     { provide: ProjectStore, useClass: DrizzleProjectStore },
     { provide: SourceProjectStore, useClass: DrizzleSourceProjectStore },
     { provide: CapturedDocumentStore, useClass: DrizzleCapturedDocumentStore },
-    { provide: EbrdFilesStore, useClass: DrizzleEbrdFilesStore },
-    { provide: EbrdFileChecks, useClass: RedisEbrdFileChecks },
     // The harvest's document and link stores: captured files and cited pages
     // are written into the same tables the harvest keeps.
     { provide: DocumentStore, useClass: DrizzleDocumentStore },
@@ -123,7 +112,6 @@ export class IngestProcessor implements QueueProcessor {
     RefreshFxHandler,
     RefreshSourceLogosHandler,
     RefreshSanctionsHandler,
-    CaptureEbrdFilesHandler,
     IngestProcessor,
     { provide: queueProcessorToken('ingest'), useExisting: IngestProcessor },
   ],

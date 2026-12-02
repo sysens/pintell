@@ -43,7 +43,6 @@ export const TEST_FEATURES: FeatureFlags = {
   focusCountryGroup: 'cis_plus',
   adbSync: true,
   ebrdSync: true,
-  ebrdFiles: false,
   aiibSync: true,
   backfill: true,
   harvest: true,

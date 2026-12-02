@@ -58,7 +58,6 @@ channel, or neither), `CONSOLE_URL`, `PERMIFY_*`, `DATABASE_POOL_MAX`, `LOG_LEVE
 | `ADB_CMS_BROWSER_ENABLED`    | `true`              | Pass Imperva's check on the ADB CMS in Chromium (Imperva cookies only) when it answers instead of the CMS.           |
 | `ADB_BROWSER_PYTHON`         | `python`            | Python with `nodriver` installed; the worker image sets its own virtualenv path.                                     |
 | `EBRD_SYNC_ENABLED`          | `true`              | Schedule the EBRD listing sync.                                                                                      |
-| `EBRD_FILES_ENABLED`         | `false`             | Read ECEPP section files of open mirrored EBRD notices (`capture-ebrd-files`, hourly); needs an ECEPP account.       |
 | `AIIB_SYNC_ENABLED`          | `true`              | Schedule the AIIB static-register sync.                                                                              |
 | `BACKFILL_ENABLED`           | `true`              | Schedule and run archive backfill slices.                                                                            |
 | `HARVEST_ENABLED`            | `true`              | Schedule discovery and fetch linked documents.                                                                       |

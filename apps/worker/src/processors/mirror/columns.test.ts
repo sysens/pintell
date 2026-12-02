@@ -206,14 +206,15 @@ describe('document planning', () => {
     });
   });
 
-  it("leaves Pintell's own files on a notice: uploads, console uploads, ECEPP captures", () => {
+  it("leaves Pintell's own files on a notice: uploads and console uploads", () => {
     expect(feedMayUnlink(null, null)).toBe(true);
     expect(feedMayUnlink(null, 'ifi:0193b0c4-0000-7000-8000-000000000001')).toBe(true);
     expect(feedMayUnlink(null, 'adb:ADB-CSRN-120545:file-1')).toBe(true);
     expect(feedMayUnlink('org-1', null)).toBe(false);
     expect(feedMayUnlink(null, 'console:db05da3f-cb45-48ad-92a9-3430ef71848d')).toBe(false);
-    expect(feedMayUnlink(null, 'ebrd:EBRD-41178046:4117:0')).toBe(false);
-    expect(feedMayUnlink(null, 'ebrd:EBRD-45789053:36306236:0!/Section VI/VI-1.pdf')).toBe(false);
+    // ECEPP section files are the feed's since the aggregator captures them (2026-12).
+    expect(feedMayUnlink(null, 'ebrd:EBRD-41178046:4117:0')).toBe(true);
+    expect(feedMayUnlink(null, 'ebrd:EBRD-45789053:36306236:0!/Section VI/VI-1.pdf')).toBe(true);
   });
 });
 

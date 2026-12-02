@@ -1,4 +1,4 @@
-import { RECURRING_SCHEDULES } from '@pintell/jobs';
+import { RECURRING_SCHEDULES, RETIRED_SCHEDULERS } from '@pintell/jobs';
 import { describe, expect, it } from 'vitest';
 
 import { TEST_FEATURES } from '../testing/fakes.js';
@@ -20,12 +20,12 @@ describe('planSchedules', () => {
 
   it('does nothing at all when SCHEDULES_ENABLED is off (other replicas keep theirs)', () => {
     const plan = planSchedules(['ingest', 'enrich'], { ...TEST_FEATURES, schedules: false });
-    expect(plan).toEqual({ upsert: [], remove: [] });
+    expect(plan).toEqual({ upsert: [], remove: [], retired: [] });
   });
 
   it('removes a source switched off by its own flag', () => {
     const plan = planSchedules(['ingest'], { ...TEST_FEATURES, adbSync: false });
-    expect(ids(plan.remove)).toEqual(['capture-ebrd-files', 'sync-adb']);
+    expect(ids(plan.remove)).toEqual(['sync-adb']);
     expect(ids(plan.upsert)).toEqual([
       'backfill-slice',
       'refresh-fx',
@@ -70,17 +70,17 @@ describe('planSchedules', () => {
       backfill: false,
       harvest: false,
     });
-    expect(ids(plan.remove)).toEqual(['backfill-slice', 'capture-ebrd-files', 'discover-links']);
+    expect(ids(plan.remove)).toEqual(['backfill-slice', 'discover-links']);
   });
 
-  it('captures ECEPP files only when EBRD_FILES_ENABLED and harvesting are both on', () => {
-    const capture = (features: Partial<typeof TEST_FEATURES>): boolean =>
-      ids(planSchedules(['ingest'], { ...TEST_FEATURES, ...features }).upsert).includes(
-        'capture-ebrd-files',
-      );
-    expect(capture({})).toBe(false);
-    expect(capture({ ebrdFiles: true })).toBe(true);
-    expect(capture({ ebrdFiles: true, harvest: false })).toBe(false);
+  it('removes the scheduler of a deleted job on the queue that consumed it, and only there', () => {
+    expect(planSchedules(['ingest'], TEST_FEATURES).retired).toEqual([
+      { id: 'capture-ebrd-files', queue: 'ingest' },
+    ]);
+    expect(planSchedules(['notify', 'harvest'], TEST_FEATURES).retired).toEqual([]);
+    for (const entry of RETIRED_SCHEDULERS) {
+      expect(RECURRING_SCHEDULES.some((schedule) => schedule.id === entry.id)).toBe(false);
+    }
   });
 
   it('keeps quota housekeeping on whatever else is paused', () => {
@@ -106,7 +106,6 @@ describe('planSchedules', () => {
     for (const entry of RECURRING_SCHEDULES) {
       const everything = {
         ...TEST_FEATURES,
-        ebrdFiles: true,
         enrichmentAi: true,
         extraction: true,
         indexing: true,

@@ -102,7 +102,7 @@ describe('applySchedulePlan', () => {
     }
   }
 
-  it('upserts enabled schedulers with validated payloads and removes disabled ones', async () => {
+  it('upserts enabled schedulers with validated payloads and removes disabled and retired ones', async () => {
     const queues = new Map<QueueName, FakeQueue>();
     const queueFor = (queue: QueueName): FakeQueue => {
       const existing = queues.get(queue) ?? new FakeQueue();

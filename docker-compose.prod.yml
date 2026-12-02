@@ -80,9 +80,9 @@ x-ifi-env: &ifi-env
 # out of API, web, console and worker-ai containers.
 # Blank optional values are normalised to "unset" by the worker environment parser.
 x-ebrd-worker-env: &ebrd-worker-env
-  # Section files of open mirrored EBRD notices, read behind ECEPP's sign-in. Off by default:
-  # turning it on is a decision (docs/ECEPP-OPPORTUNITY.md, "Mirrored notices").
-  EBRD_FILES_ENABLED: ${EBRD_FILES_ENABLED:-false}
+  # Only Pintell's own EBRD sync signs in to ECEPP, and it does not run while the mirror writes
+  # (INGEST_ENABLED=false). The section files of mirrored EBRD notices come from the IFI
+  # Aggregator (docs/ECEPP-OPPORTUNITY.md, "Mirrored notices"); leave these blank there.
   EBRD_EMAIL: ${EBRD_EMAIL:-}
   EBRD_PASSWORD: ${EBRD_PASSWORD:-}
   EBRD_OTP_GMAIL_USER: ${EBRD_OTP_GMAIL_USER:-}

@@ -105,103 +105,35 @@ Sources: [Webshare connection modes](https://apidocs.webshare.io/proxy-connectio
 [Webshare list API](https://apidocs.webshare.io/proxy-list/list),
 [Decodo datacenter session ports](https://help.decodo.com/docs/datacenter-pay-per-ip-proxy-quick-start).
 
-## Mirrored notices: section files (`capture-ebrd-files`)
+## Mirrored notices: section files from the IFI Aggregator
 
 In production EBRD notices come from the IFI Aggregator mirror (`MIRROR_MODE=write`,
-`INGEST_ENABLED=false`), so the walk above never runs there. The feed lists one document
-per ECEPP notice, the exercise's `https://ecepp.ebrd.com/respond/…` link, which only a
-signed-in session opens; it stays `pending` and L3 reads nothing. The qualification
-criteria and the requirements sit in the exercise's section files.
+`INGEST_ENABLED=false`), so the walk above never runs there. The public listing gives a notice
+only its ECEPP "respond" link; the qualification criteria and the requirements sit in the
+exercise behind the sign-in.
 
-Until 2026-11-26 Pintell's own sync captured those files (`ebrd:<notice>:<questionId:docIndex>`
-source keys). The mirror then unlinked every one of them on its first update of each
-notice, because the feed does not list them: on 2026-12-01 production held 618 such files
-(1.67 GB, every one with stored bytes and text), none linked, covering 32 of the 33 open
-EBRD notices.
+The aggregator signs in and captures them (`pipeline/ecepp/` and `docs/ECEPP.md` in the feed
+repository): the files of the "Eligibility and Qualification" (`rfp_section`) and "Requirements"
+(`tor`) sections, archives expanded, text and line spans extracted. They reach Pintell as
+captured documents listed on the notice, through the signed, encrypted change feed like every
+other document. Pintell does not sign in to ECEPP in production.
 
-### What the job does
+- **Matching.** A feed document Pintell has never seen is matched to a stored row by the SHA-256
+  of its bytes (`documentRef`), so a file Pintell already holds under an `ebrd:` source key (its
+  own sync until 2026-11-26, then `capture-ebrd-files`) takes the feed's id and stays linked. A
+  file whose bytes changed since becomes a new row.
+- **Links follow the feed.** `ebrd:` is not a Pintell-held key (`feedMayUnlink`): a section file
+  the aggregator no longer lists (withdrawn, replaced by a new version) leaves the notice like
+  any feed document.
+- **Reading.** A re-matched file keeps its link time and is not read again; a new or changed
+  file is read like any new document (`latestUsableDocumentArrivals`).
+- **One session per account.** The aggregator holds the account's only ECEPP session. A sign-in
+  with the production account anywhere else (a browser, `bun run ebrd:opportunity`) ends it and
+  costs the next run a new e-mailed code.
 
-`capture-ebrd-files` runs on the `ingest` queue (worker-core), hourly at :26:
-
-1. Takes the open EBRD notices (`isOpenOpportunity`) with an ECEPP notice number
-   (`EBRD-<displayNoticeId>`; `EBRD-COM-…` notices of EBRD's own website have no
-   exercise). The ECEPP ID comes from the stored notice page (`raw_payload.detail.eceppId`),
-   else from the public notice page.
-2. Picks the due ones: never read, then read longest ago once 24 hours have passed; at most
-   40 a run, none started after 20 minutes. When each was last read lives in the cache
-   Redis (`pintell:source:ebrd:exercise-checks:v1`); losing it costs one more read of each
-   exercise. A tick with nothing due touches ECEPP not at all.
-3. Reads the account's Response Manager once, then per notice opens its exercise
-   (`noticeExercise`: an exercise not on the Response Manager is opened through Access
-   Opportunity, which registers the account's interest, the owner's standing choice of
-   2026-09-29; the run's `notes` name each one) and reads its sections.
-4. Downloads only the files of the sections compliance reads ("Eligibility and
-   Qualification", "Requirements") whose version, the file name ECEPP shows, differs from
-   the stored row's. Held is asked by source key, linked or not, so the files captured
-   before the mirror are linked again without a download.
-5. Links them to the notice, and unlinks an `ebrd:` file the exercise no longer offers
-   (never when the read found no file at all: a page whose layout changed must not unlink
-   everything). Files of the other sections are not registered: only the session opens them.
-6. Hands the notices on to be read like any captured file (`index-document` when indexing is
-   on, `extract-notice` for open notices of the reading scope). A file only linked again is new
-   to its notice by its link time: the already-read decision takes the later of a document's
-   fetch and its link (`latestUsableDocumentArrivals`), so an ordinary pass reads it, and the
-   `extract-pending` sweep picks it up if that pass is lost. What was linked before a run broke
-   is handed on as well.
-
-It never writes a notice row. The mirror leaves `ebrd:` links in place
-(`feedMayUnlink` in `apps/worker/src/processors/mirror/document-plan.ts`, beside `console:`
-uploads). It is not in `AGGREGATE_JOBS`, so it runs with `INGEST_ENABLED=false`.
-
-### ECEPP limits
-
-- **One session at a time.** The job uses the worker's one `EbrdHttpClient` (the ingest
-  queue runs one job at a time) under the EBRD sync's lease (`ingest:sync:ebrd`), so it never
-  shares the session with a `sync-ebrd` walk. A sign-in elsewhere with the same account (a
-  browser, `bun run ebrd:opportunity`) ends the worker's session, and its next run signs in
-  again with a new emailed code. Do not run the CLI against the production account while the
-  job is on.
-- **MFA by email.** A run signs in only when a notice is due. A run that cannot read the
-  Response Manager stops before any notice; two notices failing in a row stop the run, and
-  the failed ones are tried again next hour. The job is not retried by BullMQ
-  (`attempts: 1`): the hourly schedule is the retry, so a broken sign-in asks for at most
-  one round of codes an hour.
-- **A dropped session.** ECEPP answers a session it no longer honours with a public page, not a
-  login form. The Response Manager (`table#responses`) and an exercise's pages are therefore
-  accepted only as a signed-in session is served them; anything else signs in afresh and asks
-  once more (`EbrdHttpSession.readSignedIn`), and an Access Opportunity answered signed out
-  fails the notice for the next run. Before this, an hour-old session read the Response
-  Manager as empty: on 2026-12-01 a run opened eight exercises the account already held and
-  found no exercise for ten more. The run's result names such notices (`noExerciseIds`).
-- **Slow downloads.** Unchanged files are never downloaded; a file is tried through at most
-  two proxies (`FILE_PROXY_ATTEMPTS`), archives under the larger ceiling, and the run stops
-  starting notices after 20 minutes.
-
-### Storage
-
-Files are stored content-addressed (`CapturedFileRun`): the same bytes are one object. The
-open notices' files are already stored (252 files, about 1 GB on 2026-12-01), so the first run
-downloads only what changed since 2026-11-26. A new notice brings its exercise's two
-sections, often with archive members (the 618 earlier captures averaged 2.7 MB). Nothing
-deletes the captures of closed notices, as before.
-
-### Turning it on, and what it costs
-
-`EBRD_FILES_ENABLED` (worker-core, default `false`) registers the schedule; it needs the
-ECEPP account and `HARVEST_ENABLED`. Switched off, a run that names its notices still goes
-ahead, which is how to try one notice first: queue `capture-ebrd-files` on the `ingest`
-queue with `{ "trigger": "operator", "noticeIds": ["EBRD-46863246"] }`.
-
-The job spends nothing itself. The readings it queues are paid and follow the extraction
-rules: every open focus notice under `EXTRACTION_ENABLED=true`, a tender an organization
-asked about in any case, within `EXTRACTION_DAILY_CAP_USD` and `EXTRACTION_MONTHLY_CAP_USD`
-(on 2026-12-01 production set them to $100,000 and $1,000,000, so they bound nothing). The
-first run linked files to about 32 notices. The trial reading of `EBRD-37043155` (two files,
-22k characters) cost $0.22; L3 reads at most three documents a notice, so expect roughly
-$0.10–0.40 a notice.
-
-### Not covered
-
-- An archive replaced by a new version keeps linked the members the new one lacks.
-- The feed's `respond/` link row stays `pending`; it is harmless and the feed's to change.
-- There is no console button: an operator run is queued by hand.
+History: from 2026-12-01 Pintell's worker captured these files itself (`capture-ebrd-files`,
+sysens/pintell #73–#76). On 2026-12-02 the owner moved the capture to the aggregator, which
+delivers the files encrypted over its API; the job was retired and its BullMQ scheduler is
+removed at boot (`RETIRED_SCHEDULERS` in `packages/jobs/src/schedules.ts`). Its lessons went
+with it: the stale-session check (`table#responses`), the MFA resend, HTTP 500 on questionnaire
+pages, slow archives and the size ceiling.

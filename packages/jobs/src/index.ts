@@ -26,5 +26,6 @@ export * from './queues.js';
 export { JOBS, type JobOverrides } from './registry.js';
 export * from './scheduler-args.js';
 export * from './schedules.js';
+export * from './schedules-retired.js';
 export * from './triggers.js';
 export * from './types.js';

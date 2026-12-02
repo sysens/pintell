@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { Link, usePathname } from '@/i18n/navigation';
 import { useCitationDock } from '@/lib/citations/dock-store';
-import { recordHref, toDocked, type Cited } from '@/lib/citations/docked';
+import { recordHref, recordSection, toDocked, type Cited } from '@/lib/citations/docked';
 
 const BADGE =
   'focus-visible:ring-ring inline-flex h-4 min-w-4 items-center justify-center rounded-sm px-1 align-super text-[0.625rem] leading-none font-bold tabular-nums outline-none focus-visible:ring-2';
@@ -22,10 +22,16 @@ export function CiteBadge({ source, number }: { source: Cited; number: number })
   const openKey = useCitationDock((state) => state.open?.key ?? null);
   const docked = toDocked(source);
   if (docked === null) {
-    const label = source.noticeId === null ? t('recordList') : t('record');
+    const section = recordSection(source);
+    const label =
+      source.noticeId === null
+        ? t('recordList')
+        : section === 'radar'
+          ? t('recordRadar')
+          : t('record');
     return (
       <Link
-        href={recordHref(source.noticeId)}
+        href={recordHref(source.noticeId, section)}
         title={`${source.title} — ${label}`}
         aria-label={t('number', { number, label })}
         className={cn(BADGE, 'border-sky text-link border')}

@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConsoleSettingsModule } from '../console/shared/console-settings.js';
 import { ModelsModule } from '../models/models.module.js';
 import { PartnersRepository } from '../organization/partners.repository.js';
+import { RadarModule } from '../radar/radar.module.js';
 import { AnalysisRepository } from './analysis.repository.js';
 import { AnalysisService } from './analysis.service.js';
 import { AssessmentService } from './assessment.service.js';
@@ -24,7 +25,7 @@ import { VendorRepository } from './vendor.repository.js';
 
 /** Requirements, summary, analysis, assessment, declarations and match of one tender (L-24..L-32). */
 @Module({
-  imports: [ConsoleSettingsModule, ModelsModule],
+  imports: [ConsoleSettingsModule, ModelsModule, RadarModule],
   controllers: [ComplianceController, JvSimulationController, SimilarityController],
   providers: [
     RequirementsRepository,

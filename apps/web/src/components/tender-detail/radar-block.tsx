@@ -113,7 +113,8 @@ function Summary({ counts }: { counts: Extract<RadarView, { state: 'ready' }>['c
   );
 }
 
-function Provenance({ view }: { view: Extract<RadarView, { state: 'ready' }> }) {
+/** When the radar ran and what it read: shown under the checks. */
+export function RadarProvenance({ view }: { view: Extract<RadarView, { state: 'ready' }> }) {
   const t = useTranslations('webTenders.radar');
   const locale = useLocale();
   const { sources } = view;
@@ -140,6 +141,22 @@ function Provenance({ view }: { view: Extract<RadarView, { state: 'ready' }> }) 
   return <>{lines.filter((line): line is string => line !== null).join(' · ')}</>;
 }
 
+/** The radar's checks inside a block: the levels, then one section per scope; or why there are none yet. */
+export function RadarContent({ view, pending }: { view: RadarView; pending?: string }) {
+  const t = useTranslations('webTenders.radar');
+  if (view.state === 'pending') {
+    return <p className="text-muted-foreground px-4 py-3.5 text-sm">{pending ?? t('pending')}</p>;
+  }
+  return (
+    <>
+      <Summary counts={view.counts} />
+      {view.groups.map((group) => (
+        <ScopeSection key={group.scope} group={group} />
+      ))}
+    </>
+  );
+}
+
 /**
  * The tender risk radar: deterministic checks of this notice, its award, the
  * buyer's record and the project's health, grouped by what they judge. Every
@@ -156,18 +173,9 @@ export function RadarBlock({ view, viewer }: { view: RadarView; viewer: DetailVi
       icon={<RadarIcon aria-hidden="true" />}
       description={t('description')}
       flush
-      footer={view.state === 'ready' ? <Provenance view={view} /> : undefined}
+      footer={view.state === 'ready' ? <RadarProvenance view={view} /> : undefined}
     >
-      {view.state === 'pending' ? (
-        <p className="text-muted-foreground px-4 py-3.5 text-sm">{t('pending')}</p>
-      ) : (
-        <>
-          <Summary counts={view.counts} />
-          {view.groups.map((group) => (
-            <ScopeSection key={group.scope} group={group} />
-          ))}
-        </>
-      )}
+      <RadarContent view={view} />
     </OpportunityBlock>
   );
 }

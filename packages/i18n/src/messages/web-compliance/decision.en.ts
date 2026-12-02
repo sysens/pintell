@@ -1,5 +1,7 @@
 import type { GateReason, Recommendation } from '@pintell/contracts';
 
+import { decisionRadarEn } from './decision-radar.en.js';
+
 /** What each recommendation asks of the firm, one line under its title. */
 const adviceEn = {
   submit:
@@ -117,6 +119,7 @@ export const complianceDecisionEn = {
       showQuotes: 'Show the tender’s wording ({count})',
       hideQuotes: 'Hide the tender’s wording',
     },
+    radar: decisionRadarEn,
     disclaimer:
       'Informational only: verify it against the REOI text. Your firm is responsible for its submission. No chance of winning is shown, because the shortlist compares firms whose profiles are not known here.',
   },

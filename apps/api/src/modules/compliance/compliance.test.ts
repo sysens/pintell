@@ -7,6 +7,7 @@ import type { Principal } from '../../common/auth/principal.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { silentLog } from '../../common/logging/log-sink.js';
 import { RecordingAudit } from '../member/testing/stubs.js';
+import { FixedRadar } from '../radar/testing/radar-fakes.js';
 import { AssessmentService } from './assessment.service.js';
 import { MatchService } from './match.service.js';
 import { FakeKeyLabels } from './testing/key-labels-fake.js';
@@ -127,6 +128,7 @@ describe('compliance services', () => {
       vendors,
       scores,
       new FakeKeyLabels(),
+      new FixedRadar(),
       audit,
       silentLog,
     );

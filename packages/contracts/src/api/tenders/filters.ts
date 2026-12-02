@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { opportunityKindSchema, sectorSchema } from '../../enums/opportunity.js';
+import { radarLevelFilterSchema } from '../../enums/radar.js';
 import {
   consultingAudienceSchema,
   consultingSubcategorySchema,
@@ -148,6 +149,8 @@ export const tenderFilterShape = {
   /** The notice's own budget in USD at the latest ECB rate; a notice without a budget never matches. */
   budgetMin: usdAmountSchema.optional(),
   budgetMax: usdAmountSchema.optional(),
+  /** Tenders the risk radar flagged at least this seriously (see `RADAR_LEVEL_FILTERS`). */
+  radar: radarLevelFilterSchema.optional(),
 };
 
 interface Bounds {

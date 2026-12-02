@@ -6,6 +6,8 @@ import {
   projectIdSchema,
   slugSchema,
   type CompanyDetail,
+  type CompanyRadar,
+  type ProjectRadarResponse,
   type ProjectResponse,
   type TeamLeadDetail,
 } from '@pintell/contracts';
@@ -14,6 +16,7 @@ import { cache } from 'react';
 
 import { gated, type GatedRead } from '@/lib/api/gated';
 import { createServerApi, createViewerApi } from '@/lib/api/server';
+import { settle } from '@/lib/observability';
 
 import type { CompanyAwardsQuery } from './query';
 
@@ -65,3 +68,18 @@ export const loadProject = cache(async (id: string): Promise<GatedRead<ProjectRe
   const api = await createServerApi({ access: 'member' });
   return readRecord(api.projects.get(id));
 });
+
+/**
+ * A project's risk radar. An extra on the page: a read that fails leaves the
+ * panel out and is reported, the page still renders.
+ */
+export async function loadProjectRadar(id: string): Promise<ProjectRadarResponse | null> {
+  const api = await createServerApi({ access: 'member' });
+  return settle('project.radar', api.projects.radar(id));
+}
+
+/** A company's risk radar; an extra like the project's. */
+export async function loadCompanyRadar(slug: string): Promise<CompanyRadar | null> {
+  const { api } = await createViewerApi({ tags: [`company:${slug}`] });
+  return settle('company.radar', api.companies.radar(slug));
+}

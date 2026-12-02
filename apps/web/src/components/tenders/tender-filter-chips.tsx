@@ -28,6 +28,7 @@ const SCALAR_LABELS = {
   publishedTo: 'publishedTo',
   modifiedFrom: 'modifiedFrom',
   eligibility: 'eligibility',
+  radar: 'radar',
   budgetMin: 'budgetMin',
   budgetMax: 'budgetMax',
   countryMatch: 'countryMatch',
@@ -94,6 +95,7 @@ export async function TenderFilterChips({
   const named: Partial<Record<ChipKey, (value: string) => string>> = {
     status: lookup(advanced.statuses),
     eligibility: lookup(advanced.eligibilities),
+    radar: lookup(advanced.radarLevels),
     language: (value) => upstreamLabel(locale, 'documentLanguage', value),
     countryMatch: match,
     sectorMatch: match,

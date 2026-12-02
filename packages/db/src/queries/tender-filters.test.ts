@@ -1,4 +1,4 @@
-import { tenderFiltersSchema } from '@pintell/contracts';
+import { RADAR_RULES_VERSION, tenderFiltersSchema } from '@pintell/contracts';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
@@ -103,6 +103,19 @@ describe('tenderFilterConditions', () => {
     expect(query?.sql).toContain('"documents"."status" = \'fetched\'');
     expect(query?.sql).toContain('"documents"."owner_organization_id" is null');
     expect(render(parse({ hasDocuments: 'false' }))?.sql).toContain('not exists');
+  });
+
+  it('keeps tenders the radar flagged at least as seriously as asked, under the current rules', () => {
+    const high = render(parse({ radar: 'high' }));
+    expect(high?.sql).toContain('"notice_radars"."rules_version" =');
+    expect(high?.sql).toContain('"notice_radars"."top_severity" in ($2)');
+    expect(high?.params).toEqual([RADAR_RULES_VERSION, 'high']);
+    expect(render(parse({ radar: 'medium' }))?.params).toEqual([
+      RADAR_RULES_VERSION,
+      'high',
+      'medium',
+    ]);
+    expect(tenderFiltersSchema.safeParse({ radar: 'low' }).success).toBe(false);
   });
 
   it('combines list filters with AND and values with IN', () => {

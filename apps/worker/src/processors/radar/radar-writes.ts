@@ -17,7 +17,7 @@ import {
   projectRadars,
 } from '@pintell/db/schema';
 import type { NoticeEstimate, PanelCase } from '@pintell/domain/radar';
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, max } from 'drizzle-orm';
 
 const results = radarResultSchema.array();
 
@@ -158,4 +158,10 @@ export async function worldBankProjectIds(db: Database): Promise<string[]> {
       ),
     );
   return rows.flatMap((row) => (row.projectId === null ? [] : [row.projectId]));
+}
+
+/** When the Inspection Panel register was last replaced; null while none is held. */
+export async function panelFetchedAt(db: Database): Promise<Date | null> {
+  const [row] = await db.select({ fetchedAt: max(panelCases.fetchedAt) }).from(panelCases);
+  return row?.fetchedAt ?? null;
 }

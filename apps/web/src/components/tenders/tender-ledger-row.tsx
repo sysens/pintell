@@ -14,6 +14,7 @@ import { funderLabel } from '@/lib/tenders/funder-name';
 
 import { CountryFlag } from './country-flag';
 import { ForecastMark } from './forecast-badge';
+import { RadarMark } from './radar-mark';
 import { FunderMark } from './funder-mark';
 import { StageMark } from './stage-badge';
 import { useTenderFacts } from './tender-facts';
@@ -236,6 +237,7 @@ export function TenderLedgerRow({
               {tender.stage === 'open' ? <TenderCountdown deadline={tender.deadline.at} /> : null}
             </>
           )}
+          <RadarMark level={tender.radarLevel} href={routes.tender(tender.id, tender.title)} />
         </div>
       </div>
     </article>

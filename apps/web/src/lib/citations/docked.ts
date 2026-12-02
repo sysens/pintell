@@ -1,4 +1,4 @@
-import type { ChatSource, SearchResult } from '@pintell/contracts';
+import type { ChatSource, RecordSection, SearchResult } from '@pintell/contracts';
 
 import { routes } from '@/lib/routes';
 
@@ -33,11 +33,22 @@ export function toDocked(cited: Cited): DockedCitation | null {
 }
 
 /**
- * Where a record citation leads: the tender it names, or — for an aggregate
- * such as "open tenders in this scope" — the open tender list.
+ * Where a record citation leads: the tender it names — at the part of its
+ * page the record speaks for (the radar's risk signals) — or, for an aggregate
+ * such as "open tenders in this scope", the open tender list.
  */
-export function recordHref(noticeId: string | null): string {
-  return noticeId === null ? `${routes.tenders}?stage=open` : routes.tenderById(noticeId);
+export function recordHref(noticeId: string | null, section?: RecordSection): string {
+  if (noticeId === null) {
+    return `${routes.tenders}?stage=open`;
+  }
+  return section === undefined
+    ? routes.tenderById(noticeId)
+    : `${routes.tenderById(noticeId)}#${section}`;
+}
+
+/** The section of a record citation; absent for a passage and for a record about the whole page. */
+export function recordSection(cited: Cited): RecordSection | undefined {
+  return cited.citation.kind === 'record' ? cited.citation.section : undefined;
 }
 
 export type { Cited };

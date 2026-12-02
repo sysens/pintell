@@ -97,7 +97,10 @@ describe('chat without a model', () => {
       degradedReason: null,
       retrieval: 'lexical',
     });
-    expect(answer?.event === 'answer' && answer.data.message.sources).toHaveLength(1);
+    // The passage, then the tender's radar record (here: a bank the radar does not cover).
+    expect(
+      answer?.event === 'answer' && answer.data.message.sources.map((source) => source.citation),
+    ).toMatchObject([{ kind: 'text' }, { kind: 'record', noticeId: 'OP00001', section: 'radar' }]);
     expect(h.conversations.turns[0]?.answer).toMatchObject({
       degradedReason: 'model_unavailable',
       retrieval: 'lexical',

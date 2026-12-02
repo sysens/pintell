@@ -109,6 +109,7 @@ export const productEnumsRu = {
     organization_rejected: 'Организация не одобрена',
     quota_warning: 'Месячный лимит заканчивается',
     profile_freshness: 'Профиль нужно обновить',
+    radar_signal: 'Высокий сигнал риска',
   },
   enrichStep: {
     classify: 'Классифицировать тендеры',

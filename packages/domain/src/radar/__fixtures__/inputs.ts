@@ -55,6 +55,7 @@ export function sanction(name: string, overrides: Partial<RadarSanction> = {}): 
     source: 'idb',
     sanctionedBy: 'World Bank',
     country: 'China',
+    nationality: null,
     practice: 'Fraudulent practice',
     from: '2024-08-22',
     until: '2027-07-22',

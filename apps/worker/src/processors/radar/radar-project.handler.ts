@@ -24,11 +24,12 @@ import {
   readFxRates,
   readPanelCases,
   readPeerShares,
-  readSanctions,
   readStoredIsrs,
   usdRateFrom,
 } from './radar-context.js';
+import { alertHighSignals } from './radar-alerts.js';
 import { refreshIsrs } from './radar-isr.js';
+import { readSanctions } from './radar-sanctions.js';
 import { readAwards, readProject, readProjectNotices } from './radar-reads.js';
 import { RadarSources } from './radar-sources.js';
 import { saveEstimates, saveNoticeRadars, saveProjectRadars } from './radar-writes.js';
@@ -100,6 +101,7 @@ export class RadarProjectHandler {
       return { noticeId: notice.id, projectId, results, topSeverity: topSeverity(results) };
     });
     await saveNoticeRadars(this.db, rows, RADAR_RULES_VERSION, now);
+    const alerted = await this.alert(rows, now, context);
     const latestIsr = input.isrReports?.[0] ?? null;
     await saveProjectRadars(
       this.db,
@@ -128,7 +130,25 @@ export class RadarProjectHandler {
       isrFetched: isr.fetched,
       isrFailed: isr.failed,
       estimatesRead,
+      alerted,
     };
+  }
+
+  /**
+   * The high-signal alerts of this run. A failure is logged, not thrown: the
+   * stored results stand, and the next run alerts whoever this one missed.
+   */
+  async alert(
+    rows: readonly { readonly noticeId: string; readonly results: readonly RadarResult[] }[],
+    now: Date,
+    context: JobContext,
+  ): Promise<number> {
+    try {
+      return await alertHighSignals(this.db, rows, now);
+    } catch (caught) {
+      context.log.warn({ err: caught }, 'radar alerts could not be written');
+      return 0;
+    }
   }
 
   async input(projectId: string, notices: readonly RadarNotice[], now: Date): Promise<RadarInput> {

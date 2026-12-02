@@ -34,13 +34,16 @@ const TONES: Readonly<Record<Recommendation, Tone>> = {
 /**
  * The advice in one line and why, with the coverage of the minimum criteria
  * under it (M3 §4: "1/4 minimum criteria confirmed") — never a probability.
+ * When the radar's questions are what hold a "submit" back, the why says so.
  */
 export function DecisionHeadline({
   recommendation,
   minimum,
+  radarHolds = false,
 }: {
   recommendation: Recommendation;
   minimum: TierCounts;
+  radarHolds?: boolean;
 }) {
   const t = useTranslations('webCompliance.decision');
   const labels = useTranslations('enums.recommendation');
@@ -53,7 +56,7 @@ export function DecisionHeadline({
         {labels(recommendation)}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-1.5">
-        <p>{t(`advice.${recommendation}`)}</p>
+        <p>{radarHolds ? t('radar.advice') : t(`advice.${recommendation}`)}</p>
         {minimum.total > 0 ? (
           <p className="text-foreground text-xs font-semibold tabular-nums">
             {t('minimumLine', { satisfied: minimum.satisfied, total: minimum.total })}

@@ -135,6 +135,15 @@ describe('TenderLedgerRow', () => {
     expect(within(timer).getByText('Time left', { exact: false })).toBeTruthy();
   });
 
+  it('marks a tender the risk radar flagged, linking to its risk block, and leaves context out', () => {
+    renderWithIntl(<TenderLedgerRow tender={{ ...TENDER, radarLevel: 'high' }} />);
+    const mark = screen.getByRole('link', { name: 'Risk: High' });
+    expect(mark.getAttribute('href')).toContain('OP00459233');
+    expect(mark.getAttribute('href')?.endsWith('#radar')).toBe(true);
+    renderWithIntl(<TenderLedgerRow tender={{ ...TENDER, id: 'OP2', radarLevel: 'info' }} />);
+    expect(screen.queryAllByRole('link', { name: /^Risk:/ })).toHaveLength(1);
+  });
+
   it('shows no countdown once the tender is closed', () => {
     renderWithIntl(<TenderLedgerRow tender={{ ...TENDER, stage: 'closed' }} />);
     expect(screen.queryByRole('timer')).toBeNull();

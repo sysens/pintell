@@ -1,6 +1,7 @@
 import {
   bidderRoleSchema,
   type RadarEvidence,
+  type RadarFinding,
   type RadarResult,
   type RadarSeverity,
 } from '@pintell/contracts';
@@ -79,7 +80,8 @@ function evidenceOf(findings: RadarResult['findings']): RadarEvidence[] {
     .slice(0, QUOTES);
 }
 
-function useFindingText(): (finding: RadarResult['findings'][number]) => string {
+/** A finding as one sentence filled from its facts; the decision card reuses it. */
+export function useFindingText(): (finding: Pick<RadarFinding, 'kind' | 'facts'>) => string {
   const locale = useLocale();
   const t = useTranslations('webTenders.radar');
   const enums = useTranslations('enums');

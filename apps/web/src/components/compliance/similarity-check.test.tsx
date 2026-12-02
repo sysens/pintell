@@ -20,6 +20,7 @@ const requestSimilarity = vi.fn<(tenderId: string) => Promise<SimilarityRequestR
 const onRefresh = vi.fn<() => void>();
 
 vi.mock('@/lib/api/browser', () => import('@/testing/api-stub'));
+vi.mock('@/i18n/navigation', () => import('@/testing/navigation-mock'));
 
 const TENDER = 'AIIB-BWSP-WS-03';
 const ACTION = 'Check similar work with AI';
@@ -107,7 +108,7 @@ describe('SimilarityCheck', { timeout: 60_000 }, () => {
 
   it('sits in the decision card and says a “not similar” answer never counts against the firm', () => {
     renderWith(
-      <DecisionCard decision={DECISION} groups={[]}>
+      <DecisionCard decision={DECISION} groups={[]} radarHref="#radar">
         {check(2)}
       </DecisionCard>,
     );

@@ -46,6 +46,7 @@ export const tenderListUz = {
       statuses: 'Holatlar',
       authorities: 'Buyurtmachi tashkilotlar',
       eligibility: 'Kim ishtirok eta oladi',
+      radar: 'Xavf signallari',
       modifiedFrom: 'Oʻzgartirilgan (dan)',
       publishedFrom: 'Eʼlon qilingan (dan)',
       publishedTo: 'Eʼlon qilingan (gacha)',
@@ -78,6 +79,7 @@ export const tenderListUz = {
       awarded: 'Gʻolib aniqlangan',
     },
     eligibilities: { any: 'Istalgan', organisation: 'Tashkilot', individual: 'Yakka mutaxassis' },
+    radarLevels: { any: 'Istalgan', medium: 'Oʻrta yoki yuqori', high: 'Yuqori' },
     categories: {
       supply: 'Tovarlar',
       construction: 'Qurilish ishlari',
@@ -140,6 +142,7 @@ export const tenderListUz = {
     language: 'Til',
     authority: 'Buyurtmachi',
     eligibility: 'Kim ishtirok eta oladi',
+    radar: 'Xavf signallari',
     modifiedFrom: 'Oʻzgartirilgan (dan)',
     budgetMin: 'Byudjet (dan)',
     budgetMax: 'Byudjet (gacha)',
@@ -162,5 +165,6 @@ export const tenderListUz = {
     moreCountries: '{country} va yana {count, plural, other {# ta}}',
     moreSectors: '+{count}',
     documents: 'Hujjatlari mavjud',
+    radar: 'Xavf: {level}',
   },
 } as const satisfies LocaleMessages<typeof tenderListEn>;

@@ -8,6 +8,11 @@ import { pdfBoxSchema, textBlockSchema } from '../documents/source.js';
 
 const offsetSchema = z.number().int().nonnegative();
 
+/** The part of the tender page a record speaks for: `radar`, its risk-signals block. */
+export const RECORD_SECTIONS = ['radar'] as const;
+export const recordSectionSchema = z.enum(RECORD_SECTIONS);
+export type RecordSection = z.infer<typeof recordSectionSchema>;
+
 /**
  * Where a cited passage sits, for the citation dock. Disjoint shapes under one
  * discriminator: a PDF passage has a page and boxes, a text passage has
@@ -35,7 +40,12 @@ export const citationSchema = z.discriminatedUnion('kind', [
    * `noticeId` is null for aggregate records (e.g. the open-tender counts for the
    * question's scope); the client links those to the matching tender list instead.
    */
-  z.object({ kind: z.literal('record'), noticeId: noticeIdSchema.nullable() }),
+  z.object({
+    kind: z.literal('record'),
+    noticeId: noticeIdSchema.nullable(),
+    /** Where on the tender page the record leads; absent for the page itself (and on older answers). */
+    section: recordSectionSchema.optional(),
+  }),
 ]);
 export type Citation = z.infer<typeof citationSchema>;
 

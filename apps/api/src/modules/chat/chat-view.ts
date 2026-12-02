@@ -80,7 +80,10 @@ export function toMessage(row: MessageRow, onInvalid: (id: string) => void): Cha
   };
 }
 
-/** A live database record as a cited source: it links to the tender (or the list), nothing to open. */
+/**
+ * A live database record as a cited source: it links to the tender (or the
+ * list), or to the part of its page it speaks for — nothing to open.
+ */
 export function recordSource(record: ChatRecord, index: number): ChatSource {
   return {
     index,
@@ -91,7 +94,11 @@ export function recordSource(record: ChatRecord, index: number): ChatSource {
     title: record.title,
     page: null,
     snippet: snippetOf(record.content),
-    citation: { kind: 'record', noticeId: record.noticeId },
+    citation: {
+      kind: 'record',
+      noticeId: record.noticeId,
+      ...(record.section === undefined ? {} : { section: record.section }),
+    },
   };
 }
 

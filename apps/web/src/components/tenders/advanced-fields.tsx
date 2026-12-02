@@ -2,6 +2,9 @@
 
 import {
   noticeSourceSchema,
+  RADAR_LEVEL_FILTERS,
+  radarLevelFilterSchema,
+  type RadarLevelFilter,
   sectorSchema,
   tenderCategorySchema,
   tenderEligibilitySchema,
@@ -52,6 +55,7 @@ type FieldName =
   | 'statuses'
   | 'authorities'
   | 'eligibility'
+  | 'radar'
   | 'modifiedFrom'
   | 'publishedFrom'
   | 'publishedTo'
@@ -65,6 +69,7 @@ export interface AdvancedFieldLabels {
   match: MultiSelectMatch['labels'];
   groups: { regions: string; countries: string };
   eligibilities: Readonly<Record<'any' | TenderEligibility, string>>;
+  radarLevels: Readonly<Record<'any' | RadarLevelFilter, string>>;
   budget: BudgetFieldLabels;
   authorities: AuthorityFieldLabels;
 }
@@ -235,6 +240,26 @@ export function AdvancedFields({
           </RadioGroup>
         </div>
       )}
+      <div className="flex min-w-0 flex-col gap-2">
+        <Label id={`${id}-radar`}>{labels.names.radar}</Label>
+        <RadioGroup
+          aria-labelledby={`${id}-radar`}
+          value={picks.radar ?? 'any'}
+          onValueChange={(value) => {
+            update({ radar: validValues([value], radarLevelFilterSchema)[0] });
+          }}
+          className="border-input bg-background flex min-h-10 flex-wrap items-center gap-x-5 gap-y-2 rounded-md border px-3 py-2 shadow-xs max-sm:min-h-11"
+        >
+          {(['any', ...RADAR_LEVEL_FILTERS] as const).map((value) => (
+            <div key={value} className="flex items-center gap-2">
+              <RadioGroupItem id={`${id}-radar-${value}`} value={value} />
+              <Label htmlFor={`${id}-radar-${value}`} className="font-normal">
+                {labels.radarLevels[value]}
+              </Label>
+            </div>
+          ))}
+        </RadioGroup>
+      </div>
       {date('modifiedFrom')}
       {date('publishedFrom')}
       {date('publishedTo')}

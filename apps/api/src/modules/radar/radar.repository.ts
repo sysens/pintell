@@ -6,7 +6,7 @@ import {
   type RadarSources,
 } from '@pintell/contracts';
 import type { DatabaseHandle } from '@pintell/db';
-import { noticeRadars, notices, projectRadars } from '@pintell/db/schema';
+import { noticeRadars, notices, projectRadars, projects } from '@pintell/db/schema';
 import { eq } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
@@ -50,6 +50,15 @@ export class RadarRepository {
       return null;
     }
     return { ...row, results: row.results === null ? null : results.parse(row.results) };
+  }
+
+  /** The bank a project belongs to; null for a project Pintell does not hold. */
+  async projectSource(projectId: string): Promise<string | null> {
+    const [row] = await this.database.db
+      .select({ source: projects.source })
+      .from(projects)
+      .where(eq(projects.id, projectId));
+    return row?.source ?? null;
   }
 
   async project(projectId: string): Promise<StoredProjectRadar | null> {

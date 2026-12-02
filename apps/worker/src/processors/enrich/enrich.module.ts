@@ -58,7 +58,7 @@ export class EnrichProcessor implements QueueProcessor {
       'enrich-websites': (payload, context) => websites.handle(payload, context),
       'enrich-team-leads': (payload, context) => teamLeads.handle(payload, context),
       'radar-project': (payload, context) => radarProject.handle(payload, context),
-      'radar-notices': (payload) => radarNotices.handle(payload),
+      'radar-notices': (payload, context) => radarNotices.handle(payload, context),
       'radar-sweep': (payload, context) => radarSweep.handle(payload, context),
       'refresh-panel-cases': (payload, context) => panelCases.handle(payload, context),
     }).handlers;

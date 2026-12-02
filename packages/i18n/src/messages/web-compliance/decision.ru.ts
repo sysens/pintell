@@ -1,4 +1,5 @@
 import type { LocaleMessages } from '../../types.js';
+import { decisionRadarRu } from './decision-radar.ru.js';
 import type { complianceDecisionEn } from './decision.en.js';
 
 export const complianceDecisionRu = {
@@ -104,6 +105,7 @@ export const complianceDecisionRu = {
       showQuotes: 'Показать формулировки тендера ({count})',
       hideQuotes: 'Скрыть формулировки тендера',
     },
+    radar: decisionRadarRu,
     disclaimer:
       'Только для сведения: сверьте с текстом REOI. Ответственность за заявку несёт ваша фирма. Вероятность победы не показывается: короткий список сравнивает фирмы, профили которых здесь неизвестны.',
   },

@@ -112,7 +112,7 @@ function screen(awards: readonly RadarAward[], input: RadarInput): RadarFinding[
       notice: participant.award.notice.id,
       noticeDate: on,
       listed: entry.name,
-      listedCountry: entry.country,
+      listedCountry: entry.country ?? entry.nationality,
       sanctionedBy: entry.sanctionedBy,
       barsBankTenders: barsBankTenders(entry.sanctionedBy),
       from: entry.from,
@@ -124,7 +124,7 @@ function screen(awards: readonly RadarAward[], input: RadarInput): RadarFinding[
     };
     const listQuote = [
       entry.name,
-      entry.country,
+      entry.country ?? entry.nationality,
       entry.sanctionedBy,
       entry.practice,
       `${entry.from ?? '?'} – ${entry.until ?? 'ongoing'}`,

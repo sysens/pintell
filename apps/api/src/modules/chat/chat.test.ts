@@ -126,8 +126,13 @@ describe('chat orchestration', () => {
   it('answers "nothing found" without a model or a reservation when nothing is found', async () => {
     h.retriever.response = { ...h.retriever.response, hits: [] };
     const claude = new ScriptedClaude([]);
+    // Unscoped: a tender's radar is a record of its own, so a scoped turn always has one.
+    const unscoped = h.turn(claude, {
+      noticeId: null,
+      body: { question: 'What is the bid security?', locale: 'en' },
+    });
     const events = await collect(
-      h.orchestrator(claude).run(h.turn(claude), new AbortController().signal),
+      h.orchestrator(claude).run(unscoped, new AbortController().signal),
     );
     expect(names(events)).toEqual([
       'stage:retrieving',

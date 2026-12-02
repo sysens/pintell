@@ -1,5 +1,6 @@
 import type {
   DecisionCard,
+  DecisionRadar,
   Gate,
   GateReason,
   Recommendation,
@@ -24,6 +25,8 @@ export interface DecisionInput {
   /** Counted criteria only: one awaiting review or not applicable decides nothing. */
   readonly criteria: readonly CardCriterion[];
   readonly tenderRules: TenderRulesDraft | null;
+  /** The risk radar (see `decisionRadar`); null when it could not be read. */
+  readonly radar?: DecisionRadar | null;
 }
 
 /** Open because of the tender's wording: the client answers these, not the profile. */
@@ -99,9 +102,29 @@ function recommend(
 }
 
 /**
+ * The radar's say in the advice. A high or medium signal is a question to put
+ * to the buyer before bidding, never a finding of wrongdoing (docs/RADAR.md),
+ * so it can turn "submit" into "ask first" and nothing stronger: it never
+ * keeps a firm out, and the advice that already asks something of the firm
+ * stands. A radar not read, pending or unsupported changes nothing — and the
+ * card says the radar did not run rather than reading it as clean.
+ */
+function withRadar(
+  advice: Recommendation,
+  radar: DecisionRadar | null,
+): { recommendation: Recommendation; radar: DecisionRadar | null } {
+  if (radar?.state !== 'ready') {
+    return { recommendation: advice, radar };
+  }
+  const holdsSubmit = advice === 'submit' && radar.signals.length > 0;
+  return { recommendation: holdsSubmit ? 'clarify' : advice, radar: { ...radar, holdsSubmit } };
+}
+
+/**
  * The decision card of one firm against one tender (M3 §4): the gates, the
  * coverage of each tier, what keeps the firm out, which claims a document
- * would settle, which criteria to ask the client about, and the advice.
+ * would settle, which criteria to ask the client about, the radar's questions
+ * for the buyer, and the advice.
  */
 export function decisionCard(input: DecisionInput): DecisionCard {
   const by = (bucket: Bucket) => input.criteria.filter((entry) => bucketOf(entry) === bucket);
@@ -111,15 +134,20 @@ export function decisionCard(input: DecisionInput): DecisionCard {
   const ids = (criteria: readonly CardCriterion[]) =>
     criteria.slice(0, MAX_LISTED).map((entry) => entry.id);
   const open = input.criteria.filter((entry) => entry.verdict === 'unknown');
+  const advice = withRadar(
+    recommend(input.gates, deciding, input.tenderRules),
+    input.radar ?? null,
+  );
   return {
     gates: [...input.gates],
     gateCriteria: counts(gateCriteria),
     minimum: counts(minimum),
     graded: counts(by('graded')),
-    recommendation: recommend(input.gates, deciding, input.tenderRules),
+    recommendation: advice.recommendation,
     gaps: ids(deciding.filter((entry) => entry.verdict === 'failed')),
     needsEvidence: ids(open.filter((entry) => entry.unknownReason === 'unverified_evidence')),
     needsClarification: ids(open.filter(asksTheClient)),
     tenderRules: input.tenderRules,
+    radar: advice.radar,
   };
 }

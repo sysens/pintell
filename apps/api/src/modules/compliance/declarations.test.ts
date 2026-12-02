@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Principal } from '../../common/auth/principal.js';
 import { silentLog } from '../../common/logging/log-sink.js';
 import { RecordingAudit } from '../member/testing/stubs.js';
+import { FixedRadar } from '../radar/testing/radar-fakes.js';
 import { AssessmentService } from './assessment.service.js';
 import {
   contextService,
@@ -57,6 +58,7 @@ describe('declarations', () => {
       vendors,
       scores,
       new FakeKeyLabels(),
+      new FixedRadar(),
       new RecordingAudit(),
       silentLog,
     );

@@ -11,6 +11,7 @@ import { useApiErrorMessage } from '@/lib/api/browser';
 import type { DockedCitation } from '@/lib/citations/dock-store';
 import { useAnalysis, useAssessment } from '@/lib/compliance/queries';
 import { useDeclarations } from '@/lib/compliance/use-declarations';
+import { routes } from '@/lib/routes';
 
 import { AnalysisCard } from './analysis-card';
 import { ComplianceFooter } from './compliance-footer';
@@ -133,7 +134,11 @@ export function ComplianceWorkspace({
               <StatusBanner assessment={data} />
               {data.decision === null ? null : (
                 <>
-                  <DecisionCard decision={data.decision} groups={data.groups}>
+                  <DecisionCard
+                    decision={data.decision}
+                    groups={data.groups}
+                    radarHref={`${routes.tender(tenderId, title)}#radar`}
+                  >
                     {undecided === 0 ? null : (
                       <SimilarityCheck
                         tenderId={tenderId}

@@ -1,8 +1,9 @@
-import { m3Rules } from '@pintell/domain/compliance';
+import { decisionRadar, m3Rules } from '@pintell/domain/compliance';
 import { Injectable } from '@nestjs/common';
 import {
   type AssessBody,
   type Assessment,
+  type DecisionRadar,
   type DeclarationsBody,
   ensureError,
   type Locale,
@@ -13,6 +14,7 @@ import type { Principal } from '../../common/auth/principal.js';
 import { AppError } from '../../common/errors/app-error.js';
 import type { LogSink } from '../../common/logging/log-sink.js';
 import { AuditService, type ClientInfo } from '../../infrastructure/audit/audit.service.js';
+import { RadarService } from '../radar/radar.service.js';
 import {
   bidderContext,
   chooseBid,
@@ -44,6 +46,7 @@ export class AssessmentService {
     private readonly vendors: VendorRepository,
     private readonly scores: ScoresRepository,
     private readonly keyLabels: KeyLabelsRepository,
+    private readonly radar: RadarService,
     private readonly audit: AuditService,
     @InjectPinoLogger(AssessmentService.name) private readonly logger: LogSink,
   ) {}
@@ -139,9 +142,10 @@ export class AssessmentService {
     if (choice.isStoredProfile) {
       await this.cacheScore(context, complianceScoreRow(run.final, assessedAt));
     }
-    const keyLabels = await this.keyLabels.labels(
-      context.visible.rows.flatMap((row) => subjectKeys(row.expression)),
-    );
+    const [keyLabels, radar] = await Promise.all([
+      this.keyLabels.labels(context.visible.rows.flatMap((row) => subjectKeys(row.expression))),
+      this.readRadar(context.notice.id),
+    ]);
     return toAssessmentView({
       noticeId: context.notice.id,
       organizationId: context.vendor.organizationId,
@@ -159,10 +163,28 @@ export class AssessmentService {
         context.vendor.kind,
         assessedAt,
         context.vendor.screening,
+        radar,
       ),
       profileUpdatedAt: choice.isStoredProfile ? context.vendor.profileUpdatedAt : null,
       assessedAt,
     });
+  }
+
+  /**
+   * The notice's radar under the current rules, as its page shows it (an older
+   * row reads `pending`). A failed read costs the radar's say in the card — which
+   * then says the radar was not read — never the assessment.
+   */
+  private async readRadar(noticeId: string): Promise<DecisionRadar | null> {
+    try {
+      return decisionRadar(await this.radar.forNotice(noticeId));
+    } catch (error) {
+      this.logger.warn(
+        { err: ensureError(error), noticeId },
+        'radar not read for the decision card',
+      );
+      return null;
+    }
   }
 
   /** The verdict is already computed; losing the list cache must not turn it into a 500. */

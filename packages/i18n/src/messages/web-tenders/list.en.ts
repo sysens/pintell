@@ -43,6 +43,7 @@ export const tenderListEn = {
       statuses: 'Statuses',
       authorities: 'Contracting authorities',
       eligibility: 'Eligibility',
+      radar: 'Risk signals',
       modifiedFrom: 'Modified after',
       publishedFrom: 'Posted from',
       publishedTo: 'Posted till',
@@ -75,6 +76,7 @@ export const tenderListEn = {
       awarded: 'Awarded',
     },
     eligibilities: { any: 'Any', organisation: 'Organisation', individual: 'Individual' },
+    radarLevels: { any: 'Any', medium: 'Medium or high', high: 'High' },
     categories: {
       supply: 'Goods',
       construction: 'Works',
@@ -136,6 +138,7 @@ export const tenderListEn = {
     language: 'Language',
     authority: 'Contracting authority',
     eligibility: 'Eligibility',
+    radar: 'Risk signals',
     modifiedFrom: 'Modified after',
     budgetMin: 'Budget from',
     budgetMax: 'Budget to',
@@ -158,5 +161,6 @@ export const tenderListEn = {
     moreCountries: '{country} and {count, plural, one {# more} other {# more}}',
     moreSectors: '+{count}',
     documents: 'Documents held',
+    radar: 'Risk: {level}',
   },
 } as const;

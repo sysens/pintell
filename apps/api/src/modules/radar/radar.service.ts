@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { TenderRadarResponse } from '@pintell/contracts';
+import type { ProjectRadarResponse, TenderRadarResponse } from '@pintell/contracts';
 import { RADAR_RULES_VERSION } from '@pintell/domain/radar';
 
 import { RadarRepository } from './radar.repository.js';
@@ -47,6 +47,33 @@ export class RadarService {
       projectId: notice.projectId,
       results: [...notice.results, ...(current?.results ?? [])],
       sources: current?.sources ?? EMPTY_SOURCES,
+    };
+  }
+
+  /**
+   * One project's radar: the buyer's record and the project's health. A
+   * project of another bank is `unsupported`; one the radar has not run on
+   * under the current rules is `pending`.
+   */
+  async forProject(projectId: string): Promise<ProjectRadarResponse> {
+    const source = await this.radar.projectSource(projectId);
+    if (source === null) {
+      throw new NotFoundException();
+    }
+    if (source !== 'worldbank') {
+      return { state: 'unsupported' };
+    }
+    const row = await this.radar.project(projectId);
+    if (row?.rulesVersion !== RADAR_RULES_VERSION) {
+      return { state: 'pending' };
+    }
+    return {
+      state: 'ready',
+      computedAt: row.computedAt.toISOString(),
+      rulesVersion: RADAR_RULES_VERSION,
+      projectId,
+      results: row.results,
+      sources: row.sources,
     };
   }
 }

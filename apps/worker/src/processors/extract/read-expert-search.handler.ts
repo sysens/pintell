@@ -11,7 +11,7 @@ import {
   type ScanCheck,
   type StoredSearchPosition,
 } from '@pintell/contracts';
-import { canonical } from '@pintell/domain/text';
+import { canonicalLines } from '@pintell/domain/text';
 import type { JobPayload } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
 import { UnrecoverableError } from 'bullmq';
@@ -108,7 +108,7 @@ export class ReadExpertSearchHandler {
     if (document?.ownerOrganizationId !== search.organizationId) {
       return this.#fail(search.id, 'unsupported_document');
     }
-    const text = document.text === null ? '' : canonical(document.text);
+    const text = canonicalLines(document.text);
     const refusal = documentRefusal({
       id: document.id,
       kind: document.kind,

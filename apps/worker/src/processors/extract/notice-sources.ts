@@ -7,12 +7,12 @@ import {
   establishedSeeds,
   namesQualificationCriteria,
 } from '@pintell/domain/compliance';
-import { canonical } from '@pintell/domain/text';
+import { canonicalLines } from '@pintell/domain/text';
 
 import type { KeyRow, LinkedDocument } from './extraction-store.js';
 
 export interface DocumentChoice {
-  /** At most three and the qualification criteria, best first, with canonical text — what L3 may read. */
+  /** At most three and the qualification criteria, best first, as the model reads them (`canonicalLines`). */
   readonly documents: ExtractionDocument[];
   /** Linked documents the harvester's verdict rules out (not fetched, a scan, a cover page). */
   readonly refused: number;
@@ -22,8 +22,9 @@ export interface DocumentChoice {
 
 /**
  * The mirrored documents L3 reads for a notice. The text is canonicalised
- * once here: the model is shown the canonical form, so every quote it copies
- * is checkable by the same exact match the viewer highlights with.
+ * once here, line by line (`canonicalLines`): the model sees a table's rows,
+ * and every quote it copies is still checkable by the same exact match the
+ * viewer highlights with, since the check canonicalises the whole.
  */
 export function chooseDocuments(
   linked: readonly LinkedDocument[],
@@ -34,7 +35,7 @@ export function chooseDocuments(
     id: document.id,
     kind: document.kind,
     status: document.status,
-    text: document.text === null ? '' : canonical(document.text),
+    text: canonicalLines(document.text),
     names: document.names ?? [],
   }));
   const selection = selectNoticeDocuments(candidates, rules);

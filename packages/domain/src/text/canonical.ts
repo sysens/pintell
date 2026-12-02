@@ -112,12 +112,15 @@ const STOP_RUN_RE = /(?:\.\s*){2,}/g;
 /** Breaks written by empty paragraphs before any text ("<p> </p>" alone reads "."). */
 const LEADING_STOPS_RE = /^(?:\.(?:\s+|$))+/;
 
-/**
- * Normalises text that is already free of markup. Exposed for the pieces of a
- * document that are cut before canonicalisation (source-view blocks, PDF
- * lines) so they go through exactly the same steps as the whole.
- */
-export function canonicalPlain(text: string): string {
+/** The line break `LINE_BREAK_HYPHEN_RE` reads; any other break folds into a space as before. */
+const LINE_BREAK_RE = /\r?\n/;
+
+/** A line ending in a hyphen after a lower-case letter: with a break after it, a hyphenation. */
+const HYPHEN_END_RE = /\p{Ll}-$/u;
+const LOWER_START_RE = /^\p{Ll}/u;
+
+/** The steps of `canonicalPlain` that keep line breaks: the characters, before any space is folded. */
+function canonicalCharacters(text: string): string {
   let result = decodeEntities(text);
   // Notice bodies that went through two HTML-producing systems carry doubly
   // escaped references (`&amp;nbsp;`); one pass leaves `&nbsp;` in the output.
@@ -130,8 +133,16 @@ export function canonicalPlain(text: string): string {
   result = foldLookalikes(foldLookalikes(result).normalize('NFKC'));
   result = result.replace(LINE_BREAK_HYPHEN_RE, '$1$2');
   result = result.replace(INVISIBLE_RE, '');
-  result = result.replace(FOOTNOTE_RE, '');
-  result = result.replace(WHITESPACE_RE, ' ');
+  return result.replace(FOOTNOTE_RE, '');
+}
+
+/**
+ * Normalises text that is already free of markup. Exposed for the pieces of a
+ * document that are cut before canonicalisation (source-view blocks, PDF
+ * lines) so they go through exactly the same steps as the whole.
+ */
+export function canonicalPlain(text: string): string {
+  let result = canonicalCharacters(text).replace(WHITESPACE_RE, ' ');
   result = result.replace(DETACHED_STOP_RE, '.');
   result = result.replace(STOP_RUN_RE, '. ');
   return result.trim().replace(LEADING_STOPS_RE, '');
@@ -151,4 +162,39 @@ export function canonical(raw: string | null | undefined): string {
     return '';
   }
   return canonicalPlain(htmlToText(raw));
+}
+
+/**
+ * The form a model reads a document in: `canonical`, line by line. Each line
+ * is canonical and the line breaks stay, so a table keeps its rows. Folded
+ * into one run, a table has no sentence end, and the model, told to quote one
+ * sentence per item, returned one row of an eleven-row staffing table
+ * (EBRD-36513076, 2026-12-02); shown with its rows it returned all eleven.
+ * Blank lines go: they carry nothing a quote could need.
+ *
+ * Quotes are still checked against `canonical`, never against this form, and
+ * `canonical(canonicalLines(raw))` is `canonical(raw)`: a quote copied from one
+ * line, or across lines, is found by the same exact match. To keep that so, a
+ * break `canonical` did not read as a hyphenation ("atrof-" at a page end,
+ * then "muhitga"; or one with a blank line between) stays a space: written as
+ * a line break, a second pass would join the two words.
+ */
+export function canonicalLines(raw: string | null | undefined): string {
+  if (raw === null || raw === undefined || raw === '') {
+    return '';
+  }
+  const lines: string[] = [];
+  for (const piece of canonicalCharacters(htmlToText(raw)).split(LINE_BREAK_RE)) {
+    const line = piece.replace(WHITESPACE_RE, ' ').trim();
+    const last = lines.at(-1);
+    if (line === '') {
+      continue;
+    }
+    if (last !== undefined && HYPHEN_END_RE.test(last) && LOWER_START_RE.test(line)) {
+      lines[lines.length - 1] = `${last} ${line}`;
+    } else {
+      lines.push(line);
+    }
+  }
+  return lines.join('\n');
 }

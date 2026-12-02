@@ -8,12 +8,13 @@ import {
   tenderCategorySchema,
 } from '@pintell/contracts';
 import type { DatabaseHandle } from '@pintell/db';
-import { awardBidders, contractAwards, notices } from '@pintell/db/schema';
+import { awardBidders, companyAliases, contractAwards, notices } from '@pintell/db/schema';
 import { and, arrayOverlaps, eq, ne, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
 import type { CompanyAwardRecord } from './company-detail.repository.js';
+import { bidderAlias, bidderFirm } from './firms.js';
 
 /**
  * Ranking constants of the JV partner suggestions (L-63). A suggestion is a
@@ -32,7 +33,8 @@ import type { CompanyAwardRecord } from './company-detail.repository.js';
  * - `UNDATED_AGE_DAYS`: a win with neither award nor notice date is scored as
  *   ten years old — kept, but never ahead of a dated one.
  *
- * Ties break on the most recent win, then on the name key (stable pages).
+ * Ties break on the most recent win, then on the firm key (stable pages).
+ * A firm is every spelling of it (`company_aliases`), counted once.
  */
 export const PARTNER_RANKING = {
   SAME_COUNTRY_WEIGHT: 2,
@@ -117,7 +119,7 @@ export class PartnersRepository {
     const score = partnerScore(scope, today);
     return this.database.db
       .select({
-        nameKey: awardBidders.nameKey,
+        nameKey: bidderFirm,
         sameCategoryWins: sql<number>`count(distinct ${awardBidders.noticeId})::int`,
         sameCountryWins: sql<number>`(count(distinct ${awardBidders.noticeId}) filter (where ${sameCountry(scope)}))::int`,
         score,
@@ -125,12 +127,13 @@ export class PartnersRepository {
       .from(awardBidders)
       .innerJoin(contractAwards, eq(contractAwards.noticeId, awardBidders.noticeId))
       .innerJoin(notices, eq(notices.id, awardBidders.noticeId))
+      .leftJoin(companyAliases, bidderAlias)
       .where(scopeWhere(scope))
-      .groupBy(awardBidders.nameKey)
+      .groupBy(bidderFirm)
       .orderBy(
         sql`${score} desc`,
         sql`max(coalesce(${contractAwards.awardDate}, ${notices.noticeDate})) desc nulls last`,
-        awardBidders.nameKey,
+        bidderFirm,
       )
       .limit(limit);
   }
@@ -138,7 +141,8 @@ export class PartnersRepository {
   /**
    * The wins each suggestion rests on — same country first, then newest —
    * capped per company, for every company in one query (a lateral join per
-   * key on `award_bidders_name_key_idx`, never a query per company).
+   * firm on `award_bidders_name_key_idx`, its own key or a key aliased to it,
+   * never a query per company).
    */
   async evidence(scope: PartnerScope, keys: readonly string[]): Promise<EvidenceRecord[]> {
     if (keys.length === 0) {
@@ -163,7 +167,9 @@ export class PartnersRepository {
         from ${awardBidders}
         inner join ${contractAwards} on ${contractAwards.noticeId} = ${awardBidders.noticeId}
         inner join ${notices} on ${notices.id} = ${awardBidders.noticeId}
-        where ${awardBidders.nameKey} = k.name_key and ${scopeWhere(scope)}
+        where (${awardBidders.nameKey} = k.name_key or ${awardBidders.nameKey} in (
+          select ${companyAliases.nameKey} from ${companyAliases} where ${companyAliases.firmKey} = k.name_key
+        )) and ${scopeWhere(scope)}
         order by ${sameCountry(scope)} desc, ${contractAwards.awardDate} desc nulls last,
           ${awardBidders.noticeId} desc
         limit ${literal(PARTNER_RANKING.EVIDENCE_PER_COMPANY)}

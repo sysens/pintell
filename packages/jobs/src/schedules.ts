@@ -255,6 +255,17 @@ export const RECURRING_SCHEDULES: readonly AnyRecurringSchedule[] = [
     feature: 'alerts',
     paid: false,
   }),
+  // Which spellings are one firm (company_aliases). The mirror queues it after
+  // award changes; this daily run builds the table on a fresh deployment and
+  // catches a follow-up that could not be queued.
+  schedule({
+    id: 'merge-companies',
+    job: 'merge-companies',
+    payload: {},
+    pattern: '7 5 * * *',
+    feature: 'cache',
+    paid: false,
+  }),
   schedule({
     id: 'expire-answer-cache',
     job: 'expire-answer-cache',

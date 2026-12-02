@@ -115,9 +115,11 @@ under older rules rather than showing it, and the next run replaces it.
 `GET /v1/tenders/:id/radar` (members): `unsupported` for other banks, `pending` before a
 run, else the notice's results followed by its project's, with the sources' freshness.
 `GET /v1/projects/:id/radar` (members): the project's own results, same shape.
-`GET /v1/companies/:slug/radar` (members): the company's name against the list (exact or
-similar, active or ended, whether it bars Bank tenders) and its awards whose award checks
-raised something, worst first (`awardsChecked` counts what the radar read).
+`GET /v1/companies/:slug/radar` (members): every spelling of the company
+(`company_aliases`, ARCHITECTURE.md) against the list, each listing once as its closest
+spelling matched it (exact or similar, active or ended, whether it bars Bank tenders), and
+its awards under any spelling whose award checks raised something, worst first
+(`awardsChecked` counts what the radar read).
 
 Every tender list (`GET /v1/tenders`, recommendations, a project's and a team lead's
 notices) carries `radarLevel`, the notice's top level under the current rules, and the

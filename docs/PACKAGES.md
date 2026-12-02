@@ -59,6 +59,7 @@ Read the package's `src/index.ts` for the full surface; this page is the short v
   notice links, three-tier contacts (shape = `contactSchema`), ESRS contacts, award parser
   (`AWARD_PARSER_VERSION = 4`; re-parse older rows; a bid maps to `awardBidderSchema` with
   `name` = lead member and `jvMembers` when more than one), `companyNameKey` / `companySlug`,
+  `mergeFirms` (which name keys are one firm; ARCHITECTURE.md, "One firm, many spellings"),
   `tenderSlug`, CSV review round-trip, `isOpen` / `isOpportunity` / `tenderStage`.
 - `/matching`: `scoreMatch(...)` → `{ score, hardEligibilityPass, breakdown, reasons, coverage }`;
   the contract's `explanation` is `reasons`; `fxFromQuotes` builds `FxRates` from the EUR table.

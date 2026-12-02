@@ -110,31 +110,35 @@ export class CompaniesService {
     );
   }
 
+  /**
+   * Any spelling's slug opens the firm's page (docs/ARCHITECTURE.md, "One
+   * firm, many spellings"): its awards, wins and breakdowns over every key.
+   */
   private async loadDetail(slug: string, query: CompanyDetailQuery): Promise<CompanyDetail> {
-    const nameKey = nameKeyFromSlug(slug);
+    const { firmKey, keys } = await this.details.firm(nameKeyFromSlug(slug));
     const [aggregates, breakdown, awards, total] = await Promise.all([
-      this.companies.byKeys([nameKey]),
-      this.details.breakdown(nameKey),
-      this.details.awards(nameKey, query.role, toLimitOffset(query)),
-      this.details.awardsCount(nameKey, query.role),
+      this.companies.byKeys([firmKey]),
+      this.details.breakdown(keys),
+      this.details.awards(keys, query.role, toLimitOffset(query)),
+      this.details.awardsCount(keys, query.role),
     ]);
     if (breakdown.length === 0) {
       throw notFound();
     }
     const [company] = await this.rows(aggregates);
     return {
-      company: company ?? (await this.withoutWins(slug, nameKey)),
+      company: company ?? (await this.withoutWins(slug, keys)),
       ...toBreakdowns(breakdown),
       awards: buildPage(
-        awards.map((record) => toCompanyAward(record, nameKey)),
+        awards.map((record) => toCompanyAward(record, keys)),
         query,
         { total, isEstimate: false },
       ),
     };
   }
 
-  private async withoutWins(slug: string, nameKey: string): Promise<CompanyRow> {
-    const appearance = await this.details.appearance(nameKey);
+  private async withoutWins(slug: string, keys: readonly string[]): Promise<CompanyRow> {
+    const appearance = await this.details.appearance(keys);
     if (appearance === null) {
       throw notFound();
     }

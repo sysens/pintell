@@ -109,6 +109,9 @@ export const expireAnswerCachePayload = jobPayload({});
 /** Free token reservations orphaned by a crashed process; the worker applies the safe age. */
 export const reclaimTokenReservationsPayload = jobPayload({});
 
+/** Rebuild which award name keys are one firm (`company_aliases`) from every stored bidder. */
+export const mergeCompaniesPayload = jobPayload({});
+
 /** Recompute cached compliance scores for one organization, or for all of them. */
 export const recomputeScoresPayload = jobPayload({
   organizationId: entityIdSchema.optional(),

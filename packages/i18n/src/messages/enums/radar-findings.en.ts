@@ -12,7 +12,7 @@ interface RadarFindingLabels {
 export const radarFindingEnumsEn = {
   radarFinding: {
     submission_period_short:
-      'Published {published}, due {deadline}: {businessDays, plural, one {# business day} other {# business days}} against a minimum of {minimum}.',
+      'Published {published}, due {deadline}: {businessDays, plural, one {# business day} other {# business days}} against a minimum of {minimum}. {holidaysCounted, select, true {{holidays, plural, =0 {No public holiday of {country} falls in the period.} one {# public holiday of {country} left out.} other {# public holidays of {country} left out.}}} other {Public holidays are not counted: Pintell has no holiday calendar of {country} for these dates.}}',
     submission_period_typo:
       'Published and due on the same day ({deadline}): most likely a date entry error. Check the deadline in the text.',
     deadline_date_differs: 'The notice text gives {text}; the Bank’s deadline field gives {field}.',
@@ -35,13 +35,14 @@ export const radarFindingEnumsEn = {
     single_bid: 'One bid: {winner} ({method}), {usd}.',
     lowest_bid_not_awarded:
       '{lowest} was evaluated at {lowestPrice}; the winner {winner} at {winnerPrice}, {gap} more. {lowest} is not listed as rejected.',
-    price_above_evaluated: 'Evaluated at {evaluated}, signed at {signed}: {uplift} more.',
+    price_above_evaluated:
+      'Evaluated at {evaluated}, signed at {signed}: {uplift} more. {converted, select, true {In US dollars at the rates of {rateDate}; the notice prints {evaluatedPrinted} and {signedPrinted}.} other {}}',
     price_above_evaluated_tax:
-      'Signed {uplift} above the evaluated price ({evaluated} → {signed}): the size of a tax rate, or the same rise as on other awards here. Most likely tax left out of the evaluation.',
+      'Signed {uplift} above the evaluated price ({evaluated} → {signed}): the size of a tax rate, or the same rise as on other awards here. Most likely tax left out of the evaluation. {converted, select, true {In US dollars at the rates of {rateDate}; the notice prints {evaluatedPrinted} and {signedPrinted}.} other {}}',
     price_above_evaluated_multiple:
-      'The notice prints the signed price as exactly {multiple} times the evaluated one ({evaluated} → {signed}). Most likely a recording error: check the contract.',
+      'The notice prints the signed price as exactly {multiple} times the evaluated one ({evaluated} → {signed}). Most likely a recording error: check the contract. {converted, select, true {In US dollars at the rates of {rateDate}; the notice prints {evaluatedPrinted} and {signedPrinted}.} other {}}',
     price_above_estimate:
-      '{priceKind, select, evaluated {Evaluated bid} other {Signed price}} {price} against an estimate of {estimate}: {over} above.',
+      '{priceKind, select, evaluated {Evaluated bid} other {Signed price}} {price} against an estimate of {estimate}: {over} above. {converted, select, true {In US dollars at the rates of {rateDate}; the notice prints {pricePrinted}, the estimate {estimatePrinted}.} other {}}',
     mass_rejection: '{rejected} of {bids} bids rejected. Reasons given: {reasons}.',
     sanctioned_name_match:
       '{participant} ({role}) matches “{listed}”, sanctioned by {sanctionedBy} ({period}). {debarredOnDate, select, true {Listed on the award date.} other {Not listed on the award date.}} {barsBankTenders, select, true {} other {Whether this bars Bank tenders is not established.}}',

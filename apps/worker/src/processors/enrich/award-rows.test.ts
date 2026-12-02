@@ -12,6 +12,8 @@ import { type AwardNotice, AwardStore } from './award-store.js';
 import { ParseAwardsHandler, reparseBelow } from './parse-awards.handler.js';
 
 const now = new Date('2026-09-24T08:00:00.000Z');
+/** Fixtures from before prices were read part by part: amounts with no printed code. */
+const NO_PARTS = { bidPriceOpening: [], evaluatedPrice: [], contractPrice: [] };
 
 function company(name: string, overrides: Partial<AwardCompany> = {}): AwardCompany {
   return {
@@ -31,6 +33,7 @@ function bid(members: AwardCompany[], overrides: Partial<AwardBid> = {}): AwardB
     bidPriceOpening: '120000.00',
     evaluatedPrice: '118000.00',
     contractPrice: '115000.00',
+    priceParts: NO_PARTS,
     rejectionReason: null,
     ...overrides,
   };
@@ -47,6 +50,7 @@ function details(overrides: Partial<AwardDetails> = {}): AwardDetails {
     bidPriceOpening: '120000.00',
     evaluatedPrice: '118000.00',
     contractPrice: '115000.00',
+    priceParts: NO_PARTS,
     winner: lead,
     winnerAnonymous: false,
     awarded: [bid([lead, company('Delta Engineering LLC')])],

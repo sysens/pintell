@@ -11,7 +11,7 @@ import { z } from 'zod';
  * stored result computed under older rules is recomputed rather than shown,
  * and lists and filters read only results computed under these rules.
  */
-export const RADAR_RULES_VERSION = 2;
+export const RADAR_RULES_VERSION = 3;
 
 /**
  * The Inspection Panel register is refreshed weekly; older than this, the
@@ -136,6 +136,7 @@ export const RADAR_REASONS = [
   'no_team_lead_history',
   'no_panel_data',
   'no_fx_rate',
+  'no_fx_rate_on_date',
 ] as const;
 export const radarReasonSchema = z.enum(RADAR_REASONS);
 export type RadarReason = z.infer<typeof radarReasonSchema>;

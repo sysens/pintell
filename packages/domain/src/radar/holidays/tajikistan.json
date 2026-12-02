@@ -1,0 +1,1282 @@
+{
+  "country": "Tajikistan",
+  "aliases": [],
+  "notes": "Legal basis: Law No. 753 of 02.08.2011 'On holidays', art. 3, lists the non-working holidays: 1 January, 8 March, 21-24 March (Navruz), 9 May, 27 June, 9 September, 6 November, and one day each for Idi Ramazon and Idi Qurbon, whose dates the state body for religion fixes each year (in practice the Council of Ulema of the Islamic Center decides, on an Institute of Astrophysics opinion, and the Committee on Religious Affairs announces it, usually a few days before). 1 May has NOT been a non-working day since Law No. 1390 of 24.02.2017, so it is absent in all years. 10 September is not a statutory holiday; in 2018-2027 it is a day off only in 2027, by Government decree No. 646.President's Day (16 November), Armed Forces Day (23 February), Tirgon (1 July) and the professional days in art. 2 are working days. Carry-over: Labour Code (No. 1329 of 23.07.2016) art. 89 part 5 moves a day off that coincides with a non-working holiday to the next working day after the holiday; for a five-day week this covers holidays on Saturday and on Sunday, including Idi Ramazon/Idi Qurbon (confirmed in practice: Idi Qurbon on Sunday 2019/2024, Saturday 2022; Idi Ramazon on Sunday 2020/2025). When two holiday days fall on a weekend (Navruz) two weekdays are added. Transfers: art. 89 part 4; the procedure was set by Government decree No. 154 of 27.04.2021 (applies to five-day-week workers; the Ministry of Labour proposes, the Government decides, announcement at least two weeks before). Annual transfer decrees found: 2022 No. 546 (30.12.2021), 2023 No. 566 (29.11.2022), 2024 No. 71 (17.02.2024), 2025 No. 121 (28.02.2025), 2026 No. 676 (25.12.2025), 2027 No. 646 (01.10.2026). No transfer decree was found for 2018-2021 and the monthly day-off counts published for those years match the law alone (e.g. 26 March 2021 was explicitly a working day). Carry-over dates that cite only sources 0 and 1 are derived from the law and the Labour Code rule without a separate news confirmation for that specific date (2027 all carry-overs; 2026-05-11, 2026-06-29; 2021-06-28, 2021-11-08). 2027 is partial: through = 2027-03-08 because Idi Ramazon 2027 (expected about 9-10 March) and Idi Qurbon 2027 (about mid-May) are not yet fixed, and the Government can still issue further transfer decrees. The 2027 entries after 8 March (Navruz, the decree No. 646 transfers 20 March -> 26 March and 4 September -> 10 September, and statutory carry-overs on 25 March, 10 May, 28 June, 8 November) are already fixed and are included, but the list after 8 March is not complete. Law No. 2317 of 21.10.2026 added an item to the Law on holidays; its content was not verified (the 2024-2026 amendments seen were professional days in art. 2, and Asia-Plus on 22.01.2026 still listed the same 12 non-working days). 2023: the text of decree No. 566 was not read; its three transfers (18 March -> 20 March, 6 May -> 8 May, 24 June -> 26 June) are each taken from a separate news report. 2022: decree No. 546 text was read only as reposted on the National Bank of Tajikistan Facebook page (its date line was cut there; number and date from the Asia-Plus/PRG listings). 2020: Sputnik's March 2020 article lists '21-29 March' but also says 14 days off, which matches 25-26 March as carry-overs and Friday 27 March as a working day; no transfer for 27 March was found, so it is treated as working. Preliminary vs final Eid dates: several early-year previews used preliminary dates (2026 Idi Ramazon 21 March vs final 20 March; 2018 16 June vs final 15 June); the final announced dates are used. Non-official calendars: a WE Project article (27.12.2025) listed 21-23 February and 1 May 2026 as days off; this contradicts the law and decree No. 676 and was not used. No aggregator (timeanddate etc.) was used as a source; Calendarific's 2026 'day off' entries (9 March, 11 May, 29 June) agree with the list.",
+  "years": [
+    {
+      "year": 2018,
+      "through": "2018-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "March 2018 days off: 3, 4, 8, 10, 11, 17, 18, 21-26 and 31 March (Sputnik Tajikistan, 28.02.2018)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2018-02-28",
+          "url": "https://tj.sputniknews.ru/20180228/tajikistan-mart-vyhodnye-navruz-1024877436.html",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Ramazon 2018: 15 June (Asia-Plus, 07.06.2018)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2018-06-07",
+          "url": "https://asiaplus.news/2018/06/07/v-tadzhikistane-opredelena-data-prazdnovaniya-idi-ramazon/",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Qurbon 2018: 21 August, a day off (Asia-Plus, 14.08.2018)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2018-08-14",
+          "url": "https://asiaplus.news/2018/08/14/idi-kurbon-v-tadzhikistane-otprazdnuyut-21-avgusta/",
+          "kind": "news"
+        },
+        {
+          "title": "Independence Day 2018 fell on Sunday, so the following Monday is also a day off (Sputnik Tajikistan, 09.09.2018)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2018-09-09",
+          "url": "https://tj.sputniknews.ru/20180909/tajikistan-den-nezavisimosti-9-sentyabrya-1026710010.html",
+          "kind": "news"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2018-01-01",
+          "name": "New Year's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2018-03-08",
+          "name": "Mother's Day",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2018-03-21",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2018-03-22",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2018-03-23",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2018-03-26",
+          "name": "day off carried over from Saturday 24 March (Navruz)",
+          "sources": [0, 1, 2]
+        },
+        {
+          "date": "2018-05-09",
+          "name": "Victory Day",
+          "sources": [0]
+        },
+        {
+          "date": "2018-06-15",
+          "name": "Eid al-Fitr (Idi Ramazon)",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2018-06-27",
+          "name": "National Unity Day",
+          "sources": [0]
+        },
+        {
+          "date": "2018-08-21",
+          "name": "Eid al-Adha (Idi Qurbon)",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2018-09-10",
+          "name": "day off carried over from Sunday 9 September (Independence Day)",
+          "sources": [0, 1, 5]
+        },
+        {
+          "date": "2018-11-06",
+          "name": "Constitution Day",
+          "sources": [0]
+        }
+      ],
+      "workingDays": []
+    },
+    {
+      "year": 2019,
+      "through": "2019-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "New Year 2019 in Central Asia: Tajikistan has only one day off, Tuesday 1 January, no transfer (Asia-Plus, 06.12.2018)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2018-12-06",
+          "url": "https://asiaplus.news/2018/12/06/novyj-god-v-czentralnoj-azii-camye-dlinnye-vyhodnye-u-zhitelej-uzbekistana/",
+          "kind": "news"
+        },
+        {
+          "title": "March 2019: 15 days off including 8 March and 21-26 March (Sputnik Tajikistan, 27.02.2019)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2019-02-27",
+          "url": "https://tj.sputniknews.ru/20190227/mart-tajikistan-vyhodnye-1028388928.html",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Ramazon 2019: 5 June, declared a day off (Asia-Plus, 01.06.2019)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2019-06-01",
+          "url": "https://asiaplus.news/2019/06/01/idi-ramazon-v-tadzhikistane-otmetyat-5-iyunya/",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Qurbon 2019: Sunday 11 August; Monday 12 August is also a day off (Sputnik Tajikistan, 05.08.2019)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2019-08-05",
+          "url": "https://tj.sputniknews.ru/20190805/Tajikistan-data-prazdnovaniya-Idi-Kurbon-1029583354.html",
+          "kind": "news"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2019-01-01",
+          "name": "New Year's Day",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2019-03-08",
+          "name": "Mother's Day",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2019-03-21",
+          "name": "Navruz",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2019-03-22",
+          "name": "Navruz",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2019-03-25",
+          "name": "day off carried over from Saturday 23 March (Navruz)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2019-03-26",
+          "name": "day off carried over from Sunday 24 March (Navruz)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2019-05-09",
+          "name": "Victory Day",
+          "sources": [0]
+        },
+        {
+          "date": "2019-06-05",
+          "name": "Eid al-Fitr (Idi Ramazon)",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2019-06-27",
+          "name": "National Unity Day",
+          "sources": [0]
+        },
+        {
+          "date": "2019-08-12",
+          "name": "day off carried over from Sunday 11 August (Eid al-Adha, Idi Qurbon)",
+          "sources": [1, 5]
+        },
+        {
+          "date": "2019-09-09",
+          "name": "Independence Day",
+          "sources": [0]
+        },
+        {
+          "date": "2019-11-06",
+          "name": "Constitution Day",
+          "sources": [0]
+        }
+      ],
+      "workingDays": []
+    },
+    {
+      "year": 2020,
+      "through": "2020-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "March 2020: Mother's Day on Sunday 8 March, so Monday 9 March is a day off; Navruz days falling on the weekend move to the following days; 14 days off in March (Sputnik Tajikistan, 19.02.2020)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2020-02-19",
+          "url": "https://tj.sputniknews.ru/20200219/Tajikistan-mart-vyhodnye-14-dney-1030739814.html",
+          "kind": "news"
+        },
+        {
+          "title": "May 2020: Victory Day and Idi Ramazon (Sunday 24 May) each give 3 days off; 25 May is a day off (Sputnik Tajikistan, 04.05.2020)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2020-05-04",
+          "url": "https://tj.sputniknews.ru/20200504/tajikistana-otdyh-denj-pobedy-idi-ramazon-1031172517.html",
+          "kind": "news"
+        },
+        {
+          "title": "National Unity Day 2020: 27-29 June are days off (Sputnik Tajikistan, 24.06.2020)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2020-06-24",
+          "url": "https://tj.sputniknews.ru/20200624/Tajikistan-vykhodnye-Den-natsionalnogo-edinstva-1031467729.html",
+          "kind": "news"
+        },
+        {
+          "title": "Праздник Иди Курбон в Таджикистане отметят 31 июля (Khovar state news agency, press conference of the Committee on Religious Affairs)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2020-07-22",
+          "url": "https://khovar.tj/rus/2020/07/prazdnik-idi-kurbon-v-tadzhikistane-otmetyat-31-iyulya/",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2020-01-01",
+          "name": "New Year's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2020-03-09",
+          "name": "day off carried over from Sunday 8 March (Mother's Day)",
+          "sources": [0, 1, 2]
+        },
+        {
+          "date": "2020-03-23",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2020-03-24",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2020-03-25",
+          "name": "day off carried over from Saturday 21 March (Navruz)",
+          "sources": [0, 1, 2]
+        },
+        {
+          "date": "2020-03-26",
+          "name": "day off carried over from Sunday 22 March (Navruz)",
+          "sources": [0, 1, 2]
+        },
+        {
+          "date": "2020-05-11",
+          "name": "day off carried over from Saturday 9 May (Victory Day)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2020-05-25",
+          "name": "day off carried over from Sunday 24 May (Eid al-Fitr, Idi Ramazon)",
+          "sources": [1, 3]
+        },
+        {
+          "date": "2020-06-29",
+          "name": "day off carried over from Saturday 27 June (National Unity Day)",
+          "sources": [0, 1, 4]
+        },
+        {
+          "date": "2020-07-31",
+          "name": "Eid al-Adha (Idi Qurbon)",
+          "sources": [0, 5]
+        },
+        {
+          "date": "2020-09-09",
+          "name": "Independence Day",
+          "sources": [0]
+        },
+        {
+          "date": "2020-11-06",
+          "name": "Constitution Day",
+          "sources": [0]
+        }
+      ],
+      "workingDays": []
+    },
+    {
+      "year": 2021,
+      "through": "2021-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "March 2021: 13 days off (6, 7, 8, 13, 14, 20-25, 27, 28 March); 25 March is non-working because Navruz 21 March falls on Sunday; 26 March is a working day (Sputnik Tajikistan, 26.02.2021)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2021-02-26",
+          "url": "https://tj.sputniknews.ru/20210226/mart-vykhodnye-prazdnichnye-dni-tajikistan-1032892606.html",
+          "kind": "news"
+        },
+        {
+          "title": "May 2021: Victory Day falls on Sunday, so 8, 9 and 10 May are non-working (Sputnik Tajikistan, 20.04.2021)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2021-04-20",
+          "url": "https://tj.sputniknews.ru/20210420/tajikistan-mai-prazdnik-vyhodnyey-dni-1038807426.html",
+          "kind": "news"
+        },
+        {
+          "title": "Decision of 6 May 2021 on the date of Idi Fitr (Idi Ramazon): 13 May (Avesta, 06.05.2021)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2021-05-06",
+          "url": "https://avesta.tj/2021/05/06/v-tadzhikistane-idi-fitr-nastupaet-13-maya/",
+          "kind": "news"
+        },
+        {
+          "title": "Праздник Иди Курбон в Таджикистане отметят 20 июля (Khovar state news agency)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2021-07-14",
+          "url": "https://khovar.tj/rus/2021/07/prazdnik-idi-kurbon-v-tadzhikistane-otmetyat-20-iyulya/",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2021-01-01",
+          "name": "New Year's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2021-03-08",
+          "name": "Mother's Day",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2021-03-22",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2021-03-23",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2021-03-24",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2021-03-25",
+          "name": "day off carried over from Sunday 21 March (Navruz)",
+          "sources": [0, 1, 2]
+        },
+        {
+          "date": "2021-05-10",
+          "name": "day off carried over from Sunday 9 May (Victory Day)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2021-05-13",
+          "name": "Eid al-Fitr (Idi Ramazon)",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2021-06-28",
+          "name": "day off carried over from Sunday 27 June (National Unity Day)",
+          "sources": [0, 1]
+        },
+        {
+          "date": "2021-07-20",
+          "name": "Eid al-Adha (Idi Qurbon)",
+          "sources": [0, 5]
+        },
+        {
+          "date": "2021-09-09",
+          "name": "Independence Day (30th anniversary)",
+          "sources": [0]
+        },
+        {
+          "date": "2021-11-08",
+          "name": "day off carried over from Saturday 6 November (Constitution Day)",
+          "sources": [0, 1]
+        }
+      ],
+      "workingDays": []
+    },
+    {
+      "year": 2022,
+      "through": "2022-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "Постановление «О переносе выходных дней на другие рабочие дни в 2022 году» (text as reposted on the official Facebook page of the National Bank of Tajikistan; the only two transfers are 5 March -> 7 March and 19 March -> 25 March)",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "546",
+          "date": "2021-12-30",
+          "url": "https://www.facebook.com/namsb.tj/posts/5322590937774531/",
+          "kind": "official"
+        },
+        {
+          "title": "Қарор «Дар бораи ба дигар рӯзҳои кории соли 2022 гузаронидани рӯзҳои истироҳат» as explained by the Ministry of Labour (Asia-Plus Tajik service, 25.01.2022)",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "546",
+          "date": "2021-12-30",
+          "url": "https://asiaplus.news/tg/2022/01/25/mo%D2%B3i-mart-to%D2%B7ikistoniyon-13-r%D3%AFz-istiro%D2%B3at-mekunand-4/",
+          "kind": "news"
+        },
+        {
+          "title": "New Year 2022 on Saturday: 1-3 January are days off (Sputnik Tajikistan, 14.12.2021)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2021-12-14",
+          "url": "https://tj.sputniknews.ru/20211214/tajikistan-otdykh-novyy-god-1044144699.html",
+          "kind": "news"
+        },
+        {
+          "title": "Idi Ramazon 2022 fell on Monday 2 May, a non-working day (Sputnik Tajikistan, 02.05.2022)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2022-05-02",
+          "url": "https://tj.sputniknews.ru/20220502/tajikistan-prazdnik-id-al-fitr-1048128918.html",
+          "kind": "news"
+        },
+        {
+          "title": "Idi Qurbon 2022 on Saturday 9 July, so Monday 11 July is a day off (Asia-Plus, 10.07.2022)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2022-07-10",
+          "url": "https://asiaplus.news/2022/07/10/zhertva-vo-imya-ochishheniya-dushi-kak-v-czentralnoj-azii-otmechayut-prazdnik-zhertvoprinosheniya/",
+          "kind": "news"
+        },
+        {
+          "title": "Constitution Day 2022 on Sunday: the next working day is a day off under the Law on holidays (Asia-Plus, 28.10.2022)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2022-10-28",
+          "url": "https://asiaplus.news/2022/10/28/stalo-izvestno-skolko-budut-otdyhat-tadzhikistanczy-na-den-konstituczii/",
+          "kind": "news"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2022-01-03",
+          "name": "day off carried over from Saturday 1 January (New Year)",
+          "sources": [0, 1, 4]
+        },
+        {
+          "date": "2022-03-07",
+          "name": "day off moved from Saturday 5 March by Government decree (Mother's Day)",
+          "sources": [2, 3]
+        },
+        {
+          "date": "2022-03-08",
+          "name": "Mother's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2022-03-21",
+          "name": "Navruz",
+          "sources": [0]
+        },
+        {
+          "date": "2022-03-22",
+          "name": "Navruz",
+          "sources": [0]
+        },
+        {
+          "date": "2022-03-23",
+          "name": "Navruz",
+          "sources": [0]
+        },
+        {
+          "date": "2022-03-24",
+          "name": "Navruz",
+          "sources": [0]
+        },
+        {
+          "date": "2022-03-25",
+          "name": "day off moved from Saturday 19 March by Government decree (Navruz)",
+          "sources": [2, 3]
+        },
+        {
+          "date": "2022-05-02",
+          "name": "Eid al-Fitr (Idi Ramazon)",
+          "sources": [0, 5]
+        },
+        {
+          "date": "2022-05-09",
+          "name": "Victory Day",
+          "sources": [0]
+        },
+        {
+          "date": "2022-06-27",
+          "name": "National Unity Day",
+          "sources": [0]
+        },
+        {
+          "date": "2022-07-11",
+          "name": "day off carried over from Saturday 9 July (Eid al-Adha, Idi Qurbon)",
+          "sources": [1, 6]
+        },
+        {
+          "date": "2022-09-09",
+          "name": "Independence Day",
+          "sources": [0]
+        },
+        {
+          "date": "2022-11-07",
+          "name": "day off carried over from Sunday 6 November (Constitution Day)",
+          "sources": [0, 1, 7]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2022-03-05",
+          "name": "working Saturday in exchange for Monday 7 March (Mother's Day)",
+          "sources": [2, 3]
+        },
+        {
+          "date": "2022-03-19",
+          "name": "working Saturday in exchange for Friday 25 March (Navruz)",
+          "sources": [2, 3]
+        }
+      ]
+    },
+    {
+      "year": 2023,
+      "through": "2023-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "Постановление Правительства «О переносе выходных дней на другие рабочие дни в 2023 году» (full text not read; reported by Sputnik Tajikistan (Tajik service), 22.12.2022: Saturday 18 March working, rest 19-24 March)",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "566",
+          "date": "2022-11-29",
+          "url": "https://sputnik.tj/20221222/ruzhoi-id-istirohat-tojikiston-taqvim-1053702011.html",
+          "kind": "news"
+        },
+        {
+          "title": "Постановление Правительства «О переносе выходных дней на другие рабочие дни в 2023 году» (full text not read; reported by Asia-Plus, 06.05.2023: 8 May a day off, Saturday 6 May working)",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "566",
+          "date": "2022-11-29",
+          "url": "https://asiaplus.news/2023/05/06/kak-den-pobedy-budut-otmechat-v-stranah-czentralnoj-azii/",
+          "kind": "news"
+        },
+        {
+          "title": "Постановление Правительства «О переносе выходных дней на другие рабочие дни в 2023 году» (full text not read; reported by Sugd regional newspaper, 19.06.2023: Saturday 24 June working, Monday 26 June a day off, citing decree No. 566 of 29.11.2022)",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "566",
+          "date": "2022-11-29",
+          "url": "https://sugdpressa.tj/2023/06/19/v-tadzhikistane-subbota-objavlena-rabochim-dnem/",
+          "kind": "news"
+        },
+        {
+          "title": "2023 calendar: 1 January falls on Sunday, so 2 January is non-working (Sputnik Tajikistan, 01.01.2023)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2023-01-01",
+          "url": "https://tj.sputniknews.ru/20230101/prazdnik-kalendar-data-tajikistan-2023-1053829276.html",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Ramazon 2023: 21 April (Asia-Plus, 18.04.2023)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2023-04-18",
+          "url": "https://asiaplus.news/2023/04/18/idi-ramazon-v-tadzhikistane-otmetyat-21-aprelya/",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Qurbon 2023: 28 June (Avesta, 21.06.2023)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2023-06-21",
+          "url": "https://avesta.tj/2023/06/21/sovet-ulemov-obyavil-datu-prazdnovaniya-idi-kurbona/",
+          "kind": "news"
+        },
+        {
+          "title": "Independence Day 2023 on Saturday 9 September: Monday is also a day off under the Law on holidays (Asia-Plus, 06.09.2023)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2023-09-06",
+          "url": "https://asiaplus.news/2023/09/06/skolko-vyhodnyh-budet-na-den-nezavisimosti-tadzhikistana/",
+          "kind": "news"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2023-01-02",
+          "name": "day off carried over from Sunday 1 January (New Year)",
+          "sources": [0, 1, 5]
+        },
+        {
+          "date": "2023-03-08",
+          "name": "Mother's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2023-03-20",
+          "name": "day off moved from Saturday 18 March by Government decree (Navruz)",
+          "sources": [2]
+        },
+        {
+          "date": "2023-03-21",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2023-03-22",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2023-03-23",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2023-03-24",
+          "name": "Navruz",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2023-04-21",
+          "name": "Eid al-Fitr (Idi Ramazon)",
+          "sources": [0, 6]
+        },
+        {
+          "date": "2023-05-08",
+          "name": "day off moved from Saturday 6 May by Government decree (Victory Day)",
+          "sources": [3]
+        },
+        {
+          "date": "2023-05-09",
+          "name": "Victory Day",
+          "sources": [0]
+        },
+        {
+          "date": "2023-06-26",
+          "name": "day off moved from Saturday 24 June by Government decree (National Unity Day)",
+          "sources": [4]
+        },
+        {
+          "date": "2023-06-27",
+          "name": "National Unity Day",
+          "sources": [0]
+        },
+        {
+          "date": "2023-06-28",
+          "name": "Eid al-Adha (Idi Qurbon)",
+          "sources": [0, 7]
+        },
+        {
+          "date": "2023-09-11",
+          "name": "day off carried over from Saturday 9 September (Independence Day)",
+          "sources": [0, 1, 8]
+        },
+        {
+          "date": "2023-11-06",
+          "name": "Constitution Day",
+          "sources": [0]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2023-03-18",
+          "name": "working Saturday in exchange for Monday 20 March (Navruz)",
+          "sources": [2]
+        },
+        {
+          "date": "2023-05-06",
+          "name": "working Saturday in exchange for Monday 8 May (Victory Day)",
+          "sources": [3]
+        },
+        {
+          "date": "2023-06-24",
+          "name": "working Saturday in exchange for Monday 26 June (National Unity Day)",
+          "sources": [4]
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "through": "2024-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "Постановление «О переносе выходных дней на другие рабочие дни в 2024 году» / Қарор «Дар бораи гузаронидани рӯзҳои истироҳат ба дигар рӯзҳои корӣ дар соли 2024»",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "71",
+          "date": "2024-02-17",
+          "url": "http://mmih.adlia.tj/SEARCH/DocumentView?DocumentId=148022",
+          "kind": "official"
+        },
+        {
+          "title": "March 2024 days off: 2, 3, 8, 9, 10, 16, 17, 21-26, 30, 31 March; 25-26 March because 23-24 March fall on Saturday and Sunday (Asia-Plus, 29.02.2024)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2024-02-29",
+          "url": "https://asiaplus.news/2024/02/29/tadzhikistanczy-polovinu-marta-budut-otdyhat/",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Ramazon 2024: 10 April, declared a day off (Asia-Plus, 04.04.2024)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2024-04-04",
+          "url": "https://asiaplus.news/2024/04/04/nazvana-data-idi-ramazon-v-tadzhikistane/",
+          "kind": "news"
+        },
+        {
+          "title": "Idi Qurbon 2024 on Sunday 16 June: 15, 16 and 17 June are days off (Sputnik Tajikistan, 12.06.2024)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2024-06-12",
+          "url": "https://tj.sputniknews.ru/20240612/otdyh-tajikistan-idi-kurbon-1063192659.html",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Qurbon 2024: Sunday 16 June (Avesta, 11.06.2024)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2024-06-11",
+          "url": "https://avesta.tj/2024/06/11/v-tadzhikistane-opredelena-data-prazdnovaniya-idi-kurbon-2/",
+          "kind": "news"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2024-01-01",
+          "name": "New Year's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2024-03-08",
+          "name": "Mother's Day",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2024-03-21",
+          "name": "Navruz",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2024-03-22",
+          "name": "Navruz",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2024-03-25",
+          "name": "day off carried over from Saturday 23 March (Navruz)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2024-03-26",
+          "name": "day off carried over from Sunday 24 March (Navruz)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2024-04-10",
+          "name": "Eid al-Fitr (Idi Ramazon)",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2024-05-09",
+          "name": "Victory Day",
+          "sources": [0]
+        },
+        {
+          "date": "2024-05-10",
+          "name": "day off moved from Saturday 4 May by Government decree (Victory Day)",
+          "sources": [2]
+        },
+        {
+          "date": "2024-06-17",
+          "name": "day off carried over from Sunday 16 June (Eid al-Adha, Idi Qurbon)",
+          "sources": [1, 5, 6]
+        },
+        {
+          "date": "2024-06-27",
+          "name": "National Unity Day",
+          "sources": [0]
+        },
+        {
+          "date": "2024-06-28",
+          "name": "day off moved from Saturday 22 June by Government decree (National Unity Day)",
+          "sources": [2]
+        },
+        {
+          "date": "2024-09-09",
+          "name": "Independence Day",
+          "sources": [0]
+        },
+        {
+          "date": "2024-11-06",
+          "name": "Constitution Day",
+          "sources": [0]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2024-05-04",
+          "name": "working Saturday in exchange for Friday 10 May (Victory Day)",
+          "sources": [2]
+        },
+        {
+          "date": "2024-06-22",
+          "name": "working Saturday in exchange for Friday 28 June (National Unity Day)",
+          "sources": [2]
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "through": "2025-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "Қарор «Дар бораи гузаронидани рӯзҳои истироҳат ба рӯзҳои кории дигар дар соли 2025» / Постановление «О переносе выходных дней на другие рабочие дни в 2025 году»",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "121",
+          "date": "2025-02-28",
+          "url": "http://mmih.tj/SEARCH/DocumentView?DocumentId=167820",
+          "kind": "official"
+        },
+        {
+          "title": "March 2025 days off: 1, 2, 8, 9, 10, 15, 16, 21-26, 29, 30 March under the Law on holidays (Asia-Plus, 20.02.2025)",
+          "issuer": "Federation of Independent Trade Unions of Tajikistan (citing the Law on holidays)",
+          "number": null,
+          "date": "2025-02-20",
+          "url": "https://asiaplus.news/2025/02/20/zhiteli-tadzhikistana-budut-otdyhat-polovinu-marta/",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Ramazon 2025: Sunday 30 March, so Monday 31 March is a day off under Labour Code art. 89 part 5 (Asia-Plus, 27.03.2025)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2025-03-27",
+          "url": "https://asiaplus.news/2025/03/27/nazvana-data-idi-ramazon-v-tadzhikistane-2/",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Qurbon 2025: 6 June, a non-working day (Sputnik Tajikistan, 29.05.2025)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2025-05-29",
+          "url": "https://tj.sputniknews.ru/20250529/prazdnichnye-vykhodnye-iune-2025-tajikistan-1067553701.html",
+          "kind": "news"
+        },
+        {
+          "title": "Government decree No. 121 of 28.02.2025 applied to Constitution Day: 6-9 November off for five-day week, Saturday 1 November working (Asia-Plus, 22.10.2025)",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "121",
+          "date": "2025-02-28",
+          "url": "https://asiaplus.news/2025/10/22/zhiteli-tadzhikistana-budut-otdyhat-chetyre-dnya-podryad-po-sluchayu-dnya-konstituczii/",
+          "kind": "news"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2025-01-01",
+          "name": "New Year's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2025-03-10",
+          "name": "day off carried over from Saturday 8 March (Mother's Day)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2025-03-21",
+          "name": "Navruz",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2025-03-24",
+          "name": "Navruz",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2025-03-25",
+          "name": "day off carried over from Saturday 22 March (Navruz)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2025-03-26",
+          "name": "day off carried over from Sunday 23 March (Navruz)",
+          "sources": [0, 1, 3]
+        },
+        {
+          "date": "2025-03-31",
+          "name": "day off carried over from Sunday 30 March (Eid al-Fitr, Idi Ramazon)",
+          "sources": [1, 4]
+        },
+        {
+          "date": "2025-05-09",
+          "name": "Victory Day",
+          "sources": [0]
+        },
+        {
+          "date": "2025-06-06",
+          "name": "Eid al-Adha (Idi Qurbon)",
+          "sources": [0, 5]
+        },
+        {
+          "date": "2025-06-27",
+          "name": "National Unity Day",
+          "sources": [0]
+        },
+        {
+          "date": "2025-09-08",
+          "name": "day off moved from Saturday 6 September by Government decree (Independence Day)",
+          "sources": [2]
+        },
+        {
+          "date": "2025-09-09",
+          "name": "Independence Day",
+          "sources": [0]
+        },
+        {
+          "date": "2025-11-06",
+          "name": "Constitution Day",
+          "sources": [0, 6]
+        },
+        {
+          "date": "2025-11-07",
+          "name": "day off moved from Saturday 1 November by Government decree (Constitution Day)",
+          "sources": [2, 6]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2025-09-06",
+          "name": "working Saturday in exchange for Monday 8 September (Independence Day)",
+          "sources": [2]
+        },
+        {
+          "date": "2025-11-01",
+          "name": "working Saturday in exchange for Friday 7 November (Constitution Day)",
+          "sources": [2, 6]
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "through": "2026-12-31",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "Қарор «Дар бораи гузаронидани рӯзҳои истироҳат ба рӯзҳои кории дигар дар соли 2026» / Постановление «О переносе выходных дней на другие рабочие дни в 2026 году»",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "676",
+          "date": "2025-12-25",
+          "url": "https://mmih.tj/SEARCH/DocumentView?DocumentId=171491",
+          "kind": "official"
+        },
+        {
+          "title": "Decision on the date of Idi Ramazon (Id al-Fitr) 2026: 20 March, declared a day off (Asia-Plus report, 17.03.2026)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2026-03-17",
+          "url": "https://asiaplus.news/2026/03/17/prazdnik-ramazan-v-tadzhikistane-budet-otmechatsya-20-marta/",
+          "kind": "news"
+        },
+        {
+          "title": "Decision on the date of Idi Qurbon 2026: 27 May, declared a day off (Sputnik Tajikistan report, 20.05.2026)",
+          "issuer": "Council of Ulema of the Islamic Center of Tajikistan (announced via the Committee on Religious Affairs and Regulation of Traditions, Celebrations and Rituals)",
+          "number": null,
+          "date": "2026-05-20",
+          "url": "https://tj.sputniknews.ru/20260520/tajikistan-datu-idi-kurbona-1077691093.html",
+          "kind": "news"
+        },
+        {
+          "title": "March 2026 work calendar: 7-9 March and 20-29 March non-working, Saturday 14 March working (Sputnik Tajikistan, 27.02.2026, updated 09.03.2026; its Eid date of 21 March was the preliminary one)",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "676",
+          "date": "2025-12-25",
+          "url": "https://tj.sputniknews.ru/20260227/tajikistan-mart-kalendar-1075617898.html",
+          "kind": "news"
+        },
+        {
+          "title": "Independence Day 2026 (35th anniversary): only one day off, 9 September (Asia-Plus, 17.08.2026)",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": null,
+          "date": "2026-08-17",
+          "url": "https://asiaplus.news/2026/08/17/v-tadzhikistane-po-sluchayu-dnya-nezavisimosti-budet-tolko-odin-vyhodnoj/",
+          "kind": "news"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2026-01-01",
+          "name": "New Year's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2026-01-02",
+          "name": "day off moved from Saturday 10 January by Government decree (New Year)",
+          "sources": [2]
+        },
+        {
+          "date": "2026-03-09",
+          "name": "day off carried over from Sunday 8 March (Mother's Day)",
+          "sources": [0, 1, 5]
+        },
+        {
+          "date": "2026-03-20",
+          "name": "Eid al-Fitr (Idi Ramazon)",
+          "sources": [0, 3, 5]
+        },
+        {
+          "date": "2026-03-23",
+          "name": "Navruz",
+          "sources": [0, 5]
+        },
+        {
+          "date": "2026-03-24",
+          "name": "Navruz",
+          "sources": [0, 5]
+        },
+        {
+          "date": "2026-03-25",
+          "name": "day off carried over from Saturday 21 March (Navruz)",
+          "sources": [0, 1, 5]
+        },
+        {
+          "date": "2026-03-26",
+          "name": "day off carried over from Sunday 22 March (Navruz)",
+          "sources": [0, 1, 5]
+        },
+        {
+          "date": "2026-03-27",
+          "name": "day off moved from Saturday 14 March by Government decree (Navruz)",
+          "sources": [2, 5]
+        },
+        {
+          "date": "2026-05-11",
+          "name": "day off carried over from Saturday 9 May (Victory Day)",
+          "sources": [0, 1]
+        },
+        {
+          "date": "2026-05-27",
+          "name": "Eid al-Adha (Idi Qurbon)",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2026-06-29",
+          "name": "day off carried over from Saturday 27 June (National Unity Day)",
+          "sources": [0, 1]
+        },
+        {
+          "date": "2026-09-09",
+          "name": "Independence Day",
+          "sources": [0, 6]
+        },
+        {
+          "date": "2026-11-06",
+          "name": "Constitution Day",
+          "sources": [0]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2026-01-10",
+          "name": "working Saturday in exchange for Friday 2 January (New Year)",
+          "sources": [2]
+        },
+        {
+          "date": "2026-03-14",
+          "name": "working Saturday in exchange for Friday 27 March (Navruz)",
+          "sources": [2, 5]
+        }
+      ]
+    },
+    {
+      "year": 2027,
+      "through": "2027-03-08",
+      "sources": [
+        {
+          "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "753",
+          "date": "2011-08-02",
+          "url": "http://www.portali-huquqi.tj/publicadliya/view_qonunhoview.php?showdetail=&asosi_id=12997",
+          "kind": "official"
+        },
+        {
+          "title": "Трудовой кодекс Республики Таджикистан, статья 89 «Отдых в нерабочие праздничные дни», часть 5: при совпадении выходного и нерабочего праздничного дней выходной день переносится на следующий после праздничного дня рабочий день (part 4: the Government sets the order of transfers)",
+          "issuer": "Majlisi Oli (signed by the President of the Republic of Tajikistan)",
+          "number": "1329",
+          "date": "2016-07-23",
+          "url": "https://andoz.tj/docs/drugie-kodeksi/Code_%E2%84%968__Labor_code_RT_ru.pdf",
+          "kind": "official"
+        },
+        {
+          "title": "Қарор «Дар бораи гузаронидани рӯзҳои истироҳат ба рӯзҳои кории дигар дар соли 2027» / Постановление «О переносе выходных дней на другие рабочие дни в 2027 году»",
+          "issuer": "Government of the Republic of Tajikistan",
+          "number": "646",
+          "date": "2026-10-01",
+          "url": "https://mmih.tj/SEARCH/DocumentView?DocumentId=174440",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2027-01-01",
+          "name": "New Year's Day",
+          "sources": [0]
+        },
+        {
+          "date": "2027-03-08",
+          "name": "Mother's Day",
+          "sources": [0]
+        }
+      ],
+      "workingDays": []
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import type { radarFindingEnumsEn } from './radar-findings.en.js';
 export const radarFindingEnumsRu = {
   radarFinding: {
     submission_period_short:
-      'Опубликовано {published}, срок {deadline}: {businessDays, plural, one {# рабочий день} few {# рабочих дня} many {# рабочих дней} other {# рабочего дня}} при минимуме {minimum}.',
+      'Опубликовано {published}, срок {deadline}: {businessDays, plural, one {# рабочий день} few {# рабочих дня} many {# рабочих дней} other {# рабочего дня}} при минимуме {minimum}. {holidaysCounted, select, true {{holidays, plural, =0 {На период не приходится праздников ({country}).} one {Исключён # праздничный день ({country}).} few {Исключены # праздничных дня ({country}).} many {Исключено # праздничных дней ({country}).} other {Исключено # праздничного дня ({country}).}}} other {Праздники не учтены: у Pintell нет календаря праздников ({country}) на эти даты.}}',
     submission_period_typo:
       'Дата публикации и срок совпадают ({deadline}): скорее всего, ошибка ввода даты. Проверьте срок в тексте.',
     deadline_date_differs: 'В тексте объявления: {text}; в поле срока Банка: {field}.',
@@ -26,13 +26,14 @@ export const radarFindingEnumsRu = {
     single_bid: 'Одно предложение: {winner} ({method}), {usd}.',
     lowest_bid_not_awarded:
       '{lowest} оценён в {lowestPrice}; победитель {winner} — {winnerPrice}, на {gap} дороже. {lowest} не значится отклонённым.',
-    price_above_evaluated: 'Оценено в {evaluated}, подписано на {signed}: на {uplift} больше.',
+    price_above_evaluated:
+      'Оценено в {evaluated}, подписано на {signed}: на {uplift} больше. {converted, select, true {В долларах США по курсу на {rateDate}; в объявлении: {evaluatedPrinted} и {signedPrinted}.} other {}}',
     price_above_evaluated_tax:
-      'Подписано на {uplift} выше оценённой цены ({evaluated} → {signed}): это размер ставки налога или тот же рост, что у других контрактов здесь. Скорее всего, налог не входил в оценку.',
+      'Подписано на {uplift} выше оценённой цены ({evaluated} → {signed}): это размер ставки налога или тот же рост, что у других контрактов здесь. Скорее всего, налог не входил в оценку. {converted, select, true {В долларах США по курсу на {rateDate}; в объявлении: {evaluatedPrinted} и {signedPrinted}.} other {}}',
     price_above_evaluated_multiple:
-      'Объявление печатает подписанную цену ровно в {multiple} раза выше оценённой ({evaluated} → {signed}). Скорее всего, ошибка записи: проверьте контракт.',
+      'Объявление печатает подписанную цену ровно в {multiple} раза выше оценённой ({evaluated} → {signed}). Скорее всего, ошибка записи: проверьте контракт. {converted, select, true {В долларах США по курсу на {rateDate}; в объявлении: {evaluatedPrinted} и {signedPrinted}.} other {}}',
     price_above_estimate:
-      '{priceKind, select, evaluated {Оценённое предложение} other {Подписанная цена}} {price} при смете {estimate}: на {over} выше.',
+      '{priceKind, select, evaluated {Оценённое предложение} other {Подписанная цена}} {price} при смете {estimate}: на {over} выше. {converted, select, true {В долларах США по курсу на {rateDate}; в объявлении цена {pricePrinted}, смета {estimatePrinted}.} other {}}',
     mass_rejection: 'Отклонено {rejected} из {bids} предложений. Указанные причины: {reasons}.',
     sanctioned_name_match:
       '{participant} ({role}) совпадает с «{listed}»: отстранён {sanctionedBy} ({period}). {debarredOnDate, select, true {В списке на дату контракта.} other {Не в списке на дату контракта.}} {barsBankTenders, select, true {} other {Запрещает ли это участие в тендерах Банка, не установлено.}}',

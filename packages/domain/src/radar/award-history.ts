@@ -39,7 +39,7 @@ export function awardAnomalies(input: RadarInput): RadarResult {
     const results = [
       singleBid(award, input),
       lowestBidNotAwarded(award),
-      priceAboveEvaluated(award, input.projectAwards),
+      priceAboveEvaluated(award, input),
       priceAboveEstimate(award, own),
       directSelection(award, input),
     ];

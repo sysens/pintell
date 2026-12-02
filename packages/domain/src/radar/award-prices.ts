@@ -1,15 +1,85 @@
-import type { RadarResult, RadarSeverity } from '@pintell/contracts';
+import type { RadarReason, RadarResult, RadarSeverity } from '@pintell/contracts';
 
-import { plausible, printedPrices } from './award-link.js';
+import { onePrice, plausible, printedPrices, type PrintedPrice } from './award-link.js';
 import { awardQuote } from './award-radars.js';
+import { currencyCode, inUsd, NEAR_RATE_DAYS, printedMoney, type MoneyAmount } from './fx.js';
 import type { RadarAward, RadarInput } from './inputs.js';
-import { clear, finding, notChecked, signal } from './types.js';
+import { clear, finding, notChecked, signal, type Facts } from './types.js';
 
 /**
  * The award's prices against each other and against the published estimate.
  * Prices are read from the award text first: the stored row keeps one
- * currency for all of them.
+ * currency for all of them. Prices in different currencies, or a contract
+ * priced in several, are compared in US dollars at the rates of the award
+ * date, and only with rates dated within a week of it (`no_fx_rate_on_date`
+ * otherwise: rates are stored from August 2026, so most older awards).
  */
+
+type Rates = Pick<RadarInput, 'usdRate'>;
+
+/** Two prices in one currency, converted where they were not. */
+interface Compared {
+  readonly left: number;
+  readonly right: number;
+  readonly currency: string | null;
+  /** The rates' date when the prices were converted to US dollars, else null. */
+  readonly rateDate: string | null;
+}
+
+/**
+ * What a finding says about conversion, always every key so a message can
+ * select on `converted`: the prices as printed and the rates' date.
+ */
+function conversionFacts(
+  rateDate: string | null,
+  printed: Readonly<Record<string, readonly MoneyAmount[] | null>>,
+): Facts {
+  const facts: Record<string, string | boolean | null> = { converted: rateDate !== null, rateDate };
+  for (const [key, price] of Object.entries(printed)) {
+    facts[key] = rateDate === null || price === null ? null : printedMoney(price);
+  }
+  return facts;
+}
+
+/**
+ * Two printed prices made comparable: as they are when both are one amount
+ * in the same currency, else both in US dollars at rates near `date`.
+ */
+function comparable(
+  left: readonly MoneyAmount[],
+  right: readonly MoneyAmount[],
+  date: string | null,
+  rates: Rates,
+): Compared | RadarReason {
+  const [one, other] = [onePrice(left), onePrice(right)];
+  if (one !== null && other !== null && one.currency === other.currency) {
+    return { left: one.amount, right: other.amount, currency: one.currency, rateDate: null };
+  }
+  if (date === null) {
+    return 'no_fx_rate_on_date';
+  }
+  const [leftUsd, rightUsd] = [
+    inUsd(left, date, rates, NEAR_RATE_DAYS),
+    inUsd(right, date, rates, NEAR_RATE_DAYS),
+  ];
+  if (leftUsd === 'no_rate' || rightUsd === 'no_rate') {
+    return 'no_fx_rate';
+  }
+  if (typeof leftUsd === 'string' || typeof rightUsd === 'string') {
+    return 'no_fx_rate_on_date';
+  }
+  return {
+    left: leftUsd.usd,
+    right: rightUsd.usd,
+    currency: 'USD',
+    // Both sides in dollars already cannot reach here: one at least has a rate.
+    rateDate: leftUsd.rateDate ?? rightUsd.rateDate ?? date,
+  };
+}
+
+function partsOf(price: PrintedPrice): readonly MoneyAmount[] | null {
+  return price === 'several' ? null : price;
+}
 
 /** Uplifts that are a whole value-added tax rate: the evaluation excluded tax, the contract does not. */
 const TAX_RATES = [0.1, 0.12, 0.14, 0.15, 0.16, 0.18, 0.2];
@@ -34,29 +104,39 @@ function wholeMultiple(evaluated: number, signed: number): number | null {
 /** Evaluated and signed price of one award in one currency, from the text first; null when not comparable. */
 function pricePair(
   award: RadarAward,
+  rates: Rates,
 ):
-  | { evaluated: number; signed: number; currency: string | null }
-  | 'currency_mismatch'
-  | 'inconsistent_prices'
+  | { evaluated: number; signed: number; currency: string | null; converted: Facts }
+  | RadarReason
   | null {
   const text = printedPrices(award);
   if (text.evaluated !== null && text.signed !== null) {
-    if (text.evaluated.currency !== text.signed.currency) {
-      return 'currency_mismatch';
+    const [evaluated, signed] = [partsOf(text.evaluated), partsOf(text.signed)];
+    if (evaluated === null || signed === null) {
+      return 'inconsistent_prices';
     }
-    return plausible(text.evaluated.amount, text.signed.amount)
-      ? {
-          evaluated: text.evaluated.amount,
-          signed: text.signed.amount,
-          currency: text.signed.currency,
-        }
+    const pair = comparable(evaluated, signed, award.awardDate ?? award.notice.noticeDate, rates);
+    if (typeof pair === 'string') {
+      return pair;
+    }
+    const converted = conversionFacts(pair.rateDate, {
+      evaluatedPrinted: evaluated,
+      signedPrinted: signed,
+    });
+    return plausible(pair.left, pair.right)
+      ? { evaluated: pair.left, signed: pair.right, currency: pair.currency, converted }
       : 'inconsistent_prices';
   }
   if (award.contractPrice === null || award.evaluatedPrice === null || award.evaluatedPrice <= 0) {
     return null;
   }
   return plausible(award.evaluatedPrice, award.contractPrice)
-    ? { evaluated: award.evaluatedPrice, signed: award.contractPrice, currency: award.currency }
+    ? {
+        evaluated: award.evaluatedPrice,
+        signed: award.contractPrice,
+        currency: award.currency,
+        converted: conversionFacts(null, { evaluatedPrinted: null, signedPrinted: null }),
+      }
     : 'inconsistent_prices';
 }
 
@@ -67,10 +147,10 @@ function pricePair(
  */
 export function priceAboveEvaluated(
   award: RadarAward,
-  projectAwards: readonly RadarAward[],
+  input: Pick<RadarInput, 'projectAwards' | 'usdRate'>,
 ): RadarResult {
   const code = 'price_above_evaluated';
-  const pair = pricePair(award);
+  const pair = pricePair(award, input);
   if (pair === null) {
     return notChecked(code, 'no_prices');
   }
@@ -83,12 +163,13 @@ export function priceAboveEvaluated(
     signed: pair.signed,
     currency: pair.currency,
     uplift: Math.round(uplift * 1000) / 1000,
+    ...pair.converted,
   };
   if (uplift <= 0.05) {
     return clear(code, facts);
   }
-  const sameUplift = projectAwards.filter((other) => {
-    const otherPair = other.notice.id === award.notice.id ? null : pricePair(other);
+  const sameUplift = input.projectAwards.filter((other) => {
+    const otherPair = other.notice.id === award.notice.id ? null : pricePair(other, input);
     return (
       otherPair !== null &&
       typeof otherPair !== 'string' &&
@@ -133,30 +214,39 @@ export function priceAboveEstimate(award: RadarAward, input: RadarInput): RadarR
   }
   const text = printedPrices(award);
   const printedPrice = text.evaluated ?? text.signed;
+  if (printedPrice === 'several') {
+    return notChecked(code, 'inconsistent_prices');
+  }
   const stored = award.evaluatedPrice ?? award.contractPrice;
-  const price = printedPrice?.amount ?? stored;
-  const currency = printedPrice?.currency ?? award.currency;
+  const price =
+    printedPrice ??
+    (stored === null || award.currency === null
+      ? null
+      : [{ currency: currencyCode(award.currency), amount: stored }]);
   const priceKind = (
     printedPrice === null ? award.evaluatedPrice !== null : text.evaluated !== null
   )
     ? 'evaluated'
     : 'signed';
-  if (price === null || currency === null) {
+  if (price === null) {
     return notChecked(code, 'no_prices');
   }
-  if (estimate.currency.toUpperCase() !== currency.toUpperCase()) {
-    return notChecked(code, 'currency_mismatch');
+  const published = [{ currency: currencyCode(estimate.currency), amount: estimate.amount }];
+  const pair = comparable(price, published, award.awardDate ?? award.notice.noticeDate, input);
+  if (typeof pair === 'string') {
+    return notChecked(code, pair);
   }
-  if (!plausible(price, estimate.amount)) {
-    return notChecked(code, 'inconsistent_prices', { estimate: estimate.amount, price });
+  if (!plausible(pair.left, pair.right)) {
+    return notChecked(code, 'inconsistent_prices', { estimate: pair.right, price: pair.left });
   }
-  const over = price / estimate.amount - 1;
+  const over = pair.left / pair.right - 1;
   const facts = {
-    estimate: estimate.amount,
-    price,
+    estimate: pair.right,
+    price: pair.left,
     priceKind,
-    currency,
+    currency: pair.currency,
     over: Math.round(over * 1000) / 1000,
+    ...conversionFacts(pair.rateDate, { pricePrinted: price, estimatePrinted: published }),
   };
   if (over <= 0.2) {
     return clear(code, facts);

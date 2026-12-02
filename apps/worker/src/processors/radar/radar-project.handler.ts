@@ -2,6 +2,7 @@ import type { RadarResult } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
 import { DocumentFetcher } from '@pintell/documents/fetch';
 import {
+  awardCurrencies,
   prepareRadarSanctions,
   RADAR_RULES_VERSION,
   runNoticeRadars,
@@ -152,20 +153,24 @@ export class RadarProjectHandler {
   }
 
   async input(projectId: string, notices: readonly RadarNotice[], now: Date): Promise<RadarInput> {
-    const awards = await readAwards(this.db, notices);
-    const currencies = [
-      ...new Set(
-        awards.flatMap((award) => (award.currency === null ? [] : [award.currency.toUpperCase()])),
-      ),
-    ];
-    const [project, stored, panel, estimates, fx, sanctions, peers] = await Promise.all([
-      readProject(this.db, projectId),
-      readStoredIsrs(this.db, projectId),
-      readPanelCases(this.db, projectId),
+    const [awards, estimates] = await Promise.all([
+      readAwards(this.db, notices),
       readEstimates(
         this.db,
         notices.map((notice) => notice.id),
       ),
+    ]);
+    // Every currency a price is printed in, a contract's parts and the estimates included.
+    const currencies = [
+      ...new Set([
+        ...awards.flatMap((award) => awardCurrencies(award)),
+        ...[...estimates.values()].map((estimate) => estimate.currency.toUpperCase()),
+      ]),
+    ];
+    const [project, stored, panel, fx, sanctions, peers] = await Promise.all([
+      readProject(this.db, projectId),
+      readStoredIsrs(this.db, projectId),
+      readPanelCases(this.db, projectId),
       readFxRates(this.db, currencies),
       this.sanctionsList(),
       this.peerShares(now),

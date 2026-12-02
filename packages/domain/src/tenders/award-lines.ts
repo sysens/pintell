@@ -1,4 +1,9 @@
+import type { MoneyPart } from '@pintell/contracts';
+
+import { moneyParts, normaliseAmount } from './award-money.js';
 import { decodeEntities } from './text.js';
+
+export { normaliseAmount } from './award-money.js';
 
 /**
  * Line-level reading for the award parser: the flattened notice as lines, and
@@ -159,25 +164,20 @@ export function findDate(lines: readonly string[], index: number): string | null
 const MONEY_RE = /([A-Z]{3})?\s*(\d[\d,.]*)/;
 const MONEY_AT_START = /^([A-Z]{3})?\s*(\d[\d,.]*)/;
 
-/**
- * An upstream amount as an exact decimal string ("7,384,272.25" -> "7384272.25")
- * for a `numeric` column, or null when the digits do not form one number (a
- * European "1.234.567,89" is refused rather than misread).
- */
-export function normaliseAmount(raw: string): string | null {
-  const plain = raw.replace(/,/g, '').replace(/\.+$/, '');
-  return /^\d+(?:\.\d+)?$/.test(plain) ? plain : null;
-}
-
 export function looksLikeMoney(line: string): boolean {
   return MONEY_AT_START.test(line);
 }
 
-/** Currency code and amount for a price label, which may sit on the next two lines. */
+/**
+ * Currency code and amount for a price label, which may sit on the next two
+ * lines, and every part of the value when the price is in several currencies
+ * (`USD 9,526,957.95; UZS 20,732,732,614.47`): the code and amount are the
+ * first part's, as before parts were read.
+ */
 export function findMoney(
   lines: readonly string[],
   index: number,
-): { currency: string | null; amount: string | null } {
+): { currency: string | null; amount: string | null; parts: MoneyPart[] } {
   for (let offset = 0; offset < 3; offset += 1) {
     const line = lines[index + offset];
     if (line === undefined) {
@@ -187,14 +187,15 @@ export function findMoney(
     // Strip the label so "Evaluated Bid Price" cannot be read as a number.
     const label =
       offset === 0 ? PRICE_LABELS.find(([candidate]) => lowered.startsWith(candidate)) : undefined;
-    const match = MONEY_RE.exec(label === undefined ? line : line.slice(label[0].length));
+    const value = label === undefined ? line : line.slice(label[0].length);
+    const match = MONEY_RE.exec(value);
     const currency = match?.[1] ?? null;
     const amount = normaliseAmount(match?.[2] ?? '');
     if (currency !== null || amount !== null) {
-      return { currency, amount };
+      return { currency, amount, parts: moneyParts(value) };
     }
   }
-  return { currency: null, amount: null };
+  return { currency: null, amount: null, parts: [] };
 }
 
 /**

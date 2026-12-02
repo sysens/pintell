@@ -1,3 +1,5 @@
+import { priceOf } from '../tenders/award-money.js';
+import { currenciesOf, currencyCode, inUsd, type MoneyAmount } from './fx.js';
 import type { RadarAward, RadarBidder, RadarInput } from './inputs.js';
 import { referenceKey } from './notice-text.js';
 import { referenceBase } from './retender-match.js';
@@ -36,11 +38,16 @@ export function linkedAwards(input: RadarInput): RadarAward[] {
   });
 }
 
+/** A bidder's name as a key: letters and digits only, lower case. */
+export function bidKey(name: string): string {
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
 /** Distinct bids: a joint venture's members are one bid, a firm listed twice is one. */
 export function distinctBids(bidders: readonly RadarBidder[]): RadarBidder[] {
   const seen = new Set<string>();
   return bidders.filter((bidder) => {
-    const key = `${bidder.role}:${bidder.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')}`;
+    const key = `${bidder.role}:${bidKey(bidder.name)}`;
     if (seen.has(key)) {
       return false;
     }
@@ -75,35 +82,40 @@ export function textRole(award: RadarAward, name: string): RadarBidder['role'] |
   return role;
 }
 
-export interface PrintedPrice {
-  readonly currency: string;
-  readonly amount: number;
-}
+/**
+ * A price as the notice prints it, one part per currency (a contract priced
+ * in dollars and soum has two); 'several' when one currency is printed with
+ * different amounts, upstream listing every bid's price in the field.
+ */
+export type PrintedPrice = readonly MoneyAmount[] | 'several';
 
 /**
- * A label, its currency code and the amount, with whatever the notice's
- * cells leave between them: the text of an award page reads "Signed Contract
- * price. UZS 3151793903.00." (a label, a full stop, the code). A label printed
- * with no amount ("Bid Price at Opening. USD . .") matches nothing.
+ * A label and the price after it, with whatever the notice's cells leave
+ * between them: the text of an award page reads "Signed Contract price. UZS
+ * 3151793903.00." (a label, a full stop, the code). Further parts follow a
+ * semicolon: "Signed Contract price. USD 9,526,957.95; UZS 20,732,732,614.47."
+ * A label printed with no amount ("Bid Price at Opening. USD . .") matches
+ * nothing.
  */
 function printed(block: string, label: RegExp): PrintedPrice | null {
   const match = new RegExp(
-    String.raw`${label.source}[\s.:|]*([A-Z]{3})[\s.:|]*(\d[\d,]*(?:\.\d+)?)`,
+    String.raw`${label.source}[\s.:|]*([A-Z]{3}[\s.:|]*\d[\d,]*(?:\.\d+)?(?:\s*[;+]\s*[A-Z]{3}\s*\d[\d,]*(?:\.\d+)?)*)`,
     'iu',
   ).exec(block);
-  if (match?.[1] === undefined || match[2] === undefined) {
-    return null;
-  }
-  const amount = Number(match[2].replace(/,/g, ''));
-  return Number.isFinite(amount) && amount > 0
-    ? { currency: match[1].toUpperCase(), amount }
-    : null;
+  const parts = (match?.[1] ?? '').split(/[;+]/u).flatMap((part): MoneyAmount[] => {
+    const pair = /([A-Z]{3})[\s.:|]*(\d[\d,]*(?:\.\d+)?)/iu.exec(part);
+    const amount = Number((pair?.[2] ?? '').replace(/,/g, ''));
+    return pair?.[1] !== undefined && Number.isFinite(amount) && amount > 0
+      ? [{ currency: currencyCode(pair[1]), amount }]
+      : [];
+  });
+  return parts.length === 0 ? null : (priceOf(parts) ?? 'several');
 }
 
 /**
  * The winner's evaluated and signed prices with the currency printed beside
- * each, read from the awarded block of the notice text. Stored rows keep one
- * currency per award, which turns "Evaluated USD 414,460 / Signed UZS
+ * each part, read from the awarded block of the notice text. Stored rows keep
+ * one currency per award, which turns "Evaluated USD 414,460 / Signed UZS
  * 5,330,000,000" (OP00353889) into a 12,000-fold rise; the text does not.
  */
 export function printedPrices(award: RadarAward): {
@@ -119,6 +131,11 @@ export function printedPrices(award: RadarAward): {
     evaluated: printed(block, /(?:evaluated bid price|final evaluation price)/),
     signed: printed(block, /(?:signed contract price|contract price)/),
   };
+}
+
+/** The price when it is one amount in one currency. */
+export function onePrice(price: PrintedPrice | null): MoneyAmount | null {
+  return price === null || price === 'several' || price.length !== 1 ? null : (price[0] ?? null);
 }
 
 /**
@@ -142,17 +159,34 @@ export function awardedPrice(award: RadarAward): { amount: number; currency: str
   return currency === null || amount === null || amount <= 0 ? null : { amount, currency };
 }
 
-/** US dollars of an award's signed (or evaluated) price; null without a rate. */
+/**
+ * US dollars of an award's signed (or evaluated) price, every currency part
+ * converted; null without a rate. The nearest stored rate is taken whatever
+ * its date: the result is compared with US$ 100k and 1m thresholds only.
+ */
 export function awardUsd(award: RadarAward, input: Pick<RadarInput, 'usdRate'>): number | null {
   // The text names each price's own currency; the stored row only one for all.
   const text = printedPrices(award);
-  const price = text.signed ?? text.evaluated;
-  const currency = price?.currency ?? award.currency;
-  const amount = price?.amount ?? award.contractPrice ?? award.evaluatedPrice;
+  const parts = [text.signed, text.evaluated].find(
+    (price): price is readonly MoneyAmount[] => price !== null && price !== 'several',
+  );
+  const amount = award.contractPrice ?? award.evaluatedPrice;
+  const stored =
+    award.currency === null || amount === null ? null : [{ currency: award.currency, amount }];
   const date = award.awardDate ?? award.notice.noticeDate;
-  if (currency === null || amount === null || date === null) {
-    return null;
-  }
-  const rate = currency.toUpperCase() === 'USD' ? 1 : input.usdRate(currency, date);
-  return rate === null ? null : amount * rate;
+  const price = parts ?? stored;
+  const usd = price === null || date === null ? null : inUsd(price, date, input, null);
+  return usd === null || typeof usd === 'string' ? null : usd.usd;
+}
+
+/** Every currency an award's prices are printed or stored in, upper-cased: the rates its checks read. */
+export function awardCurrencies(award: RadarAward): string[] {
+  const text = printedPrices(award);
+  const printedParts = [text.signed, text.evaluated].flatMap((price) =>
+    price === null || price === 'several' ? [] : currenciesOf(price),
+  );
+  const stored = [award.currency, ...award.bidders.map((bidder) => bidder.currency)].flatMap(
+    (currency) => (currency === null ? [] : [currencyCode(currency)]),
+  );
+  return [...new Set([...printedParts, ...stored])];
 }

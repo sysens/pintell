@@ -1,0 +1,1244 @@
+{
+  "country": "Uzbekistan",
+  "aliases": [],
+  "notes": "Scope: five-day working week. Legal basis for the holiday list: the 1995 Labour Code, art. 131 (in force until 29 April 2023), and the Labour Code approved by Law OʻRQ-798 of 28 October 2022, art. 208 (in force from 30 April 2023). Both list the same nine non-working holidays: 1 January, 8 March, 21 March, 9 May, 1 September, 1 October, 8 December, and the first days of Ramazon hayiti (Eid al-Fitr) and Qurbon hayiti (Eid al-Adha). Weekend coincidence: the old code art. 131 has no carry-over rule, so in 2018 - April 2023 a holiday on Saturday/Sunday gave a weekday off only if that year's presidential decree said so (e.g. none for 8 Mar 2020, 9 May 2021, 24 May 2020, 11 Aug 2019, 1 Oct 2022, 8 Dec 2019). The new code art. 208 moves the day off automatically to the next working day after the holiday (not for continuous-operation work), and allows the President to move days off by decree; the annual decrees and Eid resolutions restate these carry-overs. Eid dates are fixed each year by a presidential resolution (qaror) or decree (farmon) taking note of the Muslim Board of Uzbekistan's announcement; every Eid date here comes from that act. Annual transfer decrees: PF-5290 (2018, amended by PF-5512), PF-5574 (2019), PF-5875 (2020), PF-6122 (2021, amended by PF-6222), PF-35 (2022, amended by PF-131), PF-270 (2023, amended by PF-58 and PF-100), PF-213 (2024), PQ-452 (New Year 2025 only; no general decree for 2025 was found), PF-257 (2026). Amendments that matter: 2018 - PF-5512 (15 Aug 2018) moved the Sunday 26 Aug day off to Wed 22 Aug instead of Fri 24 Aug, so 24 Aug 2018 is an ordinary working day and 26 Aug 2018 (Sunday) a working day. 2022 - PF-131 (30 Apr 2022) made 3 May an extra day off for all and dropped the original Sat 14 May -> Thu 5 May transfer (5 May 2022 a normal working day, 14 May not a working Saturday). 2023 - PF-58 (20 Apr 2023) replaced the original Sat 29 Apr -> Mon 24 Apr transfer with an extra day off on 24 Apr for all (29 Apr 2023 is NOT a working Saturday); PF-100 (19 Jun 2023) added 29 Jun. Days that are off only for six-day-week workers (e.g. 2 Jan 2024, 23 Mar 2024, 31 Aug 2024, 7 Jun 2025, 3 Jan/30 May 2026) are Saturdays and normal weekends for five-day workers, so they are not listed. Date of PF-5512: lex.uz gives 15.08.2018, president.uz publishes it under 16.08.2018. PQ-106 (2026 Ramazon hayiti): lex.uz gives 17.03.2026, president.uz 18.03.2026. Act numbers set to null where the number was not shown on the official page found (Eid resolutions of 3 Aug 2019, 21 May 2020, 24 Jul 2020). 2025: 10 March comes from the Labour Code art. 208 rule as stated by the Ministry of Employment and Poverty Reduction (gov.uz, 4 Mar 2025); no separate decree moved it. 2026: complete per PF-257, PQ-106 and PQ-194 as of 2 December 2026; a decree for 2027 is usually signed in the last days of December and has in the past added a day at the end of the old year (PF-257 of 24 Dec 2025 added 31 Dec 2025), so 28-30 December 2026 could still change. 2027: no decree on 2027 days off has been published as of 2 December 2026 (PF-257 expires 1 Jan 2027). through = 2027-01-01. The other 2027 entries are holidays fixed by the Labour Code (including art. 208 carry-overs of 21 Mar and 9 May, both Sundays) and are listed beyond 'through' for information; still missing: Ramazon hayiti (expected around 9-10 March 2027) and Qurbon hayiti (expected around 16-17 May 2027), which are fixed only days before by presidential act, and any extra days off or transfers in the 2027 annual decree. Not covered: election days (always Sundays), Defenders' Day 14 January (observance, not a day off). No nationwide COVID-19 non-working days were found for 2020. Cross-check with timeanddate.com (not a source of record), disagreements with the official acts: 2018 Eid al-Adha shown on 22 Aug (official first day 21 Aug); 2019 Eid al-Fitr shown on 4 Jun (official 5 Jun); 2018-2020 transfers and extra days missing there; 2022 omits the extra day off Mon 3 Jan; 2023 still shows Sat 29 Apr as a working day (removed by PF-58); 2025 shows Eid al-Adha on Sat 7 Jun (official first day Fri 6 Jun; 7 Jun was an extra day only for six-day weeks) and omits the extra day off Wed 31 Dec 2025. Otherwise consistent for 2021, 2024 and 2026.",
+  "years": [
+    {
+      "year": 2018,
+      "through": "2018-12-31",
+      "sources": [
+        {
+          "title": "Ўзбекистон Республикасининг Меҳнат кодекси",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": null,
+          "date": "1995-12-21",
+          "url": "https://lex.uz/docs/142859",
+          "kind": "official"
+        },
+        {
+          "title": "2018-yilda rasmiy sanalarni nishonlash davrida qo‘shimcha ishlanmaydigan kunlarni belgilash va dam olish kunlarini ko‘chirish to‘g‘risida",
+          "issuer": "President",
+          "number": "PF-5290",
+          "date": "2017-12-28",
+          "url": "https://president.uz/oz/lists/view/1385",
+          "kind": "official"
+        },
+        {
+          "title": "Об установлении дополнительных нерабочих дней в период празднования официальных дат и переносе выходных дней в 2018 году",
+          "issuer": "President",
+          "number": "PF-5290",
+          "date": "2017-12-28",
+          "url": "https://lex.uz/ru/docs/3479237",
+          "kind": "official"
+        },
+        {
+          "title": "Рамазон ҳайитини нишонлаш тўғрисида",
+          "issuer": "President",
+          "number": "PQ-3781",
+          "date": "2018-06-11",
+          "url": "https://lex.uz/ru/docs/3777357",
+          "kind": "official"
+        },
+        {
+          "title": "Qurbon hayitini nishonlash toʻgʻrisida",
+          "issuer": "President",
+          "number": "PF-5512",
+          "date": "2018-08-15",
+          "url": "https://president.uz/oz/lists/view/1939",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2018-01-01",
+          "name": "New Year (Yangi yil)",
+          "sources": [0]
+        },
+        {
+          "date": "2018-01-02",
+          "name": "additional day off for New Year",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-01-03",
+          "name": "day off moved from Saturday 6 January, five-day week",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-03-08",
+          "name": "Women's Day (Xotin-qizlar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2018-03-19",
+          "name": "day off moved from Saturday 17 March, five-day week",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-03-20",
+          "name": "additional day off before Navruz",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-03-21",
+          "name": "Navruz (Navro'z bayrami)",
+          "sources": [0]
+        },
+        {
+          "date": "2018-03-22",
+          "name": "day off moved from Saturday 24 March, five-day week",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-05-09",
+          "name": "Remembrance and Honour Day (Xotira va qadrlash kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2018-06-15",
+          "name": "Ramadan Eid (Ramazon hayiti), first day",
+          "sources": [3, 0]
+        },
+        {
+          "date": "2018-08-21",
+          "name": "Eid al-Adha (Qurbon hayiti), first day",
+          "sources": [4, 0]
+        },
+        {
+          "date": "2018-08-22",
+          "name": "day off moved from Sunday 26 August (as amended by PF-5512)",
+          "sources": [4]
+        },
+        {
+          "date": "2018-08-23",
+          "name": "day off moved from Saturday 25 August, five-day week",
+          "sources": [1, 2, 4]
+        },
+        {
+          "date": "2018-08-31",
+          "name": "additional day off before Independence Day (1 September fell on a Saturday)",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-09-03",
+          "name": "day off moved from Saturday 8 September, five-day week",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-09-04",
+          "name": "day off moved from Saturday 15 September, five-day week",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-10-01",
+          "name": "Teachers' and Mentors' Day (O'qituvchi va murabbiylar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2018-12-31",
+          "name": "day off moved from Saturday 29 December, five-day week",
+          "sources": [1, 2]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2018-01-06",
+          "name": "working Saturday (five-day week) in exchange for Wednesday 3 January",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-03-17",
+          "name": "working Saturday (five-day week) in exchange for Monday 19 March",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-03-24",
+          "name": "working Saturday (five-day week) in exchange for Thursday 22 March",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-08-25",
+          "name": "working Saturday (five-day week) in exchange for Thursday 23 August",
+          "sources": [1, 2, 4]
+        },
+        {
+          "date": "2018-08-26",
+          "name": "working Sunday (all workers) in exchange for Wednesday 22 August (PF-5512 changed the target from Friday 24 August)",
+          "sources": [4, 1]
+        },
+        {
+          "date": "2018-09-08",
+          "name": "working Saturday (five-day week) in exchange for Monday 3 September",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-09-15",
+          "name": "working Saturday (five-day week) in exchange for Tuesday 4 September",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2018-12-29",
+          "name": "working Saturday (five-day week) in exchange for Monday 31 December",
+          "sources": [1, 2]
+        }
+      ]
+    },
+    {
+      "year": 2019,
+      "through": "2019-12-31",
+      "sources": [
+        {
+          "title": "Ўзбекистон Республикасининг Меҳнат кодекси",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": null,
+          "date": "1995-12-21",
+          "url": "https://lex.uz/docs/142859",
+          "kind": "official"
+        },
+        {
+          "title": "2019 йилда расмий саналарни нишонлаш даврида қўшимча ишланмайдиган кунларни белгилаш ва дам олиш кунларини кўчириш тўғрисида",
+          "issuer": "President",
+          "number": "PF-5574",
+          "date": "2018-11-12",
+          "url": "https://lex.uz/ru/docs/4054698",
+          "kind": "official"
+        },
+        {
+          "title": "Ramazon hayitini nishonlash to‘g‘risida",
+          "issuer": "President",
+          "number": "PQ-4349",
+          "date": "2019-05-30",
+          "url": "https://president.uz/oz/lists/view/2607",
+          "kind": "official"
+        },
+        {
+          "title": "Қурбон ҳайитини нишонлаш тўғрисида",
+          "issuer": "President",
+          "number": null,
+          "date": "2019-08-03",
+          "url": "https://president.uz/uz/lists/view/2790",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2019-01-01",
+          "name": "New Year (Yangi yil)",
+          "sources": [0]
+        },
+        {
+          "date": "2019-01-02",
+          "name": "additional day off for New Year",
+          "sources": [1]
+        },
+        {
+          "date": "2019-01-03",
+          "name": "day off moved from Saturday 5 January, five-day week",
+          "sources": [1]
+        },
+        {
+          "date": "2019-03-08",
+          "name": "Women's Day (Xotin-qizlar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2019-03-21",
+          "name": "Navruz (Navro'z bayrami)",
+          "sources": [0]
+        },
+        {
+          "date": "2019-03-22",
+          "name": "additional day off after Navruz",
+          "sources": [1]
+        },
+        {
+          "date": "2019-05-09",
+          "name": "Remembrance and Honour Day (Xotira va qadrlash kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2019-06-05",
+          "name": "Ramadan Eid (Ramazon hayiti), first day",
+          "sources": [2, 0]
+        },
+        {
+          "date": "2019-06-06",
+          "name": "day off moved from Saturday 1 June, five-day week",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2019-09-02",
+          "name": "additional day off after Independence Day (1 September fell on a Sunday)",
+          "sources": [1]
+        },
+        {
+          "date": "2019-09-03",
+          "name": "day off moved from Saturday 7 September, five-day week",
+          "sources": [1]
+        },
+        {
+          "date": "2019-10-01",
+          "name": "Teachers' and Mentors' Day (O'qituvchi va murabbiylar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2019-12-31",
+          "name": "day off moved from Saturday 28 December, five-day week",
+          "sources": [1]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2019-01-05",
+          "name": "working Saturday (five-day week) in exchange for Thursday 3 January",
+          "sources": [1]
+        },
+        {
+          "date": "2019-06-01",
+          "name": "working Saturday (five-day week) in exchange for Thursday 6 June",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2019-09-07",
+          "name": "working Saturday (five-day week) in exchange for Tuesday 3 September",
+          "sources": [1]
+        },
+        {
+          "date": "2019-12-28",
+          "name": "working Saturday (five-day week) in exchange for Tuesday 31 December",
+          "sources": [1]
+        }
+      ]
+    },
+    {
+      "year": 2020,
+      "through": "2020-12-31",
+      "sources": [
+        {
+          "title": "Ўзбекистон Республикасининг Меҳнат кодекси",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": null,
+          "date": "1995-12-21",
+          "url": "https://lex.uz/docs/142859",
+          "kind": "official"
+        },
+        {
+          "title": "Об установлении дополнительных нерабочих дней в период празднования официальных дат и переносе выходных дней в 2020 году",
+          "issuer": "President",
+          "number": "PF-5875",
+          "date": "2019-11-14",
+          "url": "https://lex.uz/ru/docs/4595651",
+          "kind": "official"
+        },
+        {
+          "title": "Рамазон ҳайитини нишонлаш тўғрисида",
+          "issuer": "President",
+          "number": null,
+          "date": "2020-05-21",
+          "url": "https://president.uz/uz/lists/view/3591",
+          "kind": "official"
+        },
+        {
+          "title": "Қурбон ҳайитини нишонлаш тўғрисида",
+          "issuer": "President",
+          "number": null,
+          "date": "2020-07-24",
+          "url": "https://president.uz/uz/lists/view/3732",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2020-01-01",
+          "name": "New Year (Yangi yil)",
+          "sources": [0]
+        },
+        {
+          "date": "2020-01-02",
+          "name": "day off moved from Saturday 4 January (non-working for all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2020-03-23",
+          "name": "additional day off after Navruz (Navruz fell on Saturday 21 March)",
+          "sources": [1]
+        },
+        {
+          "date": "2020-07-31",
+          "name": "Eid al-Adha (Qurbon hayiti), first day",
+          "sources": [3, 0]
+        },
+        {
+          "date": "2020-08-31",
+          "name": "day off moved from Saturday 29 August (non-working for all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2020-09-01",
+          "name": "Independence Day (Mustaqillik kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2020-10-01",
+          "name": "Teachers' and Mentors' Day (O'qituvchi va murabbiylar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2020-12-08",
+          "name": "Constitution Day (Konstitutsiya kuni)",
+          "sources": [0]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2020-01-04",
+          "name": "working Saturday (five-day week) in exchange for Thursday 2 January",
+          "sources": [1]
+        },
+        {
+          "date": "2020-08-29",
+          "name": "working Saturday (five-day week) in exchange for Monday 31 August",
+          "sources": [1]
+        }
+      ]
+    },
+    {
+      "year": 2021,
+      "through": "2021-12-31",
+      "sources": [
+        {
+          "title": "Ўзбекистон Республикасининг Меҳнат кодекси",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": null,
+          "date": "1995-12-21",
+          "url": "https://lex.uz/docs/142859",
+          "kind": "official"
+        },
+        {
+          "title": "2021 йилда расмий саналарни нишонлаш даврида қўшимча ишланмайдиган кунларни белгилаш ва дам олиш кунларини кўчириш тўғрисида",
+          "issuer": "President",
+          "number": "PF-6122",
+          "date": "2020-12-03",
+          "url": "https://lex.uz/ru/docs/5137156",
+          "kind": "official"
+        },
+        {
+          "title": "Ўзбекистон Республикаси Президентининг 2020 йил 3 декабрдаги «2021 йилда расмий саналарни нишонлаш даврида қўшимча ишланмайдиган кунларни белгилаш ва дам олиш кунларини кўчириш тўғрисида»ги ПФ-6122-сон Фармонига ўзгартиришлар киритиш тўғрисида",
+          "issuer": "President",
+          "number": "PF-6222",
+          "date": "2021-05-10",
+          "url": "https://lex.uz/ru/docs/5416216",
+          "kind": "official"
+        },
+        {
+          "title": "Рамазон ҳайитини нишонлаш тўғрисида",
+          "issuer": "President",
+          "number": "PQ-5110",
+          "date": "2021-05-10",
+          "url": "https://president.uz/uz/lists/view/4351",
+          "kind": "official"
+        },
+        {
+          "title": "Қурбон ҳайитини нишонлаш тўғрисида",
+          "issuer": "President",
+          "number": "PQ-5182",
+          "date": "2021-07-13",
+          "url": "https://president.uz/uz/lists/view/4474",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2021-01-01",
+          "name": "New Year (Yangi yil)",
+          "sources": [0]
+        },
+        {
+          "date": "2021-03-08",
+          "name": "Women's Day (Xotin-qizlar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2021-03-22",
+          "name": "day off moved from Saturday 27 March (Navruz fell on Sunday 21 March)",
+          "sources": [1]
+        },
+        {
+          "date": "2021-05-13",
+          "name": "Ramadan Eid (Ramazon hayiti), first day",
+          "sources": [3, 0]
+        },
+        {
+          "date": "2021-05-14",
+          "name": "additional day off after Ramazon hayiti (all workers)",
+          "sources": [2, 1, 3]
+        },
+        {
+          "date": "2021-07-20",
+          "name": "Eid al-Adha (Qurbon hayiti), first day",
+          "sources": [4, 0]
+        },
+        {
+          "date": "2021-07-21",
+          "name": "day off moved from Saturday 17 July, five-day week",
+          "sources": [2, 1, 4]
+        },
+        {
+          "date": "2021-07-22",
+          "name": "day off moved from Saturday 24 July, five-day week",
+          "sources": [2, 1, 4]
+        },
+        {
+          "date": "2021-09-01",
+          "name": "Independence Day (Mustaqillik kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2021-09-02",
+          "name": "additional day off after Independence Day (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2021-09-03",
+          "name": "additional day off after Independence Day (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2021-10-01",
+          "name": "Teachers' and Mentors' Day (O'qituvchi va murabbiylar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2021-12-08",
+          "name": "Constitution Day (Konstitutsiya kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2021-12-31",
+          "name": "additional day off for New Year (all workers)",
+          "sources": [2, 1]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2021-03-27",
+          "name": "working Saturday (five-day week) in exchange for Monday 22 March",
+          "sources": [1]
+        },
+        {
+          "date": "2021-07-17",
+          "name": "working Saturday (five-day week) in exchange for Wednesday 21 July",
+          "sources": [2, 1]
+        },
+        {
+          "date": "2021-07-24",
+          "name": "working Saturday (five-day week) in exchange for Thursday 22 July",
+          "sources": [2, 1]
+        }
+      ]
+    },
+    {
+      "year": 2022,
+      "through": "2022-12-31",
+      "sources": [
+        {
+          "title": "Ўзбекистон Республикасининг Меҳнат кодекси",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": null,
+          "date": "1995-12-21",
+          "url": "https://lex.uz/docs/142859",
+          "kind": "official"
+        },
+        {
+          "title": "2022 йилда расмий саналарни нишонлаш даврида қўшимча ишланмайдиган кунларни белгилаш ва дам олиш кунларини кўчириш тўғрисида",
+          "issuer": "President",
+          "number": "PF-35",
+          "date": "2021-12-20",
+          "url": "https://lex.uz/ru/docs/5784917",
+          "kind": "official"
+        },
+        {
+          "title": "Ўзбекистон Республикаси Президентининг 2021 йил 20 декабрдаги «2022 йилда расмий саналарни нишонлаш даврида қўшимча ишланмайдиган кунларни белгилаш ва дам олиш кунларини кўчириш тўғрисида»ги ПФ-35-сон Фармонига ўзгартиришлар киритиш тўғрисида",
+          "issuer": "President",
+          "number": "PF-131",
+          "date": "2022-04-30",
+          "url": "https://lex.uz/docs/5990048",
+          "kind": "official"
+        },
+        {
+          "title": "Ramazon hayitini nishonlash to‘g‘risida",
+          "issuer": "President",
+          "number": "PQ-231",
+          "date": "2022-04-30",
+          "url": "https://president.uz/oz/lists/view/5165",
+          "kind": "official"
+        },
+        {
+          "title": "Qurbon hayitini nishonlash to‘g‘risida",
+          "issuer": "President",
+          "number": "PQ-304",
+          "date": "2022-07-01",
+          "url": "https://president.uz/oz/lists/view/5304",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2022-01-03",
+          "name": "additional day off for New Year (all workers; 1 January fell on a Saturday)",
+          "sources": [1]
+        },
+        {
+          "date": "2022-01-04",
+          "name": "day off moved from Saturday 8 January, five-day week",
+          "sources": [1]
+        },
+        {
+          "date": "2022-03-08",
+          "name": "Women's Day (Xotin-qizlar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2022-03-21",
+          "name": "Navruz (Navro'z bayrami)",
+          "sources": [0]
+        },
+        {
+          "date": "2022-03-22",
+          "name": "additional day off after Navruz (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2022-03-23",
+          "name": "additional day off after Navruz (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2022-05-02",
+          "name": "Ramadan Eid (Ramazon hayiti), first day",
+          "sources": [3, 0]
+        },
+        {
+          "date": "2022-05-03",
+          "name": "additional day off after Ramazon hayiti (all workers)",
+          "sources": [2, 1, 3]
+        },
+        {
+          "date": "2022-05-04",
+          "name": "day off moved from Saturday 7 May, five-day week",
+          "sources": [2, 1, 3]
+        },
+        {
+          "date": "2022-05-09",
+          "name": "Remembrance and Honour Day (Xotira va qadrlash kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2022-07-11",
+          "name": "additional day off after Qurbon hayiti (all workers; first day fell on Saturday 9 July)",
+          "sources": [1, 4]
+        },
+        {
+          "date": "2022-07-12",
+          "name": "day off moved from Saturday 16 July, five-day week",
+          "sources": [1, 4]
+        },
+        {
+          "date": "2022-09-01",
+          "name": "Independence Day (Mustaqillik kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2022-09-02",
+          "name": "additional day off after Independence Day (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2022-12-08",
+          "name": "Constitution Day (Konstitutsiya kuni)",
+          "sources": [0]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2022-01-08",
+          "name": "working Saturday (five-day week) in exchange for Tuesday 4 January",
+          "sources": [1]
+        },
+        {
+          "date": "2022-05-07",
+          "name": "working Saturday (five-day week) in exchange for Wednesday 4 May",
+          "sources": [1, 2]
+        },
+        {
+          "date": "2022-07-16",
+          "name": "working Saturday (five-day week) in exchange for Tuesday 12 July",
+          "sources": [1]
+        }
+      ]
+    },
+    {
+      "year": 2023,
+      "through": "2023-12-31",
+      "sources": [
+        {
+          "title": "Ўзбекистон Республикасининг Меҳнат кодекси",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": null,
+          "date": "1995-12-21",
+          "url": "https://lex.uz/docs/142859",
+          "kind": "official"
+        },
+        {
+          "title": "Oʻzbekiston Respublikasining Mehnat kodeksi",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": "OʻRQ-798",
+          "date": "2022-10-28",
+          "url": "https://lex.uz/uz/docs/-6257288",
+          "kind": "official"
+        },
+        {
+          "title": "2023 йилда расмий саналарни нишонлаш даврида қўшимча ишланмайдиган кунларни белгилаш ва дам олиш кунларини кўчириш тўғрисида",
+          "issuer": "President",
+          "number": "PF-270",
+          "date": "2022-12-23",
+          "url": "https://lex.uz/ru/docs/6324664",
+          "kind": "official"
+        },
+        {
+          "title": "Ўзбекистон Республикаси Президентининг 2022 йил 23 декабрдаги «2023 йилда расмий саналарни нишонлаш даврида қўшимча ишланмайдиган кунларни белгилаш ва дам олиш кунларини кўчириш тўғрисида»ги ПФ-270-сон Фармонига ўзгартиришлар киритиш ҳақида",
+          "issuer": "President",
+          "number": "PF-58",
+          "date": "2023-04-20",
+          "url": "https://lex.uz/ru/docs/6438140",
+          "kind": "official"
+        },
+        {
+          "title": "Ўзбекистон Республикаси Президентининг 2022 йил 23 декабрдаги «2023 йилда расмий саналарни нишонлаш даврида қўшимча ишланмайдиган кунларни белгилаш ва дам олиш кунларини кўчириш тўғрисида»ги ПФ-270-сон Фармонига қўшимча киритиш ҳақида",
+          "issuer": "President",
+          "number": "PF-100",
+          "date": "2023-06-19",
+          "url": "https://lex.uz/ru/docs/6505614",
+          "kind": "official"
+        },
+        {
+          "title": "Ramazon hayitini nishonlash toʻgʻrisida",
+          "issuer": "President",
+          "number": "PQ-125",
+          "date": "2023-04-20",
+          "url": "https://lex.uz/uz/docs/-6438129",
+          "kind": "official"
+        },
+        {
+          "title": "Qurbon hayitini nishonlash to‘g‘risida",
+          "issuer": "President",
+          "number": "PQ-195",
+          "date": "2023-06-19",
+          "url": "https://president.uz/oz/lists/view/6438",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2023-01-02",
+          "name": "additional day off for New Year (all workers; 1 January fell on a Sunday)",
+          "sources": [2]
+        },
+        {
+          "date": "2023-01-03",
+          "name": "day off moved from Saturday 7 January, five-day week",
+          "sources": [2]
+        },
+        {
+          "date": "2023-03-08",
+          "name": "Women's Day (Xotin-qizlar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2023-03-20",
+          "name": "day off moved from Saturday 11 March, five-day week",
+          "sources": [2]
+        },
+        {
+          "date": "2023-03-21",
+          "name": "Navruz (Navro'z bayrami)",
+          "sources": [0]
+        },
+        {
+          "date": "2023-03-22",
+          "name": "day off moved from Saturday 25 March, five-day week",
+          "sources": [2]
+        },
+        {
+          "date": "2023-04-21",
+          "name": "Ramadan Eid (Ramazon hayiti), first day",
+          "sources": [5, 0]
+        },
+        {
+          "date": "2023-04-24",
+          "name": "additional day off after Ramazon hayiti (all workers)",
+          "sources": [3, 5]
+        },
+        {
+          "date": "2023-05-09",
+          "name": "Remembrance and Honour Day (Xotira va qadrlash kuni)",
+          "sources": [1]
+        },
+        {
+          "date": "2023-06-28",
+          "name": "Eid al-Adha (Qurbon hayiti), first day",
+          "sources": [6, 1]
+        },
+        {
+          "date": "2023-06-29",
+          "name": "additional day off after Qurbon hayiti (all workers)",
+          "sources": [4, 6]
+        },
+        {
+          "date": "2023-06-30",
+          "name": "additional day off after Qurbon hayiti (all workers)",
+          "sources": [2, 6]
+        },
+        {
+          "date": "2023-09-01",
+          "name": "Independence Day (Mustaqillik kuni)",
+          "sources": [1]
+        },
+        {
+          "date": "2023-10-02",
+          "name": "day off carried over from Sunday 1 October (Teachers' and Mentors' Day)",
+          "sources": [2, 1]
+        },
+        {
+          "date": "2023-12-08",
+          "name": "Constitution Day (Konstitutsiya kuni)",
+          "sources": [1]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2023-01-07",
+          "name": "working Saturday (five-day week) in exchange for Tuesday 3 January",
+          "sources": [2]
+        },
+        {
+          "date": "2023-03-11",
+          "name": "working Saturday (five-day week) in exchange for Monday 20 March",
+          "sources": [2]
+        },
+        {
+          "date": "2023-03-25",
+          "name": "working Saturday (five-day week) in exchange for Wednesday 22 March",
+          "sources": [2]
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "through": "2024-12-31",
+      "sources": [
+        {
+          "title": "Oʻzbekiston Respublikasining Mehnat kodeksi",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": "OʻRQ-798",
+          "date": "2022-10-28",
+          "url": "https://lex.uz/uz/docs/-6257288",
+          "kind": "official"
+        },
+        {
+          "title": "Об установлении дополнительных нерабочих дней в период празднования официальных дат и переносе выходных дней в 2024 году",
+          "issuer": "President",
+          "number": "PF-213",
+          "date": "2023-12-22",
+          "url": "https://lex.uz/ru/docs/6704072",
+          "kind": "official"
+        },
+        {
+          "title": "Muborak Ramazon hayitini nishonlash toʻgʻrisida",
+          "issuer": "President",
+          "number": "PQ-154",
+          "date": "2024-04-08",
+          "url": "https://lex.uz/uz/docs/-6873340",
+          "kind": "official"
+        },
+        {
+          "title": "Muborak Qurbon hayitini nishonlash to‘g‘risida",
+          "issuer": "President",
+          "number": "PQ-216",
+          "date": "2024-06-11",
+          "url": "https://president.uz/oz/lists/view/7306",
+          "kind": "official"
+        },
+        {
+          "title": "Yangi yil bayramini nishonlash davrida qoʻshimcha ishlanmaydigan kunni belgilash va dam olish kunini koʻchirish toʻgʻrisida",
+          "issuer": "President",
+          "number": "PQ-452",
+          "date": "2024-12-24",
+          "url": "https://lex.uz/uz/docs/-7275687",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2024-01-01",
+          "name": "New Year (Yangi yil)",
+          "sources": [0]
+        },
+        {
+          "date": "2024-01-02",
+          "name": "day off moved from Saturday 6 January, five-day week",
+          "sources": [1]
+        },
+        {
+          "date": "2024-03-08",
+          "name": "Women's Day (Xotin-qizlar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2024-03-21",
+          "name": "Navruz (Navro'z bayrami)",
+          "sources": [0]
+        },
+        {
+          "date": "2024-03-22",
+          "name": "additional day off after Navruz (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2024-04-10",
+          "name": "Ramadan Eid (Ramazon hayiti), first day",
+          "sources": [2, 0]
+        },
+        {
+          "date": "2024-04-11",
+          "name": "additional day off after Ramazon hayiti (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2024-04-12",
+          "name": "day off moved from Saturday 13 April, five-day week",
+          "sources": [1]
+        },
+        {
+          "date": "2024-05-09",
+          "name": "Remembrance and Honour Day (Xotira va qadrlash kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2024-06-17",
+          "name": "day off carried over from Sunday 16 June (Eid al-Adha, Qurbon hayiti)",
+          "sources": [3, 0]
+        },
+        {
+          "date": "2024-06-18",
+          "name": "additional day off after Qurbon hayiti (all workers)",
+          "sources": [1, 3]
+        },
+        {
+          "date": "2024-09-02",
+          "name": "day off carried over from Sunday 1 September (Independence Day)",
+          "sources": [1, 0]
+        },
+        {
+          "date": "2024-09-03",
+          "name": "additional day off after Independence Day (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2024-10-01",
+          "name": "Teachers' and Mentors' Day (O'qituvchi va murabbiylar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2024-12-09",
+          "name": "day off carried over from Sunday 8 December (Constitution Day)",
+          "sources": [1, 0]
+        },
+        {
+          "date": "2024-12-30",
+          "name": "day off moved from Saturday 14 December, five-day week",
+          "sources": [1, 4]
+        },
+        {
+          "date": "2024-12-31",
+          "name": "additional day off for New Year (all workers)",
+          "sources": [1, 4]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2024-01-06",
+          "name": "working Saturday (five-day week) in exchange for Tuesday 2 January",
+          "sources": [1]
+        },
+        {
+          "date": "2024-04-13",
+          "name": "working Saturday (five-day week) in exchange for Friday 12 April",
+          "sources": [1]
+        },
+        {
+          "date": "2024-12-14",
+          "name": "working Saturday (five-day week) in exchange for Monday 30 December",
+          "sources": [1]
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "through": "2025-12-31",
+      "sources": [
+        {
+          "title": "Oʻzbekiston Respublikasining Mehnat kodeksi",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": "OʻRQ-798",
+          "date": "2022-10-28",
+          "url": "https://lex.uz/uz/docs/-6257288",
+          "kind": "official"
+        },
+        {
+          "title": "Yangi yil bayramini nishonlash davrida qoʻshimcha ishlanmaydigan kunni belgilash va dam olish kunini koʻchirish toʻgʻrisida",
+          "issuer": "President",
+          "number": "PQ-452",
+          "date": "2024-12-24",
+          "url": "https://lex.uz/uz/docs/-7275687",
+          "kind": "official"
+        },
+        {
+          "title": "Xotin-qizlar kuni va Navroʻz munosabati bilan necha kun dam olinadi?",
+          "issuer": "Ministry of Employment and Poverty Reduction",
+          "number": null,
+          "date": "2025-03-04",
+          "url": "https://gov.uz/oz/bv/news/view/38748",
+          "kind": "official"
+        },
+        {
+          "title": "Muborak Ramazon hayitini nishonlash toʻgʻrisida",
+          "issuer": "President",
+          "number": "PQ-124",
+          "date": "2025-03-26",
+          "url": "https://lex.uz/uz/docs/-7447449",
+          "kind": "official"
+        },
+        {
+          "title": "Муборак Қурбон ҳайитини нишонлаш тўғрисида",
+          "issuer": "President",
+          "number": "PQ-195",
+          "date": "2025-05-30",
+          "url": "https://lex.uz/docs/7549345",
+          "kind": "official"
+        },
+        {
+          "title": "2026-yilda rasmiy sanalarni nishonlash davrida qoʻshimcha ishlanmaydigan kunlarni belgilash va dam olish kunlarini koʻchirish toʻgʻrisida",
+          "issuer": "President",
+          "number": "PF-257",
+          "date": "2025-12-24",
+          "url": "https://lex.uz/uz/docs/-7938920",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2025-01-01",
+          "name": "New Year (Yangi yil)",
+          "sources": [0]
+        },
+        {
+          "date": "2025-01-02",
+          "name": "day off moved from Saturday 4 January, five-day week",
+          "sources": [1]
+        },
+        {
+          "date": "2025-03-10",
+          "name": "day off carried over from Saturday 8 March (Women's Day), five-day week",
+          "sources": [2, 0]
+        },
+        {
+          "date": "2025-03-21",
+          "name": "Navruz (Navro'z bayrami)",
+          "sources": [0, 2]
+        },
+        {
+          "date": "2025-03-31",
+          "name": "day off carried over from Sunday 30 March (Ramadan Eid, Ramazon hayiti)",
+          "sources": [3, 0]
+        },
+        {
+          "date": "2025-05-09",
+          "name": "Remembrance and Honour Day (Xotira va qadrlash kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2025-06-06",
+          "name": "Eid al-Adha (Qurbon hayiti), first day",
+          "sources": [4, 0]
+        },
+        {
+          "date": "2025-09-01",
+          "name": "Independence Day (Mustaqillik kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2025-10-01",
+          "name": "Teachers' and Mentors' Day (O'qituvchi va murabbiylar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2025-12-08",
+          "name": "Constitution Day (Konstitutsiya kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2025-12-31",
+          "name": "additional day off for New Year (all workers)",
+          "sources": [5]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2025-01-04",
+          "name": "working Saturday (five-day week) in exchange for Thursday 2 January",
+          "sources": [1]
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "through": "2026-12-31",
+      "sources": [
+        {
+          "title": "Oʻzbekiston Respublikasining Mehnat kodeksi",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": "OʻRQ-798",
+          "date": "2022-10-28",
+          "url": "https://lex.uz/uz/docs/-6257288",
+          "kind": "official"
+        },
+        {
+          "title": "2026-yilda rasmiy sanalarni nishonlash davrida qoʻshimcha ishlanmaydigan kunlarni belgilash va dam olish kunlarini koʻchirish toʻgʻrisida",
+          "issuer": "President",
+          "number": "PF-257",
+          "date": "2025-12-24",
+          "url": "https://lex.uz/uz/docs/-7938920",
+          "kind": "official"
+        },
+        {
+          "title": "Muborak Ramazon hayitini nishonlash toʻgʻrisida",
+          "issuer": "President",
+          "number": "PQ-106",
+          "date": "2026-03-17",
+          "url": "https://lex.uz/uz/docs/-8090629",
+          "kind": "official"
+        },
+        {
+          "title": "Muborak Qurbon hayitini nishonlash to‘g‘risida",
+          "issuer": "President",
+          "number": "PQ-194",
+          "date": "2026-05-20",
+          "url": "https://president.uz/oz/lists/view/9233",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2026-01-01",
+          "name": "New Year (Yangi yil)",
+          "sources": [0]
+        },
+        {
+          "date": "2026-01-02",
+          "name": "additional day off for New Year (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2026-03-09",
+          "name": "day off carried over from Sunday 8 March (Women's Day)",
+          "sources": [1, 0]
+        },
+        {
+          "date": "2026-03-20",
+          "name": "Ramadan Eid (Ramazon hayiti), first day",
+          "sources": [2, 0]
+        },
+        {
+          "date": "2026-03-23",
+          "name": "day off carried over from Saturday 21 March (Navruz), five-day week",
+          "sources": [1, 0]
+        },
+        {
+          "date": "2026-05-11",
+          "name": "day off carried over from Saturday 9 May (Remembrance Day), five-day week",
+          "sources": [1, 0]
+        },
+        {
+          "date": "2026-05-27",
+          "name": "Eid al-Adha (Qurbon hayiti), first day",
+          "sources": [3, 0]
+        },
+        {
+          "date": "2026-05-28",
+          "name": "additional day off after Qurbon hayiti (all workers)",
+          "sources": [1, 3]
+        },
+        {
+          "date": "2026-05-29",
+          "name": "additional day off after Qurbon hayiti (all workers)",
+          "sources": [1, 3]
+        },
+        {
+          "date": "2026-08-31",
+          "name": "additional day off before Independence Day (all workers)",
+          "sources": [1]
+        },
+        {
+          "date": "2026-09-01",
+          "name": "Independence Day (Mustaqillik kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2026-10-01",
+          "name": "Teachers' and Mentors' Day (O'qituvchi va murabbiylar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2026-12-08",
+          "name": "Constitution Day (Konstitutsiya kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2026-12-31",
+          "name": "day off moved from Saturday 12 December, five-day week",
+          "sources": [1]
+        }
+      ],
+      "workingDays": [
+        {
+          "date": "2026-12-12",
+          "name": "working Saturday (five-day week) in exchange for Thursday 31 December",
+          "sources": [1]
+        }
+      ]
+    },
+    {
+      "year": 2027,
+      "through": "2027-01-01",
+      "sources": [
+        {
+          "title": "Oʻzbekiston Respublikasining Mehnat kodeksi",
+          "issuer": "Parliament (Oliy Majlis)",
+          "number": "OʻRQ-798",
+          "date": "2022-10-28",
+          "url": "https://lex.uz/uz/docs/-6257288",
+          "kind": "official"
+        }
+      ],
+      "daysOff": [
+        {
+          "date": "2027-01-01",
+          "name": "New Year (Yangi yil)",
+          "sources": [0]
+        }
+      ],
+      "workingDays": []
+    }
+  ]
+}

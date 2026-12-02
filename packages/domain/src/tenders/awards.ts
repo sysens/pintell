@@ -1,3 +1,5 @@
+import type { AwardPriceParts } from '@pintell/contracts';
+
 import {
   absorbPrice,
   emptyPrices,
@@ -37,9 +39,12 @@ import {
  * anonymous awardees flagged, repeated awarded sections (lots) kept rather than
  * overwritten, inline label values read, invalid amounts refused. 6 reads
  * consulting notices' `Evaluated Firm(s)`, `Rejected Firm(s)` and `Final
- * Evaluation Price` (the feed's own parser counts to 5, so this skips it).
+ * Evaluation Price` (the feed's own parser counts to 5, so this skips it). 7
+ * keeps every currency part of a price (`USD 9,526,957.95; UZS
+ * 20,732,732,614.47`), where 6 kept the first and filed it under the first
+ * currency the notice printed.
  */
-export const AWARD_PARSER_VERSION = 6;
+export const AWARD_PARSER_VERSION = 7;
 
 export type AwardTemplate = 'contract_award' | 'small_assignment';
 
@@ -62,12 +67,18 @@ export interface AwardCompany {
 export interface AwardBid {
   /** Published order, lead first; more than one member is a joint venture. */
   readonly members: readonly AwardCompany[];
-  /** An ISO code (`USD`) in the main template, a currency name as printed in the other. */
+  /**
+   * The first currency printed in the bid's prices: an ISO code (`USD`) in the
+   * main template, a currency name as printed in the other. A price in another
+   * currency, or in several, is only right in `priceParts`.
+   */
   readonly currency: string | null;
-  /** Exact decimal strings, for `numeric` columns. */
+  /** Exact decimal strings, for `numeric` columns: the first amount printed for each. */
   readonly bidPriceOpening: string | null;
   readonly evaluatedPrice: string | null;
   readonly contractPrice: string | null;
+  /** Every price as printed, each currency part with its own code. */
+  readonly priceParts: AwardPriceParts;
   /** Rejected bids only: why upstream ruled them out. */
   readonly rejectionReason: string | null;
 }
@@ -83,6 +94,7 @@ export interface AwardDetails {
   readonly bidPriceOpening: string | null;
   readonly evaluatedPrice: string | null;
   readonly contractPrice: string | null;
+  readonly priceParts: AwardPriceParts;
   /**
    * The lead company of the first awarded bid, or null when upstream named
    * nobody. One company: counting wins by a flattened joint venture would

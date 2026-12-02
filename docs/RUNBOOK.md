@@ -41,8 +41,12 @@ JS
 
 **See**: the Deploy workflow is red; its log names the failed step.
 
-- _promote-images_: "missing …" means the commit was never published (CI red, or not on
-  `main`). Fix CI; nothing was changed on the server.
+- _promote-images_: "missing …" means the registry does not hold the commit's images: it
+  was never published (CI red, or not on `main`). Fix CI; nothing was changed on the
+  server. "registry error …" means the registry kept failing after five tries (a token,
+  network or 5xx error, quoted in the message): the images may well exist, nothing moved
+  and no rollback ran. Check https://www.githubstatus.com and re-run the failed Deploy run
+  once ghcr.io answers (2026-12-02, run 46940346478, was such an outage).
 - _dokploy-deploy_: open the deployment log in Dokploy. `db-snapshot` failing is usually a
   full disk (see below); `migrate` failing is a migration error: the old containers are
   still serving, fix forward with a new commit. "Every attempt timed out waiting for a

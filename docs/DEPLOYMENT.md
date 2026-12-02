@@ -378,8 +378,11 @@ Because of that transaction, a migration cannot contain `CREATE INDEX CONCURRENT
 
 ## Rollback
 
-- **Automatic**: when verification fails, deploy.yml re-promotes the commit
-  `deploy/<env>` pointed at before the deploy and verifies it. The job stays red.
+- **Automatic**: when a step fails after an environment tag has moved (verification, the
+  Dokploy deploy, or a retag the registry kept refusing), deploy.yml re-promotes the commit
+  `deploy/<env>` pointed at before the deploy and verifies it. The job stays red. A promote
+  that stopped at its checks (a missing image, a registry outage) moved nothing, so nothing
+  is rolled back. Registry calls are retried on any error but "not found".
 - **Manual**: run Deploy with `environment` and the previous `sha` (any green commit on
   main; Deploy refuses a commit main does not contain). No rebuild; the images already exist.
 - **Database: never rolled back automatically.** Because migrations are expand-only, the

@@ -25,19 +25,23 @@ export function namesQualificationCriteria(names: readonly (string | null | unde
  * short (9k–16k characters on EBRD), so reading one costs little, and it takes
  * no slot from the Terms of Reference and annexes that name the key experts.
  * Taking a slot instead (2026-12-02) cost two of nine EBRD notices an annex.
- * Another copy (a second language, a revision) competes as any document.
+ * Of its language copies the preferred one is read (`copyPreference`); another
+ * copy (a revision) competes as any document.
  */
 export const QUALIFICATION_CRITERIA_EXTRA = 1;
 
 /** A language a file name marks between separators: `(RU)`, `_rus`, `ENG`, `- R`, `рус`. */
 const LANGUAGE_MARK =
-  /(^|[\s_\-().[\]])(?:ru|rus|russian|r|en|eng|english|рус|русский|англ|английский)(?=[\s_\-().[\]]|$)/giu;
+  /(^|[\s_\-().[\]])(ru|rus|russian|r|en|eng|english|рус|русский|англ|английский)(?=[\s_\-().[\]]|$)/giu;
 const SEPARATORS = /[\s_\-().[\]]+/gu;
+const ENGLISH_MARKS: ReadonlySet<string> = new Set(['en', 'eng', 'english', 'англ', 'английский']);
 
-/** A file name with its language marks taken out, and whether it had any. */
+/** A file name with its language marks taken out, whether it had any, and the last one's language. */
 export interface LanguageCopy {
   readonly key: string;
   readonly marked: boolean;
+  /** The language its last mark names; null when it has none. */
+  readonly language: 'en' | 'ru' | null;
 }
 
 /**
@@ -51,9 +55,23 @@ export function languageCopy(names: readonly (string | null | undefined)[]): Lan
   const name = names.filter((entry): entry is string => (entry ?? '').trim() !== '').at(-1);
   if (name === undefined) return null;
   const stem = name.toLocaleLowerCase('en').replace(/\.[a-z0-9]{2,5}$/u, '');
+  const marks = [...stem.matchAll(LANGUAGE_MARK)].map((match) => match[2] ?? '');
   const unmarked = stem.replace(LANGUAGE_MARK, '$1');
   const key = unmarked.replace(SEPARATORS, ' ').trim();
-  return key === '' ? null : { key, marked: unmarked !== stem };
+  const last = marks.at(-1);
+  const language = last === undefined ? null : ENGLISH_MARKS.has(last) ? 'en' : 'ru';
+  return key === '' ? null : { key, marked: marks.length > 0, language };
+}
+
+/**
+ * Which copy of a document is read: the English one, then one without a mark
+ * (a borrower marks the translation, "…_R_v1.0" beside "…_v1.0"), then the
+ * Russian one. Read alone, a Russian Section VI gave the model far fewer of
+ * the experts its English copy states (2026-12-02, EBRD-36513076: one of six).
+ */
+function copyPreference(copy: LanguageCopy | null | undefined): number {
+  if (copy?.language === 'en') return 0;
+  return copy?.language === 'ru' ? 2 : 1;
 }
 
 export interface ReadingCandidate {
@@ -69,24 +87,33 @@ export interface ReadingCandidate {
 }
 
 /**
- * Every candidate but the language copies of a better one: one document in
- * Russian and in English is read once. Copies are told apart only by a name a
- * language mark makes different, never by two files sharing one plain name.
+ * Every candidate but the language copies of the preferred one
+ * (`copyPreference`), in the order given: one document in Russian and in
+ * English is read once. Copies are told apart only by a name a language mark
+ * makes different, never by two files sharing one plain name.
  */
 function withoutLanguageCopies<C extends ReadingCandidate>(
   ordered: readonly C[],
 ): { readonly kept: C[]; readonly copies: C[] } {
-  const kept: C[] = [];
-  const copies: C[] = [];
+  const groups = new Map<string, C[]>();
   for (const candidate of ordered) {
-    const copy = candidate.copy ?? null;
-    const original =
-      copy === null
-        ? undefined
-        : kept.find((held) => held.copy?.key === copy.key && (held.copy.marked || copy.marked));
-    (original === undefined ? kept : copies).push(candidate);
+    const key = candidate.copy?.key;
+    if (key !== undefined) groups.set(key, [...(groups.get(key) ?? []), candidate]);
   }
-  return { kept, copies };
+  const copies = new Set<C>();
+  for (const members of groups.values()) {
+    // `toSorted` is stable: among equals, the order given (kind, then length) decides.
+    const [chosen] = members.toSorted((a, b) => copyPreference(a.copy) - copyPreference(b.copy));
+    for (const member of members) {
+      if (member !== chosen && (member.copy?.marked === true || chosen?.copy?.marked === true)) {
+        copies.add(member);
+      }
+    }
+  }
+  return {
+    kept: ordered.filter((candidate) => !copies.has(candidate)),
+    copies: ordered.filter((candidate) => copies.has(candidate)),
+  };
 }
 
 /**

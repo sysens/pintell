@@ -20,7 +20,8 @@ import {
   latestUsableArrival,
   type LinkedDocument,
 } from './extraction-store.js';
-import { type FollowUpStep, FollowUpQueue } from './follow-ups.js';
+import { FollowUpQueue } from './follow-ups.js';
+import { passFollowUps } from './notice-follow-ups.js';
 import { chooseDocuments, seedKeysFor } from './notice-sources.js';
 import { layerAlerts, passSummary } from './pass-report.js';
 import { referenceYearOf, runPipeline } from './pipeline.js';
@@ -148,7 +149,16 @@ export class ExtractNoticeHandler {
       context.signal.throwIfAborted();
     }
     const queued = await this.followUps.dispatch(
-      await this.#steps(notice, write.write, paid, context),
+      await passFollowUps(
+        {
+          store: this.store,
+          jobs: this.jobs,
+          indexing: this.settings.features.indexing,
+          summaries: this.extractor !== null,
+        },
+        { notice, write: write.write, paid },
+        context,
+      ),
       context,
     );
     const summary = { ...passSummary(write.runId, write.write), awaitsScans };
@@ -242,55 +252,5 @@ export class ExtractNoticeHandler {
     });
     await this.store.finishRun(runId, write, hold.id);
     return { runId, write };
-  }
-
-  /**
-   * Scores that read this notice's requirements are stale now; an unindexed
-   * notice is queued for indexing; a notice with rows but no summary gets one.
-   * Paid follow-ups stay behind their own switches.
-   */
-  async #steps(
-    notice: ExtractionNotice,
-    write: RunWrite,
-    paid: boolean,
-    context: JobContext,
-  ): Promise<FollowUpStep[]> {
-    const options = { requestId: context.requestId };
-    const steps: FollowUpStep[] = [];
-    const { features } = this.settings;
-    if (write.run.status !== 'failed') {
-      const organizations = await this.store.scoredOrganizations(notice.id);
-      if (organizations.length > 0) {
-        steps.push({
-          name: 'recompute-scores',
-          run: () =>
-            this.jobs.enqueueMany(
-              'maintenance',
-              'recompute-scores',
-              organizations.map((organizationId) => ({ organizationId })),
-              options,
-            ),
-        });
-      }
-    }
-    if (features.indexing && !(await this.store.isIndexed(notice.id))) {
-      steps.push({
-        name: 'index-notice',
-        run: () => this.jobs.enqueue('index', 'index-notice', { noticeId: notice.id }, options),
-      });
-    }
-    const wantsSummary =
-      paid &&
-      this.extractor !== null &&
-      write.summary === null &&
-      write.rows.requirements.some((row) => row.grounding === 'verified');
-    if (wantsSummary && !(await this.store.summaryState(notice.id)).hasSummary) {
-      steps.push({
-        name: 'summarise-notice',
-        run: () =>
-          this.jobs.enqueue('extract', 'summarise-notice', { noticeId: notice.id }, options),
-      });
-    }
-    return steps;
   }
 }

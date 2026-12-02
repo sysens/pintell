@@ -10,7 +10,7 @@ import { Clock } from '../../infra/clock.js';
 import { JobProducer } from '../../infra/job-producer.js';
 import { DATABASE } from '../../infra/tokens.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
-import { CBU_DAILY_URL, CBU_SOURCE, parseCbuRates } from './cbu-rates.js';
+import { CBU_DAILY_URL, CBU_SOURCE, parseCbuRates, REFERENCE_WINDOW_DAYS } from './cbu-rates.js';
 import {
   ECB_DAILY_URL,
   ECB_HISTORY_URL,
@@ -19,41 +19,9 @@ import {
   toUnitsPerUsd,
   type UsdRate,
 } from './ecb-rates.js';
+import { RatesFeed } from './rates-feed.js';
 
-/** The feeds are ~70 kB at most; anything near this cap is not a central bank answering. */
-const MAX_FEED_BYTES = 2 * 1024 * 1024;
-const FEED_TIMEOUT_MS = 20_000;
-/** A currency the ECB quoted this recently is the ECB's; the Central Bank fills only the rest. */
-const REFERENCE_WINDOW_DAYS = 14;
 const DAY_MS = 86_400_000;
-
-/** Reads a rate feed. Fixed, trusted hosts: plain fetch with a deadline and a size cap. */
-export abstract class RatesFeed {
-  abstract read(url: string, signal: AbortSignal): Promise<string>;
-}
-
-@Injectable()
-export class EcbRatesFeed extends RatesFeed {
-  async read(url: string, signal: AbortSignal): Promise<string> {
-    const response = await fetch(url, {
-      headers: { accept: 'application/xml, text/xml, application/json' },
-      signal: AbortSignal.any([signal, AbortSignal.timeout(FEED_TIMEOUT_MS)]),
-    });
-    const host = new URL(url).host;
-    if (!response.ok) {
-      throw new Error(`${host} answered ${response.status}`);
-    }
-    const declared = Number(response.headers.get('content-length') ?? '0');
-    if (declared > MAX_FEED_BYTES) {
-      throw new Error(`${host} feed of ${declared} bytes exceeds the cap`);
-    }
-    const body = await response.text();
-    if (body.length > MAX_FEED_BYTES) {
-      throw new Error(`${host} feed exceeds the cap`);
-    }
-    return body;
-  }
-}
 
 export abstract class FxRateStore {
   abstract upsert(date: string, rates: readonly UsdRate[], fetchedAt: Date): Promise<void>;

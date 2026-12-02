@@ -10,9 +10,10 @@ export interface MoneyAmount {
 /**
  * How far a rate may lie from the day a price is converted for a comparison
  * of a few per cent: a week covers the reference rates' weekends and holiday
- * closures. Rates are stored from August 2026 on, so an older award priced in
- * two currencies is not compared at all rather than at a rate years apart
- * (the soum lost half its value against the dollar in September 2017).
+ * closures. Daily rates are stored from August 2026, earlier ones only for
+ * the days `backfill-fx` found a rate for, so an older award without one is
+ * not compared at all rather than at a rate years apart (the soum lost half
+ * its value against the dollar in September 2017).
  */
 export const NEAR_RATE_DAYS = 7;
 

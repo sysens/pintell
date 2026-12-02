@@ -10,3 +10,11 @@ export {
   DEFAULT_ARCHIVE_LIMITS,
   type SkippedMember,
 } from './types.js';
+// The plain zip reader, for a known single-file archive (a rate history) that needs no expansion.
+export {
+  findZipEntry,
+  listZipEntries,
+  readZipEntry,
+  type ZipEntry,
+  type ZipReadResult,
+} from '../internal/zip.js';

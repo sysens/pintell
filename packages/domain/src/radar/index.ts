@@ -2,6 +2,7 @@ export { RADAR_CATALOG, RADAR_RULES_VERSION, type RadarCatalogEntry } from './ca
 export { businessDaysBetween, daysBetween, epochDay, monthsBetween, shiftYears } from './dates.js';
 export { clockIn, textDeadline, type TextDeadline } from './deadline-text.js';
 export { awardCurrencies } from './award-link.js';
+export { currencyCode, NEAR_RATE_DAYS } from './fx.js';
 export type {
   BidderRole,
   FxRate,

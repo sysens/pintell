@@ -18,6 +18,7 @@ import {
   warmVectorIndexesPayload,
 } from './payloads/documents.js';
 import {
+  backfillFxPayload,
   backfillSlicePayload,
   refreshFxPayload,
   refreshSanctionsPayload,
@@ -282,6 +283,14 @@ export const JOBS = {
     queue: 'maintenance',
     payload: mergeCompaniesPayload,
     dedupe: sweep,
+  }),
+  // Not an aggregate job: the feed has no rates before its first day, so the
+  // radar's historical rates are Pintell's to add (docs/MIRROR.md, ownership).
+  'backfill-fx': defineJob({
+    queue: 'maintenance',
+    payload: backfillFxPayload,
+    dedupe: (p) => [p.afterDate ?? 'start'],
+    overrides: once,
   }),
   ...CONTACT_JOBS,
   ...MIRROR_JOBS,

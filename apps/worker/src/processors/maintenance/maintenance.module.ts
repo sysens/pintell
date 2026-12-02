@@ -6,11 +6,14 @@ import {
   queueProcessor,
   queueProcessorToken,
 } from '../../runtime/handler.js';
+import { HttpRatesFeed, RatesFeed } from '../ingest/rates-feed.js';
+import { BackfillFxHandler, Pause, TimerPause } from './backfill-fx.handler.js';
 import {
   AnswerCacheStore,
   DrizzleAnswerCacheStore,
   ExpireAnswerCacheHandler,
 } from './expire-answer-cache.handler.js';
+import { DrizzleFxBackfillStore, FxBackfillStore } from './fx-backfill-store.js';
 import { DrizzleFirmStore, FirmStore, MergeCompaniesHandler } from './merge-companies.handler.js';
 import { PruneOutOfScopeHandler } from './prune-out-of-scope.handler.js';
 import { DrizzlePruneStore, PruneStore } from './prune-store.js';
@@ -39,6 +42,7 @@ export class MaintenanceProcessor implements QueueProcessor {
     reservations: ReclaimTokenReservationsHandler,
     screening: ScreenOrganizationsHandler,
     firms: MergeCompaniesHandler,
+    fx: BackfillFxHandler,
   ) {
     this.handlers = queueProcessor('maintenance', {
       'prune-out-of-scope': (payload, context) => prune.handle(payload, context),
@@ -47,14 +51,15 @@ export class MaintenanceProcessor implements QueueProcessor {
       'reclaim-token-reservations': (payload, context) => reservations.handle(payload, context),
       'screen-organizations': (payload) => screening.handle(payload),
       'merge-companies': (payload, context) => firms.handle(payload, context),
+      'backfill-fx': (payload, context) => fx.handle(payload, context),
     }).handlers;
   }
 }
 
 /**
  * Scope pruning, cache expiry, score recomputation, orphaned token
- * reservations, sanctions screening (L-07, L-37, L-27/L-32, L-40, M3 §5) and
- * which award spellings are one firm.
+ * reservations, sanctions screening (L-07, L-37, L-27/L-32, L-40, M3 §5),
+ * which award spellings are one firm, and the radar's historical FX rates.
  */
 @Module({
   providers: [
@@ -64,12 +69,16 @@ export class MaintenanceProcessor implements QueueProcessor {
     { provide: ReservationStore, useClass: DrizzleReservationStore },
     { provide: ScreeningStore, useClass: DrizzleScreeningStore },
     { provide: FirmStore, useClass: DrizzleFirmStore },
+    { provide: FxBackfillStore, useClass: DrizzleFxBackfillStore },
+    { provide: RatesFeed, useClass: HttpRatesFeed },
+    { provide: Pause, useClass: TimerPause },
     PruneOutOfScopeHandler,
     ExpireAnswerCacheHandler,
     RecomputeScoresHandler,
     ReclaimTokenReservationsHandler,
     ScreenOrganizationsHandler,
     MergeCompaniesHandler,
+    BackfillFxHandler,
     MaintenanceProcessor,
     { provide: queueProcessorToken('maintenance'), useExisting: MaintenanceProcessor },
   ],

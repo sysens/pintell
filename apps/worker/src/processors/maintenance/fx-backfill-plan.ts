@@ -1,0 +1,111 @@
+import { currencyCode, epochDay } from '@pintell/domain/radar';
+
+import { REFERENCE_WINDOW_DAYS } from '../ingest/cbu-rates.js';
+import type { EcbDay } from '../ingest/ecb-rates.js';
+
+/** A currency a World Bank award or its estimate is priced in, on the day the radar converts it. */
+export interface DayCurrency {
+  /** `YYYY-MM-DD`: the award date, else the notice date. */
+  readonly day: string;
+  /** As stored: an ISO code, a code in other case, or a printed name. */
+  readonly currency: string;
+}
+
+/** A day the radar converts prices on, with the currencies it converts there. */
+export interface NeededDay {
+  readonly date: string;
+  readonly currencies: readonly string[];
+}
+
+const ISO_CODE = /^[A-Z]{3}$/;
+const DAY_MS = 86_400_000;
+
+/**
+ * The days that need a rate. Codes are read as the radar reads them
+ * (`currencyCode`: "rur" is RUB); a printed name ("Kyrgyzstan Som") is never
+ * looked up by the radar, so it asks for nothing. A day priced only in US
+ * dollars needs no rate. Oldest first.
+ */
+export function neededDays(rows: readonly DayCurrency[]): NeededDay[] {
+  const byDay = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const code = currencyCode(row.currency);
+    if (!ISO_CODE.test(code) || code === 'USD' || epochDay(row.day) === null) {
+      continue;
+    }
+    byDay.set(row.day, (byDay.get(row.day) ?? new Set<string>()).add(code));
+  }
+  return [...byDay]
+    .map(([date, codes]) => ({ date, currencies: [...codes].sort() }))
+    .sort((left, right) => left.date.localeCompare(right.date));
+}
+
+/** `date` less `days` calendar days. */
+function daysBefore(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) - days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * The ECB's history, looked up by date: the day whose rates were in force on
+ * a date (the latest published on or before it, as the radar reads a rate),
+ * and which currencies the ECB quoted then (the rule that leaves the rest to
+ * the Central Bank of Uzbekistan).
+ */
+export class EcbHistory {
+  readonly #days: readonly EcbDay[];
+
+  /** `days` oldest first, as `parseEcbHistoryCsv` returns them. */
+  constructor(days: readonly EcbDay[]) {
+    this.#days = days;
+  }
+
+  /** Index of the latest day on or before `date`; -1 when none. */
+  #onOrBefore(date: string): number {
+    let [low, high] = [0, this.#days.length - 1];
+    let found = -1;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      if ((this.#days[middle]?.date ?? '') <= date) {
+        found = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * The day in force on `date`, when published within the reference window
+   * before it (a weekend, a TARGET holiday); null before 1999 or in a gap.
+   */
+  dayOn(date: string): EcbDay | null {
+    const day = this.#days[this.#onOrBefore(date)];
+    return day === undefined || day.date < daysBefore(date, REFERENCE_WINDOW_DAYS) ? null : day;
+  }
+
+  /**
+   * Every currency the ECB quoted in the reference window up to `date`, with
+   * the euro and the dollar it always converts through.
+   */
+  quotedNear(date: string): ReadonlySet<string> {
+    const quoted = new Set(['EUR', 'USD']);
+    const since = daysBefore(date, REFERENCE_WINDOW_DAYS);
+    for (let index = this.#onOrBefore(date); index >= 0; index -= 1) {
+      const day = this.#days[index];
+      if (day === undefined || day.date < since) {
+        break;
+      }
+      for (const currency of day.perEuro.keys()) {
+        quoted.add(currency);
+      }
+    }
+    return quoted;
+  }
+}
+
+/** A day the Central Bank must be asked about: a currency on it the ECB did not quote. */
+export function needsCentralBank(day: NeededDay, ecb: EcbHistory): boolean {
+  const quoted = ecb.quotedNear(day.date);
+  return day.currencies.some((currency) => !quoted.has(currency));
+}

@@ -87,7 +87,7 @@ bids, mass rejection) and cached for a day.
 | ISRs                     | the project's ISR documents among `project_documents`, fetched through the SSRF-safe fetcher and read as PDF text (`project_isr_reports`, the latest four)                                                                               | when a newer report is listed; a failed read retried after a week                                                                                                                                                                                                |
 | Debarment list           | the IDB consolidated list, which carries the WBG, ADB, AfDB and EBRD cross-debarments (`sanctions_entries`), one row per listing (`newestPerListing`: production holds Pintell's own 2026-11-15 copy and the feed's)                     | weekly by Pintell, or every six hours by the feed in the mirror's write mode, where only changed rows travel: the list's age is the later of its newest row and the mirror's last full read (`listConfirmedAt`); older than 14 days means `stale_sanctions_list` |
 | Inspection Panel         | the Panel's case register (`panel_cases`)                                                                                                                                                                                                | weekly, Mondays                                                                                                                                                                                                                                                  |
-| FX                       | `fx_rates`                                                                                                                                                                                                                               | daily                                                                                                                                                                                                                                                            |
+| FX                       | `fx_rates`: the ECB's rates, the Central Bank of Uzbekistan's for the currencies the ECB does not quote (UZS, KZT, KGS, TJS, …); before August 2026, what `backfill-fx` adds for the days awards are priced on                           | daily (by the feed in the mirror's write mode); the history once, by an operator (Runs)                                                                                                                                                                          |
 
 ## Holiday calendars
 
@@ -128,6 +128,21 @@ domain tests (holidays.test.ts checks weekdays, sources and order) and bump
   (`compliance_scores`) get a `radar_signal` notification when its own or its award's
   checks raised a high signal: once per tender and organization.
 - `RADAR_ENABLED` (worker, default on) turns the feature off.
+- `backfill-fx` (queue `maintenance`), an operator's one-off: historical rates for every
+  day a World Bank award's prices (the row's currency, `price_parts`) or its estimate are in
+  a currency other than the dollar, the award date else the notice date. Per batch of
+  `limit` days (100) it reads the ECB's whole history (`eurofxref-hist.zip`) and stores the
+  day in force on each, then asks the Central Bank's archive (`json/all/<date>/`), a second
+  apart and three tries each, about the days the ECB cannot price, unless a Central Bank
+  rate is stored on that date. Only rows `fx_rates` lacks are added, so the ECB's and the
+  feed's rows are never changed, and the Central Bank never stores a currency the ECB
+  quoted in the two weeks before. `continueUntilDone` queues the next batch after the last
+  day; a batch the Bank stopped fails with the day to resume after (`afterDate`). Measured
+  2 December 2026: 2,469 days, 2,331 of them for the Central Bank, about an hour. It is not
+  an aggregate job: the feed has no rates before its first day. Queue it from the worker
+  container (`node --input-type=module` in `/app/apps/worker`) with `@pintell/jobs`:
+  `enqueue(bindQueue(new Queue('maintenance', { connection, ...queueOptions('maintenance') }), 'maintenance'), 'backfill-fx', { continueUntilDone: true })`.
+  The next daily sweep reads the new rates.
 - By hand: `bun run radar:run -- P162263 P158372` (add `--panel` to refresh the Panel
   register, `--refresh` to refetch ISRs) against the database in `DATABASE_URL`.
 
@@ -221,10 +236,14 @@ award texts, the ISRs and the lists. `verification-cases.test.ts` pins the cases
   the checks can use.
 - Public holidays are left out only for the borrowers and years the calendars cover
   (Holiday calendars); elsewhere business days leave out weekends only.
-- Exchange rates are stored from August 2026 (`fx_rates`): an award before then whose
-  prices are in two currencies is not compared (`no_fx_rate_on_date`). 54 winning
-  contracts print a price in several currencies, 766 an evaluation and a contract in
-  different ones (December 2026).
+- Rates before August 2026 are only what `backfill-fx` adds: the ECB's since 1999 for the
+  currencies it quotes, the Central Bank of Uzbekistan's for the rest, which it quotes from
+  September 2017 (KGS, KZT, TJS, AFN, BYN, GEL) and May 2018 (AMD, AZN, MDL); before that,
+  the soum and some twenty others. A price in two currencies with no rate within a week of
+  the award (`NEAR_RATE_DAYS`) is not compared (`no_fx_rate_on_date`): KGS and TJS awards
+  before September 2017 among them. A currency printed as a name ("Kyrgyzstan Som", 887
+  awards) is never converted. 54 winning contracts print a price in several currencies, 766
+  an evaluation and a contract in different ones (December 2026).
 - Contract amendments after signature are not published as data.
 - The IDB list does not say which of the IDB's own sanctions the Bank enforces.
 - Address, phone and beneficial-owner links between bidders are not checked.

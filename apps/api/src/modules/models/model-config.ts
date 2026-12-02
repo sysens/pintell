@@ -1,4 +1,9 @@
-import { DEFAULT_CLAUDE_MODEL, type Effort, type ModelSettings } from '@pintell/ai';
+import {
+  claudeModelIdSchema,
+  DEFAULT_CLAUDE_MODEL,
+  type Effort,
+  type ModelSettings,
+} from '@pintell/ai';
 import type { TierSettings } from '@pintell/ai/chat';
 import {
   DEFAULT_COHERE_RERANK_MODEL,
@@ -21,9 +26,10 @@ import { z } from 'zod';
 
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const satisfies readonly Effort[];
 const effortSchema = z.enum(EFFORTS);
-const modelSchema = z
+/** A reranker's own id (Cohere's `rerank-v3.5`); Claude ids go through `claudeModelIdSchema`. */
+const rerankModelSchema = z
   .string()
-  .regex(/^[a-z0-9][a-z0-9.:@-]{1,99}$/, 'must be a model id such as claude-opus-5');
+  .regex(/^[a-z0-9][a-z0-9.:@-]{1,99}$/, 'must be a model id such as rerank-v3.5');
 
 /**
  * Model knobs of the API's interactive, paid calls (chat answers and ToR
@@ -34,13 +40,13 @@ export const modelEnvSchema = z.object({
   ...anthropicEnv.shape,
   ...geminiEnv.shape,
   /** The capable tier: every question the router does not call a lookup. */
-  CHAT_MODEL: modelSchema.default(DEFAULT_CLAUDE_MODEL),
+  CHAT_MODEL: claudeModelIdSchema.default(DEFAULT_CLAUDE_MODEL),
   CHAT_EFFORT: effortSchema.default('medium'),
   CHAT_MAX_TOKENS: envInt(1_000, 64_000).default(8_000),
   /** Unset keeps every question on the capable tier (the fast tier stays off). */
-  CHAT_FAST_MODEL: modelSchema.optional(),
+  CHAT_FAST_MODEL: claudeModelIdSchema.optional(),
   CHAT_FAST_EFFORT: effortSchema.default('low'),
-  TOR_LETTER_MODEL: modelSchema.default(DEFAULT_CLAUDE_MODEL),
+  TOR_LETTER_MODEL: claudeModelIdSchema.default(DEFAULT_CLAUDE_MODEL),
   TOR_LETTER_EFFORT: effortSchema.default('low'),
   TOR_LETTER_MAX_TOKENS: envInt(1_000, 16_000).default(4_000),
   /** Server-side refusal fallback; turn off only on platforms that reject it. */
@@ -56,7 +62,7 @@ export const modelEnvSchema = z.object({
   RERANK_BACKEND: z.enum(RERANK_BACKENDS).default('none'),
   COHERE_API_KEY: z.string().min(20, 'is too short to be a Cohere API key').optional(),
   /** A multilingual model reads the Uzbek and Russian passages too. */
-  RERANK_MODEL: modelSchema.default(DEFAULT_COHERE_RERANK_MODEL),
+  RERANK_MODEL: rerankModelSchema.default(DEFAULT_COHERE_RERANK_MODEL),
   RERANK_TIMEOUT_MS: envInt(500, 30_000).default(DEFAULT_RERANK_TIMEOUT_MS),
   /** Passages kept after a rerank that ran (the brief's 3–5). */
   RERANK_TOP_N: envInt(1, 8).default(RERANK_TOP_N),

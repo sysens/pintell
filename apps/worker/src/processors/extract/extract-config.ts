@@ -1,4 +1,4 @@
-import { type ClaudeClient, type ModelSettings, priceFor } from '@pintell/ai';
+import { claudeModelIdSchema, type ClaudeClient, type ModelSettings, priceFor } from '@pintell/ai';
 import { EXTRACTION_DEFAULTS, RequirementExtractor } from '@pintell/ai/extraction';
 import { ScanTranscriber } from '@pintell/ai/transcription';
 import { type EnvSource, EnvValidationError, parseEnv } from '@pintell/server-kit';
@@ -22,11 +22,11 @@ const UNPRICED =
  * the first paid job.
  */
 export const extractEnvSchema = z.object({
-  /** Model for L2/L3 and summaries; defaults to `@pintell/ai`'s extraction default. */
-  EXTRACTION_MODEL: z
-    .string()
-    .trim()
-    .regex(/^claude-[a-z0-9.-]+$/, 'must be a Claude model id such as claude-opus-5')
+  /**
+   * Model for L2/L3 and summaries; defaults to `@pintell/ai`'s extraction
+   * default. `claude-sonnet-5.5` is read as `claude-sonnet-5-5`.
+   */
+  EXTRACTION_MODEL: claudeModelIdSchema
     .refine((model) => priceFor(model) !== null, UNPRICED)
     .optional(),
 });

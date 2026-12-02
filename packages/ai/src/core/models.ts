@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { z } from 'zod';
 
 /**
  * Default Claude model for every task in this package, the deployment's chosen
@@ -10,6 +11,34 @@ import type Anthropic from '@anthropic-ai/sdk';
 export const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-5';
 
 export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
+
+/**
+ * A model id as Anthropic's API names it. A version is marketed with a dot
+ * (Sonnet 5.5) and an operator writes `claude-sonnet-5.5`, but the API's ids
+ * never hold a dot (`claude-sonnet-5-5`), so a dot between two digits is read
+ * as that hyphen. On 2026-12-01 the dotted id reached production and stopped
+ * the worker's boot until it was retyped.
+ */
+export function normaliseModelId(id: string): string {
+  return id
+    .trim()
+    .toLowerCase()
+    .replace(/(?<=\d)\.(?=\d)/gu, '-');
+}
+
+const CLAUDE_MODEL_ID = /^claude-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * A Claude model id read from configuration: normalised (`normaliseModelId`),
+ * then refused unless it has the shape of an Anthropic id, so a typo stops the
+ * boot with the variable named instead of failing every call as not found.
+ */
+export const claudeModelIdSchema = z
+  .string()
+  .transform(normaliseModelId)
+  .pipe(
+    z.string().regex(CLAUDE_MODEL_ID, 'must be an Anthropic model id such as claude-sonnet-5-5'),
+  );
 
 /**
  * Resolves a model id to the key of a capability or price table.

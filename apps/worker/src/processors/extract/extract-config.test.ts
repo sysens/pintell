@@ -28,6 +28,15 @@ describe('extractionModelSettings', () => {
     });
   });
 
+  it('reads a dotted version as the API id, and refuses what is not a Claude id', () => {
+    expect(extractionModelSettings({ EXTRACTION_MODEL: 'claude-sonnet-5.5' })).toEqual({
+      model: 'claude-sonnet-5-5',
+    });
+    expect(() => extractionModelSettings({ EXTRACTION_MODEL: 'sonnet-5-5' })).toThrow(
+      /EXTRACTION_MODEL: must be an Anthropic model id/,
+    );
+  });
+
   it('stops the boot for a model without a price, whose runs would count as free', () => {
     const boot = () => extractionModelSettings({ EXTRACTION_MODEL: 'claude-haiku-5-5' });
     expect(boot).toThrow(EnvValidationError);

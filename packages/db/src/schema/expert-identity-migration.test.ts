@@ -8,7 +8,7 @@ const MIGRATION = join(
   '..',
   '..',
   'migrations',
-  '0037_expert_identity_by_profile.sql',
+  '0038_expert_identity_by_profile.sql',
 );
 
 /** The migration's statements, one per breakpoint. */
@@ -19,11 +19,12 @@ function statements(): string[] {
     .filter((statement) => statement !== '');
 }
 
-describe('migration 0037: an expert is one profile, not one name', () => {
+describe('migration 0038: an expert is one profile, not one name', () => {
+  // Idempotent: a development database that ran this change under its first number is already there.
   it('lets two experts share a name and keeps the name lookup indexed', () => {
     expect(statements()).toEqual([
-      'ALTER TABLE "experts" DROP CONSTRAINT "experts_identity_key_key";',
-      'CREATE INDEX "experts_identity_key_idx" ON "experts" USING btree ("identity_key");',
+      'ALTER TABLE "experts" DROP CONSTRAINT IF EXISTS "experts_identity_key_key";',
+      'CREATE INDEX IF NOT EXISTS "experts_identity_key_idx" ON "experts" USING btree ("identity_key");',
     ]);
   });
 

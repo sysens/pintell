@@ -99,6 +99,7 @@ Grouped by module under `packages/db/src/schema/`:
   generated `search_vector`, the opportunity model below), `projects` (any bank,
   keyed by its own number), `project_documents`, `contract_awards`,
   `award_bidders` (one row per bidder × role, normalised `name_key` for company roll-ups),
+  `company_aliases` (which name keys are one firm, below),
   `team_leads`, `sync_runs`, `backfill_partitions`, `fx_rates`; `mirror_state` and
   `mirror_discrepancies` for the IFI Aggregator mirror (MIRROR.md), and
   `notices.upstream_deleted_at` for a notice the feed deleted that the product still uses.
@@ -125,6 +126,41 @@ Grouped by module under `packages/db/src/schema/`:
 
 pgvector replaces Qdrant: one store, transactional consistency between rows and
 vectors, filtered ANN (HNSW, iterative scans) and hybrid ranking in one query.
+
+### One firm, many spellings
+
+A supplier has no identity upstream but the name each bank printed, so one firm
+arrives several ways: "ADAY GRUP İNŞAAT" and "ADAY GROUP INSAAT", "ООО «КБМ»" and
+"OSOO KBM", "LLC ENCON" and "ENCON LLC". `award_bidders.name_key`
+(`companyNameKey`) folds only case, accents and punctuation; `company_aliases` maps
+the other keys of a firm to the firm's key (its most printed spelling's), and a key
+without a row is its own firm. The company roster, a company's page and award
+history, partner suggestions and the company radar all group and read through it
+(`apps/api/src/modules/companies/firms.ts`), so any spelling's slug opens the
+firm's page.
+
+`mergeFirms` (`@pintell/domain/tenders`) decides. Two spellings are one firm when
+their cores match — Cyrillic written in Latin, Cyrillic letters inside Latin words
+read as Latin, accents and the Turkish dotless i folded, "&" read as "and", the
+letters transliterations disagree on merged (kh/h/x, q/k, w/v), GRUP/GROUP and
+SERVIS/SERVICE read as one word, and one legal form dropped at the start ("LLC",
+"ООО", "OSOO") and any at the end ("Co., Ltd.") — and nothing says they differ:
+
+- known countries must share one (an EBRD address reads as its last part); "KPMG
+  LLC" in Belarus and "KPMG SA" in Morocco stay two firms;
+- dropped legal forms must exist in a common jurisdiction: "Alstom Grid GmbH" and
+  "Alstom Grid SAS" stay two even when one has no country;
+- a core of one word under five letters ("AVT", "KBM") joins only with a country on
+  both sides;
+- a spelling without a country joins only when its core names one firm.
+
+Word order is never reordered, a joint venture is never its lead firm, and forms
+inside a name stay ("Strabag AG and Strabag d.o.o."). The `merge-companies` job
+(`maintenance` queue) rebuilds the table whole: the mirror queues it after award
+changes, and it runs daily at 05:07 UTC. Measured on production's 16,613 keys on
+2026-12-02: 957 firms of 2,168 keys, leaving 15,402 companies; 53 groups of
+matching cores were kept apart (42 by country, 2 by legal form, 9 short names
+without a country on one side).
 
 ## Universal opportunity model
 
@@ -273,16 +309,16 @@ shows it, or the bank's abbreviation until one is stored.
 
 ## Queues (BullMQ on Redis)
 
-| Queue         | Jobs                                                                                                                                                                         | Concurrency / limits                                                    |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `ingest`      | `sync-worldbank`, `sync-adb`, `sync-ebrd`, `backfill-slice`, `sync-project`, `refresh-fx`, `refresh-source-logos`                                                            | 1–2, per-source rate limiter; schedules offset so sources never collide |
-| `harvest`     | `discover-links`, `fetch-document`, `process-upload`                                                                                                                         | 4, per-host delay, exponential retry                                    |
-| `extract`     | `extract-notice` (L1→L2→L3), `extract-upload` (L3 on a private document), `summarise-notice`, `extract-pending` (sweep)                                                      | 2, token budget per run                                                 |
-| `index`       | `index-notice`, `index-document`, `compute-neighbours`, `index-pending` (sweep), `warm-vector-indexes`, `reindex-scope` and `recompute-neighbours` (operator, batch-chained) | 2, embedding rate limit in texts/minute                                 |
-| `enrich`      | `classify`, `parse-awards`, `sync-projects` (sweep), `enrich-websites`, `enrich-team-leads`, `radar-project`, `radar-notices`, `radar-sweep`, `refresh-panel-cases`          | 1                                                                       |
-| `notify`      | `operator-new-organization`, `contact-request` (the closed site's contact form), `saved-search-digest`, `deadline-reminder`                                                  | 5                                                                       |
-| `maintenance` | `prune-out-of-scope` (operator, dry run first), `expire-answer-cache`, `recompute-scores`, `reclaim-token-reservations` (hourly, always on)                                  | 1                                                                       |
-| `mirror`      | `mirror-pull` (every 2 min and on webhook, when `MIRROR_MODE` is not `off`), `mirror-document-bytes`                                                                         | 1, one puller across replicas (lease)                                   |
+| Queue         | Jobs                                                                                                                                                                                           | Concurrency / limits                                                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `ingest`      | `sync-worldbank`, `sync-adb`, `sync-ebrd`, `backfill-slice`, `sync-project`, `refresh-fx`, `refresh-source-logos`                                                                              | 1–2, per-source rate limiter; schedules offset so sources never collide |
+| `harvest`     | `discover-links`, `fetch-document`, `process-upload`                                                                                                                                           | 4, per-host delay, exponential retry                                    |
+| `extract`     | `extract-notice` (L1→L2→L3), `extract-upload` (L3 on a private document), `summarise-notice`, `extract-pending` (sweep)                                                                        | 2, token budget per run                                                 |
+| `index`       | `index-notice`, `index-document`, `compute-neighbours`, `index-pending` (sweep), `warm-vector-indexes`, `reindex-scope` and `recompute-neighbours` (operator, batch-chained)                   | 2, embedding rate limit in texts/minute                                 |
+| `enrich`      | `classify`, `parse-awards`, `sync-projects` (sweep), `enrich-websites`, `enrich-team-leads`, `radar-project`, `radar-notices`, `radar-sweep`, `refresh-panel-cases`                            | 1                                                                       |
+| `notify`      | `operator-new-organization`, `contact-request` (the closed site's contact form), `saved-search-digest`, `deadline-reminder`                                                                    | 5                                                                       |
+| `maintenance` | `prune-out-of-scope` (operator, dry run first), `expire-answer-cache`, `recompute-scores`, `reclaim-token-reservations` (hourly, always on), `merge-companies` (daily and after award changes) | 1                                                                       |
+| `mirror`      | `mirror-pull` (every 2 min and on webhook, when `MIRROR_MODE` is not `off`), `mirror-document-bytes`                                                                                           | 1, one puller across replicas (lease)                                   |
 
 A worker process consumes the queues listed in `WORKER_QUEUES`, so heavy queues can be
 scaled on their own replicas. Recurring work uses BullMQ **job schedulers**

@@ -14,15 +14,18 @@ import {
   notices,
   sanctionsEntries,
 } from '@pintell/db/schema';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
+import { type FirmKeys, firmOf } from '../companies/firms.js';
 
 /** The feed the mirror reads (docs/MIRROR.md). */
 const MIRROR_ID = 'ifi';
 /** The newest awards read for flags; a firm with more shows its latest. */
 const AWARDS_READ = 200;
+/** Spellings checked against the list, most recent first. */
+const SPELLINGS_READ = 10;
 
 /** What the radar raised on one award, as the JSONB query below returns it. */
 const signalsSchema = z
@@ -36,6 +39,12 @@ export interface CompanyAwardFlags {
   readonly role: BidderRole;
   readonly awardDate: string | null;
   readonly signals: AwardSignals;
+}
+
+/** One way the awards print the company. */
+export interface CompanySpelling {
+  readonly name: string;
+  readonly country: string | null;
 }
 
 export interface SanctionListRow {
@@ -58,15 +67,25 @@ export interface SanctionListRow {
 export class CompanyRadarRepository {
   constructor(@InjectDatabase() private readonly database: DatabaseHandle) {}
 
-  /** The company's latest spelling and country; null for a name on no award. */
-  async appearance(nameKey: string): Promise<{ name: string; country: string | null } | null> {
-    const [row] = await this.database.db
+  /** The firm a URL's key belongs to and all its spellings' keys (docs/ARCHITECTURE.md). */
+  firm(nameKey: string): Promise<FirmKeys> {
+    return firmOf(this.database.db, nameKey);
+  }
+
+  /**
+   * The company's spellings with their countries, latest first; empty for a
+   * name on no award. Each is matched against the list: a listing may carry
+   * any of them.
+   */
+  async spellings(keys: readonly string[]): Promise<CompanySpelling[]> {
+    const rows = await this.database.db
       .select({ name: awardBidders.name, country: awardBidders.country })
       .from(awardBidders)
-      .where(eq(awardBidders.nameKey, nameKey))
-      .orderBy(desc(awardBidders.id))
-      .limit(1);
-    return row ?? null;
+      .where(inArray(awardBidders.nameKey, [...keys]))
+      .groupBy(awardBidders.name, awardBidders.country)
+      .orderBy(sql`max(${awardBidders.id}) desc`)
+      .limit(SPELLINGS_READ);
+    return rows;
   }
 
   async sanctionList(): Promise<{
@@ -99,11 +118,12 @@ export class CompanyRadarRepository {
   }
 
   /**
-   * The company's newest awards that hold a radar result under the current
-   * rules, each with the award checks that raised something (code and level
-   * only: the findings stay on the tender page).
+   * The company's newest awards, under any of its spellings, that hold a
+   * radar result under the current rules, each with the award checks that
+   * raised something (code and level only: the findings stay on the tender
+   * page).
    */
-  async awardFlags(nameKey: string): Promise<CompanyAwardFlags[]> {
+  async awardFlags(keys: readonly string[]): Promise<CompanyAwardFlags[]> {
     const signals = sql<
       readonly { code: string; severity: string }[] | null
     >`(select jsonb_agg(jsonb_build_object('code', r->>'code', 'severity', r->>'severity')) from jsonb_array_elements(${noticeRadars.results}) r where r->>'scope' = 'award' and r->>'outcome' = 'signal')`;
@@ -125,7 +145,7 @@ export class CompanyRadarRepository {
         ),
       )
       .leftJoin(contractAwards, eq(contractAwards.noticeId, awardBidders.noticeId))
-      .where(eq(awardBidders.nameKey, nameKey))
+      .where(inArray(awardBidders.nameKey, [...keys]))
       .orderBy(sql`${contractAwards.awardDate} desc nulls last`, desc(awardBidders.noticeId))
       .limit(AWARDS_READ);
     return rows.map((row) => ({ ...row, signals: signalsSchema.parse(row.signals) ?? [] }));

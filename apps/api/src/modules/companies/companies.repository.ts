@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import type { CompanySort, TenderCategory } from '@pintell/contracts';
 import type { DatabaseHandle, LimitOffset } from '@pintell/db';
-import { awardBidders, contractAwards, notices } from '@pintell/db/schema';
-import { and, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm';
+import { awardBidders, companyAliases, contractAwards, notices } from '@pintell/db/schema';
+import { and, eq, isNotNull, type SQL, sql } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
 import { likePattern } from '../awards/awards.repository.js';
+import { bidderAlias, bidderFirm, firmMatches, inFirms, keysOfFirms } from './firms.js';
 
-/** One supplier aggregated over its awarded bids. */
+/** One supplier aggregated over its awarded bids, every spelling of it together. */
 export interface CompanyAggregate {
+  /** The firm's key (`company_aliases`): the name key of its most printed spelling. */
   readonly nameKey: string;
   /** The spelling on its most recent award. */
   readonly name: string;
@@ -28,7 +30,7 @@ export interface CompanyWebsite {
 }
 
 export interface CompanyListFilters {
-  /** `companyNameKey(q)`; '' matches nothing. */
+  /** `companyNameKey(q)`, matched against every spelling of a firm; '' matches nothing. */
   readonly nameKey?: string | undefined;
   readonly country?: string | undefined;
   readonly category?: TenderCategory | undefined;
@@ -40,7 +42,7 @@ const latestExpr = sql<string | null>`max(${contractAwards.awardDate})::text`;
 const totalUsdExpr = sql<string | null>`(sum(${awardBidders.price}) filter (where ${isUsd}))::text`;
 
 const aggregateColumns = {
-  nameKey: awardBidders.nameKey,
+  nameKey: bidderFirm,
   name: sql<string>`(array_agg(${awardBidders.name} order by ${contractAwards.awardDate} desc nulls last, ${awardBidders.id} desc))[1]`,
   country: sql<
     string | null
@@ -58,10 +60,10 @@ const aggregateColumns = {
  * page boundaries are stable.
  */
 export const COMPANY_ORDERS: Readonly<Record<CompanySort, readonly SQL[]>> = {
-  wins: [sql`${winsExpr} desc`, sql`${latestExpr} desc nulls last`, sql`${awardBidders.nameKey}`],
-  latest: [sql`${latestExpr} desc nulls last`, sql`${awardBidders.nameKey}`],
-  value: [sql`${totalUsdExpr}::numeric desc nulls last`, sql`${awardBidders.nameKey}`],
-  name: [sql`${awardBidders.nameKey}`],
+  wins: [sql`${winsExpr} desc`, sql`${latestExpr} desc nulls last`, bidderFirm],
+  latest: [sql`${latestExpr} desc nulls last`, bidderFirm],
+  value: [sql`${totalUsdExpr}::numeric desc nulls last`, bidderFirm],
+  name: [bidderFirm],
 };
 
 /**
@@ -73,9 +75,7 @@ export function companyListWhere(filters: CompanyListFilters): SQL {
   const conditions: SQL[] = [eq(awardBidders.role, 'awarded')];
   if (filters.nameKey !== undefined) {
     conditions.push(
-      filters.nameKey === ''
-        ? sql`false`
-        : sql`${awardBidders.nameKey} like ${likePattern(filters.nameKey)}`,
+      filters.nameKey === '' ? sql`false` : firmMatches(bidderFirm, likePattern(filters.nameKey)),
     );
   }
   if (filters.country !== undefined) {
@@ -90,10 +90,11 @@ export function companyListWhere(filters: CompanyListFilters): SQL {
 }
 
 /**
- * Companies are `award_bidders` rows grouped by `name_key` (the domain's
- * conservative `companyNameKey`), joined to their award for its date. There
- * is no company table upstream: the name printed on the award is the only
- * identity a supplier has.
+ * Companies are `award_bidders` rows grouped by firm: the `name_key` (the
+ * domain's `companyNameKey`) unless `company_aliases` names another key's
+ * firm for it, joined to their award for its date. There is no company table
+ * upstream: the names printed on the awards are the only identity a supplier
+ * has, and `mergeFirms` decides which of them are one firm.
  */
 @Injectable()
 export class CompaniesRepository {
@@ -108,8 +109,9 @@ export class CompaniesRepository {
       .select(aggregateColumns)
       .from(awardBidders)
       .innerJoin(contractAwards, eq(contractAwards.noticeId, awardBidders.noticeId))
+      .leftJoin(companyAliases, bidderAlias)
       .where(companyListWhere(filters))
-      .groupBy(awardBidders.nameKey)
+      .groupBy(bidderFirm)
       .orderBy(...COMPANY_ORDERS[sort])
       .limit(page.limit)
       .offset(page.offset);
@@ -117,47 +119,56 @@ export class CompaniesRepository {
 
   async count(filters: CompanyListFilters): Promise<number> {
     const [row] = await this.database.db
-      .select({ total: sql<number>`count(distinct ${awardBidders.nameKey})::int` })
+      .select({ total: sql<number>`count(distinct ${bidderFirm})::int` })
       .from(awardBidders)
+      .leftJoin(companyAliases, bidderAlias)
       .where(companyListWhere(filters));
     return row?.total ?? 0;
   }
 
-  /** Whole-record aggregates for the given companies (partners, detail), one query. */
-  async byKeys(keys: readonly string[]): Promise<CompanyAggregate[]> {
-    if (keys.length === 0) {
+  /** Whole-record aggregates for the given firms (partners, detail), one query. */
+  async byKeys(firmKeys: readonly string[]): Promise<CompanyAggregate[]> {
+    if (firmKeys.length === 0) {
       return [];
     }
     return this.database.db
       .select(aggregateColumns)
       .from(awardBidders)
       .innerJoin(contractAwards, eq(contractAwards.noticeId, awardBidders.noticeId))
-      .where(and(eq(awardBidders.role, 'awarded'), inArray(awardBidders.nameKey, [...keys])))
-      .groupBy(awardBidders.nameKey);
+      .leftJoin(companyAliases, bidderAlias)
+      .where(and(eq(awardBidders.role, 'awarded'), inFirms(awardBidders.nameKey, firmKeys)))
+      .groupBy(bidderFirm);
+  }
+
+  /** Every name key spelled for each firm, the firm's own first. */
+  keysOfFirms(firmKeys: readonly string[]): Promise<Map<string, string[]>> {
+    return keysOfFirms(this.database.db, firmKeys);
   }
 
   /**
-   * The most recent enriched website per company. Enrichment writes to the
-   * award's winner columns, keyed by `supplier_name_key` (indexed).
+   * The most recent enriched website per firm, from any of its spellings.
+   * Enrichment writes to the award's winner columns, keyed by
+   * `supplier_name_key` (indexed).
    */
-  async websites(keys: readonly string[]): Promise<CompanyWebsite[]> {
-    if (keys.length === 0) {
+  async websites(firmKeys: readonly string[]): Promise<CompanyWebsite[]> {
+    if (firmKeys.length === 0) {
       return [];
     }
-    const rows = await this.database.db
-      .selectDistinctOn([contractAwards.supplierNameKey], {
-        nameKey: contractAwards.supplierNameKey,
+    const supplierFirm = sql<string>`coalesce(${companyAliases.firmKey}, ${contractAwards.supplierNameKey})`;
+    return this.database.db
+      .selectDistinctOn([supplierFirm], {
+        nameKey: supplierFirm,
         website: contractAwards.supplierWebsite,
         websiteSource: contractAwards.supplierWebsiteSource,
       })
       .from(contractAwards)
+      .leftJoin(companyAliases, eq(companyAliases.nameKey, contractAwards.supplierNameKey))
       .where(
         and(
-          inArray(contractAwards.supplierNameKey, [...keys]),
+          inFirms(contractAwards.supplierNameKey, firmKeys),
           isNotNull(contractAwards.supplierWebsite),
         ),
       )
-      .orderBy(contractAwards.supplierNameKey, sql`${contractAwards.awardDate} desc nulls last`);
-    return rows.flatMap((row) => (row.nameKey === null ? [] : [{ ...row, nameKey: row.nameKey }]));
+      .orderBy(supplierFirm, sql`${contractAwards.awardDate} desc nulls last`);
   }
 }

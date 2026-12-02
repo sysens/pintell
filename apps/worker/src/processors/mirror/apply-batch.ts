@@ -61,6 +61,7 @@ export async function applyBatch(
         waiting.push({ award: change.state.data, seq: change.seq });
       } else {
         outcome.applied += 1;
+        outcome.awards = true;
       }
     } else {
       await applyState(tx, change.state, change.seq, now, outcome);
@@ -69,6 +70,7 @@ export async function applyBatch(
   for (const { award, seq } of waiting) {
     if (await applyAward(tx, award)) {
       outcome.applied += 1;
+      outcome.awards = true;
     } else {
       outcome.conflicts.push(conflict('award', award.id, 'its notice is not stored', seq));
     }
@@ -198,6 +200,7 @@ async function applyDelete(
       break;
     case 'award':
       await tx.deleteAward(id);
+      outcome.awards = true;
       break;
     case 'fx_rate': {
       const key = fxRateKey(id);

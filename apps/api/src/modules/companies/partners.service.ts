@@ -107,9 +107,10 @@ export class PartnersService {
   ): Promise<PartnerSuggestion[]> {
     const candidates = await this.partners.candidates(scope, today, limit);
     const keys = candidates.map((candidate) => candidate.nameKey);
-    const [aggregates, evidence] = await Promise.all([
+    const [aggregates, evidence, spellings] = await Promise.all([
       this.companies.byKeys(keys),
       this.partners.evidence(scope, keys),
+      this.companies.keysOfFirms(keys),
     ]);
     const rows = await this.roster.rowsByKey(aggregates);
     const proofs = groupByKey(evidence);
@@ -124,7 +125,9 @@ export class PartnersService {
           company,
           sameCategoryWins: candidate.sameCategoryWins,
           sameCountryWins: candidate.sameCountryWins,
-          evidence: awards.map((award) => toCompanyAward(award, candidate.nameKey)),
+          evidence: awards.map((award) =>
+            toCompanyAward(award, spellings.get(candidate.nameKey) ?? [candidate.nameKey]),
+          ),
         },
       ];
     });

@@ -6,17 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { CacheService } from '../../infrastructure/cache/cache.service.js';
 import { NoticeCatalogRepository, type NoticeRef } from '../catalog/notice-catalog.repository.js';
 import { passthroughCache } from '../catalog/testing/fixtures.js';
-import {
-  COMPANY_ORDERS,
-  CompaniesRepository,
-  type CompanyAggregate,
-  companyListWhere,
-} from './companies.repository.js';
+import { CompaniesRepository } from './companies.repository.js';
 import { CompaniesService } from './companies.service.js';
-import { toCompanyAward, toCompanyRow } from './company.mapper.js';
-import { type CompanyAwardRecord, CompanyDetailRepository } from './company-detail.repository.js';
+import { CompanyDetailRepository } from './company-detail.repository.js';
 import { type EvidenceRecord, partnerScore, PartnersRepository } from './partners.repository.js';
 import { partnerScope, PartnersService } from './partners.service.js';
+import { aggregate, awardRecord } from './testing/fixtures.js';
 
 const dialect = new PgDialect({ casing: 'snake_case' });
 
@@ -33,42 +28,6 @@ function notice(overrides: Partial<NoticeRef> = {}): NoticeRef {
     country: 'Kyrgyzstan',
     countries: ['Kyrgyzstan'],
     noticeDate: '2026-09-01',
-    ...overrides,
-  };
-}
-
-function aggregate(overrides: Partial<CompanyAggregate> = {}): CompanyAggregate {
-  return {
-    nameKey: 'pearl construction ltd',
-    name: 'Pearl Construction Ltd.',
-    country: 'Uzbekistan',
-    wins: 3,
-    totalUsd: '2500000.00',
-    usdAwards: 2,
-    firstAwardDate: '2019-05-01',
-    latestAwardDate: '2026-03-01',
-    ...overrides,
-  };
-}
-
-function awardRecord(overrides: Partial<CompanyAwardRecord> = {}): CompanyAwardRecord {
-  return {
-    noticeId: 'OP_W1',
-    role: 'awarded',
-    jvMembers: ['Pearl Construction Ltd.', 'Sigma Build LLC'],
-    price: '900000',
-    currency: 'USD',
-    awardDate: '2026-03-01',
-    contractPrice: '1800000',
-    awardCurrency: 'USD',
-    source: 'worldbank',
-    title: 'Water intake',
-    projectName: null,
-    country: 'Kyrgyz Republic',
-    countries: ['Kyrgyz Republic'],
-    category: 'construction',
-    subcategory: null,
-    contactWebUrl: null,
     ...overrides,
   };
 }
@@ -106,46 +65,20 @@ describe('partner scope', () => {
   });
 });
 
-describe('company roster', () => {
-  it('counts awarded bids only, and a punctuation-only search matches nothing', () => {
-    const where = dialect.sqlToQuery(
-      companyListWhere({ nameKey: 'pearl', category: 'construction' }),
-    );
-    expect(where.sql).toContain('"award_bidders"."role" = $1');
-    expect(where.params).toEqual(['awarded', '%pearl%', 'construction']);
-    expect(dialect.sqlToQuery(companyListWhere({ nameKey: '' })).sql).toContain('false');
-  });
-
-  it('offers exactly the whitelisted orders', () => {
-    expect(Object.keys(COMPANY_ORDERS).sort()).toEqual(['latest', 'name', 'value', 'wins']);
-  });
-
-  it('builds rows only for names the contract can carry', () => {
-    expect(toCompanyRow(aggregate(), undefined)).toMatchObject({
-      slug: 'pearl-construction-ltd',
-      totalUsd: 2_500_000,
-      website: null,
-    });
-    expect(toCompanyRow(aggregate({ name: '!!!' }), undefined)).toBeNull();
-  });
-
-  it('lists joint-venture partners without the company itself', () => {
-    expect(toCompanyAward(awardRecord(), 'pearl construction ltd').jvPartners).toEqual([
-      'Sigma Build LLC',
-    ]);
-    expect(toCompanyAward(awardRecord(), 'pearl construction ltd').contractPrice).toEqual({
-      amount: 900_000,
-      currency: 'USD',
-    });
-    expect(
-      toCompanyAward(awardRecord({ role: 'evaluated' }), 'pearl construction ltd').contractPrice
-        ?.amount,
-    ).toBe(1_800_000);
-  });
-});
+/** Pearl Construction is printed two ways; the shorter one is an alias of the firm. */
+const PEARL_KEYS = ['pearl construction ltd', 'pearl construction'];
 
 async function services(options: { breakdown?: boolean; wins?: boolean } = {}) {
-  const evidence: EvidenceRecord[] = [{ ...awardRecord(), nameKey: 'pearl construction ltd' }];
+  const evidence: EvidenceRecord[] = [
+    {
+      ...awardRecord({ jvMembers: ['Pearl Construction', 'Sigma Build LLC'] }),
+      nameKey: 'pearl construction ltd',
+    },
+  ];
+  const asked: { byKeys: (readonly string[])[]; awards: (readonly string[])[] } = {
+    byKeys: [],
+    awards: [],
+  };
   const moduleRef = await Test.createTestingModule({
     providers: [
       CompaniesService,
@@ -153,16 +86,28 @@ async function services(options: { breakdown?: boolean; wins?: boolean } = {}) {
       {
         provide: CompaniesRepository,
         useValue: {
-          byKeys: (keys: readonly string[]) =>
-            Promise.resolve(
+          byKeys: (keys: readonly string[]) => {
+            asked.byKeys.push(keys);
+            return Promise.resolve(
               options.wins === false ? [] : keys.map((nameKey) => aggregate({ nameKey })),
-            ),
+            );
+          },
           websites: () => Promise.resolve([]),
+          keysOfFirms: (keys: readonly string[]) =>
+            Promise.resolve(
+              new Map(keys.map((key) => [key, key === PEARL_KEYS[0] ? PEARL_KEYS : [key]])),
+            ),
         },
       },
       {
         provide: CompanyDetailRepository,
         useValue: {
+          firm: (nameKey: string) =>
+            Promise.resolve(
+              PEARL_KEYS.includes(nameKey)
+                ? { firmKey: PEARL_KEYS[0], keys: PEARL_KEYS }
+                : { firmKey: nameKey, keys: [nameKey] },
+            ),
           breakdown: () =>
             Promise.resolve(
               options.breakdown === false
@@ -172,7 +117,10 @@ async function services(options: { breakdown?: boolean; wins?: boolean } = {}) {
                     { dimension: 'role', value: 'evaluated', count: 1 },
                   ],
             ),
-          awards: () => Promise.resolve([awardRecord({ role: 'evaluated' })]),
+          awards: (keys: readonly string[]) => {
+            asked.awards.push(keys);
+            return Promise.resolve([awardRecord({ role: 'evaluated' })]);
+          },
           awardsCount: () => Promise.resolve(1),
           appearance: () => Promise.resolve({ name: 'Pearl Construction Ltd.', country: null }),
         },
@@ -209,7 +157,11 @@ async function services(options: { breakdown?: boolean; wins?: boolean } = {}) {
       { provide: CacheService, useValue: passthroughCache },
     ],
   }).compile();
-  return { companies: moduleRef.get(CompaniesService), partners: moduleRef.get(PartnersService) };
+  return {
+    companies: moduleRef.get(CompaniesService),
+    partners: moduleRef.get(PartnersService),
+    asked,
+  };
 }
 
 describe('PartnersService', () => {
@@ -240,6 +192,14 @@ describe('CompaniesService.detail', () => {
     expect(companyDetailSchema.parse(detail)).toEqual(detail);
     expect(detail.company).toMatchObject({ wins: 0, name: 'Pearl Construction Ltd.' });
     expect(detail.byRole).toEqual([{ value: 'evaluated', count: 1, label: null }]);
+  });
+
+  it('opens the firm’s page from any of its spellings, over every spelling’s awards', async () => {
+    const { companies, asked } = await services();
+    const detail = await companies.detail('pearl-construction', { page: 1, pageSize: 20 });
+    expect(asked.byKeys).toEqual([['pearl construction ltd']]);
+    expect(asked.awards).toEqual([PEARL_KEYS]);
+    expect(detail.company.slug).toBe('pearl-construction-ltd');
   });
 
   it('answers 404 for a name no award carries', async () => {

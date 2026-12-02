@@ -27,6 +27,8 @@ export interface ApplyOutcome {
   readonly conflicts: Discrepancy[];
   sanctions: boolean;
   fxRates: boolean;
+  /** An award or its bidders changed: which spellings are one firm may have too. */
+  awards: boolean;
 }
 
 export function emptyOutcome(): ApplyOutcome {
@@ -41,6 +43,7 @@ export function emptyOutcome(): ApplyOutcome {
     conflicts: [],
     sanctions: false,
     fxRates: false,
+    awards: false,
   };
 }
 

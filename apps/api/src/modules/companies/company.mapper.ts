@@ -70,9 +70,13 @@ export function appearanceRow(slug: string, appearance: Appearance): CompanyRow 
 /**
  * One award the company appears on. An awarded bid carries its own price (a
  * multi-lot award prices each lot); other roles show the contract the award
- * was signed at.
+ * was signed at. `ownKeys` are every spelling of the company, so it is never
+ * listed as its own joint-venture partner.
  */
-export function toCompanyAward(record: CompanyAwardRecord, nameKey: string): CompanyAward {
+export function toCompanyAward(
+  record: CompanyAwardRecord,
+  ownKeys: readonly string[],
+): CompanyAward {
   const own =
     record.role === 'awarded'
       ? moneyOrNull(record.price, record.currency ?? record.awardCurrency)
@@ -91,7 +95,7 @@ export function toCompanyAward(record: CompanyAwardRecord, nameKey: string): Com
     awardDate: isoDateOrNull(record.awardDate),
     contractPrice: own ?? moneyOrNull(record.contractPrice, record.awardCurrency),
     jvPartners: record.jvMembers.filter(
-      (member) => member.trim() !== '' && companyNameKey(member) !== nameKey,
+      (member) => member.trim() !== '' && !ownKeys.includes(companyNameKey(member)),
     ),
     sourceUrl: noticeSourceUrl(record.source, record.noticeId, record.contactWebUrl),
   };

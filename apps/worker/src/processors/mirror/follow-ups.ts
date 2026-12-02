@@ -28,7 +28,8 @@ export interface EagerBudget {
  * `dispatchNoticeFollowUps` for the notices (instant digests, indexing,
  * extraction of new focus opportunities), the harvest's
  * `PublicDocumentFollowUps` for each newly readable document, a sanctions
- * re-screen and a score recompute after reference data moved, and the API's
+ * re-screen and a score recompute after reference data moved, the company
+ * firms rebuilt after awards moved (`merge-companies`), and the API's
  * tender caches retired (the `tenders` tag, as every sync does). Award parsing
  * and link discovery are the aggregator's now and are never planned. A step
  * that cannot be queued is reported, not thrown: the rows are committed, and
@@ -141,6 +142,11 @@ export class MirrorFollowUps {
     }
     if (outcome.sanctions) {
       await step('radar-sweep', () => this.jobs.enqueue('enrich', 'radar-sweep', {}, options));
+    }
+    if (outcome.awards) {
+      await step('merge-companies', () =>
+        this.jobs.enqueue('maintenance', 'merge-companies', {}, options),
+      );
     }
     if (outcome.fxRates) {
       await step('recompute-scores', () =>

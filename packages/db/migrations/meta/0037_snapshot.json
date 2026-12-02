@@ -1,5 +1,5 @@
 {
-  "id": "cf38e41a-10b9-4a9b-8808-b2ca3db6d8a1",
+  "id": "da8e8e99-afa2-4ef6-b2dc-91ea78c349c9",
   "prevId": "fcd9ddc1-a949-4f23-befa-b629092e83b4",
   "version": "7",
   "dialect": "postgresql",
@@ -1693,6 +1693,58 @@
         "award_bidders_position_non_negative": {
           "name": "award_bidders_position_non_negative",
           "value": "\"award_bidders\".\"position\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.company_aliases": {
+      "name": "company_aliases",
+      "schema": "",
+      "columns": {
+        "name_key": {
+          "name": "name_key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "firm_key": {
+          "name": "firm_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "computed_at": {
+          "name": "computed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "company_aliases_firm_key_idx": {
+          "name": "company_aliases_firm_key_idx",
+          "columns": [
+            {
+              "expression": "firm_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "company_aliases_not_self": {
+          "name": "company_aliases_not_self",
+          "value": "\"company_aliases\".\"name_key\" <> \"company_aliases\".\"firm_key\""
         }
       },
       "isRLSEnabled": false
@@ -7020,21 +7072,6 @@
         }
       },
       "indexes": {
-        "experts_identity_key_idx": {
-          "name": "experts_identity_key_idx",
-          "columns": [
-            {
-              "expression": "identity_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "experts_source_ref_key": {
           "name": "experts_source_ref_key",
           "columns": [
@@ -7134,7 +7171,15 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "experts_identity_key_key": {
+          "name": "experts_identity_key_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "identity_key"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "experts_source_with_ref": {

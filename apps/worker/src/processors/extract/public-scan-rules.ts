@@ -26,10 +26,13 @@ export const PUBLIC_SCANS_PER_SWEEP = 10;
 export const PUBLIC_SCAN_COPIES_PER_SWEEP = 5;
 /**
  * What a page is counted as before it is read, to rank a scan against the
- * texts beside it: about 3,000 characters (a nine-page Terms of Reference
- * held 27,000).
+ * texts beside it. Measured on the first eight public scans transcribed in
+ * production (2026-12-01): 1,834 characters a page over all their pages, a
+ * median of 2,516 a document. Set below the median: a scan ranked too high
+ * is transcribed, then falls behind the texts it was ranked over and lets
+ * one more scan in.
  */
-export const CHARS_PER_SCANNED_PAGE = 3_000;
+export const CHARS_PER_SCANNED_PAGE = 2_000;
 /** What every transcription failure's `last_error` holds between its reason and detail. */
 export const TRANSCRIPTION_FAILURE_INFIX = ': transcription: ';
 
@@ -60,15 +63,20 @@ export interface LinkedFile {
  */
 export type FileState = 'readable' | 'due' | 'waiting' | 'none';
 
+/** A public scan of any length: a long one is read as far as a text goes (`splitScan`). */
 function isScan(file: LinkedFile): boolean {
   return (
     file.status === 'no_text' &&
     file.format === 'pdf' &&
     file.hasTextLayer === false &&
     file.pageCount !== null &&
-    file.pageCount >= 1 &&
-    file.pageCount <= TRANSCRIPTION_LIMITS.maxDocumentPages
+    file.pageCount >= 1
   );
+}
+
+/** The pages of a scan that would be read: a long one only up to the limit. */
+function pagesRead(file: LinkedFile): number {
+  return Math.min(file.pageCount ?? 0, TRANSCRIPTION_LIMITS.maxDocumentPages);
 }
 
 export function fileState(file: LinkedFile, now: Date): FileState {
@@ -125,8 +133,7 @@ export function scansWorthReading(
     if (state === 'none' || rank === null) {
       return [];
     }
-    const size =
-      state === 'readable' ? file.textChars : (file.pageCount ?? 0) * CHARS_PER_SCANNED_PAGE;
+    const size = state === 'readable' ? file.textChars : pagesRead(file) * CHARS_PER_SCANNED_PAGE;
     return [{ file, state, rank, size }];
   });
   return ranked

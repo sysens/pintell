@@ -1,9 +1,8 @@
-import { TRANSCRIPTION_LIMITS } from '@pintell/ai/transcription';
 import { TRANSCRIPTION_QUEUED_PREFIX } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
 import { documents, isOpenOpportunity, noticeDocuments, notices } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, between, eq, exists, gt, inArray, isNull, like, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gt, gte, inArray, isNull, like, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { DATABASE } from '../../infra/tokens.js';
@@ -50,14 +49,14 @@ function inFlight(now: Date) {
   );
 }
 
-/** A public PDF with pages and no text layer, as short as a transcription reads. */
+/** A public PDF with pages and no text layer. */
 function publicScan() {
   return and(
     isNull(documents.ownerOrganizationId),
     eq(documents.status, 'no_text'),
     eq(documents.format, 'pdf'),
     eq(documents.hasTextLayer, false),
-    between(documents.pageCount, 1, TRANSCRIPTION_LIMITS.maxDocumentPages),
+    gte(documents.pageCount, 1),
   );
 }
 

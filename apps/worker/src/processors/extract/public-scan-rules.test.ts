@@ -62,8 +62,9 @@ describe('fileState', () => {
     expect(fileState(scan('a', { lastError: billed, nextAttemptAt: null }), NOW)).toBe('none');
   });
 
-  it('takes a scan only when a transcription can read it and its bytes can be had', () => {
-    expect(fileState(scan('a', { pageCount: 151 }), NOW)).toBe('none');
+  it('takes a scan of any length when a transcription can read it and its bytes can be had', () => {
+    // A long scan is read as far as a text goes: its first pages.
+    expect(fileState(scan('a', { pageCount: 400 }), NOW)).toBe('due');
     expect(fileState(scan('b', { pageCount: null }), NOW)).toBe('none');
     expect(fileState(scan('c', { hasTextLayer: null }), NOW)).toBe('none');
     expect(fileState(scan('d', { format: 'docx' }), NOW)).toBe('none');
@@ -84,8 +85,25 @@ describe('scansWorthReading', () => {
       scan('small-scan', { pageCount: 2 }),
       scan('esrs-scan', { kind: 'esrs', pageCount: 80 }),
     ];
-    // 12 pages count as 36,000 characters: the scan ranks between the two texts.
+    // 12 pages count as 24,000 characters: the scan ranks third, after the two texts.
     expect(scansWorthReading(files, NOW, RULES).map((file) => file.id)).toEqual(['tor-scan']);
+  });
+
+  it('counts a long scan only for the pages a transcription reads', () => {
+    // 400 pages are read as 150: 300,000 characters, behind a 350,000-character text.
+    const files = [
+      text('long-text', 350_000),
+      scan('long-scan', { pageCount: 400 }),
+      text('short', 10_000),
+      text('shorter', 9_000),
+    ];
+    expect(scansWorthReading(files, NOW, RULES).map((file) => file.id)).toEqual(['long-scan']);
+    expect(
+      scansWorthReading([...files, text('longer', 310_000)], NOW, RULES).map((file) => file.id),
+    ).toEqual(['long-scan']);
+    expect(
+      scansWorthReading([...files, text('a', 310_000), text('b', 305_000)], NOW, RULES),
+    ).toEqual([]);
   });
 
   it('counts a scan already on its way against the three', () => {

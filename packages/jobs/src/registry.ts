@@ -120,10 +120,18 @@ export const JOBS = {
     dedupe: (p) => [p.documentId],
   }),
   // extract
+  // A new document's read waits a few minutes for the documents that come
+  // with it (the worker queues it delayed): those join it, while a read
+  // someone asked for, or the sweep's, is never held behind it.
   'extract-notice': defineJob({
     queue: 'extract',
     payload: extractNoticePayload,
-    dedupe: (p) => [p.noticeId, p.layers.join('-'), p.force ? 'forced' : 'normal'],
+    dedupe: (p) => [
+      p.noticeId,
+      p.layers.join('-'),
+      p.force ? 'forced' : 'normal',
+      ...(p.reason === 'new_document' ? ['new-document'] : []),
+    ],
   }),
   'extract-pending': defineJob({
     queue: 'extract',

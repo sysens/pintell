@@ -17,6 +17,7 @@ import type { JobContext } from '../../runtime/handler.js';
 import { registration } from '../harvest/document-links.js';
 import { DocumentStore } from '../harvest/document-store.js';
 import { LinkStore } from '../harvest/link-store.js';
+import { NEW_DOCUMENT_SETTLE_MS } from '../harvest/public-document-follow-ups.js';
 import { documentReadScope } from '../shared/focus.js';
 import { CapturedDocumentStore, type SavedCapture } from './captured-files.js';
 import { ProjectStore } from './project-store.js';
@@ -169,7 +170,7 @@ export class ListingExtras {
       'extract',
       'extract-notice',
       [...noticeIds].map((noticeId) => ({ noticeId, layers, reason: 'new_document' as const })),
-      options,
+      { ...options, delayMs: NEW_DOCUMENT_SETTLE_MS },
     );
     queued.push('extract-notice');
     return queued;

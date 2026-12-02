@@ -99,7 +99,10 @@ export class PublicScanTranscription {
       return this.#fail(scan, 'file_missing', 'the stored file is gone', false, context);
     }
     // Bounded: a public file was stored under the harvest's size limit.
-    const split = await splitScan(new Uint8Array(await buffer(object.body)));
+    // A longer scan is read as far as its text could go: its first pages.
+    const split = await splitScan(new Uint8Array(await buffer(object.body)), {
+      firstPagesOnly: true,
+    });
     if (split.kind === 'failed') {
       return this.#fail(scan, split.code, split.detail, false, context);
     }

@@ -45,19 +45,28 @@ export type ScanSplit =
 
 /**
  * The file cut into requests of `TRANSCRIPTION_LIMITS.pagesPerRequest` pages,
- * on an isolated thread. A file that does not open, or is longer than a
- * transcription reads, is refused as a whole: it is never read in part.
+ * on an isolated thread. A file that does not open is refused. One longer
+ * than `TRANSCRIPTION_LIMITS.maxDocumentPages` is refused too, unless
+ * `firstPagesOnly`: then its first pages are cut and the rest left unread,
+ * as the text extractor stops a long text at its cap (`DEFAULT_MAX_TEXT_CHARS`,
+ * which that many pages already fill). `pageCount` is always the whole file's.
  */
-export async function splitScan(bytes: Uint8Array): Promise<ScanSplit> {
+export async function splitScan(
+  bytes: Uint8Array,
+  options: { readonly firstPagesOnly?: boolean } = {},
+): Promise<ScanSplit> {
+  const { maxDocumentPages, pagesPerRequest } = TRANSCRIPTION_LIMITS;
   const split = await splitPdfIsolated(
     bytes,
-    { pagesPerPart: TRANSCRIPTION_LIMITS.pagesPerRequest },
+    options.firstPagesOnly === true
+      ? { pagesPerPart: pagesPerRequest, firstPages: maxDocumentPages }
+      : { pagesPerPart: pagesPerRequest },
     { transfer: true },
   );
   if (split.kind === 'failed') {
     return { kind: 'failed', code: 'unsupported_document', detail: `split: ${split.detail}` };
   }
-  if (split.pageCount > TRANSCRIPTION_LIMITS.maxDocumentPages) {
+  if (split.pageCount > maxDocumentPages && options.firstPagesOnly !== true) {
     const detail = `${String(split.pageCount)} pages, more than a transcription reads`;
     return { kind: 'failed', code: 'unsupported_document', detail };
   }

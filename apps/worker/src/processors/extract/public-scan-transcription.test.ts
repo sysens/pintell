@@ -12,6 +12,7 @@ import {
   testContext,
   testSettings,
 } from '../../testing/fakes.js';
+import { NEW_DOCUMENT_SETTLE_MS } from '../harvest/public-document-follow-ups.js';
 import type { DocumentReadScope } from '../shared/focus.js';
 import { MemorySpendLedger } from './__fixtures__/memory-spend-ledger.js';
 import {
@@ -50,6 +51,8 @@ function setup(
     readonly settledUsd?: number;
     /** Notices that still wait on another of their scans. */
     readonly awaiting?: readonly string[];
+    readonly pages?: number;
+    readonly dailyUsd?: number;
   } = {},
 ) {
   const scans = new MemoryScans(options.scan ?? publicScan());
@@ -60,7 +63,7 @@ function setup(
       return Promise.resolve([...(options.linking ?? ['OP-1', 'OP-2'])]);
     },
   };
-  const pdf = blankPdf(2);
+  const pdf = blankPdf(options.pages ?? 2);
   const objects = {
     getObjectStream: (): Promise<ObjectStream | null> =>
       Promise.resolve({
@@ -72,7 +75,8 @@ function setup(
   const ledger = new MemorySpendLedger();
   ledger.settled = { todayUsd: options.settledUsd ?? 0, monthUsd: options.settledUsd ?? 0 };
   const clock = new FixedClock(NOW);
-  const spend = new SpendGuard(ledger, { dailyUsd: 5, monthlyUsd: 50 }, 'claude-opus-5', clock);
+  const caps = { dailyUsd: options.dailyUsd ?? 5, monthlyUsd: 50 };
+  const spend = new SpendGuard(ledger, caps, 'claude-opus-5', clock);
   const transcriber =
     options.transcriber === undefined
       ? new ScriptedTranscriber(transcription())
@@ -119,6 +123,25 @@ describe('PublicScanTranscription', () => {
       { noticeId: 'OP-1', layers: ['L1', 'L2', 'L3'], reason: 'new_document' },
       { noticeId: 'OP-2', layers: ['L1', 'L2', 'L3'], reason: 'new_document' },
     ]);
+    // Read a few minutes later, with whatever else arrives meanwhile.
+    expect(jobs.named('extract-notice')[0]?.options).toMatchObject({
+      delayMs: NEW_DOCUMENT_SETTLE_MS,
+    });
+  });
+
+  it('reads a scan longer than a transcription reads as far as its text could go', async () => {
+    const transcriber = new ScriptedTranscriber(transcription());
+    // 150 pages hold about $13 at Opus 5's price: more than the default test ceiling.
+    const { service, scans } = setup({ pages: 152, transcriber, dailyUsd: 40 });
+    await expect(
+      service.transcribe(publicScan({ pageCount: 152 }), context),
+    ).resolves.toMatchObject({ status: 'transcribed', pages: 152 });
+    const batches = transcriber.batches[0] ?? [];
+    expect(batches).toHaveLength(15);
+    expect(batches.at(-1)).toMatchObject({ firstPage: 141, pageCount: 10 });
+    // The pages past the limit are named as not read, never filled in.
+    expect(scans.saved?.transcription.missingPages).toEqual(expect.arrayContaining([151, 152]));
+    expect(scans.saved?.note).toContain('of 152 not read');
   });
 
   it('leaves a notice that waits on another of its scans to that scan', async () => {

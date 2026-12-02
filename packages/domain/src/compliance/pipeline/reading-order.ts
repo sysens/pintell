@@ -20,12 +20,14 @@ export function namesQualificationCriteria(names: readonly (string | null | unde
 }
 
 /**
- * Slots of a reading the documents named as qualification criteria take
- * first. Not every slot: a tender that publishes the criteria in two
- * languages and two revisions must still leave room for its Terms of
- * Reference, which name the key experts.
+ * Documents named as the qualification criteria a reading takes besides its
+ * `max`: the longest such (the fullest copy, as for any document). They are
+ * short (9k–16k characters on EBRD), so reading one costs little, and it takes
+ * no slot from the Terms of Reference and annexes that name the key experts.
+ * Taking a slot instead (2026-12-02) cost two of nine EBRD notices an annex.
+ * Another copy (a second language, a revision) competes as any document.
  */
-export const QUALIFICATION_CRITERIA_SLOTS = 2;
+export const QUALIFICATION_CRITERIA_EXTRA = 1;
 
 export interface ReadingCandidate {
   readonly id: string;
@@ -38,10 +40,10 @@ export interface ReadingCandidate {
 }
 
 /**
- * The candidates a reading of at most `max` documents takes, best first: up
- * to `QUALIFICATION_CRITERIA_SLOTS` named as qualification criteria, then the
- * rest by kind, then length (borrowers re-upload a file and the shorter copy
- * is normally the truncated parse), then id. Length alone chose the longest
+ * The candidates a reading takes, best first: the document named as the
+ * qualification criteria (`QUALIFICATION_CRITERIA_EXTRA`, besides `max`), then
+ * at most `max` more by kind, then length (borrowers re-upload a file and the
+ * shorter copy is normally the truncated parse), then id. Length alone chose the longest
  * annexes of an EBRD tender (drawings, specifications, an impact assessment,
  * 100k–400k characters each) over its 12k-character Section IV
  * (2026-12-02: three of twelve focus notices read for $2–6 each and none of
@@ -56,8 +58,8 @@ export function readingOrder<C extends ReadingCandidate>(
   );
   const criteria = ordered
     .filter((candidate) => candidate.qualificationCriteria)
-    .slice(0, QUALIFICATION_CRITERIA_SLOTS);
+    .slice(0, QUALIFICATION_CRITERIA_EXTRA);
   const first = new Set(criteria);
-  const all = [...criteria, ...ordered.filter((candidate) => !first.has(candidate))];
-  return { selected: all.slice(0, max), skipped: all.slice(max) };
+  const rest = ordered.filter((candidate) => !first.has(candidate));
+  return { selected: [...criteria, ...rest.slice(0, max)], skipped: rest.slice(max) };
 }

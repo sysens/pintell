@@ -172,6 +172,35 @@ describe('L3 over documents', () => {
       true,
     ]);
   });
+
+  it('reads the qualification criteria besides the three, and no other fourth', async () => {
+    const doc = (id: string, kind: ExtractionDocument['kind'], qualificationCriteria = false) => ({
+      id,
+      kind,
+      url: `https://example.org/${id}`,
+      text: 'The Bidder shall have a minimum of three (3) key experts.',
+      qualificationCriteria,
+    });
+    const l3 = scripted(layerResult({}));
+    await runExtraction({
+      layers: ['L3'],
+      noticeBody: NOTICE_BODY,
+      documents: [
+        doc('annex-a', 'tor'),
+        doc('annex-b', 'tor'),
+        doc('annex-c', 'tor'),
+        doc('annex-d', 'tor'),
+        doc('criteria', 'rfp_section', true),
+      ],
+      runners: { L3: l3.run },
+    });
+    expect(l3.calls.map((call) => call.document?.id).sort()).toEqual([
+      'annex-a',
+      'annex-b',
+      'annex-c',
+      'criteria',
+    ]);
+  });
 });
 
 describe('mergeLayerResults', () => {

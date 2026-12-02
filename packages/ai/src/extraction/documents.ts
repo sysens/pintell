@@ -165,8 +165,8 @@ export interface NoticeDocumentSelection {
 }
 
 /**
- * The documents of one notice L3 should read, best first (`readingOrder`): up
- * to two named as the qualification criteria, then by kind
+ * The documents of one notice L3 should read, best first (`readingOrder`): the
+ * one named as the qualification criteria, besides `maxDocuments`, then by kind
  * (`complianceDocumentRank`, the order extraction reads them in), then by
  * length, then by id so the choice is reproducible.
  */

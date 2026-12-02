@@ -5,13 +5,14 @@ import {
   type EstablishedSeeds,
   type ExtractionDocument,
   establishedSeeds,
+  namesQualificationCriteria,
 } from '@pintell/domain/compliance';
 import { canonical } from '@pintell/domain/text';
 
 import type { KeyRow, LinkedDocument } from './extraction-store.js';
 
 export interface DocumentChoice {
-  /** At most three, best first, with canonical text — what L3 may read. */
+  /** At most three and the qualification criteria, best first, with canonical text — what L3 may read. */
   readonly documents: ExtractionDocument[];
   /** Linked documents the harvester's verdict rules out (not fetched, a scan, a cover page). */
   readonly refused: number;
@@ -44,6 +45,8 @@ export function chooseDocuments(
       // A captured file has no URL; its id is as stable an order key.
       url: urls.get(document.id) ?? document.id,
       text: document.text,
+      // Read besides the three (`readingOrder`), so the run does not cut it.
+      qualificationCriteria: namesQualificationCriteria(document.names ?? []),
     })),
     refused: selection.refused.length,
     overCap: selection.skipped.length,

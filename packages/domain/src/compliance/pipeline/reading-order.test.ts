@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   namesQualificationCriteria,
-  QUALIFICATION_CRITERIA_SLOTS,
+  QUALIFICATION_CRITERIA_EXTRA,
   readingOrder,
 } from './reading-order.js';
 
@@ -42,7 +42,7 @@ describe('readingOrder', () => {
     qualificationCriteria,
   });
 
-  it('reads the qualification criteria before the longest annexes (EBRD-48004099, 2026-12-02)', () => {
+  it('reads the qualification criteria besides the three longest (EBRD-48004099, 2026-12-02)', () => {
     const { selected, skipped } = readingOrder(
       [
         doc('mechanical-specification', 162_567),
@@ -57,26 +57,35 @@ describe('readingOrder', () => {
       'criteria',
       'mechanical-specification',
       'construction-specification',
+      'electrical-specification',
     ]);
-    expect(skipped.map((entry) => entry.id)).toEqual(['electrical-specification', 'requirements']);
+    expect(skipped.map((entry) => entry.id)).toEqual(['requirements']);
   });
 
-  it('leaves a slot for the rest when the criteria come in many copies', () => {
-    const { selected } = readingOrder(
+  it('reads one copy of the criteria besides; another copy takes no slot from the experts', () => {
+    const { selected, skipped } = readingOrder(
       [
-        doc('criteria-ru', 12_868, true),
-        doc('criteria-en', 12_500, true),
-        doc('criteria-rev01', 11_000, true),
-        doc('terms-of-reference', 40_000),
+        doc('criteria-ru', 9_863, true),
+        doc('criteria-en', 8_868, true),
+        doc('requirements-ru', 58_481),
+        doc('requirements-en', 54_114),
+        doc('annex', 32_798),
       ],
       3,
     );
-    expect(QUALIFICATION_CRITERIA_SLOTS).toBe(2);
+    expect(QUALIFICATION_CRITERIA_EXTRA).toBe(1);
     expect(selected.map((entry) => entry.id)).toEqual([
       'criteria-ru',
-      'criteria-en',
-      'terms-of-reference',
+      'requirements-ru',
+      'requirements-en',
+      'annex',
     ]);
+    expect(skipped.map((entry) => entry.id)).toEqual(['criteria-en']);
+  });
+
+  it('reads no more than the cap when nothing is named as the criteria', () => {
+    const { selected } = readingOrder([doc('a', 3), doc('b', 2), doc('c', 1)], 2);
+    expect(selected.map((entry) => entry.id)).toEqual(['a', 'b']);
   });
 
   it('keeps kind, then length, then id among the rest', () => {

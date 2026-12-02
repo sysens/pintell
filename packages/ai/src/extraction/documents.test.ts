@@ -209,7 +209,7 @@ describe('which documents are read', () => {
     expect(selection.refused).toEqual([{ id: 'scan', refusal: 'no_text_layer' }]);
   });
 
-  it('reads a document named as the qualification criteria before longer annexes', () => {
+  it('reads a document named as the qualification criteria besides the three longest', () => {
     const selection = selectNoticeDocuments([
       {
         ...doc('specification', 'tor', QUALIFICATION_SECTION.repeat(9)),
@@ -232,7 +232,8 @@ describe('which documents are read', () => {
       'criteria',
       'specification',
       'drawings',
+      'requirements',
     ]);
-    expect(selection.skipped).toEqual(['requirements']);
+    expect(selection.skipped).toEqual([]);
   });
 });

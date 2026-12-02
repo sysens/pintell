@@ -1,10 +1,56 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  languageCopy,
   namesQualificationCriteria,
   QUALIFICATION_CRITERIA_EXTRA,
   readingOrder,
 } from './reading-order.js';
+
+describe('languageCopy', () => {
+  const key = (name: string) => languageCopy([null, name]);
+
+  it('gives the Russian and English copies of a document one key (EBRD, 2026-12-02)', () => {
+    for (const [russian, english] of [
+      ['VI - Requirements (RU).docx', 'VI - Requirements (EN).docx'],
+      [
+        'Section VI Requirements_Talas_WWTP_rus.docx',
+        'Section VI Requirements_Talas_WWTP_eng.docx',
+      ],
+      [
+        'VI - Requirements - RUS (final) 2026-11-09.docx',
+        'VI - Requirements - ENG (final) 2026-11-09.docx',
+      ],
+      ['VI - Requirements (W) RUS 2026-11-06.docx', 'VI - Requirements (W) ENG 2026-11-06.docx'],
+      ['56504_C2_VI - Requirements (C)_R_v1.0.docx', '56504_C2_VI - Requirements (C)_v1.0.docx'],
+      [
+        'IV - Eligibility and Qualification Criteria (W) - R.docx',
+        'IV - Eligibility and Qualification Criteria (W).docx',
+      ],
+      [
+        'Annexes_rus_eng_TS_Part 3_Mechanical Works_RU.docx',
+        'Annexes_rus_eng_TS_Part 3_Mechanical Works_EN.docx',
+      ],
+    ] as const) {
+      expect(key(russian)?.key).toBe(key(english)?.key);
+      expect(key(russian)?.marked).toBe(true);
+    }
+  });
+
+  it('keeps apart files a mark does not join, and reads the file name over the title', () => {
+    expect(key('IV - Criteria (C) - E SO Superv.docx')?.key).not.toBe(
+      key('IV - Criteria (C) - F SO Superv.docx')?.key,
+    );
+    expect(key('Part 3_chlorination building-1.pdf')?.key).not.toBe(
+      key('Part 3_chlorination building-2.pdf')?.key,
+    );
+    expect(key('Terms of Reference.pdf')).toEqual({ key: 'terms of reference', marked: false });
+    expect(languageCopy(['Section VI Requirements_Annex_.zip', 'TS_Part 3_RU.docx'])?.key).toBe(
+      'ts part 3',
+    );
+    expect(languageCopy([null, '  '])).toBeNull();
+  });
+});
 
 describe('namesQualificationCriteria', () => {
   it('knows the qualification criteria by the names banks give them', () => {
@@ -94,5 +140,32 @@ describe('readingOrder', () => {
       4,
     );
     expect(selected.map((entry) => entry.id)).toEqual(['long', 'a', 'b', 'template']);
+  });
+
+  it('reads one language copy of a document, and gives the freed slot to the next', () => {
+    const copy = (name: string) => languageCopy([null, name]);
+    const { selected, skipped } = readingOrder(
+      [
+        { ...doc('requirements-ru', 153_772), copy: copy('VI - Requirements (RU).docx') },
+        { ...doc('requirements-en', 145_994), copy: copy('VI - Requirements (EN).docx') },
+        { ...doc('drawings', 335_248), copy: copy('VI - Requirements - Part 3 Drawings.pdf') },
+        { ...doc('annex', 40_000), copy: copy('Annex 4.docx') },
+      ],
+      3,
+    );
+    expect(selected.map((entry) => entry.id)).toEqual(['drawings', 'requirements-ru', 'annex']);
+    expect(skipped.map((entry) => entry.id)).toEqual(['requirements-en']);
+  });
+
+  it('never takes two files of one plain name for copies', () => {
+    const plain = languageCopy([null, 'Specification.pdf']);
+    const { selected } = readingOrder(
+      [
+        { ...doc('lot-1', 20), copy: plain },
+        { ...doc('lot-2', 10), copy: plain },
+      ],
+      3,
+    );
+    expect(selected.map((entry) => entry.id)).toEqual(['lot-1', 'lot-2']);
   });
 });

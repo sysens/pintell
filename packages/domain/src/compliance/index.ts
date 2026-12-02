@@ -135,6 +135,8 @@ export {
   type LayerSelection,
 } from './pipeline/layers.js';
 export {
+  languageCopy,
+  type LanguageCopy,
   namesQualificationCriteria,
   QUALIFICATION_CRITERIA_EXTRA,
   type ReadingCandidate,

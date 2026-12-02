@@ -236,4 +236,20 @@ describe('which documents are read', () => {
     ]);
     expect(selection.skipped).toEqual([]);
   });
+
+  it('reads a document once, though it is linked in Russian and in English', () => {
+    const selection = selectNoticeDocuments([
+      {
+        ...doc('ru', 'tor', QUALIFICATION_SECTION.repeat(3)),
+        names: [null, 'VI - Requirements (W) RUS.docx'],
+      },
+      {
+        ...doc('en', 'tor', QUALIFICATION_SECTION.repeat(3)),
+        names: [null, 'VI - Requirements (W) ENG.docx'],
+      },
+      { ...doc('annex', 'tor', QUALIFICATION_SECTION), names: [null, 'Annex 1.docx'] },
+    ]);
+    expect(selection.selected.map((document) => document.id)).toEqual(['en', 'annex']);
+    expect(selection.skipped).toEqual(['ru']);
+  });
 });

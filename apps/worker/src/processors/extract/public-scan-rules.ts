@@ -9,6 +9,7 @@ import {
 import {
   complianceDocumentRank,
   type ComplianceDocumentRules,
+  languageCopy,
   namesQualificationCriteria,
   readingOrder,
 } from '@pintell/domain/compliance';
@@ -143,7 +144,8 @@ export function scansWorthReading(
     }
     const size = state === 'readable' ? file.textChars : pagesRead(file) * CHARS_PER_SCANNED_PAGE;
     const qualificationCriteria = namesQualificationCriteria(file.names ?? []);
-    return [{ file, state, id: file.id, rank, size, qualificationCriteria }];
+    const copy = languageCopy(file.names ?? []);
+    return [{ file, state, id: file.id, rank, size, qualificationCriteria, copy }];
   });
   return readingOrder(ranked, MAX_DOCUMENTS_PER_NOTICE)
     .selected.filter((entry) => entry.state === 'due')

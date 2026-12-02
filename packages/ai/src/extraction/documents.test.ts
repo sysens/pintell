@@ -208,4 +208,31 @@ describe('which documents are read', () => {
     expect(selection.skipped).toEqual(['other']);
     expect(selection.refused).toEqual([{ id: 'scan', refusal: 'no_text_layer' }]);
   });
+
+  it('reads a document named as the qualification criteria before longer annexes', () => {
+    const selection = selectNoticeDocuments([
+      {
+        ...doc('specification', 'tor', QUALIFICATION_SECTION.repeat(9)),
+        names: ['Annex.zip', 'TS_Part 3_Mechanical Works.docx'],
+      },
+      {
+        ...doc('drawings', 'tor', QUALIFICATION_SECTION.repeat(8)),
+        names: ['VI - Requirements - Part 3 Drawings.pdf', null],
+      },
+      {
+        ...doc('requirements', 'tor', QUALIFICATION_SECTION.repeat(7)),
+        names: ['VI - Requirements.docx', null],
+      },
+      {
+        ...doc('criteria', 'rfp_section', QUALIFICATION_SECTION),
+        names: [null, 'IV - Eligibility and Qualification Criteria (W).docx'],
+      },
+    ]);
+    expect(selection.selected.map((document) => document.id)).toEqual([
+      'criteria',
+      'specification',
+      'drawings',
+    ]);
+    expect(selection.skipped).toEqual(['requirements']);
+  });
 });

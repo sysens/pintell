@@ -6,7 +6,12 @@ import {
   type DocumentStatus,
   TRANSCRIPTION_QUEUED_PREFIX,
 } from '@pintell/contracts';
-import { complianceDocumentRank, type ComplianceDocumentRules } from '@pintell/domain/compliance';
+import {
+  complianceDocumentRank,
+  type ComplianceDocumentRules,
+  namesQualificationCriteria,
+  readingOrder,
+} from '@pintell/domain/compliance';
 
 import { isUsableDocument } from './extraction-store.js';
 
@@ -48,6 +53,8 @@ export interface LinkedFile {
   readonly mirrored: boolean;
   readonly lastError: string | null;
   readonly lastAttemptAt: Date | null;
+  /** Its title and file name: one naming the qualification criteria is read first. */
+  readonly names?: readonly (string | null)[];
   readonly nextAttemptAt: Date | null;
 }
 
@@ -108,7 +115,8 @@ export interface ScanChoice {
 
 /**
  * The scans a notice's reading would take if they had their text: ranked as
- * L3 ranks documents (`selectNoticeDocuments`: kind, then length), a scan
+ * L3 ranks documents (`readingOrder`: the qualification criteria first, then
+ * kind, then length), a scan
  * counted at `CHARS_PER_SCANNED_PAGE` a page against the texts already
  * readable and the scans already on their way, at most
  * `MAX_DOCUMENTS_PER_NOTICE` of them. A scan the reading would leave out,
@@ -127,12 +135,11 @@ export function scansWorthReading(
     }
     const size =
       state === 'readable' ? file.textChars : (file.pageCount ?? 0) * CHARS_PER_SCANNED_PAGE;
-    return [{ file, state, rank, size }];
+    const qualificationCriteria = namesQualificationCriteria(file.names ?? []);
+    return [{ file, state, id: file.id, rank, size, qualificationCriteria }];
   });
-  return ranked
-    .sort((a, b) => a.rank - b.rank || b.size - a.size || a.file.id.localeCompare(b.file.id))
-    .slice(0, MAX_DOCUMENTS_PER_NOTICE)
-    .filter((entry) => entry.state === 'due')
+  return readingOrder(ranked, MAX_DOCUMENTS_PER_NOTICE)
+    .selected.filter((entry) => entry.state === 'due')
     .map((entry) => entry.file);
 }
 

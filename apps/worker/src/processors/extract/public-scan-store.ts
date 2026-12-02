@@ -109,6 +109,8 @@ export class DrizzlePublicScanStore extends PublicScanStore {
         lastError: documents.lastError,
         lastAttemptAt: documents.lastAttemptAt,
         nextAttemptAt: documents.nextAttemptAt,
+        title: documents.title,
+        filename: documents.filename,
       })
       .from(noticeDocuments)
       .innerJoin(documents, eq(documents.id, noticeDocuments.documentId))
@@ -122,9 +124,9 @@ export class DrizzlePublicScanStore extends PublicScanStore {
         ),
       );
     const files = new Map<string, LinkedFile[]>();
-    for (const { noticeId, linkKind, documentKind, ...file } of rows) {
+    for (const { noticeId, linkKind, documentKind, title, filename, ...file } of rows) {
       const linked = files.get(noticeId) ?? [];
-      linked.push({ ...file, kind: kindOf(linkKind, documentKind) });
+      linked.push({ ...file, kind: kindOf(linkKind, documentKind), names: [title, filename] });
       files.set(noticeId, linked);
     }
     return open.map((notice) => ({ ...notice, files: files.get(notice.noticeId) ?? [] }));

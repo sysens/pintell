@@ -134,6 +134,12 @@ export {
   isTermsDocument,
   type LayerSelection,
 } from './pipeline/layers.js';
+export {
+  namesQualificationCriteria,
+  QUALIFICATION_CRITERIA_SLOTS,
+  type ReadingCandidate,
+  readingOrder,
+} from './pipeline/reading-order.js';
 export type {
   AcceptedItem,
   AcceptedRequirement,

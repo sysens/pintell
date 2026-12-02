@@ -117,6 +117,20 @@ describe('scansWorthReading', () => {
     expect(scansWorthReading(files, NOW, RULES).map((file) => file.id)).toEqual(['due']);
   });
 
+  it('transcribes a scan named as the qualification criteria, however long the texts beside it', () => {
+    const files = [
+      text('specification', 160_000),
+      text('drawings', 150_000),
+      text('requirements', 140_000),
+      scan('criteria', {
+        kind: 'rfp_section',
+        pageCount: 4,
+        names: ['IV - Eligibility and Qualification Criteria.pdf', null],
+      }),
+    ];
+    expect(scansWorthReading(files, NOW, RULES).map((file) => file.id)).toEqual(['criteria']);
+  });
+
   it('leaves out a kind the reading never takes', () => {
     const files = [scan('rfp', { kind: 'rfp_section' })];
     expect(scansWorthReading(files, NOW, { rfpInTor: false })).toEqual([]);

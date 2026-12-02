@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { entityIdSchema, jobPayload, syncTriggerSchema } from './common.js';
+import { batchLimit, entityIdSchema, jobPayload, syncTriggerSchema } from './common.js';
 
 /**
  * World Bank notices sync. Without filters the worker walks the focus
@@ -80,6 +80,22 @@ export const refreshSourceLogosPayload = jobPayload({});
 /** ECB reference rates for one business day (R8); the latest published day when absent. */
 export const refreshFxPayload = jobPayload({
   date: z.iso.date().optional(),
+});
+
+/**
+ * Historical rates for the dates the radar converts award prices on
+ * (docs/RADAR.md, "Data"): every day a World Bank award or its estimate is
+ * priced in a currency other than the US dollar. An operator's one-off, run
+ * as a chain of batches over those days in date order; `afterDate` resumes
+ * one, and only rows `fx_rates` lacks are added.
+ */
+export const backfillFxPayload = jobPayload({
+  /** Only days after this one (`YYYY-MM-DD`); the earliest first when absent. */
+  afterDate: z.iso.date().optional(),
+  /** Days per batch: each may cost one Central Bank request, a second apart. */
+  limit: batchLimit(100, 1000),
+  /** Queue the next batch from this one's last day until no day is left. */
+  continueUntilDone: z.boolean().default(false),
 });
 
 /** Reload the published debarment lists (M3 §5); every organization is screened again after. */

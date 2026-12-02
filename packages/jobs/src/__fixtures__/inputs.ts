@@ -66,6 +66,7 @@ export const VALID_INPUTS: { readonly [Name in JobName]: JobInput<Name> } = {
   'screen-organizations': {},
   'reclaim-token-reservations': {},
   'merge-companies': {},
+  'backfill-fx': { afterDate: '2015-03-02', limit: 50, continueUntilDone: true },
   'radar-project': { projectId: 'P162263' },
   'radar-notices': { noticeIds: ['OP00477947'] },
   'radar-sweep': {},

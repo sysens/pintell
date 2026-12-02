@@ -22,13 +22,8 @@ import { DrizzleNoticeStore, NoticeStore } from './notice-store.js';
 import { NoticeWriter } from './notice-writer.js';
 import { DrizzlePartitionStore, PartitionStore } from './partition-store.js';
 import { DrizzleProjectStore, ProjectStore } from './project-store.js';
-import {
-  DrizzleFxRateStore,
-  EcbRatesFeed,
-  FxRateStore,
-  RatesFeed,
-  RefreshFxHandler,
-} from './refresh-fx.handler.js';
+import { HttpRatesFeed, RatesFeed } from './rates-feed.js';
+import { DrizzleFxRateStore, FxRateStore, RefreshFxHandler } from './refresh-fx.handler.js';
 import {
   DrizzleSanctionsStore,
   HttpSanctionsFeed,
@@ -97,7 +92,7 @@ export class IngestProcessor implements QueueProcessor {
     // are written into the same tables the harvest keeps.
     { provide: DocumentStore, useClass: DrizzleDocumentStore },
     { provide: LinkStore, useClass: DrizzleLinkStore },
-    { provide: RatesFeed, useClass: EcbRatesFeed },
+    { provide: RatesFeed, useClass: HttpRatesFeed },
     { provide: FxRateStore, useClass: DrizzleFxRateStore },
     { provide: SourceLogoStore, useClass: DrizzleSourceLogoStore },
     { provide: SanctionsFeed, useClass: HttpSanctionsFeed },

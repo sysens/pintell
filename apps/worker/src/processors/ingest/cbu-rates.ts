@@ -19,6 +19,26 @@ import { divideDecimal, type UsdRate } from './ecb-rates.js';
  */
 export const CBU_DAILY_URL = 'https://cbu.uz/uz/arkhiv-kursov-valyut/json/';
 export const CBU_SOURCE = 'CBU';
+/**
+ * A currency the ECB quoted this recently is the ECB's; the Central Bank
+ * fills only the rest (the ECB stopped quoting RUB in March 2022).
+ */
+export const REFERENCE_WINDOW_DAYS = 14;
+
+/**
+ * Every currency's rate in effect on `date` (`YYYY-MM-DD`), in the daily
+ * feed's shape. Each row carries the day the Bank set it: a weekend or a day
+ * the rate was not reset answers with an earlier date (verified 2026-12-02:
+ * 2025-03-01 answers 28.02.2025, 2016-06-15 answers 14.06.2016). The Bank
+ * quotes the region's currencies only from September 2017 (KGS, KZT, TJS)
+ * and May 2018 (AMD, AZN, MDL); before that the soum and some twenty others.
+ */
+export function cbuArchiveUrl(date: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new RangeError(`not a date: ${date}`);
+  }
+  return `${CBU_DAILY_URL}all/${date}/`;
+}
 
 /** The feed was not what the Central Bank publishes; nothing from it is stored. */
 export class CbuFormatError extends Error {

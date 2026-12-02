@@ -143,11 +143,12 @@ export async function readFxRates(db: Database, currencies: readonly string[]): 
 
 /**
  * US dollars per unit nearest `date`: the latest rate on or before it, else
- * the earliest after it, with the day it is for. The stored rates start in
- * August 2026, so an older award gets a later rate: the US$ 100k and 1m
- * thresholds are orders of magnitude a year's drift does not move, and the
- * checks that compare prices a few per cent apart refuse a rate that far
- * from the award (domain radar/fx.ts).
+ * the earliest after it, with the day it is for. Daily rates start in August
+ * 2026 and earlier ones exist only where `backfill-fx` added them, so an
+ * older award may get a later rate: the US$ 100k and 1m thresholds are
+ * orders of magnitude a year's drift does not move, and the checks that
+ * compare prices a few per cent apart refuse a rate that far from the award
+ * (domain radar/fx.ts).
  */
 export function usdRateFrom(
   rows: readonly FxRow[],

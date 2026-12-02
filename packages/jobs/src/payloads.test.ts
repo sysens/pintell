@@ -120,6 +120,9 @@ describe('job payload schemas', () => {
     expect(accepts('sync-project', { projectId: 'P12 3456' })).toBe(false);
     expect(accepts('refresh-fx', { date: '2026-13-01' })).toBe(false);
     expect(accepts('refresh-fx', {})).toBe(true);
+    expect(accepts('backfill-fx', {})).toBe(true);
+    expect(accepts('backfill-fx', { afterDate: '2015-02-30' })).toBe(false);
+    expect(accepts('backfill-fx', { limit: 1001 })).toBe(false);
     expect(accepts('parse-awards', { reparseOlderThanVersion: 3 })).toBe(true);
     expect(accepts('parse-awards', { reparseOlderThanVersion: 0 })).toBe(false);
   });

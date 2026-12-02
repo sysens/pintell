@@ -209,7 +209,10 @@ schema under the measured limit, so a field added to one fails there and not in 
   for it, and a line at a page's edge that holds nothing but that page's own number is taken out
   besides), so a sentence that runs on to the next page reads on in the text and in its quotes.
   Charged to the organization's monthly tokens: the worst case is reserved before the first
-  request, the real usage settled after the last; the calls are logged as `transcription`. A page
+  request, the real usage settled after the last; the calls are logged as `transcription`. A scan
+  the same organization uploaded before (the same `documents.sha256`), transcribed whole with the
+  current prompt version, is not transcribed again: its text and record are copied over with no
+  request and no charge (`ScanStore.earlierTranscription`; the copy's record shows 0 tokens). A page
   no answer gave is marked in the text, listed in the record and named in `last_error`
   (`transcription_gaps: …`), never filled in. Then it queues what `process-upload` queues for a
   readable file. Needs Anthropic's own API (a gateway carries text only). The record also keeps where each page stands in the text (`pageSpans`): when

@@ -1,7 +1,7 @@
 import { documentRefusal, keyCatalogue, type RequirementExtractor } from '@pintell/ai/extraction';
 import { ensureError, type ErrorCode } from '@pintell/contracts';
 import { establishedSeeds } from '@pintell/domain/compliance';
-import { canonical } from '@pintell/domain/text';
+import { canonical, canonicalLines } from '@pintell/domain/text';
 import type { JobPayload } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
 import { UnrecoverableError } from 'bullmq';
@@ -78,7 +78,7 @@ export class ExtractUploadHandler {
     ) {
       return { skipped: 'already_extracted' };
     }
-    const text = document.text === null ? '' : canonical(document.text);
+    const text = canonicalLines(document.text);
     const refusal = documentRefusal({
       id: document.id,
       kind: document.kind,

@@ -10,7 +10,7 @@ import {
 } from '@pintell/ai/extraction';
 import { ensureError, type ExtractionLayer } from '@pintell/contracts';
 import { sourceVerifier } from '@pintell/domain/compliance';
-import { canonical } from '@pintell/domain/text';
+import { canonical, canonicalLines } from '@pintell/domain/text';
 import { anthropicEnv, type EnvSource, parseEnv } from '@pintell/server-kit';
 import { z } from 'zod';
 
@@ -79,7 +79,7 @@ export async function groundNotice(
       id: `${notice.id}-document-${String(index + 1)}`,
       kind: document.kind,
       url: document.url,
-      text: canonical(document.text),
+      text: canonicalLines(document.text),
     })),
     referenceYear: null,
     seedKeys: [],

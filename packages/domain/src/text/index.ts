@@ -1,4 +1,4 @@
-export { canonical, canonicalPlain } from './canonical.js';
+export { canonical, canonicalLines, canonicalPlain } from './canonical.js';
 export { decodeEntities } from './entities.js';
 export { foldCase, foldWithOffsets, originalRange, type FoldedText } from './fold.js';
 export {

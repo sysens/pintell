@@ -137,7 +137,8 @@ the other keys of a firm to the firm's key (its most printed spelling's), and a 
 without a row is its own firm. The company roster, a company's page and award
 history, partner suggestions and the company radar all group and read through it
 (`apps/api/src/modules/companies/firms.ts`), so any spelling's slug opens the
-firm's page.
+firm's page, and the awards feed's company search (`q`) finds a bidder by any
+spelling of its firm.
 
 `mergeFirms` (`@pintell/domain/tenders`) decides. Two spellings are one firm when
 their cores match — Cyrillic written in Latin, Cyrillic letters inside Latin words

@@ -70,15 +70,13 @@ describe('seatForPosition', () => {
     expect(seatForPosition(title)).toBe(seat);
   });
 
-  it.each([
-    'Chief Accountant',
-    'Translator / Interpreter',
-    'Office Manager',
-    'Infrastructure Investment Officer',
-    '',
-  ])('gives %s no seat rather than a wrong one', (title) => {
-    expect(seatForPosition(title)).toBeNull();
-  });
+  // A chief accountant now has the financial management seat (expert-seats.test.ts).
+  it.each(['Translator / Interpreter', 'Office Manager', 'Infrastructure Investment Officer', ''])(
+    'gives %s no seat rather than a wrong one',
+    (title) => {
+      expect(seatForPosition(title)).toBeNull();
+    },
+  );
 
   it('names only seats of the form a category slug takes', () => {
     for (const slug of RULED_SEATS) {

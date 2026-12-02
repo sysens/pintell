@@ -98,7 +98,8 @@ const LEGAL_FORMS: readonly string[] = [
   'tov',
 ];
 
-function transliterate(text: string): string {
+/** Lowercases and writes Cyrillic (Russian, Uzbek, Kazakh, Tajik letters) in Latin. */
+export function transliterate(text: string): string {
   let out = '';
   for (const char of text.toLowerCase()) {
     out += CYRILLIC[char] ?? char;

@@ -36,6 +36,7 @@ import {
   parseAwardsPayload,
   profileFreshnessPayload,
   pruneOutOfScopePayload,
+  mergeCompaniesPayload,
   reclaimTokenReservationsPayload,
   recomputeScoresPayload,
   screenOrganizationsPayload,
@@ -275,6 +276,11 @@ export const JOBS = {
   'reclaim-token-reservations': defineJob({
     queue: 'maintenance',
     payload: reclaimTokenReservationsPayload,
+    dedupe: sweep,
+  }),
+  'merge-companies': defineJob({
+    queue: 'maintenance',
+    payload: mergeCompaniesPayload,
     dedupe: sweep,
   }),
   ...CONTACT_JOBS,

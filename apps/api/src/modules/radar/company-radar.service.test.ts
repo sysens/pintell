@@ -3,9 +3,11 @@ import { companyRadarSchema } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { STUB_DATABASE } from '../member/testing/stubs.js';
+import type { FirmKeys } from '../companies/firms.js';
 import {
   type CompanyAwardFlags,
   CompanyRadarRepository,
+  type CompanySpelling,
   type SanctionListRow,
 } from './company-radar.repository.js';
 import { CompanyRadarService } from './company-radar.service.js';
@@ -26,16 +28,31 @@ const royal = (id: string, fetchedAt: string): SanctionListRow => ({
 });
 
 class FakeRadar extends CompanyRadarRepository {
+  /** The keys every read was asked for. */
+  readonly asked: (readonly string[])[] = [];
+
   constructor(
-    private readonly company: { name: string; country: string | null } | null,
+    private readonly company: CompanySpelling | readonly CompanySpelling[] | null,
     private readonly rows: SanctionListRow[],
     private readonly flags: CompanyAwardFlags[],
+    private readonly aliases: ReadonlyMap<string, string> = new Map(),
   ) {
     super(STUB_DATABASE);
   }
 
-  override appearance(): Promise<{ name: string; country: string | null } | null> {
-    return Promise.resolve(this.company);
+  override firm(nameKey: string): Promise<FirmKeys> {
+    const firmKey = this.aliases.get(nameKey) ?? nameKey;
+    const members = [...this.aliases].filter(([, firm]) => firm === firmKey).map(([key]) => key);
+    return Promise.resolve({ firmKey, keys: [firmKey, ...members] });
+  }
+
+  override spellings(keys: readonly string[]): Promise<CompanySpelling[]> {
+    this.asked.push(keys);
+    const company = this.company;
+    if (company === null) {
+      return Promise.resolve([]);
+    }
+    return Promise.resolve('name' in company ? [company] : [...company]);
   }
 
   override sanctionList(): ReturnType<CompanyRadarRepository['sanctionList']> {
@@ -45,7 +62,8 @@ class FakeRadar extends CompanyRadarRepository {
     });
   }
 
-  override awardFlags(): Promise<CompanyAwardFlags[]> {
+  override awardFlags(keys: readonly string[]): Promise<CompanyAwardFlags[]> {
+    this.asked.push(keys);
     return Promise.resolve(this.flags);
   }
 }
@@ -135,6 +153,34 @@ describe('CompanyRadarService', () => {
     const radar = await service.forCompany('cnn-caucasia', NOW);
     expect(radar.sanctions.map((sanction) => [sanction.country, sanction.sameCountry])).toEqual([
       ['Azerbaijan', true],
+    ]);
+  });
+
+  it('reads every spelling of the firm, from any spelling’s page, and names a listing once', async () => {
+    const listing: SanctionListRow = {
+      ...royal('aday', '2026-11-24T19:06:50Z'),
+      name: 'ADAY GRUP INSAAT',
+      nameKey: 'aday grup insaat',
+      aliases: [],
+      country: 'Turkey',
+      nationality: null,
+    };
+    const fake = new FakeRadar(
+      [
+        { name: 'ADAY GROUP INSAAT', country: 'Turkey' },
+        { name: 'ADAY GRUP İNŞAAT', country: 'Turkiye' },
+      ],
+      [listing],
+      [],
+      new Map([['aday grup insaat', 'aday group insaat']]),
+    );
+    const radar = await new CompanyRadarService(fake).forCompany('aday-grup-insaat', NOW);
+    expect(fake.asked).toEqual([
+      ['aday group insaat', 'aday grup insaat'],
+      ['aday group insaat', 'aday grup insaat'],
+    ]);
+    expect(radar.sanctions.map((sanction) => [sanction.listed, sanction.match])).toEqual([
+      ['ADAY GRUP INSAAT', 'exact'],
     ]);
   });
 

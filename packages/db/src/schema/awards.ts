@@ -108,3 +108,23 @@ export const awardBidders = pgTable(
     check('award_bidders_position_non_negative', sql`${t.position} >= 0`),
   ],
 );
+
+/**
+ * Name keys that are another key's firm: "ADAY GRUP İNŞAAT" and "ADAY GROUP
+ * INSAAT" are one company. Rebuilt whole from `award_bidders` by the
+ * `merge-companies` job (the domain's `mergeFirms`); a key with no row here
+ * is its own firm, so an empty table is the per-spelling roster. `firm_key`
+ * is itself a name key (the most printed spelling), never a row here.
+ */
+export const companyAliases = pgTable(
+  'company_aliases',
+  {
+    nameKey: text().primaryKey(),
+    firmKey: text().notNull(),
+    computedAt: timestamptz().notNull(),
+  },
+  (t) => [
+    index('company_aliases_firm_key_idx').on(t.firmKey),
+    check('company_aliases_not_self', sql`${t.nameKey} <> ${t.firmKey}`),
+  ],
+);

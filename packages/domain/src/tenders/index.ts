@@ -40,6 +40,8 @@ export {
   type CorrectionPlan,
 } from './category-review.js';
 export { companyNameKey, companySlug } from './companies.js';
+export { type FirmAlias, type FirmAppearance, mergeFirms } from './firm-merge.js';
+export { firmCountry, type FirmName, firmName, firmTokens } from './firm-names.js';
 export {
   AMBIGUOUS_SELECTION_METHODS,
   FIRM_SELECTION_METHODS,

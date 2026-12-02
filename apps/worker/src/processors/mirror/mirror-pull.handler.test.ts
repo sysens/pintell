@@ -82,8 +82,20 @@ describe('MirrorPullHandler', () => {
     expect(cache.bumped).toEqual(['tenders']);
     expect(queued).not.toContain('discover-links');
     expect(queued).not.toContain('parse-awards');
+    expect(queued).not.toContain('merge-companies');
     expect(jobs.calls.find((call) => call.name === 'mirror-document-bytes')?.inputs).toEqual([
       { documentId: TOR_ID, reason: 'eager' },
+    ]);
+  });
+
+  it('rebuilds the company firms when an award changed', async () => {
+    const { handler, server, jobs } = await handlerSetup({ mode: 'write' }, { ingest: false });
+    await handler.handle(PULL, context);
+    server.addChanges({ entity: 'award', id: NOTICE_ID, op: 'delete' });
+    jobs.calls.length = 0;
+    await handler.handle(PULL, context);
+    expect(jobs.named('merge-companies')).toEqual([
+      expect.objectContaining({ queue: 'maintenance', inputs: [{}] }),
     ]);
   });
 });

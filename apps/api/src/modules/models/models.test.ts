@@ -97,6 +97,19 @@ describe('model configuration', () => {
     expect(() => loadModelConfig({ CHAT_COUNTRY_GROUP: 'atlantis' })).toThrow(EnvValidationError);
   });
 
+  it('reads a dotted Claude version as the API id, and refuses what is not a Claude id', () => {
+    const config = loadModelConfig({
+      CHAT_MODEL: 'claude-opus-5.5',
+      TOR_LETTER_MODEL: 'Claude-Sonnet-5.5',
+    });
+    expect(config.chat.deep.model).toBe('claude-opus-5-5');
+    expect(config.torLetter.model).toBe('claude-sonnet-5-5');
+    expect(() => loadModelConfig({ CHAT_MODEL: 'gpt-5' })).toThrow(EnvValidationError);
+    expect(() => loadModelConfig({ CHAT_FAST_MODEL: 'anthropic.claude-opus-5-5' })).toThrow(
+      /CHAT_FAST_MODEL/,
+    );
+  });
+
   it('keeps reranking off unless a backend is chosen, and builds Cohere when it is', () => {
     const off = loadModelConfig({});
     expect(off.rerank).toMatchObject({ backend: 'none', topN: 5, timeoutMs: 5_000 });

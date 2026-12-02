@@ -266,8 +266,9 @@ registry credentials are involved.
 - **Claude**: every Claude call goes to Anthropic's API with `ANTHROPIC_API_KEY`; there is
   no other route. The default model is `claude-sonnet-5-5`; `EXTRACTION_MODEL`, `CHAT_MODEL`,
   `CHAT_FAST_MODEL` and `TOR_LETTER_MODEL` override it per task and must be Anthropic model
-  ids (the worker refuses to boot with an extraction model that has no price in
-  `MODEL_PRICES`).
+  ids: a dotted version (`claude-sonnet-5.5`) is read as the API's `claude-sonnet-5-5`, any
+  other shape stops the boot, and so does an extraction model with no price in
+  `MODEL_PRICES`.
 
 ## CI/CD configuration (GitHub)
 

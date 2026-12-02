@@ -47,11 +47,13 @@ export {
   TRANSIENT_FAILURE_REASONS,
 } from './core/failure.js';
 export {
+  claudeModelIdSchema,
   DEFAULT_CLAUDE_MODEL,
   type Effort,
   matchModelKey,
   type ModelSettings,
   modelSettings,
+  normaliseModelId,
   REFUSAL_FALLBACK_BETA,
   supportsAdaptiveThinking,
   supportsEffort,

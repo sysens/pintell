@@ -118,8 +118,10 @@ export const experts = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     fullName: text().notNull(),
-    // SHA-256 of the NFKC-folded alphanumerics of the name: exact duplicate
-    // detection that also closes the concurrent-create race.
+    // SHA-256 of the NFKC-folded alphanumerics of the name. Not unique: two
+    // people can share a name, and the profile (`linkedinUrl`, or the import's
+    // `source`/`sourceRef`) tells them apart. An operator is still shown an
+    // expert of the same name before saving.
     identityKey: text().notNull(),
     // Object-storage key of the photo.
     photoKey: text(),
@@ -142,7 +144,7 @@ export const experts = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    unique('experts_identity_key_key').on(t.identityKey),
+    index('experts_identity_key_idx').on(t.identityKey),
     uniqueIndex('experts_source_ref_key')
       .on(t.source, t.sourceRef)
       .where(sql`${t.source} is not null`),

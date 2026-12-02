@@ -26,16 +26,19 @@ function initials(name: string): string {
     .join('');
 }
 
-function MatchList({ matches }: { matches: readonly ExpertMatch[] }) {
+/** A same profile blocks saving; a same name only asks the operator to look first. */
+function MatchList({ matches, blocking }: { matches: readonly ExpertMatch[]; blocking: boolean }) {
   const t = useTranslations('consoleExpertForm.duplicate');
   const locale = useLocale();
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
   return (
-    <Alert variant="destructive" role="alert">
+    <Alert variant={blocking ? 'destructive' : 'warning'} role="alert">
       <TriangleAlertIcon aria-hidden="true" />
-      <AlertTitle className="line-clamp-none">{t('title', { count: matches.length })}</AlertTitle>
+      <AlertTitle className="line-clamp-none">
+        {t(blocking ? 'title' : 'nameTitle', { count: matches.length })}
+      </AlertTitle>
       <AlertDescription>
-        <p>{t('description')}</p>
+        <p>{t(blocking ? 'description' : 'nameDescription')}</p>
         <ul className="bg-background mt-1 flex w-full flex-col divide-y rounded-md border">
           {matches.map(({ expert, matchedOn }) => (
             <li key={expert.id} className="flex flex-wrap items-center gap-3 p-2">
@@ -49,7 +52,7 @@ function MatchList({ matches }: { matches: readonly ExpertMatch[] }) {
                 {expert.briefInfo === null ? null : (
                   <span className="line-clamp-1 text-xs">{expert.briefInfo}</span>
                 )}
-                <span className="text-destructive text-xs">
+                <span className={blocking ? 'text-destructive text-xs' : 'text-xs'}>
                   {t('matchedOn', {
                     fields: list.format(
                       matchedOn.map((field) =>
@@ -72,7 +75,8 @@ function MatchList({ matches }: { matches: readonly ExpertMatch[] }) {
 
 /**
  * The duplicate check under the name and LinkedIn fields: "checking…", "no duplicate
- * found", the existing profiles that block saving, or a failed check with a retry.
+ * found", the existing profile that blocks saving or the namesakes to look at first, or a
+ * failed check with a retry.
  */
 export function DuplicateStatus({ check }: { check: DuplicateCheck }) {
   const t = useTranslations('consoleExpertForm.duplicate');
@@ -117,7 +121,7 @@ export function DuplicateStatus({ check }: { check: DuplicateCheck }) {
           </Alert>
         );
       case 'found':
-        return <MatchList matches={check.matches} />;
+        return <MatchList matches={check.matches} blocking={check.blocking} />;
     }
   }
 

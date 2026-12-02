@@ -267,6 +267,13 @@
       "when": 1796227210834,
       "tag": "0037_company_aliases",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796230865507,
+      "tag": "0038_expert_identity_by_profile",
+      "breakpoints": true
     }
   ]
 }

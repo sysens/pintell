@@ -40,11 +40,13 @@ export type ExpertReader = Pick<ExpertsQueryService, 'detail'>;
 export type AuditWriter = Pick<AuditService, 'record'>;
 export type CacheInvalidator = Pick<CacheService, 'invalidateTags'>;
 
-function duplicate(field: 'fullName' | 'linkedinUrl', existingId: string): AppError {
-  const what = field === 'fullName' ? 'An expert with this name' : 'This LinkedIn profile';
-  return new AppError('duplicate_expert', 409, `${what} already exists (${existingId}).`, {
-    fields: [{ path: field, code: 'duplicate' }],
-  });
+function duplicateProfile(existingId: string): AppError {
+  return new AppError(
+    'duplicate_expert',
+    409,
+    `This LinkedIn profile already exists (${existingId}).`,
+    { fields: [{ path: 'linkedinUrl', code: 'duplicate' }] },
+  );
 }
 
 /**
@@ -216,21 +218,20 @@ export class ExpertsService {
     }
   }
 
+  /**
+   * One expert per LinkedIn profile. A shared name is not a duplicate: two
+   * people can have one, and the console shows the namesake before saving.
+   */
   private async assertUnique(plan: ExpertWritePlan, excludeId: string | null): Promise<void> {
-    const matches = await this.experts.matching(
-      plan.fields.identityKey,
-      plan.fields.linkedinUrl,
-      excludeId,
-    );
-    const sameName = matches.find((row) => row.identityKey === plan.fields.identityKey);
-    if (sameName !== undefined) {
-      throw duplicate('fullName', sameName.id);
+    const { linkedinUrl } = plan.fields;
+    if (linkedinUrl === null) {
+      return;
     }
-    const sameLink = matches.find(
-      (row) => plan.fields.linkedinUrl !== null && row.linkedinUrl === plan.fields.linkedinUrl,
+    const sameLink = (await this.experts.matching(null, linkedinUrl, excludeId)).find(
+      (row) => row.linkedinUrl === linkedinUrl,
     );
     if (sameLink !== undefined) {
-      throw duplicate('linkedinUrl', sameLink.id);
+      throw duplicateProfile(sameLink.id);
     }
   }
 
@@ -240,9 +241,6 @@ export class ExpertsService {
       return await this.writer.transaction(work);
     } catch (error) {
       const failure = ensureError(error);
-      if (isUniqueViolation(failure, 'experts_identity_key_key')) {
-        throw new AppError('duplicate_expert', 409, 'An expert with this name already exists.');
-      }
       if (isUniqueViolation(failure, 'experts_linkedin_url_key')) {
         throw new AppError('duplicate_expert', 409, 'This LinkedIn profile already exists.');
       }

@@ -52,7 +52,11 @@ export const expertFormWidgetsEn = {
     title:
       '{count, plural, one {This expert is already in the directory} other {# matching experts are already in the directory}}',
     description:
-      'Full names and LinkedIn addresses are unique. Open the existing profile and update it instead of adding a copy.',
+      'A LinkedIn profile belongs to one expert. Open the existing profile and update it instead of adding a copy.',
+    nameTitle:
+      '{count, plural, one {An expert with this name is already in the directory} other {# experts with this name are already in the directory}}',
+    nameDescription:
+      'Two people can share a name. Open the profile to check it is not the same person; if it is someone else, save.',
     matchedOn: 'Matched on {fields}',
     matchName: 'name',
     matchLinkedin: 'LinkedIn address',

@@ -138,13 +138,10 @@ describe('ExpertsService create', () => {
     expect(cache.invalidated).toEqual([['experts']]);
   });
 
-  it('refuses a duplicate by folded name or canonical LinkedIn before writing', async () => {
+  it('saves a namesake, and refuses a canonical LinkedIn profile already filed', async () => {
     const byName = setup({ matches: [{ ...stored({ id: OTHER }) }] });
-    await expect(byName.service.create(input(), actor, 'en')).rejects.toMatchObject({
-      code: 'duplicate_expert',
-      status: 409,
-      fields: [{ path: 'fullName', code: 'duplicate' }],
-    });
+    await byName.service.create(input(), actor, 'en');
+    expect(byName.inserted).toHaveLength(1);
     const byLink = setup({
       matches: [
         {
@@ -154,9 +151,11 @@ describe('ExpertsService create', () => {
       ],
     });
     await expect(byLink.service.create(input(), actor, 'en')).rejects.toMatchObject({
+      code: 'duplicate_expert',
+      status: 409,
       fields: [{ path: 'linkedinUrl', code: 'duplicate' }],
     });
-    expect([...byName.inserted, ...byLink.inserted]).toEqual([]);
+    expect(byLink.inserted).toEqual([]);
   });
 
   it('validates the category first: an inactive one fails before anything else is looked at', async () => {
@@ -193,7 +192,7 @@ describe('ExpertsService create', () => {
     vi.mocked(racing.writer.insertExpert).mockRejectedValueOnce(
       Object.assign(new Error('duplicate key'), {
         code: '23505',
-        constraint_name: 'experts_identity_key_key',
+        constraint_name: 'experts_linkedin_url_key',
       }),
     );
     await expect(racing.service.create(input(), actor, 'en')).rejects.toMatchObject({

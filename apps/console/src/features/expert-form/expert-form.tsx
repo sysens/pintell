@@ -80,7 +80,7 @@ export function ExpertForm({
 
   const blockedBy: SaveBlock = uploading
     ? 'upload'
-    : duplicate.status === 'found'
+    : duplicate.status === 'found' && duplicate.blocking
       ? 'duplicate'
       : duplicate.status === 'checking'
         ? 'checking'

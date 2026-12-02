@@ -54,7 +54,10 @@ export const expertFormWidgetsUz = {
     retry: 'Qayta tekshirish',
     title: '{count, plural, other {Katalogda # ta mos ekspert allaqachon bor}}',
     description:
-      'Toʻliq ism va LinkedIn manzili takrorlanmasligi kerak. Nusxa qoʻshish oʻrniga mavjud profilni oching va yangilang.',
+      'Bitta LinkedIn profili faqat bitta ekspertga tegishli. Nusxa qoʻshish oʻrniga mavjud profilni oching va yangilang.',
+    nameTitle: '{count, plural, other {Katalogda shu ismli # ta ekspert bor}}',
+    nameDescription:
+      'Ikki odamning ismi bir xil boʻlishi mumkin. Profilni ochib, u shu odam emasligini tekshiring; boshqa odam boʻlsa, saqlang.',
     matchedOn: 'Moslik: {fields}',
     matchName: 'ism',
     matchLinkedin: 'LinkedIn manzili',

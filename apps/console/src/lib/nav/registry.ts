@@ -17,6 +17,7 @@ import {
   ListChecksIcon,
   NetworkIcon,
   NewspaperIcon,
+  RadarIcon,
   RefreshCwIcon,
   ScrollTextIcon,
   ServerIcon,
@@ -95,6 +96,7 @@ export const MODULE_NAV: Readonly<Record<ConsoleModule, ModuleNav>> = {
     entries: [
       { label: 'compliance', href: '/compliance', icon: ShieldCheckIcon, exact: true },
       { label: 'aiUsage', href: '/compliance/ai', icon: CpuIcon },
+      { label: 'radar', href: '/compliance/radar', icon: RadarIcon },
     ],
   },
   index: {

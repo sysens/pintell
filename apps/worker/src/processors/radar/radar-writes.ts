@@ -15,6 +15,7 @@ import {
   panelCases,
   projectIsrReports,
   projectRadars,
+  radarSweeps,
 } from '@pintell/db/schema';
 import type { NoticeEstimate, PanelCase } from '@pintell/domain/radar';
 import { and, eq, isNotNull, isNull, max } from 'drizzle-orm';
@@ -158,6 +159,14 @@ export async function worldBankProjectIds(db: Database): Promise<string[]> {
       ),
     );
   return rows.flatMap((row) => (row.projectId === null ? [] : [row.projectId]));
+}
+
+/** Logs one sweep after its projects are queued, for the operator console. */
+export async function recordSweep(
+  db: Database,
+  sweep: { readonly startedAt: Date; readonly queued: number; readonly panelRefreshed: boolean },
+): Promise<void> {
+  await db.insert(radarSweeps).values(sweep);
 }
 
 /** When the Inspection Panel register was last replaced; null while none is held. */

@@ -27,6 +27,7 @@ export const consoleLayoutEn = {
     expertTerms: 'Vocabularies',
     compliance: 'Compliance extraction',
     aiUsage: 'AI usage',
+    radar: 'Risk radar',
     searchIndex: 'Search index',
     notices: 'Notices',
     documents: 'Documents',

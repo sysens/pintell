@@ -253,6 +253,13 @@
       "when": 1796131935520,
       "tag": "0035_tender_radar",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796151885647,
+      "tag": "0036_radar_sweeps",
+      "breakpoints": true
     }
   ]
 }

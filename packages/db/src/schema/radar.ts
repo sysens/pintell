@@ -1,8 +1,19 @@
 import type { IsrReport, RadarResult, RadarSeverity, RadarSources } from '@pintell/contracts';
 import { sql } from 'drizzle-orm';
-import { check, date, index, integer, jsonb, pgTable, text, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
-import { money, timestamptz } from './columns.js';
+import { descending, money, timestamptz } from './columns.js';
 import { projectDocuments } from './projects.js';
 import { notices } from './tenders.js';
 
@@ -86,6 +97,23 @@ export const panelCases = pgTable('panel_cases', {
     .default(sql`'{}'::text[]`),
   fetchedAt: timestamptz().notNull(),
 });
+
+/**
+ * One run of the daily `radar-sweep`: when it ran and how many project radars
+ * it queued. BullMQ trims a finished job within a day (and sooner once the
+ * projects it queued complete), so this is how the operator console knows the
+ * sweep ran at all. A row a day; nothing reads more than the latest.
+ */
+export const radarSweeps = pgTable(
+  'radar_sweeps',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    startedAt: timestamptz().notNull(),
+    queued: integer().notNull(),
+    panelRefreshed: boolean().notNull(),
+  },
+  (t) => [index('radar_sweeps_started_idx').on(descending(t.startedAt))],
+);
 
 /**
  * The cost estimate the World Bank publishes on a notice

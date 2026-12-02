@@ -97,6 +97,7 @@ export const CONSOLE_ROUTES = {
   },
   compliance: `${CONSOLE}/compliance`,
   aiUsage: `${CONSOLE}/ai-usage`,
+  radar: `${CONSOLE}/radar`,
   index: `${CONSOLE}/index`,
   categories: {
     export: `${CONSOLE}/categories/export`,

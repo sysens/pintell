@@ -95,6 +95,9 @@ bids, mass rejection) and cached for a day.
   follow-ups enqueue it for every project a pull touched; `radar-notices` covers notices
   without a project.
 - `radar-sweep` daily at 05:17 UTC: every World Bank project, so dates and baselines move.
+  Each run is logged in `radar_sweeps` (start, projects queued, whether it refreshed the
+  Panel register first) after its projects are queued: BullMQ trims a finished job within
+  a day, so the log is how the console knows the sweep ran.
 - `refresh-panel-cases` weekly; the sweep refreshes an empty or 8-day-old register first.
 - After each run, the members of every organization that checked an open tender
   (`compliance_scores`) get a `radar_signal` notification when its own or its award's
@@ -140,6 +143,26 @@ a citable record (`packages/ai/src/chat/radar-record.ts`: every signal with its 
 quote and its link, the clear and unchecked checks by name, or the pending/unsupported
 state); its citation leads to this block, and the prompt (v8) keeps the model to the
 signals the record lists and to the radar's framing.
+
+## Operator console
+
+`GET /v1/console/radar` (console module `compliance`) and the console screen **Risk
+radar** (`/compliance/radar`, under Data pipeline) answer whether the radar is healthy
+in production. Problems are stated first, worst first; a healthy radar shows none.
+
+| Figure                        | Read from                                                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sweep state                   | the latest `radar_sweeps` row against the `radar-sweep` schedule in `@pintell/jobs`: `ran` since it was last due, `waiting` within two hours of it (the `enrich` queue may be busy), `missed` after that, `never` without a row |
+| Projects queued, to visit now | the sweep's row; the live World Bank projects the worker's `worldBankProjectIds` would queue today                                                                                                                              |
+| Not recomputed since it began | those projects whose `project_radars` row is missing or older than the sweep's start: still queued, or failed                                                                                                                   |
+| Failed project runs           | `radar-project` jobs in the `enrich` queue's failed set since the sweep began, with reasons (the newest 200 failures are read; more is shown as "at least"); unknown, not an error, when Redis does not answer                  |
+| Stored results                | live World Bank notices and their projects against `notice_radars` / `project_radars`: current `RADAR_RULES_VERSION`, other rules (served as `pending`), never computed                                                         |
+| ISR reports                   | `project_isr_reports` by status: read, `failed` (could not fetch; retried after a week), `not_isr` (fetched, not readable as a report); the latest twenty problems                                                              |
+| Debarment list                | `listConfirmedAt` over `newestPerListing`, as the worker dates it; `listFreshness` (domain) gives the days left and the day sanction checks stop. A warning three days before, an error once they stopped                       |
+| Inspection Panel register     | the newest `panel_cases.fetched_at` and the case count; stale after `RADAR_PANEL_STALE_DAYS` (8), the age at which the sweep refreshes it first                                                                                 |
+| Radar alerts                  | `radar_signal` notifications in the last seven days: rows, tenders, organizations                                                                                                                                               |
+
+The screen refreshes every five minutes while the tab is visible.
 
 ## Verification
 

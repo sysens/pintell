@@ -1,3 +1,39 @@
+import { daysBetween, epochDay, isoFromEpochDay } from './dates.js';
+
+/** A list older than this vouches for nobody: its refresh has been failing. */
+export const LIST_FRESH_DAYS = 14;
+
+/** How old the list is on a given day, by the rule the sanction checks apply. */
+export interface ListFreshness {
+  /** Whole UTC calendar days since the list was last confirmed. */
+  readonly ageDays: number;
+  /** Days the checks still screen against it after today; negative once they stopped. */
+  readonly daysLeft: number;
+  /** The first day (`YYYY-MM-DD`) the checks report `stale_sanctions_list` instead. */
+  readonly stopsOn: string;
+  readonly stale: boolean;
+}
+
+/**
+ * The staleness guard of the sanction checks, apart so the operator console
+ * counts the same days: a list confirmed more than `LIST_FRESH_DAYS` calendar
+ * days before `today` (`YYYY-MM-DD`, UTC) screens nobody. Null without a date.
+ */
+export function listFreshness(confirmedAt: string | null, today: string): ListFreshness | null {
+  const day = confirmedAt === null ? null : confirmedAt.slice(0, 10);
+  const start = epochDay(day);
+  const ageDays = day === null ? null : daysBetween(day, today);
+  if (start === null || ageDays === null) {
+    return null;
+  }
+  return {
+    ageDays,
+    daysLeft: LIST_FRESH_DAYS - ageDays,
+    stopsOn: isoFromEpochDay(start + LIST_FRESH_DAYS + 1),
+    stale: ageDays > LIST_FRESH_DAYS,
+  };
+}
+
 /** A stored list row as far as telling copies of one listing apart needs. */
 export interface ListingRow {
   readonly nameKey: string;

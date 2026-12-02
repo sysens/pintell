@@ -1,3 +1,4 @@
+import { RADAR_PANEL_STALE_DAYS } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
 import { RADAR_RULES_VERSION, runNoticeRadars, topSeverity } from '@pintell/domain/radar';
 import type { JobPayload } from '@pintell/jobs';
@@ -12,6 +13,7 @@ import { readNotices } from './radar-reads.js';
 import { RadarSources } from './radar-sources.js';
 import {
   panelFetchedAt,
+  recordSweep,
   replacePanelCases,
   saveNoticeRadars,
   worldBankProjectIds,
@@ -20,8 +22,7 @@ import {
 /** Fewer cases than this is a broken page, not a register the Panel emptied. */
 const MIN_PANEL_CASES = 100;
 
-/** The Panel register is refreshed weekly; older than this, the sweep refreshes it first. */
-const PANEL_STALE_MS = 8 * 86_400_000;
+const PANEL_STALE_MS = RADAR_PANEL_STALE_DAYS * 86_400_000;
 
 /**
  * The daily pass: one `radar-project` per World Bank project with a notice,
@@ -39,9 +40,9 @@ export class RadarSweepHandler {
   ) {}
 
   async handle(_payload: JobPayload<'radar-sweep'>, context: JobContext): Promise<JobResult> {
+    const startedAt = this.clock.now();
     const panelAt = await panelFetchedAt(this.db);
-    const panelDue =
-      panelAt === null || this.clock.now().getTime() - panelAt.getTime() > PANEL_STALE_MS;
+    const panelDue = panelAt === null || startedAt.getTime() - panelAt.getTime() > PANEL_STALE_MS;
     if (panelDue) {
       await this.jobs.enqueue(
         'enrich',
@@ -57,6 +58,8 @@ export class RadarSweepHandler {
       projects.map((projectId) => ({ projectId, refresh: false })),
       { requestId: context.requestId },
     );
+    // After the queueing, so a logged sweep always means its projects are on the queue.
+    await recordSweep(this.db, { startedAt, queued: projects.length, panelRefreshed: panelDue });
     return { queued: projects.length, panelRefreshed: panelDue };
   }
 }

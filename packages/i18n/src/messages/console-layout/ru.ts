@@ -27,6 +27,7 @@ export const consoleLayoutRu = {
     expertTerms: 'Справочники',
     compliance: 'Извлечение требований',
     aiUsage: 'Расход ИИ',
+    radar: 'Радар рисков',
     searchIndex: 'Поисковый индекс',
     notices: 'Объявления',
     documents: 'Документы',

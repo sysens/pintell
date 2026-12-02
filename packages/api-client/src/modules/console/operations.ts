@@ -13,6 +13,8 @@ import {
   type ConsoleJob,
   consoleJobSchema,
   consoleOverviewSchema,
+  type ConsoleRadarStatus,
+  consoleRadarStatusSchema,
   consoleQueuesSchema,
   consoleSystemSchema,
   type harvestActionBodySchema,
@@ -85,6 +87,11 @@ export function consoleOperationsApi(t: Transport) {
       t.json(
         { method: 'GET', path: routes.aiUsage, query: { days }, signal: options?.signal },
         aiUsageSchema,
+      ),
+    radarStatus: (options?: CallOptions): Promise<ConsoleRadarStatus> =>
+      t.json(
+        { method: 'GET', path: routes.radar, signal: options?.signal },
+        consoleRadarStatusSchema,
       ),
     indexStatus: (options?: CallOptions): Promise<ConsoleIndexStatus> =>
       t.json(

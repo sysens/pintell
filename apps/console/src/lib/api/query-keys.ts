@@ -110,6 +110,7 @@ export const queryKeys = {
   categoryExport: (params: CategoryExportParams) => [ROOT, 'category-export', params] as const,
   compliance: [ROOT, 'compliance'] as const,
   aiUsage: (days: number) => [ROOT, 'ai-usage', days] as const,
+  radarStatus: [ROOT, 'radar'] as const,
   index: [ROOT, 'index'] as const,
   roles: [ROOT, 'access', 'roles'] as const,
   users: {

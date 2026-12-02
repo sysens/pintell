@@ -34,5 +34,12 @@ export {
   type PreparedSanction,
   type RadarSanction,
 } from './sanctions.js';
-export { listConfirmedAt, type ListingRow, newestPerListing } from './sanctions-list.js';
+export {
+  LIST_FRESH_DAYS,
+  listConfirmedAt,
+  type ListFreshness,
+  listFreshness,
+  type ListingRow,
+  newestPerListing,
+} from './sanctions-list.js';
 export { barsBankTenders } from './sanction-radars.js';

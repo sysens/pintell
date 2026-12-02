@@ -2,23 +2,18 @@ import type { RadarFinding, RadarResult, RadarSeverity } from '@pintell/contract
 
 import { textRole } from './award-link.js';
 import { awardQuote } from './award-radars.js';
-import { daysBetween } from './dates.js';
 import { evidence } from './evidence.js';
 import type { BidderRole, RadarAward, RadarInput } from './inputs.js';
 import { matchParticipant, type ParticipantMatch } from './sanctions.js';
+import { listFreshness } from './sanctions-list.js';
 import { clear, finding, notApplicable, notChecked, signal } from './types.js';
-
-/** A list older than this vouches for nobody: the weekly refresh has been failing. */
-const LIST_FRESH_DAYS = 14;
 
 function listState(input: RadarInput): 'no_sanctions_list' | 'stale_sanctions_list' | null {
   const fetched = input.sanctions.fetchedAt;
   if (fetched === null || input.sanctions.entries.length === 0) {
     return 'no_sanctions_list';
   }
-  return (daysBetween(fetched.slice(0, 10), input.today) ?? 0) > LIST_FRESH_DAYS
-    ? 'stale_sanctions_list'
-    : null;
+  return listFreshness(fetched, input.today)?.stale === true ? 'stale_sanctions_list' : null;
 }
 
 /**

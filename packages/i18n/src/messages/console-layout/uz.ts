@@ -27,6 +27,7 @@ export const consoleLayoutUz = {
     expertTerms: 'Lugʻatlar',
     compliance: 'Talablarni ajratish',
     aiUsage: 'AI sarfi',
+    radar: 'Xavf radari',
     searchIndex: 'Qidiruv indeksi',
     notices: 'Eʼlonlar',
     documents: 'Hujjatlar',

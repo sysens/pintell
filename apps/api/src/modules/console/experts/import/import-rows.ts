@@ -94,12 +94,7 @@ export type ExpertImportRow = z.infer<typeof expertImportRowSchema>;
 
 /** Why a row was not imported. */
 export type ImportSkip =
-  | 'invalid'
-  | 'unknown_category'
-  | 'no_name_key'
-  | 'duplicate_source'
-  | 'duplicate_name'
-  | 'duplicate_linkedin';
+  'invalid' | 'unknown_category' | 'no_name_key' | 'duplicate_source' | 'duplicate_linkedin';
 
 export interface TermNeed {
   readonly kind: TermKind;
@@ -120,7 +115,6 @@ export interface PlannedExpert {
 /** What the directory already holds, and what earlier rows of this run claimed. */
 export interface Taken {
   readonly sources: Set<string>;
-  readonly names: Set<string>;
   readonly linkedin: Set<string>;
 }
 
@@ -155,9 +149,10 @@ export function termsOf(row: ExpertImportRow): TermNeed[] {
 
 /**
  * Decides one row against the directory's own identity rules (the same an
- * operator's entry meets): one profile per source id, per name key and per
- * LinkedIn profile. A planned row claims its keys, so a file that lists a
- * person twice imports them once.
+ * operator's entry meets): one profile per source id and per LinkedIn
+ * profile. A name is not an identity — two experts can share one — so
+ * namesakes with different profiles are both imported. A planned row claims
+ * its keys, so a file that lists a person twice imports them once.
  */
 export function planRow(
   input: object,
@@ -183,16 +178,12 @@ export function planRow(
   if (taken.sources.has(source)) {
     return { ok: false, skip: 'duplicate_source' };
   }
-  if (taken.names.has(identityKey)) {
-    return { ok: false, skip: 'duplicate_name' };
-  }
   const link = row.linkedinUrl === null ? null : canonicalLinkedinUrl(row.linkedinUrl);
   const linkedinUrl = link?.ok === true ? link.url : null;
   if (linkedinUrl !== null && taken.linkedin.has(linkedinUrl)) {
     return { ok: false, skip: 'duplicate_linkedin' };
   }
   taken.sources.add(source);
-  taken.names.add(identityKey);
   if (linkedinUrl !== null) {
     taken.linkedin.add(linkedinUrl);
   }

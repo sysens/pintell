@@ -19,7 +19,8 @@ export type DuplicateCheck =
   | { status: 'idle' }
   | { status: 'checking' }
   | { status: 'clear' }
-  | { status: 'found'; matches: readonly ExpertMatch[] }
+  /** `blocking`: one of them has the same LinkedIn profile, which saving refuses. */
+  | { status: 'found'; matches: readonly ExpertMatch[]; blocking: boolean }
   | { status: 'failed'; error: Error; retry: () => void };
 
 /** What is worth asking about: a name of three characters or more, or a valid http(s) URL. */
@@ -48,8 +49,9 @@ export function matchParams(
 
 /**
  * Looks for an existing expert with the same folded name or canonical LinkedIn URL while
- * the operator types (the database refuses both duplicates, so the form says it first).
- * The expert being edited is excluded from its own check.
+ * the operator types. The same profile is a duplicate the database refuses, so the form
+ * says it first; the same name only warns, since two experts can share one. The expert
+ * being edited is excluded from its own check.
  */
 export function useDuplicateCheck({
   fullName,
@@ -82,7 +84,11 @@ export function useDuplicateCheck({
   if (query.data !== undefined) {
     return query.data.matches.length === 0
       ? { status: 'clear' }
-      : { status: 'found', matches: query.data.matches };
+      : {
+          status: 'found',
+          matches: query.data.matches,
+          blocking: query.data.matches.some((match) => match.matchedOn.includes('linkedin')),
+        };
   }
   if (query.isError) {
     return {

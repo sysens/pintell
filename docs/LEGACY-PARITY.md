@@ -78,7 +78,7 @@ implementation must not repeat.
 - [x] L-52 Taxonomy (5 families / 36 roles), 15 categories (deactivate, never delete in use)
 - [x] L-53 Expert CRUD with photo (R2), rich-text experience (sanitised), education, languages (CEFR), organizations, certificates
 - [x] L-54 Six shared vocabularies with get-or-create, facet counts under current filters
-- [x] L-55 Directory filters (role, family, category, terms, degree, language+level, min experience, text) and duplicate detection (name key, canonical LinkedIn)
+- [x] L-55 Directory filters (role, family, category, terms, degree, language+level, min experience, text) and duplicate detection (canonical LinkedIn refuses a copy; a shared name key only warns, since two experts can share a name)
 - [x] L-56 Tender expert panel: required positions + directory candidates
 
 ## Public product (apps/web)

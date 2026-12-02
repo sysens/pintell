@@ -41,4 +41,5 @@ export const MIGRATION_TAGS: readonly string[] = [
   '0034_public_transcription',
   '0035_tender_radar',
   '0036_radar_sweeps',
+  '0037_expert_identity_by_profile',
 ];

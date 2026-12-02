@@ -104,6 +104,15 @@ describe('the decision card’s radar section', () => {
     expect(within(section).queryByRole('listitem')).toBeNull();
   });
 
+  it('says the buyer and project checks are missing while the project radar is pending', () => {
+    const quiet: DecisionRadar = { ...HIGH, signals: [], projectPending: true, holdsSubmit: false };
+    const section = renderCard({ ...MET, radar: quiet });
+    expect(within(section).getByText(/raised nothing high or medium/)).toBeTruthy();
+    expect(
+      within(section).getByText(/project’s health are not checked under the current rules yet/),
+    ).toBeTruthy();
+  });
+
   it('says a pending radar has not checked the tender, never that it is clean', () => {
     const section = renderCard({ ...MET, radar: { state: 'pending' } });
     expect(

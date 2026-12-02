@@ -87,6 +87,12 @@ export const tenderRadarResponseSchema = z.discriminatedUnion('state', [
     projectId: z.string().max(64).nullable(),
     results: z.array(radarResultSchema),
     sources: radarSourcesSchema,
+    /**
+     * A notice's radar only: its project's radar (the buyer's record and the
+     * project's health) is not computed under the current rules yet, so those
+     * checks are missing from `results` — not clean. Absent means false.
+     */
+    projectPending: z.boolean().optional(),
   }),
 ]);
 export type TenderRadarResponse = z.infer<typeof tenderRadarResponseSchema>;

@@ -46,6 +46,11 @@ export const decisionRadarSchema = z.discriminatedUnion('state', [
     minorSignals: countSchema,
     /** Checks whose data was missing: never counted as clean. */
     notChecked: countSchema,
+    /**
+     * The buyer's record and the project's health are not computed under the
+     * current rules yet: missing, not clean. Absent (an older API) means false.
+     */
+    projectPending: z.boolean().optional(),
     /** These signals are why the advice is to ask before submitting rather than to submit. */
     holdsSubmit: z.boolean(),
   }),

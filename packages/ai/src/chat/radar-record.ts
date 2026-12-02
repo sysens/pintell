@@ -111,6 +111,9 @@ export function radarRecord(noticeId: string, radar: TenderRadarResponse): ChatR
     notChecked.length === 0
       ? ''
       : `Could not run for missing data, so not clean (${String(notChecked.length)}): ${codes(notChecked, true)}.`,
+    radar.projectPending === true
+      ? "The buyer's record and the project's health have not been checked under the current rules yet: those checks are missing from this record, which is not a clean result for them."
+      : '',
     'Every source text is in the risk-signals section of the tender page.',
   ].filter((line) => line !== '');
   const more = (rest: readonly RadarResult[]) =>

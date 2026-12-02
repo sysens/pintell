@@ -88,6 +88,7 @@ export function decisionRadar(response: TenderRadarResponse | null): DecisionRad
     signals: listed.slice(0, MAX_SIGNALS).map(signalOf),
     minorSignals: signals.length - listed.length,
     notChecked: response.results.filter((result) => result.outcome === 'not_checked').length,
+    projectPending: response.projectPending === true,
     holdsSubmit: false,
   };
 }

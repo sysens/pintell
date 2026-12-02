@@ -10,6 +10,8 @@ export const decisionRadarUz = {
   minor: '{count, plural, other {Yana # ta past darajali signal «Xavf signallari» blokida.}}',
   notChecked:
     '{count, plural, other {# ta tekshiruv maʼlumot yetishmagani uchun bajarilmadi, shuning uchun ular toza deb hisoblanmaydi.}}',
+  projectPending:
+    'Buyurtmachining tarixi va loyiha holati amaldagi qoidalar boʻyicha hali tekshirilmagan: ular bu yerda yoʻq, lekin bu toza degani emas.',
   pending:
     'Xavf radari bu tenderni amaldagi qoidalar boʻyicha hali tekshirmagan. Bu toza natija emas: keyinroq qayta qarang.',
   unsupported:

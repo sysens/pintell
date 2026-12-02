@@ -46,6 +46,9 @@ export function DecisionRadarSection({
           <p className="text-muted-foreground text-xs">
             {signals.length > 0 ? t('lead') : t('none')}
           </p>
+          {radar.projectPending === true ? (
+            <p className="text-warning-foreground text-xs font-medium">{t('projectPending')}</p>
+          ) : null}
           {signals.length > 0 ? (
             <ul className="flex flex-col divide-y rounded-md border">
               {signals.map((signal) => (

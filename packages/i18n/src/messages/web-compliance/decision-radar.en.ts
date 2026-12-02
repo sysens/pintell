@@ -63,6 +63,8 @@ export const decisionRadarEn = {
     '{count, plural, one {# lower-level signal is} other {# lower-level signals are}} in the “Risk signals” block.',
   notChecked:
     '{count, plural, one {# check} other {# checks}} could not run for missing data, so they are not counted as clean.',
+  projectPending:
+    'The buyer’s record and the project’s health are not checked under the current rules yet, so they are missing here, not clean.',
   pending:
     'The risk radar has not checked this tender under its current rules yet. That is not a clean result: look again later.',
   unsupported:

@@ -39,6 +39,20 @@ describe('languageCopy', () => {
     }
   });
 
+  it('joins copies whose names differ by a Cyrillic letter drawn like a Latin one (EBRD-44736267)', () => {
+    // The Russian copy's "(C)" is a Latin C; the English copy's, written \u0421, a Cyrillic Es.
+    const russian = key('56504_C2_IV - Eligibility and Qualification Criteria (C) - R_v1.0.docx');
+    const english = key('56504_C2_IV - Eligibility and Qualification Criteria (\u0421)_v1.0.docx');
+    expect(english?.key).toBe(russian?.key);
+    expect(russian?.language).toBe('ru');
+    expect(english?.language).toBeNull();
+    // Folded after the marks are found: a Cyrillic mark still reads as one.
+    expect(key('Раздел VI - Требования (рус).docx')?.key).toBe(
+      key('Раздел VI - Требования (англ).docx')?.key,
+    );
+    expect(key('Раздел VI - Требования (англ).docx')?.language).toBe('en');
+  });
+
   it('tells the language from the last mark, and none from an unmarked name', () => {
     expect(key('Annexes_rus_eng_TS_Part 3_Mechanical Works_EN.docx')?.language).toBe('en');
     expect(key('VI - Requirements - ENG (final) 2026-11-09.docx')?.language).toBe('en');
@@ -192,6 +206,32 @@ describe('readingOrder', () => {
     );
     expect(three.selected.map((entry) => entry.id)).toEqual(['en']);
     expect(three.skipped.map((entry) => entry.id)).toEqual(['ru', 'plain']);
+  });
+
+  it('reads one copy of the criteria though one name has a Cyrillic look-alike (EBRD-44736267)', () => {
+    const { selected, skipped } = readingOrder(
+      [
+        {
+          ...doc('criteria-ru', 9_863, true),
+          copy: copy('56504_C2_IV - Eligibility and Qualification Criteria (C) - R_v1.0.docx'),
+        },
+        {
+          ...doc('criteria-en', 8_868, true),
+          copy: copy('56504_C2_IV - Eligibility and Qualification Criteria (\u0421)_v1.0.docx'),
+        },
+        {
+          ...doc('requirements-ru', 58_481),
+          copy: copy('56504_C2_VI - Requirements (C)_R_v1.0.docx'),
+        },
+        {
+          ...doc('requirements-en', 54_114),
+          copy: copy('56504_C2_VI - Requirements (C)_v1.0.docx'),
+        },
+      ],
+      3,
+    );
+    expect(selected.map((entry) => entry.id)).toEqual(['criteria-en', 'requirements-en']);
+    expect(skipped.map((entry) => entry.id)).toEqual(['requirements-ru', 'criteria-ru']);
   });
 
   it('never takes two files of one plain name for copies', () => {

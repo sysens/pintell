@@ -36,6 +36,33 @@ const LANGUAGE_MARK =
 const SEPARATORS = /[\s_\-().[\]]+/gu;
 const ENGLISH_MARKS: ReadonlySet<string> = new Set(['en', 'eng', 'english', 'англ', 'английский']);
 
+/**
+ * Cyrillic letters drawn like a Latin one, as the key (lower case) holds them;
+ * each maps to the Latin letter its capital or small form looks like (В is B,
+ * Н is H). A borrower typed "(С)" in Cyrillic in one copy's name and "(C)" in
+ * Latin in the other's, and the two were read as different documents: both
+ * copies of the criteria were read, and three requirements came out twice
+ * (EBRD-44736267, 2026-12-02).
+ */
+const CYRILLIC_LOOKALIKES = new Map<string, string>([
+  ['\u{0430}', 'a'],
+  ['\u{0432}', 'b'],
+  ['\u{0435}', 'e'],
+  ['\u{0456}', 'i'],
+  ['\u{0458}', 'j'],
+  ['\u{043A}', 'k'],
+  ['\u{043C}', 'm'],
+  ['\u{043D}', 'h'],
+  ['\u{043E}', 'o'],
+  ['\u{0440}', 'p'],
+  ['\u{0441}', 'c'],
+  ['\u{0455}', 's'],
+  ['\u{0442}', 't'],
+  ['\u{0443}', 'y'],
+  ['\u{0445}', 'x'],
+]);
+const CYRILLIC_LOOKALIKE_RE = new RegExp(`[${[...CYRILLIC_LOOKALIKES.keys()].join('')}]`, 'gu');
+
 /** A file name with its language marks taken out, whether it had any, and the last one's language. */
 export interface LanguageCopy {
   readonly key: string;
@@ -48,8 +75,11 @@ export interface LanguageCopy {
  * What a document's file name says it is a language copy of: the name without
  * its extension, its language marks and the separators around them, so
  * "VI - Requirements (RU).docx" and "VI - Requirements (EN).docx", or
- * "…(W) - R.docx" and "…(W).docx", give one key. `names` is title, then file
- * name; the file name decides when there is one. Null without a name.
+ * "…(W) - R.docx" and "…(W).docx", give one key. Its Cyrillic look-alikes of
+ * Latin letters are folded (`CYRILLIC_LOOKALIKES`), after the marks are found:
+ * "рус" is a mark, read as "pyc" it would not be. The key only groups copies;
+ * nothing shows it. `names` is title, then file name; the file name decides
+ * when there is one. Null without a name.
  */
 export function languageCopy(names: readonly (string | null | undefined)[]): LanguageCopy | null {
   const name = names.filter((entry): entry is string => (entry ?? '').trim() !== '').at(-1);
@@ -57,7 +87,10 @@ export function languageCopy(names: readonly (string | null | undefined)[]): Lan
   const stem = name.toLocaleLowerCase('en').replace(/\.[a-z0-9]{2,5}$/u, '');
   const marks = [...stem.matchAll(LANGUAGE_MARK)].map((match) => match[2] ?? '');
   const unmarked = stem.replace(LANGUAGE_MARK, '$1');
-  const key = unmarked.replace(SEPARATORS, ' ').trim();
+  const key = unmarked
+    .replace(SEPARATORS, ' ')
+    .trim()
+    .replace(CYRILLIC_LOOKALIKE_RE, (letter) => CYRILLIC_LOOKALIKES.get(letter) ?? letter);
   const last = marks.at(-1);
   const language = last === undefined ? null : ENGLISH_MARKS.has(last) ? 'en' : 'ru';
   return key === '' ? null : { key, marked: marks.length > 0, language };

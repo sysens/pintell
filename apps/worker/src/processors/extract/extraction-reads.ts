@@ -77,6 +77,8 @@ export async function linkedDocumentRows(
       textChars: documents.textChars,
       fetchedAt: documents.fetchedAt,
       linkedAt: noticeDocuments.discoveredAt,
+      title: documents.title,
+      filename: documents.filename,
     })
     .from(noticeDocuments)
     .innerJoin(documents, eq(documents.id, noticeDocuments.documentId))
@@ -96,6 +98,7 @@ export async function linkedDocumentRows(
     textChars: row.textChars,
     fetchedAt: row.fetchedAt,
     linkedAt: row.linkedAt,
+    names: [row.title, row.filename],
     text: texts.get(row.id) ?? null,
   }));
 }

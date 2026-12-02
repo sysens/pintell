@@ -3,6 +3,9 @@ import {
   type ComplianceDocumentRules,
   complianceDocumentRank,
   DEFAULT_COMPLIANCE_RULES,
+  namesQualificationCriteria,
+  type ReadingCandidate,
+  readingOrder,
 } from '@pintell/domain/compliance';
 
 import {
@@ -112,6 +115,8 @@ export interface DocumentCandidate {
   status: DocumentStatus;
   /** Canonical text; empty when none was extracted. */
   text: string;
+  /** Its title and file name, when known: one naming the qualification criteria is read first. */
+  names?: readonly (string | null)[];
 }
 
 export const DOCUMENT_REFUSALS = [
@@ -160,10 +165,10 @@ export interface NoticeDocumentSelection {
 }
 
 /**
- * The documents of one notice L3 should read, best first: by kind
+ * The documents of one notice L3 should read, best first (`readingOrder`): up
+ * to two named as the qualification criteria, then by kind
  * (`complianceDocumentRank`, the order extraction reads them in), then by
- * length (borrowers re-upload the same file and the shorter copy is normally
- * the truncated parse), then by id so the choice is reproducible.
+ * length, then by id so the choice is reproducible.
  */
 export function selectNoticeDocuments(
   documents: readonly DocumentCandidate[],
@@ -171,27 +176,26 @@ export function selectNoticeDocuments(
   maxDocuments = MAX_DOCUMENTS_PER_NOTICE,
 ): NoticeDocumentSelection {
   const refused: NoticeDocumentSelection['refused'] = [];
-  const readable: { readonly document: DocumentCandidate; readonly rank: number }[] = [];
+  const readable: (ReadingCandidate & { readonly document: DocumentCandidate })[] = [];
   for (const document of documents) {
     const rank = complianceDocumentRank(document.kind, rules);
     const refusal = rank === null ? 'outside_compliance' : documentRefusal(document);
     if (refusal === null && rank !== null) {
-      readable.push({ document, rank });
+      readable.push({
+        document,
+        id: document.id,
+        rank,
+        size: document.text.length,
+        qualificationCriteria: namesQualificationCriteria(document.names ?? []),
+      });
     } else if (refusal !== null) {
       refused.push({ id: document.id, refusal });
     }
   }
-  const ordered = readable
-    .sort(
-      (a, b) =>
-        a.rank - b.rank ||
-        b.document.text.length - a.document.text.length ||
-        a.document.id.localeCompare(b.document.id),
-    )
-    .map((entry) => entry.document);
+  const { selected, skipped } = readingOrder(readable, maxDocuments);
   return {
-    selected: ordered.slice(0, maxDocuments),
+    selected: selected.map((entry) => entry.document),
     refused,
-    skipped: ordered.slice(maxDocuments).map((document) => document.id),
+    skipped: skipped.map((entry) => entry.document.id),
   };
 }

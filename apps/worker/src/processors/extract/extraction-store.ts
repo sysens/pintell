@@ -33,6 +33,8 @@ export interface LinkedDocument {
   readonly fetchedAt: Date | null;
   /** When it was linked to this notice (`notice_documents.discovered_at`). */
   readonly linkedAt: Date;
+  /** Its title and file name: one naming the qualification criteria is read first. */
+  readonly names?: readonly (string | null)[];
   /** Loaded only when asked for, and only for documents that pass `isUsableDocument`. */
   readonly text: string | null;
 }

@@ -34,6 +34,7 @@ export function chooseDocuments(
     kind: document.kind,
     status: document.status,
     text: document.text === null ? '' : canonical(document.text),
+    names: document.names ?? [],
   }));
   const selection = selectNoticeDocuments(candidates, rules);
   return {

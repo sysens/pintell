@@ -64,14 +64,12 @@ async function main(path: string): Promise<void> {
     const taxonomy = new Set(roles.map((role) => role.slug));
     const existing = await db
       .select({
-        identityKey: experts.identityKey,
         linkedinUrl: experts.linkedinUrl,
         source: experts.source,
         sourceRef: experts.sourceRef,
       })
       .from(experts);
     const taken: Taken = {
-      names: new Set(existing.map((row) => row.identityKey)),
       linkedin: new Set(
         existing.flatMap((row) => (row.linkedinUrl === null ? [] : [row.linkedinUrl])),
       ),

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { awardPricePartsSchema } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
-const MIGRATION = join(import.meta.dirname, '..', '..', 'migrations', '0038_award_price_parts.sql');
+const MIGRATION = join(import.meta.dirname, '..', '..', 'migrations', '0039_award_price_parts.sql');
 
 function statements(): string[] {
   return readFileSync(MIGRATION, 'utf8')
@@ -13,7 +13,7 @@ function statements(): string[] {
     .filter((statement) => statement !== '');
 }
 
-describe('migration 0038: every currency part of an award price', () => {
+describe('migration 0039: every currency part of an award price', () => {
   it('only adds nullable columns, so it is instant and safe on a filled database', () => {
     const added = statements();
     expect(added).toHaveLength(2);

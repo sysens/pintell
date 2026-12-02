@@ -4,7 +4,7 @@ import { planRow, type Taken, termsOf } from './import-rows.js';
 
 const CATEGORIES = new Map([['hse-specialist', 'c0ffee00-0000-4000-8000-000000000001']]);
 
-const empty = (): Taken => ({ sources: new Set(), names: new Set(), linkedin: new Set() });
+const empty = (): Taken => ({ sources: new Set(), linkedin: new Set() });
 
 const row = {
   fullName: 'Jane  O’Neil',
@@ -29,22 +29,37 @@ describe('planRow', () => {
       row: { headline: 'HSE Manager | NEBOSH', about: null, experiences: [] },
     });
     expect(outcome.ok && outcome.planned.identityKey).toMatch(/^[0-9a-f]{64}$/u);
-    expect(taken.sources.size + taken.names.size + taken.linkedin.size).toBe(3);
+    expect(taken.sources.size + taken.linkedin.size).toBe(2);
   });
 
-  it('imports a person once: by source id, by name, by profile link', () => {
+  it('imports a person once: by source id and by profile link', () => {
     const taken = empty();
     expect(planRow(row, CATEGORIES, taken).ok).toBe(true);
     expect(planRow(row, CATEGORIES, taken)).toEqual({ ok: false, skip: 'duplicate_source' });
-    expect(
-      planRow({ ...row, sourceRef: '102', fullName: 'JANE ONEIL' }, CATEGORIES, taken),
-    ).toEqual({ ok: false, skip: 'duplicate_name' });
     expect(
       planRow({ ...row, sourceRef: '103', fullName: 'Another Person' }, CATEGORIES, taken),
     ).toEqual({
       ok: false,
       skip: 'duplicate_linkedin',
     });
+  });
+
+  it('imports a namesake with a profile of their own', () => {
+    const taken = empty();
+    expect(planRow(row, CATEGORIES, taken).ok).toBe(true);
+    const namesake = planRow(
+      {
+        ...row,
+        sourceRef: '102',
+        fullName: 'JANE ONEIL',
+        linkedinUrl: 'https://www.linkedin.com/in/jane-oneil-2b',
+      },
+      CATEGORIES,
+      taken,
+    );
+    expect(namesake.ok && namesake.planned.linkedinUrl).toBe(
+      'https://www.linkedin.com/in/jane-oneil-2b',
+    );
   });
 
   it('keeps the person when the link is not a profile, without the link', () => {

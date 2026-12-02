@@ -70,6 +70,9 @@ class OneSearch extends ExpertSearchStore {
   find(): Promise<PendingSearch | null> {
     return Promise.resolve(this.search);
   }
+  earlierReading(): Promise<null> {
+    return Promise.resolve(null);
+  }
   finish(): Promise<void> {
     return Promise.resolve();
   }

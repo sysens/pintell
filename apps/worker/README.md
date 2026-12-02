@@ -157,7 +157,10 @@ merged into one; a part that fails leaves the others' rows in place and its erro
 Spend holds and quota reservations count every request (`sourceCalls`, `planCalls`): a full
 reading holds three prompts and three output budgets where it held one, and bills the text
 three times (each schema has its own prompt cache). An expert search asks `positions` alone,
-`summarise-notice` asks `selection` alone: one request each. A test in `@pintell/ai` (`answer-schemas.test.ts`) holds each part's
+`summarise-notice` asks `selection` alone: one request each. An expert search of a file its
+organization already searched (the same `documents.sha256`, a reading that found positions) is
+not read again: `read-expert-search` takes over that reading's positions with no request and no
+charge (`ExpertSearchStore.earlierReading`; never another organization's). A test in `@pintell/ai` (`answer-schemas.test.ts`) holds each part's
 schema under the measured limit, so a field added to one fails there and not in production.
 
 - **`extract-notice`** `{ noticeId, layers, force, reason }`: a `new_document` job (a public

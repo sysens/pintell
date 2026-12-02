@@ -20,6 +20,7 @@ incident playbooks are in [docs/RUNBOOK.md](../docs/RUNBOOK.md).
 | `scripts/storage-lifecycle.sh`           | deploy.yml, operators   | Applies the documents bucket lifecycle with a release's own rules         |
 | `docker/daemon.json`                     | host Docker             | Log caps for every container, including Dokploy's own                     |
 | `scripts/promote-images.sh`              | deploy.yml              | Moves the `staging`/`production` image tags to a green commit             |
+| `scripts/promote-images.test.sh`         | CI, `bun run check`     | Tests `promote-images.sh` with a stand-in `docker` (missing vs. outage)   |
 | `scripts/pin-deploy-branch.sh`           | deploy.yml              | Moves `deploy/<env>` (the branch Dokploy clones) to the deployed commit   |
 | `scripts/dokploy-deploy.sh`              | deploy.yml              | Triggers the Dokploy compose deployment and waits for it                  |
 | `scripts/verify-release.sh`              | deploy.yml, operators   | Proves through the public URLs that every component runs the expected SHA |

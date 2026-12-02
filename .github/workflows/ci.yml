@@ -273,6 +273,9 @@ jobs:
       - name: Test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run test
+      - name: Deploy scripts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run test:infra
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run build

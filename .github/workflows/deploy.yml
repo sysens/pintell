@@ -193,9 +193,11 @@ jobs:
         run: bash infra/scripts/dokploy-deploy.sh "Deploy ${SHA:0:12} (run ${GITHUB_RUN_ID})"
       - name: Verify the release through the public URLs
         run: EXPECTED_RELEASE="$SHA" bash infra/scripts/verify-release.sh
+      # Only once an environment tag has moved (promote-images.sh sets `moved`): a promote
+      # that stopped at its checks (a missing image, a registry outage) changed nothing.
       - name: Roll back to the previous release
         if: >-
-          failure() && steps.promote.outcome != 'skipped' &&
+          failure() && steps.promote.outputs.moved == 'true' &&
           steps.previous.outputs.release != '' && steps.previous.outputs.release != env.SHA &&
           (github.event_name != 'workflow_dispatch' || inputs.auto_rollback)
         env:

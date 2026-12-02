@@ -1,8 +1,9 @@
 import type { RadarFinding, RadarResult, RadarSeverity } from '@pintell/contracts';
 
-import { businessDaysBetween, daysBetween } from './dates.js';
+import { daysBetween } from './dates.js';
 import { textDeadline } from './deadline-text.js';
 import { noticeFields, noticeText } from './evidence.js';
+import { businessDaysFor } from './holidays/index.js';
 import type { RadarNotice } from './inputs.js';
 import { methodKind } from './methods.js';
 import { amendmentMarker, restatedPublication } from './notice-text.js';
@@ -78,6 +79,11 @@ function isoFromWords(printed: string): string | null {
  * republished with the amendment's date, so its period is measured from the
  * original date the amendment restates, or not at all (a short period
  * measured from an amendment is the false alarm TenderRadar raised).
+ *
+ * Business days leave out the borrower's public holidays — the country the
+ * notice is for — where Pintell holds that country's calendar for every day
+ * of the period (holidays/); elsewhere only weekends, and the facts say so
+ * (`holidaysCounted: false`).
  */
 export function submissionPeriod(notice: RadarNotice): RadarResult {
   const code = 'submission_period';
@@ -113,7 +119,8 @@ export function submissionPeriod(notice: RadarNotice): RadarResult {
   if (deadline === null) {
     return notChecked(code, 'no_deadline');
   }
-  const businessDays = businessDaysBetween(published, deadline) ?? 0;
+  const count = businessDaysFor(notice.country, published, deadline);
+  const businessDays = count?.businessDays ?? 0;
   const calendarDays = daysBetween(published, deadline) ?? 0;
   const facts = {
     published,
@@ -122,6 +129,10 @@ export function submissionPeriod(notice: RadarNotice): RadarResult {
     calendarDays,
     minimum: rule.minimum,
     rule: rule.rule,
+    holidaysCounted: (count?.calendar ?? null) !== null,
+    holidays: count?.holidays ?? 0,
+    workingWeekends: count?.workingWeekends ?? 0,
+    country: notice.country,
   };
   if (businessDays >= rule.minimum) {
     return clear(code, facts);

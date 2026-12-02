@@ -37,7 +37,7 @@ export const radarEnumsUz = {
   },
   radarCodeHint: {
     submission_period:
-      'Firma EOI uchun kamida 10 ish kuni oladi (Qoidalar, XII ilova 7.1 e), xalqaro RFB uchun kamida 30 (5.36). Hisobdan faqat dam olish kunlari chiqariladi: bayram boʻlsa, haqiqiy muddat qisqaroq.',
+      'Firma EOI uchun kamida 10 ish kuni oladi (Qoidalar, XII ilova 7.1 e), xalqaro RFB uchun kamida 30 (5.36). Pintellda qarz oluvchi davlatning bayram kalendari boʻlsa (Oʻzbekiston, Qozogʻiston, Qirgʻiziston, Tojikiston), hisobdan dam olish va bayram kunlari chiqariladi; boshqa joylarda faqat dam olish kunlari: bayram boʻlsa, haqiqiy muddat qisqaroq.',
     deadline_text: 'Eʼlon matnida yozilgan muddat va Bank eʼlon qilgan muddat maydoni.',
     reference_text: 'Eʼlon matnida yozilgan raqam va Bankning raqam maydoni.',
     contact_email_text: 'Eʼlon matnida yozilgan e-pochta va Bankning aloqa maydoni.',
@@ -122,6 +122,8 @@ export const radarEnumsUz = {
     no_team_lead_history: 'Guruh rahbarlarini solishtirish uchun hisobotlar juda kam.',
     no_panel_data: 'Tekshiruv paneli maʼlumotlari yuklanmagan.',
     no_fx_rate: 'Valyuta uchun kurs yoʻq.',
+    no_fx_rate_on_date:
+      'Narxlar turli valyutalarda, gʻolib eʼlon qilingan sanaga bir hafta yaqin kurs esa saqlanmagan.',
   },
   radarSeverity: { high: 'Yuqori', medium: 'Oʻrta', low: 'Past', info: 'Maʼlumot uchun' },
   radarConfidence: {

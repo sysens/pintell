@@ -1,3 +1,5 @@
+import type { AwardPriceParts, MoneyPart } from '@pintell/contracts';
+
 import {
   AMOUNT_LABEL,
   PRICE_LABELS,
@@ -13,10 +15,13 @@ import {
 
 /** Prices and currency of a bid, or of the whole notice; the first value seen wins. */
 export interface PriceDraft {
+  /** The first currency printed in any price: one for all, which a price in another currency breaks. */
   currency: string | null;
   bidPriceOpening: string | null;
   evaluatedPrice: string | null;
   contractPrice: string | null;
+  /** Each price as printed, every currency part with its own code. */
+  priceParts: AwardPriceParts;
 }
 
 export interface CompanyDraft {
@@ -50,13 +55,20 @@ const MAX_NAME = 512;
 const MAX_FIELD = 255;
 
 export function emptyPrices(): PriceDraft {
-  return { currency: null, bidPriceOpening: null, evaluatedPrice: null, contractPrice: null };
+  return {
+    currency: null,
+    bidPriceOpening: null,
+    evaluatedPrice: null,
+    contractPrice: null,
+    priceParts: { bidPriceOpening: [], evaluatedPrice: [], contractPrice: [] },
+  };
 }
 
 interface PriceReading {
   readonly field: PriceField;
   readonly currency: string | null;
   readonly amount: string | null;
+  readonly parts: readonly MoneyPart[];
 }
 
 /**
@@ -77,9 +89,11 @@ function readAmountBlock(lines: readonly string[], index: number): PriceReading 
       currency = cleanCurrencyName(line);
       continue;
     }
-    return { field: 'contractPrice', currency, amount: findMoney(lines, position).amount };
+    const { amount } = findMoney(lines, position);
+    const parts = currency === null || amount === null ? [] : [{ currency, amount }];
+    return { field: 'contractPrice', currency, amount, parts };
   }
-  return { field: 'contractPrice', currency, amount: null };
+  return { field: 'contractPrice', currency, amount: null, parts: [] };
 }
 
 /** The price a label at `index` introduces, or null when the line is not a price label. */
@@ -96,6 +110,9 @@ function applyPrice(draft: PriceDraft, reading: PriceReading): void {
   draft.currency ??= reading.currency;
   if (reading.amount !== null && draft[reading.field] === null) {
     draft[reading.field] = reading.amount;
+  }
+  if (reading.parts.length > 0 && draft.priceParts[reading.field].length === 0) {
+    draft.priceParts[reading.field] = [...reading.parts];
   }
 }
 

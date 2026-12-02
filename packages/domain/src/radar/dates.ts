@@ -33,7 +33,8 @@ export function daysBetween(start: string, end: string): number | null {
 /**
  * Business days after `start` up to and including `end`, counting Monday to
  * Friday. Public holidays are not deducted, so the count can only be too
- * high: a period reported short is short at least by this much.
+ * high: a period reported short is short at least by this much. The radar
+ * counts with the borrower's holidays where it has them (holidays/).
  */
 export function businessDaysBetween(start: string, end: string): number | null {
   const [from, to] = [epochDay(start), epochDay(end)];

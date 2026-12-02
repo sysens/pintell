@@ -106,25 +106,42 @@ describe('prices read from the award text', () => {
       'Awarded Firm(s):. . . MONENCO IRAN (617656). Country: Iran. . . . Scores Technical: 89.75 . Combined: 91.80 . Rank: 1 . . . Final Evaluation Price. KGS 7201507.50. Signed Contract Price. USD 82350.00. Price: . . . Evaluated Firm(s):. . . MERCODOS ARIES INTERNATIONAL (988682).',
     );
     expect(printedPrices(page)).toEqual({
-      evaluated: { currency: 'KGS', amount: 7_201_507.5 },
-      signed: { currency: 'USD', amount: 82_350 },
+      evaluated: [{ currency: 'KGS', amount: 7_201_507.5 }],
+      signed: [{ currency: 'USD', amount: 82_350 }],
     });
     const blank = text(
       'Awarded Bidder(s):. . . Q&T S.PA (396883). Bid Price at Opening. USD . . Evaluated Bid Price. USD 463958.19. . . . Signed Contract price. USD 927916.38. . .',
     );
     expect(printedPrices(blank)).toEqual({
-      evaluated: { currency: 'USD', amount: 463_958.19 },
-      signed: { currency: 'USD', amount: 927_916.38 },
+      evaluated: [{ currency: 'USD', amount: 463_958.19 }],
+      signed: [{ currency: 'USD', amount: 927_916.38 }],
     });
   });
 
-  it('refuses to compare an evaluated price in USD with a contract signed in UZS (OP00353889)', () => {
-    const mixed = text(
-      'Awarded Bidder(s): "CONSTRUCTION TECHNOLOGY SERVICE" LLC Bid Price at Opening USD Evaluated Bid Price USD 414460.55 Signed Contract price UZS 5330000000.00 Evaluated Bidder(s): C&H',
-    );
-    expect(priceAboveEvaluated(mixed, [])).toMatchObject({
+  it('compares an evaluated price in USD with a contract signed in UZS only at a rate of the award date (OP00353889)', () => {
+    const mixed = {
+      ...text(
+        'Awarded Bidder(s): "CONSTRUCTION TECHNOLOGY SERVICE" LLC Bid Price at Opening USD Evaluated Bid Price USD 414460.55 Signed Contract price UZS 5330000000.00 Evaluated Bidder(s): C&H',
+      ),
+      awardDate: '2025-02-28',
+    };
+    // The stored rates start in 2026: a rate 20 months later is no rate for a 5% test.
+    const later = input({ usdRate: () => ({ usdPerUnit: 1 / 12_100, date: '2026-10-01' }) });
+    expect(priceAboveEvaluated(mixed, later)).toMatchObject({
       outcome: 'not_checked',
-      reason: 'currency_mismatch',
+      reason: 'no_fx_rate_on_date',
+    });
+    // At the Central Bank's rate for the award date, 12,877.37 soum, the contract is the evaluated price.
+    const near = input({ usdRate: () => ({ usdPerUnit: 1 / 12_877.37, date: '2025-02-28' }) });
+    expect(priceAboveEvaluated(mixed, near)).toMatchObject({
+      outcome: 'clear',
+      checked: {
+        currency: 'USD',
+        evaluated: 414_460.55,
+        converted: true,
+        rateDate: '2025-02-28',
+        signedPrinted: 'UZS 5,330,000,000',
+      },
     });
   });
 
@@ -149,7 +166,7 @@ describe('prices read from the award text', () => {
       outcome: 'not_checked',
       reason: 'inconsistent_prices',
     });
-    expect(priceAboveEvaluated(typo, [])).toMatchObject({
+    expect(priceAboveEvaluated(typo, input())).toMatchObject({
       outcome: 'not_checked',
       reason: 'inconsistent_prices',
     });

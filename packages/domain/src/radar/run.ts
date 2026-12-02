@@ -91,9 +91,7 @@ export function runNoticeRadars(input: RadarInput): RadarResult[] {
     regulationsEdition(input),
     overAwards('single_bid', awards, (award) => singleBid(award, input)),
     overAwards('lowest_bid_not_awarded', awards, lowestBidNotAwarded),
-    overAwards('price_above_evaluated', awards, (award) =>
-      priceAboveEvaluated(award, input.projectAwards),
-    ),
+    overAwards('price_above_evaluated', awards, (award) => priceAboveEvaluated(award, input)),
     overAwards('price_above_estimate', awards, (award) => priceAboveEstimate(award, input)),
     overAwards('mass_rejection', awards, massRejection),
     sanctionedParticipant(awards, input),

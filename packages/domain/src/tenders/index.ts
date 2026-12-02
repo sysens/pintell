@@ -9,6 +9,7 @@ export {
   type AwardDetails,
   type AwardTemplate,
 } from './awards.js';
+export { moneyParts, priceOf, singlePart } from './award-money.js';
 export { extractBodyContacts } from './body-contacts.js';
 export {
   classifyCategory,

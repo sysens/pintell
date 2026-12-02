@@ -1,10 +1,11 @@
-import type { BidderRole } from '@pintell/contracts';
+import type { AwardPriceParts, BidderRole, MoneyPart } from '@pintell/contracts';
 import type { awardBidders, contractAwards } from '@pintell/db/schema';
 import {
   type AwardBid,
   type AwardDetails,
   companyNameKey,
   isAnonymousAwardee,
+  priceOf,
 } from '@pintell/domain/tenders';
 
 export type ContractAwardRow = Omit<typeof contractAwards.$inferInsert, 'noticeId'>;
@@ -24,16 +25,67 @@ function amount(value: string | null): string | null {
   return value !== null && AMOUNT.test(value) ? value : null;
 }
 
+type PriceField = keyof AwardPriceParts;
+
+/**
+ * One printed price as a single amount in one currency, or why not. A price
+ * printed without a code keeps the amount the label introduced, in the
+ * currency read before it (the older templates).
+ */
+function onePrice(
+  parts: readonly MoneyPart[],
+  amountRead: string | null,
+  currencyRead: string | null,
+): { readonly amount: string; readonly currency: string | null } | 'several' | null {
+  if (parts.length === 0) {
+    const flat = amount(amountRead);
+    return flat === null ? null : { amount: flat, currency: currencyRead };
+  }
+  const price = priceOf(parts);
+  const only = price?.length === 1 ? price[0] : undefined;
+  return only === undefined ? 'several' : { amount: only.amount, currency: only.currency };
+}
+
 /**
  * The one price a bidder row carries, most final first: what the contract was
  * signed at, what the evaluation made of the bid, what was read out at opening.
+ * A price in several currencies, or one field listing several bids' prices,
+ * is not one price and is passed over; its parts stay in `priceParts`. The
+ * currency is that price's own: the bid's first printed currency filed a
+ * contract signed in UZS 5,330,000,000 as US dollars (OP00353889).
  */
-function bidPrice(bid: AwardBid, role: BidderRole): string | null {
-  const order =
+function bidPrice(
+  bid: AwardBid,
+  role: BidderRole,
+): { readonly price: string | null; readonly currency: string | null } {
+  const order: PriceField[] =
     role === 'awarded'
-      ? [bid.contractPrice, bid.evaluatedPrice, bid.bidPriceOpening]
-      : [bid.evaluatedPrice, bid.bidPriceOpening, bid.contractPrice];
-  return order.map(amount).find((price) => price !== null) ?? null;
+      ? ['contractPrice', 'evaluatedPrice', 'bidPriceOpening']
+      : ['evaluatedPrice', 'bidPriceOpening', 'contractPrice'];
+  for (const field of order) {
+    const price = onePrice(bid.priceParts[field], bid[field], bid.currency);
+    if (price !== null && price !== 'several') {
+      return { price: price.amount, currency: price.currency };
+    }
+  }
+  return { price: null, currency: bid.currency };
+}
+
+/**
+ * The award's prices for its one-currency columns: an amount stays only when
+ * it is a single price in the row's currency. A contract signed in another
+ * currency or in several is null there and whole in `price_parts`.
+ */
+function inRowCurrency(details: AwardDetails, field: PriceField): string | null {
+  const price = onePrice(details.priceParts[field], details[field], details.currency);
+  if (price === null || price === 'several') {
+    return null;
+  }
+  const same =
+    price.currency === null ||
+    details.currency === null ||
+    price.currency.trim().toUpperCase() === details.currency.trim().toUpperCase();
+  return same ? price.amount : null;
 }
 
 function bidderRows(
@@ -67,8 +119,8 @@ function bidderRows(
       reference: lead.reference,
       address: lead.address,
       country: lead.country,
-      price: bidPrice(bid, role),
-      currency: bid.currency,
+      ...bidPrice(bid, role),
+      priceParts: bid.priceParts,
       rejectionReason: bid.rejectionReason,
       // Every member in published order when the bid is a joint venture.
       jvMembers: bid.members.length > 1 ? bid.members.map((member) => member.name) : [],
@@ -100,9 +152,10 @@ export function awardRows(details: AwardDetails, noticeDate: string | null, now:
       awardDate: details.awardDate ?? noticeDate,
       contractDuration: details.contractDuration,
       currency: details.currency,
-      bidOpeningPrice: amount(details.bidPriceOpening),
-      evaluatedPrice: amount(details.evaluatedPrice),
-      contractPrice: amount(details.contractPrice),
+      bidOpeningPrice: inRowCurrency(details, 'bidPriceOpening'),
+      evaluatedPrice: inRowCurrency(details, 'evaluatedPrice'),
+      contractPrice: inRowCurrency(details, 'contractPrice'),
+      priceParts: details.priceParts,
       supplierName: winner?.name ?? null,
       supplierNameKey: winnerKey === '' ? null : winnerKey,
       supplierCountry: winner?.country ?? null,

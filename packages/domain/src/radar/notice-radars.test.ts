@@ -113,9 +113,10 @@ describe('submissionPeriod', () => {
       bodyText:
         'This is in reference to the EoI dated November 20, 2026. The deadline for submitting EoIs is extended from November 23, 2026 16:00 to December 9, 2026 16:00.',
     });
+    // Thirteen weekdays, less Uzbekistan's Constitution Day on 8 December.
     expect(submissionPeriod(amended)).toMatchObject({
       outcome: 'clear',
-      checked: { published: '2026-11-20', businessDays: 13 },
+      checked: { published: '2026-11-20', businessDays: 12, holidays: 1 },
     });
   });
 

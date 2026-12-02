@@ -72,6 +72,13 @@ export interface NoticeEstimate {
   readonly currency: string;
 }
 
+/** A stored reference rate: US dollars per unit of a currency, and the day it was published for. */
+export interface FxRate {
+  readonly usdPerUnit: number;
+  /** `YYYY-MM-DD`: may lie before or after the day asked for. */
+  readonly date: string;
+}
+
 /** A share among a country's World Bank awards, and how many awards it rests on. */
 export interface PeerShare {
   readonly share: number;
@@ -109,7 +116,11 @@ export interface RadarInput {
   /** Inspection Panel cases naming the project; null when the case list has never been fetched. */
   readonly panelCases: readonly PanelCase[] | null;
   readonly estimates: ReadonlyMap<string, NoticeEstimate>;
-  /** US dollars per unit of `currency` on or before `date`; null without a rate. */
-  readonly usdRate: (currency: string, date: string) => number | null;
+  /**
+   * The rate of an upper-case `currency` nearest `date` (the latest on or
+   * before it, else the earliest after it), with the day it is for, so a
+   * comparison can refuse a rate too far away; null without any rate.
+   */
+  readonly usdRate: (currency: string, date: string) => FxRate | null;
   readonly peers: RadarPeers;
 }

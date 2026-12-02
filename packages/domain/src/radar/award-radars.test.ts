@@ -43,20 +43,21 @@ describe('award radars', () => {
 
   it('reads an uplift equal to a VAT rate, or repeated across the project, as tax', () => {
     const vat = award('OP5', [bidder('X')], { evaluatedPrice: 100, contractPrice: 120 });
-    expect(priceAboveEvaluated(vat, [])).toMatchObject({
+    expect(priceAboveEvaluated(vat, input())).toMatchObject({
       severity: 'low',
       findings: [{ kind: 'price_above_evaluated_tax', confidence: 'inferred' }],
     });
     const odd = award('OP6', [bidder('X')], { evaluatedPrice: 463_958, contractPrice: 700_000 });
-    expect(priceAboveEvaluated(odd, [])).toMatchObject({
+    expect(priceAboveEvaluated(odd, input())).toMatchObject({
       severity: 'high',
       findings: [{ kind: 'price_above_evaluated' }],
     });
     const repeated = award('OP7', [bidder('X')], { evaluatedPrice: 100, contractPrice: 117 });
     const sibling = award('OP8', [bidder('Y')], { evaluatedPrice: 200, contractPrice: 234 });
-    expect(priceAboveEvaluated(repeated, [repeated, sibling]).findings[0]?.kind).toBe(
-      'price_above_evaluated_tax',
-    );
+    expect(
+      priceAboveEvaluated(repeated, input({ projectAwards: [repeated, sibling] })).findings[0]
+        ?.kind,
+    ).toBe('price_above_evaluated_tax');
   });
 
   it('asks a person to read a contract signed at exactly twice the evaluated price (OP00279382)', () => {
@@ -64,7 +65,7 @@ describe('award radars', () => {
       evaluatedPrice: 463_958.19,
       contractPrice: 927_916.38,
     });
-    expect(priceAboveEvaluated(doubled, [])).toMatchObject({
+    expect(priceAboveEvaluated(doubled, input())).toMatchObject({
       severity: 'info',
       findings: [
         {

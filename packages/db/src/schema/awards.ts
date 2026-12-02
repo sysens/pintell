@@ -1,3 +1,4 @@
+import type { AwardPriceParts } from '@pintell/contracts';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -32,10 +33,17 @@ export const contractAwards = pgTable(
     // What upstream printed: an ISO code on the main template ("BDT"), the
     // currency's name on the Small Assignment one ("Kyrgyzstan Som"). Kept
     // verbatim rather than mapped through a names-to-ISO table nobody sourced.
+    // The first currency the notice printed; each price below is set only
+    // when it is one amount in this currency.
     currency: text(),
     bidOpeningPrice: money(),
     evaluatedPrice: money(),
     contractPrice: money(),
+    // Every price as printed, each currency part with its own code: a contract
+    // signed in "USD 9,526,957.95; UZS 20,732,732,614.47" (OP00082726) or in
+    // another currency than its evaluation. Null where the row came from the
+    // feed, whose parser keeps one currency (awardPricePartsSchema).
+    priceParts: jsonb().$type<AwardPriceParts>(),
 
     // The first awarded bidder, flattened. A joint venture wins as several
     // firms (award_bidders), and spreading it across these columns would either
@@ -93,8 +101,12 @@ export const awardBidders = pgTable(
     reference: text(),
     address: text(),
     country: text(),
+    // The most final price that is one amount in one currency, in that
+    // currency; a price in several currencies is passed over (see price_parts).
     price: money(),
     currency: text(),
+    // The bid's prices as printed, each currency part with its own code.
+    priceParts: jsonb().$type<AwardPriceParts>(),
     rejectionReason: text(),
     // Co-members when this bidder is a joint venture.
     jvMembers: jsonb().$type<string[]>().notNull().default([]),

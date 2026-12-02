@@ -10,7 +10,7 @@ import {
   projectDocuments,
   projectIsrReports,
 } from '@pintell/db/schema';
-import type { NoticeEstimate, PanelCase, PeerShare } from '@pintell/domain/radar';
+import type { FxRate, NoticeEstimate, PanelCase, PeerShare } from '@pintell/domain/radar';
 import { and, desc, eq, inArray, isNotNull, max, sql } from 'drizzle-orm';
 
 /** The supporting data a radar run reads besides notices and awards. */
@@ -142,14 +142,16 @@ export async function readFxRates(db: Database, currencies: readonly string[]): 
 }
 
 /**
- * US dollars per unit on `date`: the latest rate on or before it, else the
- * earliest after it. The stored rates start in November 2026, so an older
- * award is converted at a later rate; the US$ 100k and 1m thresholds it is
- * compared with are orders of magnitude, which a year's drift does not move.
+ * US dollars per unit nearest `date`: the latest rate on or before it, else
+ * the earliest after it, with the day it is for. The stored rates start in
+ * August 2026, so an older award gets a later rate: the US$ 100k and 1m
+ * thresholds are orders of magnitude a year's drift does not move, and the
+ * checks that compare prices a few per cent apart refuse a rate that far
+ * from the award (domain radar/fx.ts).
  */
 export function usdRateFrom(
   rows: readonly FxRow[],
-): (currency: string, date: string) => number | null {
+): (currency: string, date: string) => FxRate | null {
   const byCurrency = new Map<string, FxRow[]>();
   for (const row of rows) {
     byCurrency.set(row.currency, [...(byCurrency.get(row.currency) ?? []), row]);
@@ -163,7 +165,9 @@ export function usdRateFrom(
       return null;
     }
     const before = list.filter((row) => row.date <= date).at(-1) ?? list[0];
-    return before === undefined || before.unitsPerUsd <= 0 ? null : 1 / before.unitsPerUsd;
+    return before === undefined || before.unitsPerUsd <= 0
+      ? null
+      : { usdPerUnit: 1 / before.unitsPerUsd, date: before.date };
   };
 }
 

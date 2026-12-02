@@ -60,7 +60,7 @@ export const radarEnumsEn = {
   },
   radarCodeHint: {
     submission_period:
-      'A firm’s expression of interest needs at least 10 business days (Regulations, Annex XII 7.1 e), an international RFB at least 30 (5.36). Only weekends are left out of the count, so a holiday makes the real period shorter.',
+      'A firm’s expression of interest needs at least 10 business days (Regulations, Annex XII 7.1 e), an international RFB at least 30 (5.36). Weekends and the borrower’s public holidays are left out where Pintell holds its calendar (Uzbekistan, Kazakhstan, Kyrgyz Republic, Tajikistan); elsewhere only weekends, so a holiday makes the real period shorter.',
     deadline_text:
       'The deadline printed in the notice against the deadline field the Bank publishes.',
     reference_text: 'The reference printed in the notice against the Bank’s reference field.',
@@ -144,6 +144,8 @@ export const radarEnumsEn = {
     no_team_lead_history: 'Too few reports to compare team leaders.',
     no_panel_data: 'Inspection Panel data is not loaded.',
     no_fx_rate: 'No exchange rate for the currency.',
+    no_fx_rate_on_date:
+      'The prices are in different currencies, and no exchange rate within a week of the award date is stored.',
   },
   radarSeverity: { high: 'High', medium: 'Medium', low: 'Low', info: 'Context' },
   radarConfidence: {

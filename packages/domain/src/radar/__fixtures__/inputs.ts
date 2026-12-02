@@ -34,9 +34,19 @@ export function bidder(name: string, overrides: Partial<RadarBidder> = {}): Rada
   };
 }
 
-export function award(id: string, bidders: readonly RadarBidder[], overrides: Partial<RadarAward> = {}): RadarAward {
+export function award(
+  id: string,
+  bidders: readonly RadarBidder[],
+  overrides: Partial<RadarAward> = {},
+): RadarAward {
   return {
-    notice: notice({ id, noticeType: 'Contract Award', methodCode: 'RFB', bidReference: `REF-${id}`, noticeDate: '2026-05-10' }),
+    notice: notice({
+      id,
+      noticeType: 'Contract Award',
+      methodCode: 'RFB',
+      bidReference: `REF-${id}`,
+      noticeDate: '2026-05-10',
+    }),
     currency: 'USD',
     bidOpeningPrice: null,
     evaluatedPrice: 1_000_000,
@@ -63,7 +73,10 @@ export function sanction(name: string, overrides: Partial<RadarSanction> = {}): 
   };
 }
 
-export function input(overrides: Partial<RadarInput> = {}, sanctions: readonly RadarSanction[] = []): RadarInput {
+export function input(
+  overrides: Partial<RadarInput> = {},
+  sanctions: readonly RadarSanction[] = [],
+): RadarInput {
   return {
     today: '2026-11-22',
     notice: notice(),
@@ -79,11 +92,19 @@ export function input(overrides: Partial<RadarInput> = {}, sanctions: readonly R
     projectNotices: [],
     projectAwards: [],
     ownAward: null,
-    sanctions: { entries: prepareRadarSanctions(sanctions), fetchedAt: sanctions.length === 0 ? null : '2026-11-20T02:28:00Z' },
+    sanctions: {
+      entries: prepareRadarSanctions(sanctions),
+      fetchedAt: sanctions.length === 0 ? null : '2026-11-20T02:28:00Z',
+    },
     isrReports: null,
     panelCases: null,
     estimates: new Map(),
-    usdRate: (currency) => (currency === 'UZS' ? 1 / 12_000 : currency === 'EUR' ? 1.08 : null),
+    usdRate: (currency, date) =>
+      currency === 'UZS'
+        ? { usdPerUnit: 1 / 12_000, date }
+        : currency === 'EUR'
+          ? { usdPerUnit: 1.08, date }
+          : null,
     peers: {
       singleBidShareByCountry: new Map([['Uzbekistan', { share: 0.25, sample: 400 }]]),
       massRejectionShareByCountry: new Map([['Uzbekistan', { share: 0.22, sample: 2522 }]]),

@@ -18,3 +18,25 @@ export const moneySchema = z.object({
   currency: currencyCodeSchema,
 });
 export type Money = z.infer<typeof moneySchema>;
+
+/**
+ * One currency's share of a price as an award notice prints it. A contract
+ * priced in several currencies is printed as several parts
+ * ("USD 9,526,957.95; UZS 20,732,732,614.47", OP00082726). The currency is
+ * kept as printed: an ISO code on the main template, a currency name
+ * ("Kyrgyzstan Som") on the Small Assignment one. The amount is an exact
+ * decimal string for a `numeric` column.
+ */
+export const moneyPartSchema = z.object({
+  currency: z.string().trim().min(1).max(64),
+  amount: z.string().regex(/^\d{1,16}(?:\.\d+)?$/),
+});
+export type MoneyPart = z.infer<typeof moneyPartSchema>;
+
+/** Every part of each price of an award or a bid, in printed order; empty where nothing was printed. */
+export const awardPricePartsSchema = z.object({
+  bidPriceOpening: z.array(moneyPartSchema),
+  evaluatedPrice: z.array(moneyPartSchema),
+  contractPrice: z.array(moneyPartSchema),
+});
+export type AwardPriceParts = z.infer<typeof awardPricePartsSchema>;

@@ -1,8 +1,10 @@
 export { RADAR_CATALOG, RADAR_RULES_VERSION, type RadarCatalogEntry } from './catalog.js';
 export { businessDaysBetween, daysBetween, epochDay, monthsBetween, shiftYears } from './dates.js';
 export { clockIn, textDeadline, type TextDeadline } from './deadline-text.js';
+export { awardCurrencies } from './award-link.js';
 export type {
   BidderRole,
+  FxRate,
   NoticeEstimate,
   PanelCase,
   PeerShare,

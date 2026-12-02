@@ -1,8 +1,17 @@
 import type { RadarEvidence, RadarFinding, RadarResult, RadarSeverity } from '@pintell/contracts';
 
-import { awardUsd, distinctBids, plausible, printedPrices, winners } from './award-link.js';
+import {
+  awardUsd,
+  bidKey,
+  distinctBids,
+  onePrice,
+  plausible,
+  printedPrices,
+  winners,
+} from './award-link.js';
 import { window } from './deadline-text.js';
 import { evidence } from './evidence.js';
+import { currencyCode } from './fx.js';
 import type { RadarAward, RadarInput } from './inputs.js';
 import { isCompetitive, isLowestPriceWins, methodKind } from './methods.js';
 import { clear, finding, notApplicable, notChecked, signal } from './types.js';
@@ -81,7 +90,15 @@ export function lowestBidNotAwarded(award: RadarAward): RadarResult {
     return notApplicable(code, 'not_price_based', { method: award.notice.methodCode });
   }
   const winner = winners(award)[0];
-  const printedPrice = printedPrices(award).evaluated;
+  const printedEvaluated = printedPrices(award).evaluated;
+  if (printedEvaluated === 'several') {
+    return notChecked(code, 'inconsistent_prices');
+  }
+  const printedPrice = onePrice(printedEvaluated);
+  if (printedEvaluated !== null && printedPrice === null) {
+    // Evaluated in several currencies: the rivals' prices are each in one.
+    return notChecked(code, 'currency_mismatch');
+  }
   const price = printedPrice?.amount ?? award.evaluatedPrice ?? winner?.price ?? null;
   const priceCurrency = printedPrice?.currency ?? award.currency;
   if (winner === undefined || price === null || priceCurrency === null) {
@@ -94,15 +111,21 @@ export function lowestBidNotAwarded(award: RadarAward): RadarResult {
   ) {
     return notChecked(code, 'inconsistent_prices');
   }
-  const currency = priceCurrency.toUpperCase();
-  const comparable = award.bidders.filter(
-    (bidder) =>
-      bidder.role === 'evaluated' &&
-      bidder.price !== null &&
-      (bidder.currency ?? currency).toUpperCase() === currency,
+  const currency = currencyCode(priceCurrency);
+  // A firm the notice also lists as rejected lost for that reason (OP00019668 lists LaserIDENT in both).
+  const rejected = new Set(
+    award.bidders
+      .filter((bidder) => bidder.role === 'rejected')
+      .map((bidder) => bidKey(bidder.name)),
+  );
+  const standing = award.bidders.filter(
+    (bidder) => bidder.role === 'evaluated' && !rejected.has(bidKey(bidder.name)),
+  );
+  const comparable = standing.filter(
+    (bidder) => bidder.price !== null && currencyCode(bidder.currency ?? currency) === currency,
   );
   if (comparable.length === 0) {
-    return award.bidders.some((bidder) => bidder.role === 'evaluated')
+    return standing.length > 0
       ? notChecked(code, 'currency_mismatch')
       : clear(code, { evaluated: 0 });
   }

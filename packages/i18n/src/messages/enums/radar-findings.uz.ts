@@ -5,7 +5,7 @@ import type { radarFindingEnumsEn } from './radar-findings.en.js';
 export const radarFindingEnumsUz = {
   radarFinding: {
     submission_period_short:
-      'Chop etilgan: {published}, muddat: {deadline}. {businessDays, plural, other {# ish kuni}} (eng kami {minimum}).',
+      'Chop etilgan: {published}, muddat: {deadline}. {businessDays, plural, other {# ish kuni}} (eng kami {minimum}). {holidaysCounted, select, true {{holidays, plural, =0 {Davr ichida {country} bayram kunlari yoʻq.} other {{country} bayram kunlaridan # tasi hisobga kirmadi.}}} other {Bayram kunlari chiqarilmagan: Pintellda bu sanalar uchun {country} bayram kalendari yoʻq.}}',
     submission_period_typo:
       'Chop etilgan sana va muddat bir xil ({deadline}): katta ehtimol bilan sana xato kiritilgan. Matndagi muddatni tekshiring.',
     deadline_date_differs: 'Eʼlon matnida: {text}. Bankning muddat maydonida: {field}.',
@@ -29,13 +29,13 @@ export const radarFindingEnumsUz = {
     lowest_bid_not_awarded:
       '{lowest} taklifi: {lowestPrice}. Gʻolib {winner} taklifi: {winnerPrice}, farq: +{gap}. {lowest} rad etilganlar qatorida yoʻq.',
     price_above_evaluated:
-      'Baholangan narx: {evaluated}, imzolangan narx: {signed}. Farq: +{uplift}.',
+      'Baholangan narx: {evaluated}, imzolangan narx: {signed}. Farq: +{uplift}. {converted, select, true {AQSH dollarida, {rateDate} kursi boʻyicha; eʼlonda: {evaluatedPrinted} va {signedPrinted}.} other {}}',
     price_above_evaluated_tax:
-      'Imzolangan narx baholanganidan {uplift} yuqori ({evaluated} → {signed}): bu soliq stavkasi miqdori yoki shu yerdagi boshqa shartnomalardagi oshish bilan bir xil. Katta ehtimol bilan soliq baholashga kiritilmagan.',
+      'Imzolangan narx baholanganidan {uplift} yuqori ({evaluated} → {signed}): bu soliq stavkasi miqdori yoki shu yerdagi boshqa shartnomalardagi oshish bilan bir xil. Katta ehtimol bilan soliq baholashga kiritilmagan. {converted, select, true {AQSH dollarida, {rateDate} kursi boʻyicha; eʼlonda: {evaluatedPrinted} va {signedPrinted}.} other {}}',
     price_above_evaluated_multiple:
-      'Eʼlonda imzolangan narx baholanganidan aynan {multiple} baravar ({evaluated} → {signed}). Katta ehtimol bilan yozuv xatosi: shartnomani tekshiring.',
+      'Eʼlonda imzolangan narx baholanganidan aynan {multiple} baravar ({evaluated} → {signed}). Katta ehtimol bilan yozuv xatosi: shartnomani tekshiring. {converted, select, true {AQSH dollarida, {rateDate} kursi boʻyicha; eʼlonda: {evaluatedPrinted} va {signedPrinted}.} other {}}',
     price_above_estimate:
-      '{priceKind, select, evaluated {Baholangan taklif} other {Imzolangan narx}}: {price}, smeta: {estimate}. Farq: +{over}.',
+      '{priceKind, select, evaluated {Baholangan taklif} other {Imzolangan narx}}: {price}, smeta: {estimate}. Farq: +{over}. {converted, select, true {AQSH dollarida, {rateDate} kursi boʻyicha; eʼlonda narx {pricePrinted}, smeta {estimatePrinted}.} other {}}',
     mass_rejection: 'Rad etilgan takliflar: {rejected} / {bids}. Koʻrsatilgan sabablar: {reasons}.',
     sanctioned_name_match:
       '{participant} ({role}) roʻyxatdagi “{listed}” bilan mos keladi. Chetlatgan: {sanctionedBy} ({period}). {debarredOnDate, select, true {Gʻolib eʼloni sanasida roʻyxatda boʻlgan.} other {Gʻolib eʼloni sanasida roʻyxatda boʻlmagan.}} {barsBankTenders, select, true {} other {Bu Bank tenderlarida ishtirokni taqiqlashi aniqlanmagan.}}',

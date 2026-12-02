@@ -22,6 +22,7 @@ import {
   type Rejection,
 } from './ledger.js';
 import { L3_MAX_DOCUMENTS, LAYER_ORDER, layerLabel, orderDocuments } from './layers.js';
+import { QUALIFICATION_CRITERIA_EXTRA } from './reading-order.js';
 
 /**
  * One extraction pass over a notice: the rules that make the layers a stack.
@@ -54,7 +55,10 @@ export interface ExtractionRequest {
   readonly layers: readonly ExtractionLayer[];
   /** The sanitised notice body. */
   readonly noticeBody: string;
-  /** Readable documents; ordered by kind and capped at `L3_MAX_DOCUMENTS` here. */
+  /**
+   * Readable documents; ordered by kind and capped here at `L3_MAX_DOCUMENTS`,
+   * besides the qualification criteria (`ExtractionDocument.qualificationCriteria`).
+   */
   readonly documents?: readonly ExtractionDocument[] | undefined;
   /** The notice's publication year, for "within the last N years". */
   readonly referenceYear?: number | null | undefined;
@@ -168,10 +172,26 @@ function distinct(values: readonly (string | null)[]): string[] {
   ];
 }
 
+/**
+ * At most `L3_MAX_DOCUMENTS`, and besides them the one named as the
+ * qualification criteria, in the order given.
+ */
+function capDocuments(ordered: readonly ExtractionDocument[]): ExtractionDocument[] {
+  const criteria = new Set(
+    ordered
+      .filter((document) => document.qualificationCriteria === true)
+      .slice(0, QUALIFICATION_CRITERIA_EXTRA),
+  );
+  const rest = new Set(
+    ordered.filter((document) => !criteria.has(document)).slice(0, L3_MAX_DOCUMENTS),
+  );
+  return ordered.filter((document) => criteria.has(document) || rest.has(document));
+}
+
 export async function runExtraction(request: ExtractionRequest): Promise<ExtractionOutcome> {
   const requested = LAYER_ORDER.filter((layer) => request.layers.includes(layer));
   const referenceYear = request.referenceYear ?? null;
-  const readable = orderDocuments(request.documents ?? []).slice(0, L3_MAX_DOCUMENTS);
+  const readable = capDocuments(orderDocuments(request.documents ?? []));
   const ledger = new ExtractionLedger(
     request.noticeBody,
     readable,

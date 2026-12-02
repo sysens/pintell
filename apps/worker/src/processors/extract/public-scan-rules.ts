@@ -127,7 +127,7 @@ export interface ScanChoice {
  * kind, then length), a scan
  * counted at `CHARS_PER_SCANNED_PAGE` a page against the texts already
  * readable and the scans already on their way, at most
- * `MAX_DOCUMENTS_PER_NOTICE` of them. A scan the reading would leave out,
+ * `MAX_DOCUMENTS_PER_NOTICE` of them besides the qualification criteria. A scan the reading would leave out,
  * a drawing set behind three readable Terms of Reference, is never paid for.
  */
 export function scansWorthReading(

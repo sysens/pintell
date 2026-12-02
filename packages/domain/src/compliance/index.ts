@@ -136,7 +136,7 @@ export {
 } from './pipeline/layers.js';
 export {
   namesQualificationCriteria,
-  QUALIFICATION_CRITERIA_SLOTS,
+  QUALIFICATION_CRITERIA_EXTRA,
   type ReadingCandidate,
   readingOrder,
 } from './pipeline/reading-order.js';

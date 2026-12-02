@@ -69,6 +69,8 @@ export interface ExtractionDocument {
   readonly kind: DocumentKind;
   readonly url: string;
   readonly text: string;
+  /** Named as the qualification criteria: read besides `L3_MAX_DOCUMENTS` (`readingOrder`). */
+  readonly qualificationCriteria?: boolean;
 }
 
 export const NO_USAGE: LayerUsage = {

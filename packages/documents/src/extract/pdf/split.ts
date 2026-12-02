@@ -15,11 +15,13 @@ export type PdfSplitOutcome =
   | { readonly kind: 'failed'; readonly detail: string };
 
 /**
- * How to cut: into runs of `pagesPerPart` consecutive pages, or `pages` alone,
- * each chosen page (1-based) a one-page part of its own.
+ * How to cut: into runs of `pagesPerPart` consecutive pages (of the first
+ * `firstPages` only, when given), or `pages` alone, each chosen page (1-based)
+ * a one-page part of its own.
  */
 export type PdfSplitOptions =
-  { readonly pagesPerPart: number } | { readonly pages: readonly number[] };
+  | { readonly pagesPerPart: number; readonly firstPages?: number }
+  | { readonly pages: readonly number[] };
 
 /** The pages of each part, as 0-based indices, in document order. */
 function partPages(pageCount: number, options: PdfSplitOptions): number[][] {
@@ -30,9 +32,10 @@ function partPages(pageCount: number, options: PdfSplitOptions): number[][] {
     return [...chosen].sort((a, b) => a - b).map((page) => [page - 1]);
   }
   const pagesPerPart = Math.max(1, Math.floor(options.pagesPerPart));
+  const last = Math.min(pageCount, Math.max(1, Math.floor(options.firstPages ?? pageCount)));
   const parts: number[][] = [];
-  for (let start = 0; start < pageCount; start += pagesPerPart) {
-    const count = Math.min(pagesPerPart, pageCount - start);
+  for (let start = 0; start < last; start += pagesPerPart) {
+    const count = Math.min(pagesPerPart, last - start);
     parts.push(Array.from({ length: count }, (_, offset) => start + offset));
   }
   return parts;

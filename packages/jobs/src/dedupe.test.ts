@@ -25,10 +25,14 @@ describe('deduplicationId', () => {
     );
   });
 
-  it('separates forced runs and different layer sets, but not different reasons', () => {
+  it('separates forced runs, different layer sets and new documents, but not other reasons', () => {
     const base = { noticeId: 'n1', layers: ['L1' as const] };
     const normal = idFor('extract-notice', { ...base, reason: 'schedule' });
     expect(idFor('extract-notice', { ...base, reason: 'operator' })).toBe(normal);
+    // New documents gather into one delayed read, which a request never waits behind.
+    expect(idFor('extract-notice', { ...base, reason: 'new_document' })).toBe(
+      'extract-notice:n1:L1:normal:new-document',
+    );
     expect(idFor('extract-notice', { ...base, reason: 'schedule', force: true })).not.toBe(normal);
     expect(
       idFor('extract-notice', { noticeId: 'n1', layers: ['L1', 'L2'], reason: 'schedule' }),

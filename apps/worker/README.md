@@ -160,7 +160,11 @@ three times (each schema has its own prompt cache). An expert search asks `posit
 `summarise-notice` asks `selection` alone: one request each. A test in `@pintell/ai` (`answer-schemas.test.ts`) holds each part's
 schema under the measured limit, so a field added to one fails there and not in production.
 
-- **`extract-notice`** `{ noticeId, layers, force, reason }`: the model layers (L2, L3) run
+- **`extract-notice`** `{ noticeId, layers, force, reason }`: a `new_document` job (a public
+  document fetched, captured, mirrored or transcribed) is queued five minutes late
+  (`NEW_DOCUMENT_SETTLE_MS`) and deduplicated only with other `new_document` jobs of the notice, so
+  the documents that arrive together are read in one pass and a requested read never waits behind
+  them. The model layers (L2, L3) run
   when `EXTRACTION_ENABLED` is on, `reason` is `operator` or `requested`, or an organization has
   asked for the tender's analysis (`analysis_requests`); otherwise only L1 runs. `pendingDecision` (unless `force`) over the public
   runs and the fetch time of the newest usable mirrored document; then L1 → L2
@@ -222,7 +226,8 @@ schema under the measured limit, so a field added to one fails there and not in 
   `public_transcription`), and the calls are logged as `public_transcription`, which the
   ceilings read from `ai_calls` (`PUBLIC_CALL_FEATURES` in `@pintell/db`). The text is handed on
   as a fetched public document is (`PublicDocumentFollowUps`: `index-document`, `extract-notice`
-  with `new_document`), except to a notice another of whose scans is still queued
+  with `new_document`, delayed `NEW_DOCUMENT_SETTLE_MS` = 5 minutes so documents that arrive together
+  are read together), except to a notice another of whose scans is still queued
   (`noticesAwaitingScans`): the last of them to finish, transcribed or failed, hands that notice
   on, so a tender with three scans is read again once. Nobody waits on it, so a failure stays on the row for the operator:
   `no_text` with `last_error` `<reason>: transcription: <detail>`. A failure that cost nothing
@@ -238,11 +243,13 @@ schema under the measured limit, so a field added to one fails there and not in 
   per notice (a document newer than the last successful run makes it due when L3 is asked for),
   at most `limit` `extract-notice` jobs at the deepest layer set the deployment can pay for.
   While L3 is affordable and a model is configured it also queues public scans for
-  transcription (`PublicScanSweep`): public PDFs without a text layer (1–150 pages) linked by an
+  transcription (`PublicScanSweep`): public PDFs without a text layer (any length; a scan longer than
+  150 pages is read as far as its first 150, which fill the text cap) linked by an
   open notice of the reading scope (a focus notice, or a tender an organization asked about in
   any country), never tried, due for a retry or whose queued mark is six
   hours old (a lost job), and only those the notice's reading would take (`scansWorthReading`:
-  ranked as `selectNoticeDocuments` ranks documents, a page counted as 3,000 characters, at
+  ranked as `selectNoticeDocuments` ranks documents, a page counted as 2,000 characters (measured
+  on the first public scans: 1,834 a page in all, 2,516 a document's median), at
   most three documents a notice). At most ten a sweep, soonest deadline first; each is marked
   `transcription_queued: …` (the API shows it as queued) and queued as `transcribe-document`
   `{ documentId }`. A mirrored scan whose bytes are still at the aggregator gets

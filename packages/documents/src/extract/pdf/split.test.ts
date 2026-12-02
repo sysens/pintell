@@ -53,6 +53,22 @@ describe('splitPdf', () => {
     ]);
   });
 
+  it('cuts only the first pages when told where to stop, and counts the whole document', async () => {
+    const outcome = await splitPdf(await numberedPdf(7), { pagesPerPart: 2, firstPages: 5 });
+    if (outcome.kind !== 'ok') {
+      throw new Error(outcome.detail);
+    }
+    expect(outcome.pageCount).toBe(7);
+    expect(outcome.parts.map((part) => [part.firstPage, part.pageCount])).toEqual([
+      [1, 2],
+      [3, 2],
+      [5, 1],
+    ]);
+    // A stop past the end is the whole document.
+    const all = await splitPdf(await numberedPdf(3), { pagesPerPart: 2, firstPages: 40 });
+    expect(all.kind === 'ok' && all.parts.map((part) => part.pageCount)).toEqual([2, 1]);
+  });
+
   it('returns a document that fits one part as it is', async () => {
     const bytes = await numberedPdf(3);
     const outcome = await splitPdf(bytes, { pagesPerPart: 10 });

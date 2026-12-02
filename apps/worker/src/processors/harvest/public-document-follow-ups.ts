@@ -7,6 +7,14 @@ import type { JobContext } from '../../runtime/handler.js';
 import { documentReadScope } from '../shared/focus.js';
 import type { DocumentStore } from './document-store.js';
 
+/**
+ * How long a notice's read waits after a new document. Documents come in
+ * bursts (2026-12-02: five files of EBRD-36513076 within two minutes, each
+ * starting a whole L3 read of about $2); the reads queued meanwhile join the
+ * waiting one (`extract-notice` deduplication), so the burst is read once.
+ */
+export const NEW_DOCUMENT_SETTLE_MS = 5 * 60_000;
+
 /** How a document is handed on; the defaults are a newly readable document's. */
 export interface HandOn {
   /** Queue `index-document` for it (false when the document itself has no new text). */
@@ -51,7 +59,7 @@ export class PublicDocumentFollowUps {
         'extract',
         'extract-notice',
         noticeIds.map((noticeId) => ({ noticeId, layers, reason: 'new_document' as const })),
-        options,
+        { ...options, delayMs: NEW_DOCUMENT_SETTLE_MS },
       );
       queued.push('extract-notice');
     }

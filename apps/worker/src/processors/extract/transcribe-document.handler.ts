@@ -1,6 +1,10 @@
 import { buffer } from 'node:stream/consumers';
 
-import type { ScanTranscriber, ScanTranscription } from '@pintell/ai/transcription';
+import {
+  type ScanTranscriber,
+  type ScanTranscription,
+  TRANSCRIPTION_PROMPT_VERSION,
+} from '@pintell/ai/transcription';
 import { awaitsTranscription, ensureError, type ErrorCode } from '@pintell/contracts';
 import { ObjectStore } from '@pintell/documents/storage';
 import type { JobPayload } from '@pintell/jobs';
@@ -17,7 +21,7 @@ import { ExpertSearchStore } from './expert-search-store.js';
 import { SCAN_TRANSCRIBER } from './extract-config.js';
 import { ExtractionStore } from './extraction-store.js';
 import { PublicScanTranscription } from './public-scan-transcription.js';
-import { ScanStore, type StoredScan } from './scan-store.js';
+import { type EarlierTranscription, ScanStore, type StoredScan } from './scan-store.js';
 import {
   emptyTranscription,
   scanTextOf,
@@ -49,6 +53,10 @@ interface Attempt {
  * `PublicScanTranscription`'s. Pages no answer gave are recorded on the
  * document and marked in its text, never filled in; a scan none of whose
  * pages came back fails, with the code the organization sees.
+ *
+ * A scan the organization uploaded before (the same bytes), transcribed
+ * whole with the current prompt, is not transcribed again: that text is
+ * copied over, free — the same file uploaded twice must not cost twice.
  */
 @Injectable()
 export class TranscribeDocumentHandler {
@@ -92,6 +100,10 @@ export class TranscribeDocumentHandler {
     }
     if (!awaitsTranscription(scan) || scan.storageKey === null) {
       return { skipped: 'not_queued', status: scan.status };
+    }
+    const earlier = await this.scans.earlierTranscription(scan, TRANSCRIPTION_PROMPT_VERSION);
+    if (earlier !== null) {
+      return this.#reuse(attempt, earlier);
     }
     if (this.transcriber === null) {
       return this.#fail(attempt, 'service_unavailable', 'no model is configured');
@@ -141,6 +153,26 @@ export class TranscribeDocumentHandler {
     const followUps = await queuePrivateFollowUps(this.jobs, upload, context.requestId);
     const result = transcribedResult(scanText, pagesRead, model, followUps);
     context.log.info({ documentId: scan.id, ...result, note: scanText.note }, 'scan transcribed');
+    return result;
+  }
+
+  /**
+   * The organization uploaded the very same scan before and it was transcribed
+   * whole: that text is this document's too, with no request and no charge.
+   */
+  async #reuse(
+    { scan, upload, context }: Attempt,
+    earlier: EarlierTranscription,
+  ): Promise<JobResult> {
+    await this.scans.saveText(scan.id, earlier.text, this.clock.now());
+    const followUps = await queuePrivateFollowUps(this.jobs, upload, context.requestId);
+    const result = {
+      status: 'reused',
+      from: earlier.documentId,
+      chars: earlier.text.text.length,
+      followUps,
+    };
+    context.log.info({ documentId: scan.id, ...result }, 'scan transcription reused');
     return result;
   }
 

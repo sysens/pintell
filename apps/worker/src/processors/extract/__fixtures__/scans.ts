@@ -3,7 +3,13 @@ import type { PageBatch, ScanTranscription, TranscribeOptions } from '@pintell/a
 import { type ErrorCode, TRANSCRIPTION_QUEUED_PREFIX } from '@pintell/contracts';
 
 import { ExpertSearchStore, type PendingSearch } from '../expert-search-store.js';
-import { ScanStore, type ScanText, type StoredScan, type TranscribedScan } from '../scan-store.js';
+import {
+  type EarlierTranscription,
+  ScanStore,
+  type ScanText,
+  type StoredScan,
+  type TranscribedScan,
+} from '../scan-store.js';
 
 export const SCAN_ORG = 'org_acme';
 export const SCAN_DOCUMENT = '0190c5a4-0000-7000-8000-0000000000d1';
@@ -16,6 +22,8 @@ export class MemoryScans extends ScanStore {
   retryAt: Date | null = null;
   /** What `transcribed` answers: the scan's text once it has one. */
   text: TranscribedScan | null = null;
+  /** What `earlierTranscription` answers: the organization's earlier transcription of the same file. */
+  earlier: EarlierTranscription | null = null;
 
   constructor(private readonly scan: StoredScan | null) {
     super();
@@ -23,6 +31,10 @@ export class MemoryScans extends ScanStore {
 
   transcribed(): Promise<TranscribedScan | null> {
     return Promise.resolve(this.text);
+  }
+
+  earlierTranscription(): Promise<EarlierTranscription | null> {
+    return Promise.resolve(this.earlier);
   }
 
   find(): Promise<StoredScan | null> {

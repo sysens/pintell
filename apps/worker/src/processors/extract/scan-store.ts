@@ -7,7 +7,8 @@ import type {
 import type { Database } from '@pintell/db';
 import { documents, documentTexts } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
 import { DATABASE } from '../../infra/tokens.js';
@@ -34,6 +35,12 @@ export interface ScanText {
   readonly note: string | null;
   /** What made the text and what it left out, kept beside it. */
   readonly transcription: TextTranscription;
+}
+
+/** A transcription the organization already has of the very same file, under another document. */
+export interface EarlierTranscription {
+  readonly documentId: string;
+  readonly text: ScanText;
 }
 
 /** A transcribed scan as its second reading needs it: the file, the text, the record. */
@@ -69,6 +76,16 @@ export abstract class ScanStore {
   ): Promise<void>;
   /** The document's text when it is a transcription, with its record; null for any other text. */
   abstract transcribed(documentId: string): Promise<TranscribedScan | null>;
+  /**
+   * The latest whole transcription (no page missing, made with `promptVersion`)
+   * of a file with the same bytes (`documents.sha256`) as this scan, uploaded
+   * by the same organization; null when there is none. Never another
+   * organization's: an upload is its organization's own.
+   */
+  abstract earlierTranscription(
+    scan: StoredScan,
+    promptVersion: string,
+  ): Promise<EarlierTranscription | null>;
 }
 
 /** documents.id is a UUID; anything else cannot name a row and must not reach the query. */
@@ -166,5 +183,46 @@ export class DrizzleScanStore extends ScanStore {
     }
     const { storageKey, text, transcription } = row;
     return transcription === null ? null : { storageKey, text, transcription };
+  }
+
+  async earlierTranscription(
+    scan: StoredScan,
+    promptVersion: string,
+  ): Promise<EarlierTranscription | null> {
+    if (scan.ownerOrganizationId === null || !documentIdSchema.safeParse(scan.id).success) {
+      return null;
+    }
+    const earlier = alias(documents, 'earlier_document');
+    const [row] = await this.db
+      .select({
+        documentId: earlier.id,
+        text: documentTexts.text,
+        truncated: documentTexts.truncated,
+        transcription: documentTexts.transcription,
+      })
+      .from(documentTexts)
+      .innerJoin(earlier, eq(earlier.id, documentTexts.documentId))
+      .innerJoin(documents, eq(documents.id, scan.id))
+      .where(
+        and(
+          eq(earlier.ownerOrganizationId, scan.ownerOrganizationId),
+          ne(earlier.id, scan.id),
+          eq(earlier.status, 'fetched'),
+          isNotNull(documents.sha256),
+          eq(earlier.sha256, documents.sha256),
+          eq(documentTexts.source, 'transcribed'),
+          sql`${documentTexts.transcription} ->> 'promptVersion' = ${promptVersion}`,
+          sql`jsonb_array_length(${documentTexts.transcription} -> 'missingPages') = 0`,
+        ),
+      )
+      .orderBy(desc(documentTexts.extractedAt))
+      .limit(1);
+    if (row === undefined || row.transcription === null) {
+      return null;
+    }
+    const { documentId, text, truncated, transcription } = row;
+    // This document's text cost nothing: the record says what made it, not a second charge.
+    const record = { ...transcription, inputTokens: 0, outputTokens: 0, costUsd: 0 };
+    return { documentId, text: { text, truncated, note: null, transcription: record } };
   }
 }

@@ -34,7 +34,16 @@ describe('languageCopy', () => {
     ] as const) {
       expect(key(russian)?.key).toBe(key(english)?.key);
       expect(key(russian)?.marked).toBe(true);
+      expect(key(russian)?.language).toBe('ru');
+      expect(key(english)?.language).not.toBe('ru');
     }
+  });
+
+  it('tells the language from the last mark, and none from an unmarked name', () => {
+    expect(key('Annexes_rus_eng_TS_Part 3_Mechanical Works_EN.docx')?.language).toBe('en');
+    expect(key('VI - Requirements - ENG (final) 2026-11-09.docx')?.language).toBe('en');
+    expect(key('Раздел VI - Требования (рус).docx')?.language).toBe('ru');
+    expect(key('56504_C2_VI - Requirements (C)_v1.0.docx')?.language).toBeNull();
   });
 
   it('keeps apart files a mark does not join, and reads the file name over the title', () => {
@@ -44,7 +53,11 @@ describe('languageCopy', () => {
     expect(key('Part 3_chlorination building-1.pdf')?.key).not.toBe(
       key('Part 3_chlorination building-2.pdf')?.key,
     );
-    expect(key('Terms of Reference.pdf')).toEqual({ key: 'terms of reference', marked: false });
+    expect(key('Terms of Reference.pdf')).toEqual({
+      key: 'terms of reference',
+      marked: false,
+      language: null,
+    });
     expect(languageCopy(['Section VI Requirements_Annex_.zip', 'TS_Part 3_RU.docx'])?.key).toBe(
       'ts part 3',
     );
@@ -142,8 +155,9 @@ describe('readingOrder', () => {
     expect(selected.map((entry) => entry.id)).toEqual(['long', 'a', 'b', 'template']);
   });
 
-  it('reads one language copy of a document, and gives the freed slot to the next', () => {
-    const copy = (name: string) => languageCopy([null, name]);
+  const copy = (name: string) => languageCopy([null, name]);
+
+  it('reads the English copy of a document, though the Russian one is longer (EBRD-36513076)', () => {
     const { selected, skipped } = readingOrder(
       [
         { ...doc('requirements-ru', 153_772), copy: copy('VI - Requirements (RU).docx') },
@@ -153,19 +167,44 @@ describe('readingOrder', () => {
       ],
       3,
     );
-    expect(selected.map((entry) => entry.id)).toEqual(['drawings', 'requirements-ru', 'annex']);
-    expect(skipped.map((entry) => entry.id)).toEqual(['requirements-en']);
+    expect(selected.map((entry) => entry.id)).toEqual(['drawings', 'requirements-en', 'annex']);
+    expect(skipped.map((entry) => entry.id)).toEqual(['requirements-ru']);
+  });
+
+  it('reads the unmarked copy over the one marked Russian, and the English one over both', () => {
+    const plain = readingOrder(
+      [
+        { ...doc('marked-r', 60_000), copy: copy('56504_C2_VI - Requirements (C)_R_v1.0.docx') },
+        { ...doc('unmarked', 50_000), copy: copy('56504_C2_VI - Requirements (C)_v1.0.docx') },
+      ],
+      3,
+    );
+    expect(plain.selected.map((entry) => entry.id)).toEqual(['unmarked']);
+    expect(plain.skipped.map((entry) => entry.id)).toEqual(['marked-r']);
+
+    const three = readingOrder(
+      [
+        { ...doc('ru', 30, true), copy: copy('IV - Criteria (RU).docx') },
+        { ...doc('plain', 20, true), copy: copy('IV - Criteria.docx') },
+        { ...doc('en', 10, true), copy: copy('IV - Criteria (EN).docx') },
+      ],
+      3,
+    );
+    expect(three.selected.map((entry) => entry.id)).toEqual(['en']);
+    expect(three.skipped.map((entry) => entry.id)).toEqual(['ru', 'plain']);
   });
 
   it('never takes two files of one plain name for copies', () => {
-    const plain = languageCopy([null, 'Specification.pdf']);
-    const { selected } = readingOrder(
+    const plain = copy('Specification.pdf');
+    const { selected, skipped } = readingOrder(
       [
         { ...doc('lot-1', 20), copy: plain },
         { ...doc('lot-2', 10), copy: plain },
+        { ...doc('lot-1-ru', 30), copy: copy('Specification (RU).pdf') },
       ],
       3,
     );
     expect(selected.map((entry) => entry.id)).toEqual(['lot-1', 'lot-2']);
+    expect(skipped.map((entry) => entry.id)).toEqual(['lot-1-ru']);
   });
 });

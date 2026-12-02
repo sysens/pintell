@@ -150,6 +150,11 @@ export function RadarContent({ view, pending }: { view: RadarView; pending?: str
   return (
     <>
       <Summary counts={view.counts} />
+      {view.projectPending ? (
+        <p className="text-warning-foreground border-b px-4 py-3 text-sm font-medium">
+          {t('projectChecksPending')}
+        </p>
+      ) : null}
       {view.groups.map((group) => (
         <ScopeSection key={group.scope} group={group} />
       ))}

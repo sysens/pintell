@@ -107,6 +107,16 @@ describe('radarRecord', () => {
     const { content } = radarRecord('OP00463901', ready([result({})]));
     expect(content).toContain('No check raised a signal.');
     expect(content).not.toContain('Signals raised');
+    expect(content).not.toContain("The buyer's record and the project's health");
+  });
+
+  it('says the buyer and project checks are missing while the project radar is pending', () => {
+    const radar = { ...ready([result({})]), projectPending: true };
+    const { content } = radarRecord('OP00463901', radar);
+    expect(content).toContain(
+      "The buyer's record and the project's health have not been checked under the current rules yet",
+    );
+    expect(content).toContain('not a clean result for them');
   });
 
   it('says a pending or unsupported radar did not check the tender, never that it is clean', () => {

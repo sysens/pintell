@@ -47,6 +47,20 @@ describe('RadarBlock', () => {
     expect(screen.getByText(/Too few reports to compare team leaders/)).toBeTruthy();
   });
 
+  it('says the buyer and project checks are missing while the project radar is pending', () => {
+    const view = radarView({ ...READY_RADAR, projectPending: true });
+    if (view === null) {
+      throw new Error('expected a radar');
+    }
+    renderWithIntl(<RadarBlock view={view} viewer="member" />);
+    expect(
+      screen.getByText(/project’s health are not checked under the current rules/),
+    ).toBeTruthy();
+    const { unmount } = renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
+    expect(screen.getAllByText(/project’s health are not checked/)).toHaveLength(1);
+    unmount();
+  });
+
   it('says when the radar has not run yet, and shows nothing to a visitor', () => {
     renderWithIntl(<RadarBlock view={{ state: 'pending' }} viewer="member" />);
     expect(screen.getByText(/has not run on this notice yet/)).toBeTruthy();

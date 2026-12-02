@@ -6,6 +6,8 @@ export const tenderRadarUz = {
     title: 'Xavf signallari',
     description:
       'Shu eʼlon, uning gʻolibi, buyurtmachi tarixi va loyiha holati Bank qoidalari hamda eʼlon qilingan faktlar bilan tekshirildi. Signal — topshirishdan oldin aniqlab olinadigan savol, qonunbuzarlik isboti emas.',
+    projectChecksPending:
+      'Buyurtmachining tarixi va loyiha holati amaldagi qoidalar boʻyicha hali tekshirilmagan: bu tekshiruvlar quyida yoʻq, lekin bu toza degani emas.',
     pending:
       'Radar bu eʼlonni hali tekshirmagan. Eʼlon Pintellga tushganidan keyin bir kun ichida tekshiradi.',
     none: 'Signal yoʻq: ishga tushgan barcha tekshiruvlar hech narsa topmadi.',

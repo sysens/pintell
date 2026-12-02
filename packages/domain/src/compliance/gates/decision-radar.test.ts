@@ -106,6 +106,12 @@ describe('decisionRadar', () => {
     });
   });
 
+  it('carries a project radar not computed under the current rules as pending', () => {
+    expect(decisionRadar(ready([shortPeriod]))).toMatchObject({ projectPending: false });
+    const notice = { ...ready([shortPeriod]), projectPending: true };
+    expect(decisionRadar(notice)).toMatchObject({ state: 'ready', projectPending: true });
+  });
+
   it('keeps pending and unsupported as they are, and an unread radar as null', () => {
     expect(decisionRadar({ state: 'pending' })).toEqual({ state: 'pending' });
     expect(decisionRadar({ state: 'unsupported' })).toEqual({ state: 'unsupported' });

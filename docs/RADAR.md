@@ -113,7 +113,10 @@ under older rules rather than showing it, and the next run replaces it.
 ## API and page
 
 `GET /v1/tenders/:id/radar` (members): `unsupported` for other banks, `pending` before a
-run, else the notice's results followed by its project's, with the sources' freshness.
+run, else the notice's results followed by its project's, with the sources' freshness. When
+the project's row was computed under older rules (or not at all), its checks are left out and
+`projectPending` is true; the tender page, the decision card and the chat record each say
+the buyer's and project's checks are missing, never that they are clean.
 `GET /v1/projects/:id/radar` (members): the project's own results, same shape.
 `GET /v1/companies/:slug/radar` (members): every spelling of the company
 (`company_aliases`, ARCHITECTURE.md) against the list, each listing once as its closest

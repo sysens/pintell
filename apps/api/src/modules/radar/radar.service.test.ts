@@ -112,7 +112,7 @@ describe('RadarService', () => {
     ]);
   });
 
-  it('leaves out a project radar computed under older rules', async () => {
+  it('leaves out a project radar computed under older rules, and says it is pending', async () => {
     const stale = { ...project, rulesVersion: RADAR_RULES_VERSION - 1 };
     const response = await new RadarService(new FakeRadar(worldBank, stale)).forNotice(
       'OP00463901',
@@ -120,7 +120,12 @@ describe('RadarService', () => {
     expect(response.state === 'ready' && response.results.map((item) => item.code)).toEqual([
       'submission_period',
     ]);
-    expect(response).toMatchObject({ sources: { noticesCompared: 0, isrDate: null } });
+    expect(response).toMatchObject({
+      sources: { noticesCompared: 0, isrDate: null },
+      projectPending: true,
+    });
+    const current = await new RadarService(new FakeRadar(worldBank, project)).forNotice('OP1');
+    expect(current).toMatchObject({ projectPending: false });
   });
 
   it('serves a project`s own radar: 404 unknown, unsupported for another bank, pending before a run', async () => {

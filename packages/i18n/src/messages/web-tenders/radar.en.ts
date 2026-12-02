@@ -4,6 +4,8 @@ export const tenderRadarEn = {
     title: 'Risk signals',
     description:
       'This notice, its award, the buyer’s record and the project’s health, checked against the Bank’s rules and the published facts. A signal is a question to ask before bidding, not proof of wrongdoing.',
+    projectChecksPending:
+      'The buyer’s record and the project’s health are not checked under the current rules yet: those checks are missing below, not clean.',
     pending:
       'The radar has not run on this notice yet. It runs within a day of the notice reaching Pintell.',
     none: 'No signals: every check that could run found nothing.',

@@ -16,7 +16,8 @@ const EMPTY_SOURCES = {
 /**
  * One notice's radar: its own and its award's results, followed by its
  * project's buyer-history and health results. A row computed under older
- * rules is "pending" (the next run replaces it), never shown as current.
+ * rules is "pending" (the next run replaces it), never shown as current; a
+ * project row in that state is left out and said to be pending.
  */
 @Injectable()
 export class RadarService {
@@ -47,6 +48,7 @@ export class RadarService {
       projectId: notice.projectId,
       results: [...notice.results, ...(current?.results ?? [])],
       sources: current?.sources ?? EMPTY_SOURCES,
+      projectPending: notice.projectId !== null && current === null,
     };
   }
 

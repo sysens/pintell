@@ -28,6 +28,8 @@ export type RadarView =
       computedAt: string;
       rulesVersion: number;
       sources: RadarSources;
+      /** The buyer's and project's checks are not computed under the current rules yet: missing, not clean. */
+      projectPending: boolean;
     };
 
 const RANK: Readonly<Record<RadarSeverity, number>> = { high: 0, medium: 1, low: 2, info: 3 };
@@ -72,6 +74,7 @@ export function radarView(response: TenderRadarResponse | null): RadarView | nul
     computedAt: response.computedAt,
     rulesVersion: response.rulesVersion,
     sources: response.sources,
+    projectPending: response.projectPending === true,
   };
 }
 

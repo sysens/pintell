@@ -49,6 +49,10 @@ export class FailedSearches extends ExpertSearchStore {
     return Promise.resolve(null);
   }
 
+  earlierReading(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   finish(): Promise<void> {
     return Promise.resolve();
   }

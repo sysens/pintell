@@ -32,6 +32,11 @@ class MemorySearches extends ExpertSearchStore {
     super();
   }
 
+  /** The organization never searched the same file before (see read-expert-search.reuse.test.ts). */
+  earlierReading(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   find(): Promise<PendingSearch | null> {
     const readAt = this.finished !== null || this.failed !== null ? now : null;
     return Promise.resolve(

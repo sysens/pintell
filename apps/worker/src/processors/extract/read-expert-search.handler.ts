@@ -19,7 +19,11 @@ import { UnrecoverableError } from 'bullmq';
 import { Clock } from '../../infra/clock.js';
 import { ErrorReporter } from '../../infra/error-reporter.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
-import { ExpertSearchStore, type PendingSearch } from './expert-search-store.js';
+import {
+  type EarlierReading,
+  ExpertSearchStore,
+  type PendingSearch,
+} from './expert-search-store.js';
 import { REQUIREMENT_EXTRACTOR } from './extract-config.js';
 import type { ExpertWrite } from './extracted-rows.js';
 import { ExtractionStore } from './extraction-store.js';
@@ -67,7 +71,10 @@ function storedPosition(row: ExpertWrite, scanCheck?: ScanCheck): StoredSearchPo
  *
  * The reading is charged to the organization's monthly token budget, like
  * any model work done on its behalf. Either ending is written once: a retry
- * after it finds the search read and neither pays nor writes again.
+ * after it finds the search read and neither pays nor writes again. A file
+ * the organization already searched (the same bytes, found positions) is not
+ * read again: the earlier reading's positions are taken over, free — the same
+ * RFP uploaded twice must not cost twice, nor fail on a spent budget.
  */
 @Injectable()
 export class ReadExpertSearchHandler {
@@ -110,6 +117,10 @@ export class ReadExpertSearchHandler {
     });
     if (refusal !== null) {
       return this.#fail(search.id, 'unsupported_document', { refusal });
+    }
+    const earlier = await this.searches.earlierReading(search);
+    if (earlier !== null) {
+      return this.#reuse(search, earlier);
     }
     if (this.extractor === null) {
       return this.#fail(search.id, 'service_unavailable');
@@ -201,6 +212,19 @@ export class ReadExpertSearchHandler {
       this.reporter.captureError(ensureError(caught), { check: 'scan-quote', searchId: search.id });
       return null;
     }
+  }
+
+  /**
+   * The organization searched the very same file before: that reading's
+   * positions are this search's too, with no model call and no charge.
+   */
+  async #reuse(search: PendingSearch, earlier: EarlierReading): Promise<JobResult> {
+    await this.searches.finish(
+      search.id,
+      { positions: earlier.positions, model: earlier.model, inputTokens: 0, outputTokens: 0 },
+      this.clock.now(),
+    );
+    return { status: 'reused', from: earlier.searchId, positions: earlier.positions.length };
   }
 
   async #fail(

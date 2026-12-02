@@ -9,13 +9,13 @@ export const DISCIPLINE_SEAT_RULES: readonly SeatRule[] = [
   [
     'deputy-team-leader',
     rule(
-      String.raw`(?:deputy|alternate|co-?)\s*(?:team\s+leader|chief\s+of\s+party)|deputy\s+project\s+(?:manager|director)|\bdtl\b|заместител\w+\s+руководител\w+\s+(?:группы|проекта)`,
+      String.raw`(?:deputy|alternate|co-?)\s*(?:team\s+leader|chief\s+of\s+party)|deputy\s+project\s+(?:manager|director)|\bdtl\b|заместител\w+\s+(?:руководител\w+\s+(?:группы|проекта)|директор\w*\s+проект)`,
     ),
   ],
   [
     'team-leader-project-manager',
     rule(
-      String.raw`team\s+lead(?:er)?\b|chief\s+of\s+party|project\s+(?:manager|director)|chief\s+project\s+engineer|руководител\w+\s+(?:группы|проекта)|главн\w+\s+инженер\w*\s+проекта|\bгип\b`,
+      String.raw`team\s+lead(?:er)?\b|chief\s+of\s+party|project\s+(?:manager|director)|chief\s+project\s+engineer|руководител\w+\s+(?:группы|проекта)|главн\w+\s+инженер\w*\s+проекта|\bгип\b|директор\w*\s+(?:проект|(?:проектн\w+\s+)?организаци\w*\s+по\s+проектировани)`,
     ),
   ],
   [
@@ -90,7 +90,7 @@ export const DISCIPLINE_SEAT_RULES: readonly SeatRule[] = [
   [
     'water-supply-engineer',
     rule(
-      String.raw`water\s+supply|\bwater\s+treatment|water\s+distribution|drinking\s+water|\bwss\b|\bwash\b|water\s+(?:and|&)\s+sanitation|водоснабжен|водоподготовк`,
+      String.raw`water\s+supply|\bwater\s+treatment|water\s+distribution|drinking\s+water|\bwss\b|\bwash\b|water\s+(?:and|&)\s+sanitation|водоснабжен|водоподготовк|\bн?вк\b`,
     ),
   ],
   [

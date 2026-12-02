@@ -34,11 +34,19 @@ const SEAT_RULES: readonly SeatRule[] = [
 
 /**
  * A pool the tender leaves unnamed — "other non-key experts", "short-term
- * experts (as the need may arise)". It has a budget line and no profession,
- * so there is nobody to look for.
+ * experts (as the need may arise)", "Support Staff". It has a budget line and
+ * no profession, so there is nobody to look for. Support and administrative
+ * staff count only as the whole title: a "Support Staff Coordinator" is a
+ * position.
  */
 const STAFF_POOL = rule(
-  String.raw`^(?:other|various|additional|прочие|другие)\b|^short[-\s]term\s+(?:experts?|specialists?|consultants?|staff)\b|as\s+(?:the\s+need\s+may\s+arise|needed|required)`,
+  [
+    String.raw`^(?:other|various|additional|прочие|другие)\b`,
+    String.raw`^short[-\s]term\s+(?:experts?|specialists?|consultants?|staff)\b`,
+    String.raw`as\s+(?:the\s+need\s+may\s+arise|needed|required)`,
+    String.raw`^(?:\w+\s+(?:and|&)\s+)?(?:support(?:ing)?|administrative|admin|secretarial|clerical)\s+(?:support\s+)?(?:staff|personnel)\s*(?:\([^)]*\))?$`,
+    String.raw`^(?:\w+\s+и\s+)?(?:вспомогательн|административн)\w*\s+персонал\w*\s*(?:\([^)]*\))?$`,
+  ].join('|'),
 );
 
 /** Whether a title names a pool of unnamed staff rather than a position. */

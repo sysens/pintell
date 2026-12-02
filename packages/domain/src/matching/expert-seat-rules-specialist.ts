@@ -101,7 +101,7 @@ export const SPECIALIST_SEAT_RULES: readonly SeatRule[] = [
   [
     'financial-management-specialist',
     rule(
-      String.raw`financial\s+(?:management|specialist|analyst|expert|controller|manager|modell?\w*)|\bfm\s+specialist|finance\s+(?:specialist|expert|manager|officer)|финансов\w+\s+(?:менеджмент|управлени|специалист|аналитик)|специалист\s+по\s+финанс`,
+      String.raw`financial\s+(?:management|specialist|analyst|expert|controller|manager|modell?\w*)|\bfm\s+specialist|finance\s+(?:specialist|expert|manager|officer)|accountant|accounting\s+(?:specialist|expert|officer)|бухгалтер|финансов\w+\s+(?:менеджмент|управлени|специалист|аналитик)|специалист\s+по\s+финанс`,
     ),
   ],
   [

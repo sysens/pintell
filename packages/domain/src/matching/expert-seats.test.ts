@@ -34,6 +34,25 @@ describe('seatForPosition on a staffing table', () => {
   });
 });
 
+// The staffing table of a Tajik design Terms of Reference in Russian (training centre and laboratory).
+describe('seatForPosition on a Russian design team', () => {
+  it.each([
+    ['Директор организации по проектированию зданий и сооружений', 'team-leader-project-manager'],
+    ['Директор проекта', 'team-leader-project-manager'],
+    ['Заместитель директора проекта', 'deputy-team-leader'],
+    ['Главный бухгалтер организации', 'financial-management-specialist'],
+    ['Chief Accountant', 'financial-management-specialist'],
+    ['Инженер ВК', 'water-supply-engineer'],
+  ])('files %s under %s', (title, seat) => {
+    expect(seatForPosition(title)).toBe(seat);
+  });
+
+  // No seat of the directory is a process engineer's, and a finance director is not a project's.
+  it.each(['Инженер технолог', 'Финансовый директор'])('gives %s no seat', (title) => {
+    expect(seatForPosition(title)).toBeNull();
+  });
+});
+
 describe('isStaffPool', () => {
   it.each([
     'other non-key Experts',
@@ -42,6 +61,10 @@ describe('isStaffPool', () => {
     'Short-term specialists/experts',
     'Support staff as required',
     'Прочие специалисты',
+    'Support Staff',
+    'Technical and support staff',
+    'Administrative staff (as per Form TECH-6)',
+    'Вспомогательный персонал',
   ])('reads %s as a pool nobody is named for', (title) => {
     expect(isStaffPool(title)).toBe(true);
   });
@@ -52,6 +75,8 @@ describe('isStaffPool', () => {
     'Site Supervisors',
     'Team Leader',
     'Another Structural Engineer',
+    'Support Staff Coordinator',
+    'Administrative Officer',
   ])('reads %s as a position', (title) => {
     expect(isStaffPool(title)).toBe(false);
   });

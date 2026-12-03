@@ -100,8 +100,10 @@ export function projectColumns(project: ProjectDetail, now: Date): ProjectColumn
 
 /**
  * The award and its bidders; the supplier's website lookup is Pintell's (paid)
- * and stays. The feed's parser keeps one currency per price, so the parts a
- * local parse may have stored are cleared rather than left beside its prices.
+ * and stays. Price parts are the feed's when it sends them (World Bank from its
+ * award parser 9, validated by the SDK's `awardPricePartsSchema`); a source
+ * that sends none clears what a local parse may have stored, rather than leave
+ * parts beside prices they no longer describe.
  */
 export function awardColumns(award: AwardDetail): {
   readonly row: AwardInsert;
@@ -116,7 +118,7 @@ export function awardColumns(award: AwardDetail): {
       bidOpeningPrice: award.bidOpeningPrice,
       evaluatedPrice: award.evaluatedPrice,
       contractPrice: award.contractPrice,
-      priceParts: null,
+      priceParts: award.priceParts ?? null,
       supplierName: award.supplierName,
       supplierNameKey: award.supplierNameKey,
       supplierCountry: award.supplierCountry,
@@ -135,7 +137,7 @@ export function awardColumns(award: AwardDetail): {
       country: bidder.country,
       price: bidder.price,
       currency: bidder.currency,
-      priceParts: null,
+      priceParts: bidder.priceParts ?? null,
       rejectionReason: bidder.rejectionReason,
       jvMembers: [...bidder.jvMembers],
     })),

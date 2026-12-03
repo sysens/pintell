@@ -95,7 +95,7 @@ export const webChatEn = {
     label: 'Your question',
     placeholder: 'For example: what experience does the bidder need?',
     submit: 'Ask in the chat',
-    hint: 'The answer cites the passages of this notice and its documents.',
+    hint: 'Enter sends, Shift+Enter starts a new line. The answer cites the passages of this notice and its documents.',
   },
   widget: {
     open: 'Ask the archive',

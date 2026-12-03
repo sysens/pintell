@@ -1,6 +1,7 @@
 import type { ChunkSourceType, RecordSection } from '@pintell/contracts';
 
 import { compressPassage, PASSAGE_MAX_CHARS } from './compress.js';
+import { type NoticeBrief, renderNoticeBrief } from './notice-brief.js';
 
 /** One retrieved passage, as search returned it. */
 export interface ChatPassage {
@@ -91,15 +92,36 @@ export interface OpenTenderRow {
   deadline: string;
 }
 
+/** Where the open-tenders count was taken, so a reply never presents a regional count as the whole. */
+export interface OpenTendersScope {
+  /** The focus countries the count covers. */
+  countries: readonly string[];
+  /** The same count over every country; null when it could not be taken. */
+  worldwideTotal: number | null;
+}
+
+function scopeSentence(total: number, scope: OpenTendersScope | null): string {
+  if (scope === null) {
+    return `${String(total)} tenders are open for bids.`;
+  }
+  const region = `${String(total)} tenders are open for bids in Pintell's focus region (${scope.countries.join(', ')}), the countries the tender list shows first.`;
+  return scope.worldwideTotal === null
+    ? region
+    : `${region} Across every country, ${String(scope.worldwideTotal)} tenders are open.`;
+}
+
 /**
  * "N tenders are open" plus the soonest closing, from the same predicates the
  * public feed uses (the caller's query), so a count in a reply cannot drift from
- * the list. Null when nothing is open — no record rather than a broken one.
+ * the list. The count says which countries it covers: a regional 80 beside the
+ * sign-in page's worldwide 818 read as a contradiction. Null when nothing is
+ * open — no record rather than a broken one.
  */
 export function openTendersRecord(
   total: number,
   soonest: readonly OpenTenderRow[],
   searchPath = '/search',
+  scope: OpenTendersScope | null = null,
 ): ChatRecord | null {
   if (total <= 0) {
     return null;
@@ -115,25 +137,36 @@ export function openTendersRecord(
     id: 'record:open-tenders',
     noticeId: null,
     title: 'Tenders open for bids right now',
-    content: `${String(total)} tenders are open for bids. The ${String(rows.length)} closing soonest:\n${listed}\nA full, filterable list is on the site's search page (${searchPath}).`,
+    content: `${scopeSentence(total, scope)} The ${String(rows.length)} closing soonest:\n${listed}\nA full, filterable list is on the site's search page (${searchPath}).`,
   };
 }
 
 export interface CurrentNotice {
   noticeId: string;
   title: string;
-  country: string;
+  /** Every country the notice covers, the primary one first; empty when none is stated. */
+  countries: readonly string[];
   noticeType: string;
   deadline: string | null;
   open: boolean;
+  /** What the bank's form says the tender asks for; null when it says none of it. */
+  brief: NoticeBrief | null;
 }
 
-/** The tender the reader has open, so "when does it close?" has a citable answer. */
+/**
+ * The tender the reader has open, so "when does it close?" and "what
+ * experience is needed?" have a citable answer. Every country is named: a
+ * regional notice lists them all (ADB-CSRN-120809), and naming one would
+ * tell the reader the others are out.
+ */
 export function currentNoticeRecord(notice: CurrentNotice): ChatRecord {
+  const countries = notice.countries.length === 0 ? 'not stated' : notice.countries.join(', ');
+  const label = notice.countries.length > 1 ? 'Countries' : 'Country';
+  const facts = `${notice.title}. ${label}: ${countries}. Type: ${notice.noticeType}. Deadline: ${notice.deadline ?? 'not published'}. Still open for bids: ${notice.open ? 'yes' : 'no'}.`;
   return {
     id: `record:${notice.noticeId}`,
     noticeId: notice.noticeId,
     title: 'The tender the reader currently has open',
-    content: `${notice.title}. Country: ${notice.country}. Type: ${notice.noticeType}. Deadline: ${notice.deadline ?? 'not published'}. Still open for bids: ${notice.open ? 'yes' : 'no'}.`,
+    content: notice.brief === null ? facts : `${facts}\n${renderNoticeBrief(notice.brief)}`,
   };
 }

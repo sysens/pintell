@@ -2,7 +2,7 @@
 
 import { Button, Label, Textarea } from '@pintell/ui';
 import { ArrowRightIcon, MessageSquareTextIcon } from 'lucide-react';
-import { useId, useState, type SyntheticEvent } from 'react';
+import { type KeyboardEvent, useId, useState, type SyntheticEvent } from 'react';
 
 import { SectionCard } from '@/components/common/section-card';
 import { useRouter } from '@/i18n/navigation';
@@ -34,14 +34,22 @@ export function TenderChatLauncher({
   const hand = useChatHandoff((state) => state.hand);
   const [question, setQuestion] = useState('');
 
-  function submit(event: SyntheticEvent<HTMLFormElement>): void {
-    event.preventDefault();
+  function submit(event?: SyntheticEvent<HTMLFormElement>): void {
+    event?.preventDefault();
     const trimmed = question.trim();
     if (trimmed === '') {
       return;
     }
     hand({ noticeId: tenderId, question: trimmed.slice(0, 2000) });
     router.push(`${routes.chat}?${new URLSearchParams({ notice: tenderId }).toString()}`);
+  }
+
+  /** As in the chat's own box: Enter sends, Shift+Enter breaks the line. */
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      submit();
+    }
   }
 
   return (
@@ -63,6 +71,7 @@ export function TenderChatLauncher({
           maxLength={2000}
           rows={3}
           placeholder={labels.placeholder}
+          onKeyDown={onKeyDown}
           onChange={(event) => {
             setQuestion(event.target.value);
           }}

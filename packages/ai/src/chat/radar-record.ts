@@ -1,13 +1,13 @@
 import type {
   RadarBasis,
   RadarEvidence,
-  RadarFact,
   RadarFinding,
   RadarResult,
   RadarSeverity,
   TenderRadarResponse,
 } from '@pintell/contracts';
 
+import { factsText, plainWords } from './radar-facts.js';
 import type { ChatRecord } from './sources.js';
 
 /**
@@ -32,17 +32,11 @@ const BASIS: Readonly<Record<RadarBasis, string>> = {
 };
 
 const FRAMING =
-  "Pintell's risk radar runs deterministic checks over published data. A signal is a question to raise with the buyer before bidding, never a finding of wrongdoing.";
-
-function fact(value: RadarFact): string {
-  return value === null ? '—' : String(value);
-}
+  "Pintell's risk radar runs deterministic checks over published data. A signal is a question to raise with the buyer before bidding, never a finding of wrongdoing. Checks are named here in plain words; name them so in an answer.";
 
 function factsLine(facts: RadarFinding['facts']): string {
-  const entries = Object.entries(facts);
-  return entries.length === 0
-    ? ''
-    : ` ${entries.map(([key, value]) => `${key}=${fact(value)}`).join('; ')}.`;
+  const text = factsText(facts);
+  return text === '' ? '' : ` ${text}.`;
 }
 
 function quoteOf(evidence: RadarEvidence): string {
@@ -54,9 +48,9 @@ function quoteOf(evidence: RadarEvidence): string {
 
 function signalBlock(result: RadarResult, index: number): string {
   const level = result.severity ?? 'info';
-  const head = `${String(index + 1)}. [${level}] ${result.code} — about the ${result.scope}, measured against ${BASIS[result.basis]}.`;
+  const head = `${String(index + 1)}. [${level}] ${plainWords(result.code)} — about the ${result.scope}, measured against ${BASIS[result.basis]}.`;
   const findings = result.findings.slice(0, FINDINGS_SHOWN).flatMap((finding) => {
-    const line = `   Finding ${finding.kind} [${finding.severity}, ${finding.confidence.replace(/_/gu, ' ')}]:${factsLine(finding.facts)}`;
+    const line = `   Finding [${finding.severity}, ${plainWords(finding.confidence)}]:${factsLine(finding.facts)}`;
     const first = finding.evidence[0];
     return first === undefined ? [line] : [line, quoteOf(first)];
   });
@@ -72,7 +66,9 @@ function signalBlock(result: RadarResult, index: number): string {
 function codes(results: readonly RadarResult[], withReason: boolean): string {
   return results
     .map((result) =>
-      withReason && result.reason !== null ? `${result.code} (${result.reason})` : result.code,
+      withReason && result.reason !== null
+        ? `${plainWords(result.code)} (${plainWords(result.reason)})`
+        : plainWords(result.code),
     )
     .join(', ');
 }

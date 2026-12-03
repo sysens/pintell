@@ -1,10 +1,11 @@
 import {
   type ChatRecord,
   currentNoticeRecord,
+  noticeBrief,
   OPEN_TENDER_SAMPLE,
   openTendersRecord,
 } from '@pintell/ai/chat';
-import { ensureError, type TenderCategory } from '@pintell/contracts';
+import { ensureError, opportunityDetailsSchema, type TenderCategory } from '@pintell/contracts';
 import { type Executor, isOpenOpportunity, notices } from '@pintell/db';
 import { DEFAULT_COUNTRY_GROUP, groupCountries, isActionable } from '@pintell/domain/tenders';
 import { and, arrayOverlaps, asc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
@@ -67,6 +68,8 @@ export function currentNoticeQuery(db: Executor, noticeId: string) {
       title: notices.title,
       projectName: notices.projectName,
       country: notices.country,
+      countries: notices.countries,
+      opportunity: notices.opportunity,
       noticeType: notices.noticeType,
       noticeStatus: notices.noticeStatus,
       deadlineAt: notices.deadlineAt,
@@ -74,6 +77,11 @@ export function currentNoticeQuery(db: Executor, noticeId: string) {
     .from(notices)
     .where(eq(notices.id, noticeId))
     .limit(1);
+}
+
+/** The primary country first, then the others the notice covers, each once. */
+export function noticeCountries(country: string | null, countries: readonly string[]): string[] {
+  return [...new Set([country, ...countries].filter((name): name is string => name !== null))];
 }
 
 /** The default deadline form in a record: unambiguous, zone stated, no locale. */
@@ -131,10 +139,14 @@ export class RecordSources {
     if (row === undefined) {
       return null;
     }
+    // The JSONB is validated on write; a row that no longer parses loses its
+    // brief, not the record.
+    const opportunity = opportunityDetailsSchema.safeParse(row.opportunity);
     return currentNoticeRecord({
       noticeId: row.noticeId,
       title: row.title ?? row.projectName ?? row.noticeId,
-      country: row.country ?? 'not stated',
+      countries: noticeCountries(row.country, row.countries),
+      brief: noticeBrief(opportunity.success ? opportunity.data : null),
       noticeType: row.noticeType ?? 'not stated',
       deadline: row.deadlineAt === null ? null : this.formatDeadline(row.deadlineAt),
       open: isActionable(
@@ -144,15 +156,24 @@ export class RecordSources {
     });
   }
 
-  /** "N tenders are open" and the soonest closing, in the reader's category when one is set. */
+  /**
+   * "N tenders are open" and the soonest closing, in the reader's category when
+   * one is set. A regional count also takes the worldwide one, so the record
+   * can say which is which.
+   */
   async openTenders(options: { category?: TenderCategory } = {}): Promise<ChatRecord | null> {
-    const rows = await openTendersQuery(this.db, {
-      now: this.now(),
-      countries: this.countries,
-      category: options.category,
-      limit: OPEN_TENDER_SAMPLE,
-    });
+    const now = this.now();
+    const query = (countries: readonly string[] | null, limit: number) =>
+      openTendersQuery(this.db, { now, countries, category: options.category, limit });
+    const [rows, worldwide] = await Promise.all([
+      query(this.countries, OPEN_TENDER_SAMPLE),
+      this.countries === null ? Promise.resolve(null) : query(null, 1),
+    ]);
     const total = rows[0]?.total ?? 0;
+    const scope =
+      this.countries === null
+        ? null
+        : { countries: this.countries, worldwideTotal: worldwide?.[0]?.total ?? null };
     return openTendersRecord(
       total,
       rows.flatMap((row) =>
@@ -168,6 +189,7 @@ export class RecordSources {
             ],
       ),
       this.options.searchPath,
+      scope,
     );
   }
 

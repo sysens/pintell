@@ -58,6 +58,13 @@ export {
   SELECTION_OVERFETCH,
   wordOverlap,
 } from './selection.js';
+export {
+  NOTICE_BRIEF_MAX_CHARS,
+  type NoticeBrief,
+  noticeBrief,
+  type NoticeBriefPosition,
+  renderNoticeBrief,
+} from './notice-brief.js';
 export { RADAR_RECORD_MAX_CHARS, radarRecord } from './radar-record.js';
 export {
   assembleSources,
@@ -68,6 +75,7 @@ export {
   currentNoticeRecord,
   OPEN_TENDER_SAMPLE,
   type OpenTenderRow,
+  type OpenTendersScope,
   openTendersRecord,
   renderSources,
 } from './sources.js';

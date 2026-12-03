@@ -29,7 +29,7 @@ const DAY_MS = 86_400_000;
 export function neededDays(rows: readonly DayCurrency[]): NeededDay[] {
   const byDay = new Map<string, Set<string>>();
   for (const row of rows) {
-    const code = currencyCode(row.currency);
+    const code = currencyCode(row.currency, row.day);
     if (!ISO_CODE.test(code) || code === 'USD' || epochDay(row.day) === null) {
       continue;
     }

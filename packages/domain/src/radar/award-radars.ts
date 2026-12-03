@@ -1,6 +1,7 @@
 import type { RadarEvidence, RadarFinding, RadarResult, RadarSeverity } from '@pintell/contracts';
 
 import {
+  awardDay,
   awardUsd,
   bidKey,
   distinctBids,
@@ -111,7 +112,7 @@ export function lowestBidNotAwarded(award: RadarAward): RadarResult {
   ) {
     return notChecked(code, 'inconsistent_prices');
   }
-  const currency = currencyCode(priceCurrency);
+  const currency = currencyCode(priceCurrency, awardDay(award));
   // A firm the notice also lists as rejected lost for that reason (OP00019668 lists LaserIDENT in both).
   const rejected = new Set(
     award.bidders
@@ -122,7 +123,9 @@ export function lowestBidNotAwarded(award: RadarAward): RadarResult {
     (bidder) => bidder.role === 'evaluated' && !rejected.has(bidKey(bidder.name)),
   );
   const comparable = standing.filter(
-    (bidder) => bidder.price !== null && currencyCode(bidder.currency ?? currency) === currency,
+    (bidder) =>
+      bidder.price !== null &&
+      currencyCode(bidder.currency ?? currency, awardDay(award)) === currency,
   );
   if (comparable.length === 0) {
     return standing.length > 0

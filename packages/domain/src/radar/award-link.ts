@@ -97,7 +97,7 @@ export type PrintedPrice = readonly MoneyAmount[] | 'several';
  * A label printed with no amount ("Bid Price at Opening. USD . .") matches
  * nothing.
  */
-function printed(block: string, label: RegExp): PrintedPrice | null {
+function printed(block: string, label: RegExp, day: string | null): PrintedPrice | null {
   const match = new RegExp(
     String.raw`${label.source}[\s.:|]*([A-Z]{3}[\s.:|]*\d[\d,]*(?:\.\d+)?(?:\s*[;+]\s*[A-Z]{3}\s*\d[\d,]*(?:\.\d+)?)*)`,
     'iu',
@@ -106,7 +106,7 @@ function printed(block: string, label: RegExp): PrintedPrice | null {
     const pair = /([A-Z]{3})[\s.:|]*(\d[\d,]*(?:\.\d+)?)/iu.exec(part);
     const amount = Number((pair?.[2] ?? '').replace(/,/g, ''));
     return pair?.[1] !== undefined && Number.isFinite(amount) && amount > 0
-      ? [{ currency: currencyCode(pair[1]), amount }]
+      ? [{ currency: currencyCode(pair[1], day), amount }]
       : [];
   });
   return parts.length === 0 ? null : (priceOf(parts) ?? 'several');
@@ -127,10 +127,16 @@ export function printedPrices(award: RadarAward): {
   const rest = start < 0 ? '' : text.slice(start);
   const end = rest.search(/(?:evaluated|rejected)\s+(?:bidder|firm)/iu);
   const block = end < 0 ? rest : rest.slice(0, end);
+  const day = awardDay(award);
   return {
-    evaluated: printed(block, /(?:evaluated bid price|final evaluation price)/),
-    signed: printed(block, /(?:signed contract price|contract price)/),
+    evaluated: printed(block, /(?:evaluated bid price|final evaluation price)/, day),
+    signed: printed(block, /(?:signed contract price|contract price)/, day),
   };
+}
+
+/** The day an award's prices are converted on: its award date, else its notice's. */
+export function awardDay(award: RadarAward): string | null {
+  return award.awardDate ?? award.notice.noticeDate;
 }
 
 /** The price when it is one amount in one currency. */
@@ -173,7 +179,7 @@ export function awardUsd(award: RadarAward, input: Pick<RadarInput, 'usdRate'>):
   const amount = award.contractPrice ?? award.evaluatedPrice;
   const stored =
     award.currency === null || amount === null ? null : [{ currency: award.currency, amount }];
-  const date = award.awardDate ?? award.notice.noticeDate;
+  const date = awardDay(award);
   const price = parts ?? stored;
   const usd = price === null || date === null ? null : inUsd(price, date, input, null);
   return usd === null || typeof usd === 'string' ? null : usd.usd;
@@ -186,7 +192,7 @@ export function awardCurrencies(award: RadarAward): string[] {
     price === null || price === 'several' ? [] : currenciesOf(price),
   );
   const stored = [award.currency, ...award.bidders.map((bidder) => bidder.currency)].flatMap(
-    (currency) => (currency === null ? [] : [currencyCode(currency)]),
+    (currency) => (currency === null ? [] : [currencyCode(currency, awardDay(award))]),
   );
   return [...new Set([...printedParts, ...stored])];
 }

@@ -148,7 +148,8 @@ export class BackfillFxHandler {
   /**
    * The Central Bank's rates in force on `date`; null when its answer is not
    * a rate table, or dated after the day asked about. A request that fails
-   * is tried again, then stops the batch.
+   * is tried again, then stops the batch; so does the job's cancellation (a
+   * deploy restarting the worker), said as such.
    */
   async #ask(
     date: string,
@@ -157,11 +158,11 @@ export class BackfillFxHandler {
     context: JobContext,
   ): Promise<CbuDay | null> {
     for (let attempt = 1; ; attempt += 1) {
-      if (attempt > 1 || pauseFirst) {
-        const wait = attempt === 1 ? CBU_PAUSE_MS : RETRY_PAUSE_MS * 3 ** (attempt - 2);
-        await this.pause.wait(wait, context.signal);
-      }
       try {
+        if (attempt > 1 || pauseFirst) {
+          const wait = attempt === 1 ? CBU_PAUSE_MS : RETRY_PAUSE_MS * 3 ** (attempt - 2);
+          await this.pause.wait(wait, context.signal);
+        }
         const answer = parseCbuRates(await this.feed.read(cbuArchiveUrl(date), context.signal));
         if (answer.date <= date) {
           return answer;
@@ -174,8 +175,13 @@ export class BackfillFxHandler {
           context.log.warn({ err: error, date }, 'Central Bank archive answer not read');
           return null;
         }
-        if (context.signal.aborted || attempt >= CBU_ATTEMPTS) {
-          const resume = resumeAfter === undefined ? 'from the start' : `after ${resumeAfter}`;
+        const resume = resumeAfter === undefined ? 'from the start' : `after ${resumeAfter}`;
+        if (context.signal.aborted) {
+          throw new Error(`stopped at ${date}, the job was cancelled; resume ${resume}`, {
+            cause: caught,
+          });
+        }
+        if (attempt >= CBU_ATTEMPTS) {
           throw new Error(`Central Bank rates for ${date} not read; resume ${resume}`, {
             cause: caught,
           });

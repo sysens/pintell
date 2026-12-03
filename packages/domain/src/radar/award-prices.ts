@@ -1,6 +1,6 @@
 import type { RadarReason, RadarResult, RadarSeverity } from '@pintell/contracts';
 
-import { onePrice, plausible, printedPrices, type PrintedPrice } from './award-link.js';
+import { awardDay, onePrice, plausible, printedPrices, type PrintedPrice } from './award-link.js';
 import { awardQuote } from './award-radars.js';
 import { currencyCode, inUsd, NEAR_RATE_DAYS, printedMoney, type MoneyAmount } from './fx.js';
 import type { RadarAward, RadarInput } from './inputs.js';
@@ -115,7 +115,7 @@ function pricePair(
     if (evaluated === null || signed === null) {
       return 'inconsistent_prices';
     }
-    const pair = comparable(evaluated, signed, award.awardDate ?? award.notice.noticeDate, rates);
+    const pair = comparable(evaluated, signed, awardDay(award), rates);
     if (typeof pair === 'string') {
       return pair;
     }
@@ -222,7 +222,7 @@ export function priceAboveEstimate(award: RadarAward, input: RadarInput): RadarR
     printedPrice ??
     (stored === null || award.currency === null
       ? null
-      : [{ currency: currencyCode(award.currency), amount: stored }]);
+      : [{ currency: currencyCode(award.currency, awardDay(award)), amount: stored }]);
   const priceKind = (
     printedPrice === null ? award.evaluatedPrice !== null : text.evaluated !== null
   )
@@ -231,8 +231,9 @@ export function priceAboveEstimate(award: RadarAward, input: RadarInput): RadarR
   if (price === null) {
     return notChecked(code, 'no_prices');
   }
-  const published = [{ currency: currencyCode(estimate.currency), amount: estimate.amount }];
-  const pair = comparable(price, published, award.awardDate ?? award.notice.noticeDate, input);
+  const day = awardDay(award);
+  const published = [{ currency: currencyCode(estimate.currency, day), amount: estimate.amount }];
+  const pair = comparable(price, published, day, input);
   if (typeof pair === 'string') {
     return notChecked(code, pair);
   }

@@ -19,16 +19,28 @@ export interface MoneyAmount {
 export const NEAR_RATE_DAYS = 7;
 
 /**
+ * Belarus replaced the rouble on 1 July 2016, 10,000 BYR for 1 BYN; notices
+ * kept printing "BYR" for the new rouble (OP00061358: evaluated BYR 87,610,
+ * signed BYN 87,610.00). World Bank awards in "BYR" average 5.07bn before
+ * that day and 129,000 after (production, 3 December 2026).
+ */
+const BYN_SINCE = '2016-07-01';
+
+/**
  * A currency code as the checks compare it: upper case, a name the World
  * Bank prints instead of a code read as its ISO code ("Kyrgyzstan Som" is
- * KGS, currency-names.ts), and the Russian rouble's pre-1998 code read as
- * today's. Notices print "RUR" for current roubles beside "RUB" for the same
- * amount (OP00104472: evaluated RUB 33,130,770, signed RUR 33,130,770).
- * Stored rows keep the currency as printed.
+ * KGS, currency-names.ts), and an old code a notice prints for today's
+ * currency read as today's: "RUR" for the rouble (OP00104472: evaluated RUB
+ * 33,130,770, signed RUR 33,130,770), and "BYR" for the Belarusian rouble on
+ * a price dated after its redenomination (`date`, the award's day; without
+ * it "BYR" stays the old rouble). Stored rows keep the currency as printed.
  */
-export function currencyCode(currency: string): string {
+export function currencyCode(currency: string, date?: string | null): string {
   const printed = currency.trim().toUpperCase().replace(/\s+/gu, ' ');
   const code = codeOfName(printed) ?? printed;
+  if (code === 'BYR' && date !== undefined && date !== null && date >= BYN_SINCE) {
+    return 'BYN';
+  }
   return code === 'RUR' ? 'RUB' : code;
 }
 
@@ -64,7 +76,7 @@ export function inUsd(
   let rateDate: string | null = null;
   let farthest = -1;
   for (const part of parts) {
-    const currency = currencyCode(part.currency);
+    const currency = currencyCode(part.currency, date);
     if (currency === 'USD') {
       usd += part.amount;
       continue;

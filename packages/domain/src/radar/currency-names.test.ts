@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { award, bidder, input } from './__fixtures__/inputs.js';
 import { awardCurrencies, awardUsd } from './award-link.js';
-import { priceAboveEstimate } from './award-prices.js';
+import { priceAboveEstimate, priceAboveEvaluated } from './award-prices.js';
 import { currencyCode } from './fx.js';
 import type { FxRate } from './inputs.js';
 
@@ -67,6 +67,36 @@ describe('an award priced by currency name', () => {
     expect(result).toMatchObject({
       outcome: 'clear',
       checked: { currency: 'USD', converted: true },
+    });
+  });
+});
+
+describe('the Belarusian rouble', () => {
+  it('reads "BYR" on a price dated after the 2016 redenomination as BYN', () => {
+    expect(currencyCode('BYR', '2018-06-20')).toBe('BYN');
+    expect(currencyCode('byr', '2016-07-01')).toBe('BYN');
+    expect(currencyCode('BYR', '2016-06-30')).toBe('BYR');
+    expect(currencyCode('BYR')).toBe('BYR');
+    expect(currencyCode('BYR', null)).toBe('BYR');
+  });
+
+  it('compares "BYR" and "BYN" of one amount as one currency (OP00061358)', () => {
+    const base = award('OP00061358', [bidder('IT-SERVICE', { currency: 'BYR' })], {
+      currency: 'BYR',
+      awardDate: '2018-06-20',
+    });
+    const both = {
+      ...base,
+      notice: {
+        ...base.notice,
+        bodyText:
+          'Awarded Bidder(s):. IT-SERVICE. Evaluated Bid Price BYR 87,610. Signed Contract price BYN 87,610.00. Evaluated Bidder(s):. RIVAL',
+      },
+    };
+    expect(awardCurrencies(both)).toEqual(['BYN']);
+    expect(priceAboveEvaluated(both, input({ usdRate: () => null }))).toMatchObject({
+      outcome: 'clear',
+      checked: { currency: 'BYN', uplift: 0, converted: false },
     });
   });
 });

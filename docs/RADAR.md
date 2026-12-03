@@ -249,7 +249,9 @@ award texts, the ISRs and the lists. `verification-cases.test.ts` pins the cases
   before September 2017 among them. A currency the World Bank prints by name (the Small
   Assignment template: "Kyrgyzstan Som", "United States Dollars", 16 names on 2,988 award
   rows in December 2026) is read as its ISO code from a fixed list of those names
-  (`packages/domain/src/radar/currency-names.ts`); a name not on it is never converted
+  (`packages/domain/src/radar/currency-names.ts`), and "BYR" on an award after Belarus's
+  July 2016 redenomination as BYN (notices print both for one amount, OP00061358); a name
+  not on it is never converted
   (`no_fx_rate`), and neither is an award row with no currency (273 results). 54 winning
   contracts print a price in several currencies, 766 an evaluation and a contract in
   different ones (December 2026).

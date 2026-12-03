@@ -1,4 +1,5 @@
 import type { DatabaseHandle } from '@pintell/db';
+import { RADAR_RULES_VERSION } from '@pintell/domain/radar';
 import type { QueueName } from '@pintell/jobs';
 import { type Analytics, closeRedis, type Logger } from '@pintell/server-kit';
 import { proxyTransport } from '@pintell/sources/ebrd';
@@ -19,6 +20,7 @@ import {
   REDIS_QUEUE,
   WORKER_SETTINGS,
 } from '../infra/tokens.js';
+import { hasStaleRadars } from '../processors/radar/radar-writes.js';
 import { assertCompleteProcessor } from '../processors/registry.js';
 import { mirrorIsEmpty, runBootstrapSync } from './bootstrap-sync.js';
 import { QueueConsumer } from './consumer.js';
@@ -27,6 +29,7 @@ import { HealthServer, type LivenessState, livenessResponse } from './health-ser
 import { HeartbeatWriter, workerInstanceId } from './heartbeat.js';
 import { withIngestSwitch } from './ingest-switch.js';
 import { JobRunner } from './job-runner.js';
+import { runRadarRulesSweep } from './radar-rules-sweep.js';
 import { planSchedules } from './schedule-policy.js';
 import { applySchedulePlan } from './schedules.js';
 import { runShutdown, type ShutdownReport } from './shutdown.js';
@@ -90,6 +93,17 @@ export class WorkerLifecycle {
         features: this.settings.features,
         queues: this.settings.queues,
         mirrorIsEmpty: () => mirrorIsEmpty(this.database.db),
+        lease: this.leases,
+        jobs: this.jobs,
+      },
+      this.logger,
+    );
+    await runRadarRulesSweep(
+      {
+        features: this.settings.features,
+        queues: this.settings.queues,
+        rulesVersion: RADAR_RULES_VERSION,
+        hasStaleRadars: () => hasStaleRadars(this.database.db, RADAR_RULES_VERSION),
         lease: this.leases,
         jobs: this.jobs,
       },

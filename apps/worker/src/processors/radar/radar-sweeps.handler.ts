@@ -16,6 +16,7 @@ import {
   recordSweep,
   replacePanelCases,
   saveNoticeRadars,
+  unprojectedNoticesDue,
   worldBankProjectIds,
 } from './radar-writes.js';
 
@@ -27,7 +28,8 @@ const PANEL_STALE_MS = RADAR_PANEL_STALE_DAYS * 86_400_000;
 /**
  * The daily pass: one `radar-project` per World Bank project with a notice,
  * deduplicated, so dates ("days left", the three-year window) and peer
- * baselines move every day. An empty or overdue Inspection Panel register is
+ * baselines move every day; and `radar-notices` for notices without a
+ * project whose radar is missing or computed under older rules. An empty or overdue Inspection Panel register is
  * refreshed ahead of the projects (one queue, one job at a time), so a first
  * deployment does not wait for Monday's refresh to check any project.
  */
@@ -58,10 +60,29 @@ export class RadarSweepHandler {
       projects.map((projectId) => ({ projectId, refresh: false })),
       { requestId: context.requestId },
     );
+    const unprojected = await unprojectedNoticesDue(this.db, RADAR_RULES_VERSION);
+    await this.jobs.enqueueMany(
+      'enrich',
+      'radar-notices',
+      noticeBatches(unprojected).map((noticeIds) => ({ noticeIds })),
+      { requestId: context.requestId },
+    );
     // After the queueing, so a logged sweep always means its projects are on the queue.
     await recordSweep(this.db, { startedAt, queued: projects.length, panelRefreshed: panelDue });
-    return { queued: projects.length, panelRefreshed: panelDue };
+    return { queued: projects.length, notices: unprojected.length, panelRefreshed: panelDue };
   }
+}
+
+/** The most notices one `radar-notices` job takes (its payload's limit). */
+export const RADAR_NOTICES_BATCH = 500;
+
+/** Notice ids cut into `radar-notices` payloads, in order. */
+export function noticeBatches(ids: readonly string[], size = RADAR_NOTICES_BATCH): string[][] {
+  const batches: string[][] = [];
+  for (let start = 0; start < ids.length; start += size) {
+    batches.push(ids.slice(start, start + size));
+  }
+  return batches;
 }
 
 /** Notices that name no project: only their own and their award's radars apply. */

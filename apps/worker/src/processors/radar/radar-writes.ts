@@ -18,7 +18,7 @@ import {
   radarSweeps,
 } from '@pintell/db/schema';
 import type { NoticeEstimate, PanelCase } from '@pintell/domain/radar';
-import { and, eq, isNotNull, isNull, max } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lt, max, or } from 'drizzle-orm';
 
 const results = radarResultSchema.array();
 
@@ -159,6 +159,50 @@ export async function worldBankProjectIds(db: Database): Promise<string[]> {
       ),
     );
   return rows.flatMap((row) => (row.projectId === null ? [] : [row.projectId]));
+}
+
+/**
+ * World Bank notices without a project whose radar is missing or was computed
+ * under older rules. A project's run covers its own notices; these are left to
+ * the mirror's follow-ups, which see only notices written since, so after a
+ * rules change the sweep queues them itself.
+ */
+export async function unprojectedNoticesDue(db: Database, rulesVersion: number): Promise<string[]> {
+  const rows = await db
+    .select({ id: notices.id })
+    .from(notices)
+    .leftJoin(noticeRadars, eq(noticeRadars.noticeId, notices.id))
+    .where(
+      and(
+        eq(notices.source, 'worldbank'),
+        isNull(notices.projectId),
+        isNull(notices.upstreamDeletedAt),
+        or(isNull(noticeRadars.noticeId), lt(noticeRadars.rulesVersion, rulesVersion)),
+      ),
+    )
+    .orderBy(notices.id);
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Whether any stored radar was computed under older rules than these: the
+ * first such row answers, so a rules change is seen without reading the tables.
+ */
+export async function hasStaleRadars(db: Database, rulesVersion: number): Promise<boolean> {
+  const [project] = await db
+    .select({ id: projectRadars.projectId })
+    .from(projectRadars)
+    .where(lt(projectRadars.rulesVersion, rulesVersion))
+    .limit(1);
+  if (project !== undefined) {
+    return true;
+  }
+  const [notice] = await db
+    .select({ id: noticeRadars.noticeId })
+    .from(noticeRadars)
+    .where(lt(noticeRadars.rulesVersion, rulesVersion))
+    .limit(1);
+  return notice !== undefined;
 }
 
 /** Logs one sweep after its projects are queued, for the operator console. */

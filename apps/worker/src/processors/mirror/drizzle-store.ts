@@ -7,7 +7,7 @@ import {
   notices,
 } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, arrayOverlaps, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 
 import { DATABASE } from '../../infra/tokens.js';
 import { upsertDiscrepancies } from './discrepancy-writes.js';
@@ -158,19 +158,43 @@ export class DrizzleMirrorStore extends MirrorStore {
     return rows.map((row) => row.id);
   }
 
+  /**
+   * The radar's runs for what a pull wrote: the World Bank projects of the
+   * written notices, the written projects a live World Bank notice names (a
+   * project new to Pintell, or new documents such as an ISR), and the written
+   * notices that name no project.
+   */
   async radarTargets(
-    noticeIds: readonly string[],
+    written: Readonly<Record<'noticeIds' | 'projectIds', readonly string[]>>,
   ): Promise<{ projectIds: string[]; noticeIds: string[] }> {
-    if (noticeIds.length === 0) {
-      return { projectIds: [], noticeIds: [] };
-    }
-    const rows = await this.db
-      .select({ id: notices.id, projectId: notices.projectId })
-      .from(notices)
-      .where(and(inArray(notices.id, [...noticeIds]), eq(notices.source, 'worldbank')));
+    const [rows, projects] = await Promise.all([
+      written.noticeIds.length === 0
+        ? []
+        : this.db
+            .select({ id: notices.id, projectId: notices.projectId })
+            .from(notices)
+            .where(
+              and(inArray(notices.id, [...written.noticeIds]), eq(notices.source, 'worldbank')),
+            ),
+      // The radar runs on a project's World Bank notices: a written project without one is skipped.
+      written.projectIds.length === 0
+        ? []
+        : this.db
+            .selectDistinct({ projectId: notices.projectId })
+            .from(notices)
+            .where(
+              and(
+                inArray(notices.projectId, [...written.projectIds]),
+                eq(notices.source, 'worldbank'),
+                isNull(notices.upstreamDeletedAt),
+              ),
+            ),
+    ]);
     return {
       projectIds: [
-        ...new Set(rows.flatMap((row) => (row.projectId === null ? [] : [row.projectId]))),
+        ...new Set(
+          [...rows, ...projects].flatMap((row) => (row.projectId === null ? [] : [row.projectId])),
+        ),
       ],
       noticeIds: rows.filter((row) => row.projectId === null).map((row) => row.id),
     };

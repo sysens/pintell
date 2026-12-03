@@ -117,8 +117,13 @@ domain tests (holidays.test.ts checks weekdays, sources and order) and bump
 ## Runs
 
 - `radar-project` (queue `enrich`): one project's notices and project results. The mirror
-  follow-ups enqueue it for every project a pull touched; `radar-notices` covers notices
-  without a project.
+  follow-ups enqueue it for every project whose notices a pull wrote, and for every project
+  the pull wrote itself that a live World Bank notice names: a project new to Pintell, or
+  new documents such as an ISR, is checked within minutes rather than at the next sweep.
+  `radar-notices` covers notices without a project. The project, its documents and team
+  leads come from the feed, which since 2026-12-03 also brings the projects of open
+  World Bank notices outside the focus countries; before that their project checks read
+  `no_isr` and the rest of the project's data as missing.
 - `radar-sweep` daily at 05:17 UTC: every World Bank project, so dates and baselines move.
   Each run is logged in `radar_sweeps` (start, projects queued, whether it refreshed the
   Panel register first) after its projects are queued: BullMQ trims a finished job within

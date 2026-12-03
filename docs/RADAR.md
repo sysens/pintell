@@ -124,10 +124,18 @@ domain tests (holidays.test.ts checks weekdays, sources and order) and bump
   leads come from the feed, which since 2026-12-03 also brings the projects of open
   World Bank notices outside the focus countries; before that their project checks read
   `no_isr` and the rest of the project's data as missing.
-- `radar-sweep` daily at 05:17 UTC: every World Bank project, so dates and baselines move.
+- `radar-sweep` daily at 05:17 UTC: every World Bank project, so dates and baselines move,
+  and `radar-notices` (500 a job) for World Bank notices without a project whose radar is
+  missing or older than the rules: the mirror's follow-ups reach only notices a pull wrote.
   Each run is logged in `radar_sweeps` (start, projects queued, whether it refreshed the
   Panel register first) after its projects are queued: BullMQ trims a finished job within
   a day, so the log is how the console knows the sweep ran.
+- After a release that raises `RADAR_RULES_VERSION`, the worker consuming `enrich` (radar
+  and schedules on) queues one `radar-sweep` at boot when any stored radar is older than
+  the rules (`apps/worker/src/runtime/radar-rules-sweep.ts`), so tenders read "pending" for
+  the length of one sweep rather than until 05:17 UTC. A lease per rules version (12 hours)
+  keeps replicas and restarts from queueing it twice. The sweep costs what the daily one
+  does: one `radar-project` per World Bank project, ISRs and estimates fetched only when due.
 - `refresh-panel-cases` weekly; the sweep refreshes an empty or 8-day-old register first.
 - After each run, the members of every organization that checked an open tender
   (`compliance_scores`) get a `radar_signal` notification when its own or its award's
@@ -153,7 +161,8 @@ domain tests (holidays.test.ts checks weekdays, sources and order) and bump
 
 `RADAR_RULES_VERSION` (`packages/contracts/src/enums/radar.ts`, re-exported by the domain) goes up whenever a rule or
 threshold changes what a check reports. The API answers `pending` for a row computed
-under older rules rather than showing it, and the next run replaces it.
+under older rules rather than showing it, and the next run replaces it: the sweep the
+worker queues at boot after such a release (see _Runs_).
 
 ## API and page
 

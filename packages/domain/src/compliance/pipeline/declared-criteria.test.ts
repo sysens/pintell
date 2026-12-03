@@ -110,4 +110,60 @@ describe('two rows of a criteria table read as one yes or no', () => {
     const outcome = await read(SECTION_IV, [counted(KEY_ACTIVITIES), counted(ESHS)]);
     expect(outcome.requirements).toHaveLength(1);
   });
+
+  describe('beside another document', () => {
+    const MANAGER = 'Project Manager - experience in managing similar contracts.';
+    /** Section VI, not the criteria: it states what a key expert must have. */
+    const sectionVi = (url: string): ExtractionDocument => ({
+      id: 'doc-section-vi',
+      kind: 'tor',
+      url,
+      text: `Key personnel. ${MANAGER} Filler describing the works.`,
+    });
+    const criteria = (url: string): ExtractionDocument => ({ ...SECTION_IV, url });
+
+    /** Each document read in the order the URLs give, with the rows of its own reading. */
+    async function readBoth(documents: ExtractionDocument[]) {
+      const results = documents.map((document) =>
+        layerResult({
+          requirements: [
+            {
+              draft:
+                document.id === 'doc-section-vi'
+                  ? declared('Project Manager experience', MANAGER)
+                  : declared('Specific experience in key activities', KEY_ACTIVITIES),
+              sourceDocumentId: document.id,
+            },
+          ],
+        }),
+      );
+      return runExtraction({
+        layers: ['L3'],
+        noticeBody: NOTICE_BODY,
+        documents,
+        runners: { L3: scripted(...results).run },
+      });
+    }
+
+    it('never loses a row of the criteria to a row another document read first (EBRD-42568721)', async () => {
+      const outcome = await readBoth([
+        sectionVi('https://example.org/a-section-vi.docx'),
+        criteria('https://example.org/b-section-iv.docx'),
+      ]);
+      expect(outcome.requirements.map((item) => [item.sourceDocumentId, item.draft.key])).toEqual([
+        ['doc-section-vi', 'specific_experience'],
+        ['doc-section-iv', 'other:experience_substantial_completion_following_key'],
+      ]);
+      expect(outcome.superseded).toBe(0);
+    });
+
+    it('still drops another document’s row of the same tree after the criteria', async () => {
+      const outcome = await readBoth([
+        criteria('https://example.org/a-section-iv.docx'),
+        sectionVi('https://example.org/b-section-vi.docx'),
+      ]);
+      expect(outcome.requirements.map((item) => item.sourceDocumentId)).toEqual(['doc-section-iv']);
+      expect(outcome.superseded).toBe(1);
+    });
+  });
 });

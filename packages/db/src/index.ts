@@ -40,6 +40,9 @@ export {
   PUBLIC_CALL_FEATURES,
   publicExtractionSpend,
   type PublicSpendFeature,
+  SPEND_DAY_OFFSET_MINUTES,
+  startOfSpendDay,
+  startOfSpendMonth,
 } from './queries/extraction-spend.js';
 export {
   ceilingPassed,

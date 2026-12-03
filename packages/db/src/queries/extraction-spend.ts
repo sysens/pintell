@@ -19,18 +19,33 @@ export const PUBLIC_CALL_FEATURES = [
 /** What a hold on public spend is taken for: a run's calls, or calls booked in `ai_calls`. */
 export type PublicSpendFeature = 'extraction' | (typeof PUBLIC_CALL_FEATURES)[number];
 
-/** What public AI work (extraction, the similarity check, public scans) has cost this UTC day and month. */
+/** What public AI work (extraction, the similarity check, public scans) has cost this spend day and month. */
 export interface ExtractionSpend {
   readonly todayUsd: number;
   readonly monthUsd: number;
 }
 
-export function startOfUtcMonth(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+/**
+ * The spend ceilings' day and month are Tashkent's (UTC+5, no daylight saving
+ * since 1992), where the owner works: on a UTC day the day's cap ran out at
+ * 02:20 of the owner's new day (2026-12-04) and came back only at 05:00.
+ */
+export const SPEND_DAY_OFFSET_MINUTES = 5 * 60;
+
+const OFFSET_MS = SPEND_DAY_OFFSET_MINUTES * 60_000;
+
+/** The instant the spend month of `now` began (the 1st, 00:00 Tashkent). */
+export function startOfSpendMonth(now: Date): Date {
+  const local = new Date(now.getTime() + OFFSET_MS);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - OFFSET_MS);
 }
 
-export function startOfUtcDate(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+/** The instant the spend day of `now` began (00:00 Tashkent). */
+export function startOfSpendDay(now: Date): Date {
+  const local = new Date(now.getTime() + OFFSET_MS);
+  return new Date(
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - OFFSET_MS,
+  );
 }
 
 export function usd(value: string | null | undefined): number {
@@ -48,8 +63,8 @@ export function usd(value: string | null | undefined): number {
  * (`publicSpendInFlight`), since a running pass books its cost only at its end.
  */
 export async function publicExtractionSpend(db: Executor, now: Date): Promise<ExtractionSpend> {
-  const day = startOfUtcDate(now).toISOString();
-  const month = startOfUtcMonth(now);
+  const day = startOfSpendDay(now).toISOString();
+  const month = startOfSpendMonth(now);
   const [runs, judge] = await Promise.all([
     db
       .select({

@@ -83,7 +83,28 @@ export class MemoryMirrorStore extends MirrorStore {
     return Promise.resolve(documentIds.filter((id) => this.focus.has(id)));
   }
 
-  radarTargets(): Promise<{ projectIds: string[]; noticeIds: string[] }> {
-    return Promise.resolve({ projectIds: [], noticeIds: [] });
+  /** As the Drizzle store: World Bank notices only, a project only with a live one. */
+  radarTargets(
+    written: Readonly<Record<'noticeIds' | 'projectIds', readonly string[]>>,
+  ): Promise<{ projectIds: string[]; noticeIds: string[] }> {
+    const worldBank = [...this.data.notices.values()].filter((row) => row.source === 'worldbank');
+    const touched = worldBank.filter((row) => written.noticeIds.includes(row.id));
+    const projects = worldBank.flatMap((row) =>
+      row.projectId !== null &&
+      row.projectId !== undefined &&
+      written.projectIds.includes(row.projectId) &&
+      (row.upstreamDeletedAt ?? null) === null
+        ? [row.projectId]
+        : [],
+    );
+    return Promise.resolve({
+      projectIds: [
+        ...new Set([
+          ...touched.flatMap((row) => (row.projectId ? [row.projectId] : [])),
+          ...projects,
+        ]),
+      ],
+      noticeIds: touched.filter((row) => !row.projectId).map((row) => row.id),
+    });
   }
 }

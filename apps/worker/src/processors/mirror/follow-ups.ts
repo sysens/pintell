@@ -123,10 +123,14 @@ export class MirrorFollowUps {
         this.jobs.enqueue('maintenance', 'screen-organizations', {}, options),
       );
     }
-    if (outcome.noticeIds.length > 0) {
-      // Tender risk radar (docs/RADAR.md): one run per touched project, notices without one apart.
+    if (outcome.noticeIds.length > 0 || outcome.projectIds.length > 0) {
+      // Tender risk radar (docs/RADAR.md): one run per touched project (its notices, or the
+      // project itself: a new one, or new documents such as an ISR), notices without one apart.
       await step('radar', async () => {
-        const targets = await this.store.radarTargets(outcome.noticeIds);
+        const targets = await this.store.radarTargets({
+          noticeIds: outcome.noticeIds,
+          projectIds: outcome.projectIds,
+        });
         const projects = targets.projectIds.map((projectId) => ({ projectId, refresh: false }));
         await this.jobs.enqueueMany('enrich', 'radar-project', projects, options);
         if (targets.noticeIds.length > 0) {

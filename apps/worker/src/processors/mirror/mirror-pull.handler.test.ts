@@ -1,3 +1,4 @@
+import { sampleProject } from '@ifi/sdk/testing';
 import { describe, expect, it } from 'vitest';
 
 import { testContext } from '../../testing/fakes.js';
@@ -85,6 +86,31 @@ describe('MirrorPullHandler', () => {
     expect(queued).not.toContain('merge-companies');
     expect(jobs.calls.find((call) => call.name === 'mirror-document-bytes')?.inputs).toEqual([
       { documentId: TOR_ID, reason: 'eager' },
+    ]);
+  });
+
+  it('runs the radar of a project the feed wrote, when a live World Bank notice names it', async () => {
+    const { handler, server, jobs } = await handlerSetup({ mode: 'write' }, { ingest: false });
+    await handler.handle(PULL, context);
+    server.addChanges({
+      entity: 'notice',
+      id: NOTICE_ID,
+      op: 'upsert',
+      data: notice({ projectId: 'P123456' }),
+    });
+    await handler.handle(PULL, context);
+    // A new project (or new documents such as an ISR) arrives without any notice changing.
+    server.addChanges(
+      { entity: 'project', id: 'P123456', op: 'upsert', data: sampleProject({ id: 'P123456' }) },
+      { entity: 'project', id: 'P999999', op: 'upsert', data: sampleProject({ id: 'P999999' }) },
+    );
+    jobs.calls.length = 0;
+    await handler.handle(PULL, context);
+    expect(jobs.named('radar-project')).toEqual([
+      expect.objectContaining({
+        queue: 'enrich',
+        inputs: [{ projectId: 'P123456', refresh: false }],
+      }),
     ]);
   });
 

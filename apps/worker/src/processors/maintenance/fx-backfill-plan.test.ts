@@ -24,15 +24,19 @@ describe('neededDays', () => {
     ]);
   });
 
-  it('reads codes as the radar does and leaves out what it never looks up', () => {
+  it('reads codes and printed names as the radar does and leaves out what it never looks up', () => {
     expect(
       neededDays([
         { day: '2011-06-01', currency: 'RUR' },
         { day: '2015-06-15', currency: 'Kyrgyzstan Som' },
         { day: '2016-01-04', currency: 'United States Dollars' },
+        { day: '2016-01-05', currency: 'Ghana Cedi' },
         { day: '2016-02-30', currency: 'EUR' },
       ]),
-    ).toEqual([{ date: '2011-06-01', currencies: ['RUB'] }]);
+    ).toEqual([
+      { date: '2011-06-01', currencies: ['RUB'] },
+      { date: '2015-06-15', currencies: ['KGS'] },
+    ]);
   });
 });
 

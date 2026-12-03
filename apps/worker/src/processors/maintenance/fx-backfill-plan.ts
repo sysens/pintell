@@ -21,9 +21,9 @@ const ISO_CODE = /^[A-Z]{3}$/;
 const DAY_MS = 86_400_000;
 
 /**
- * The days that need a rate. Codes are read as the radar reads them
- * (`currencyCode`: "rur" is RUB); a printed name ("Kyrgyzstan Som") is never
- * looked up by the radar, so it asks for nothing. A day priced only in US
+ * The days that need a rate. Currencies are read as the radar reads them
+ * (`currencyCode`: "rur" is RUB, "Kyrgyzstan Som" is KGS); a name it does not
+ * know is never looked up, so it asks for nothing. A day priced only in US
  * dollars needs no rate. Oldest first.
  */
 export function neededDays(rows: readonly DayCurrency[]): NeededDay[] {

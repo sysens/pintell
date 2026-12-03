@@ -1,4 +1,6 @@
+import { awardPricePartsSchema } from '@ifi/contracts';
 import { sampleAward } from '@ifi/sdk/testing';
+import { awardPricePartsSchema as pintellPriceParts } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { applyBatch } from './apply-batch.js';
@@ -102,6 +104,24 @@ describe('applyBatch: deletes, awards, people and what it cannot apply', () => {
     await apply(store, [upsert({ entity: 'award', data: base }, NOTICE_ID, '3')]);
     expect(store.data.awards.get(NOTICE_ID)).toMatchObject({ priceParts: null });
     expect(store.data.bidders.get(NOTICE_ID)?.[0]).toMatchObject({ priceParts: null });
+  });
+
+  it('keeps the code the bank printed beside a currency the feed corrected (OP00039018)', async () => {
+    const store = new MemoryMirrorStore();
+    const base = sampleAward({ id: NOTICE_ID, noticeId: NOTICE_ID });
+    const corrected = { currency: 'BYR', amount: '176761620000.00', printedCurrency: 'BYN' };
+    const parts = awardPricePartsSchema.parse({
+      bidPriceOpening: [{ currency: 'USD', amount: '8800000.00' }],
+      evaluatedPrice: [],
+      contractPrice: [corrected],
+    });
+    expect(parts.contractPrice).toEqual([corrected]);
+    await apply(store, [
+      upsert({ entity: 'award', data: { ...base, priceParts: parts } }, NOTICE_ID, '1'),
+      noticeChange({ documents: [] }, '2'),
+    ]);
+    expect(store.data.awards.get(NOTICE_ID)?.priceParts?.contractPrice).toEqual([corrected]);
+    expect(pintellPriceParts.parse(parts).contractPrice).toEqual([corrected]);
   });
 
   it('leaves team-lead enrichment and supplier websites alone', async () => {

@@ -1,4 +1,8 @@
-import { RADAR_RULES_VERSION, tenderFiltersSchema } from '@pintell/contracts';
+import {
+  OPPORTUNITY_NOTICE_TYPES,
+  RADAR_RULES_VERSION,
+  tenderFiltersSchema,
+} from '@pintell/contracts';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
@@ -73,9 +77,9 @@ describe('tenderFilterConditions', () => {
 
   it('uses the literal opportunity predicate so the partial index applies', () => {
     const query = render(parse({ stage: 'open' }));
-    expect(query?.sql).toContain(
-      "\"notices\".\"notice_type\" in ('Request for Expression of Interest', 'Invitation for Bids', 'Invitation for Prequalification')",
-    );
+    const list = OPPORTUNITY_NOTICE_TYPES.map((type) => `'${type}'`).join(', ');
+    expect(query?.sql).toContain(`"notices"."notice_type" in (${list})`);
+    expect(query?.sql).toContain(`not in ('forecast')`);
     // Bound through the column encoder: an ISO string, never a Date (the
     // postgres-js driver cannot serialise a bare Date parameter).
     expect(query?.params).toEqual([now.toISOString()]);

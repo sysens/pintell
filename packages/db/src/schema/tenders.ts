@@ -1,13 +1,13 @@
-import {
-  ISSUER_CLOSED_NOTICE_STATUSES,
-  type JsonValue,
-  OPPORTUNITY_NOTICE_TYPES,
-  type OpportunityDetails,
-} from '@pintell/contracts';
+import type { JsonValue, OpportunityDetails } from '@pintell/contracts';
 import { gte, type SQL, sql } from 'drizzle-orm';
 import { check, date, index, jsonb, pgTable, real, text, varchar } from 'drizzle-orm/pg-core';
 
 import { users } from './accounts.js';
+import {
+  ISSUER_CLOSED_STATUSES_SQL,
+  NOT_YET_OPEN_STATUSES_SQL,
+  OPPORTUNITY_TYPES_SQL,
+} from './notice-literals.js';
 import { createdAt, descending, money, timestamptz, tsvector, updatedAt } from './columns.js';
 import {
   budgetTypeEnum,
@@ -21,24 +21,6 @@ import {
   sectorEnum,
   tenderCategoryEnum,
 } from './enums.js';
-
-function quoteLiteral(value: string): string {
-  return `'${value.replaceAll("'", "''")}'`;
-}
-
-/**
- * The opportunity notice types (`OPPORTUNITY_NOTICE_TYPES`) as a literal SQL
- * list. The partial index below is only usable when a query states the same
- * predicate with literals: a bound parameter cannot prove the index predicate
- * under a generic prepared-statement plan. Filter open opportunities with
- * `isOpportunityNotice` rather than `inArray`.
- */
-const OPPORTUNITY_TYPES_SQL = sql.raw(`(${OPPORTUNITY_NOTICE_TYPES.map(quoteLiteral).join(', ')})`);
-
-/** `ISSUER_CLOSED_NOTICE_STATUSES` (lower case) as a literal SQL list. */
-const ISSUER_CLOSED_STATUSES_SQL = sql.raw(
-  `(${ISSUER_CLOSED_NOTICE_STATUSES.map(quoteLiteral).join(', ')})`,
-);
 
 /**
  * One procurement notice from any mirrored source, or entered by an operator.
@@ -257,13 +239,14 @@ export const notices = pgTable(
 );
 
 /**
- * The notice types a vendor can still respond to, as a literal-list predicate.
- * A notice the bank withdrew (deleted upstream, kept by the IFI mirror because
+ * The notice types a vendor can still respond to, as a literal-list predicate,
+ * less a call announced before it opens (`NOT_YET_OPEN_NOTICE_STATUSES`: the EC
+ * portal's forecasts, domain `isOpportunity`). A notice the bank withdrew (deleted upstream, kept by the IFI mirror because
  * the product references it, docs/MIRROR.md "Deletes") is not one any more:
  * it leaves open lists, recommendations, digests and reminders everywhere.
  */
 export function isOpportunityNotice(): SQL {
-  return sql`(${notices.noticeType} in ${OPPORTUNITY_TYPES_SQL} and ${notices.upstreamDeletedAt} is null)`;
+  return sql`(${notices.noticeType} in ${OPPORTUNITY_TYPES_SQL} and ${notices.upstreamDeletedAt} is null and lower(btrim(coalesce(${notices.noticeStatus}, ''))) not in ${NOT_YET_OPEN_STATUSES_SQL})`;
 }
 
 /**

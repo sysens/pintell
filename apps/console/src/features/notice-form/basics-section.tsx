@@ -1,6 +1,6 @@
 'use client';
 
-import { OPPORTUNITY_NOTICE_TYPES } from '@pintell/contracts';
+import { BANK_OPPORTUNITY_NOTICE_TYPES } from '@pintell/contracts';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
@@ -65,7 +65,7 @@ export function BasicsSection({
           {...bindText(form, 'noticeType')}
         />
         <datalist id={noticeTypes}>
-          {OPPORTUNITY_NOTICE_TYPES.map((type) => (
+          {BANK_OPPORTUNITY_NOTICE_TYPES.map((type) => (
             <option key={type} value={type} />
           ))}
         </datalist>

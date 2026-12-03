@@ -1,0 +1,6 @@
+-- The other funders' solicitation types are opportunities (FUNDER_OPPORTUNITY_NOTICE_TYPES
+-- in @pintell/contracts: UNGM, TED, IADB, AfDB, the EC portal, Grants.gov). Until now
+-- 2,149 notices with a future deadline counted as information, outside every open list,
+-- reminder and reading. The open-opportunity partial index takes the longer literal list.
+DROP INDEX "notices_open_opportunity_idx";--> statement-breakpoint
+CREATE INDEX "notices_open_opportunity_idx" ON "notices" USING btree ("deadline_at") WHERE "notices"."notice_type" in ('Request for Expression of Interest', 'Invitation for Bids', 'Invitation for Prequalification', 'Request for quotation', 'Request for proposal', 'Invitation to bid', 'Call for individual consultants', 'Request for EOI', 'Request for pre-qualification', 'Request for information', 'Call for implementing partners', 'Grant support-call for proposal', 'Contract notice', 'Contract notice (social and other services)', 'Design contest notice', 'Specific Procurement Notice', 'Request for Expressions of Interest', 'Request for Information', 'AMI', 'EOI', 'SPN', 'AOI', 'AAO', 'IFB', 'Call for proposals', 'Cascade funding call', 'Prize / other', 'Notice of funding opportunity');

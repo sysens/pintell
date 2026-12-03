@@ -1,5 +1,6 @@
 import {
   ISSUER_CLOSED_NOTICE_STATUSES,
+  NOT_YET_OPEN_NOTICE_STATUSES,
   OPPORTUNITY_NOTICE_TYPES,
   type TenderStage,
 } from '@pintell/contracts';
@@ -18,13 +19,24 @@ import { DEFAULT_COUNTRY_GROUP, anyInGroup } from './regions.js';
 
 const OPPORTUNITY_TYPES: ReadonlySet<string> = new Set(OPPORTUNITY_NOTICE_TYPES);
 const CLOSED_STATUSES: ReadonlySet<string> = new Set(ISSUER_CLOSED_NOTICE_STATUSES);
+const NOT_YET_OPEN_STATUSES: ReadonlySet<string> = new Set(NOT_YET_OPEN_NOTICE_STATUSES);
 
 /** The notice type upstream gives every award notice, in both templates. */
 export const AWARD_NOTICE_TYPE = 'Contract Award';
 
-/** One of the two types a vendor can still respond to. SQL: `notice_type IN (…)`. */
-export function isOpportunity(noticeType: string | null | undefined): boolean {
-  return OPPORTUNITY_TYPES.has((noticeType ?? '').trim());
+/**
+ * A type a vendor or applicant can still respond to (`OPPORTUNITY_NOTICE_TYPES`),
+ * and, when the status is given, not a call announced before it opens
+ * (`NOT_YET_OPEN_NOTICE_STATUSES`). SQL: `isOpportunityNotice()` in @pintell/db.
+ */
+export function isOpportunity(
+  noticeType: string | null | undefined,
+  noticeStatus?: string | null,
+): boolean {
+  return (
+    OPPORTUNITY_TYPES.has((noticeType ?? '').trim()) &&
+    !NOT_YET_OPEN_STATUSES.has((noticeStatus ?? '').trim().toLowerCase())
+  );
 }
 
 export function isAward(noticeType: string | null | undefined): boolean {
@@ -72,7 +84,7 @@ export interface FocusFields {
 /** An opportunity whose deadline has not passed and its issuer has not closed: what a bidder can act on. */
 export function isActionable(notice: FocusFields, now: Date): boolean {
   return (
-    isOpportunity(notice.noticeType) &&
+    isOpportunity(notice.noticeType, notice.noticeStatus) &&
     isOpen(notice.deadlineAt, now) === true &&
     !isClosedByIssuer(notice.noticeStatus)
   );
@@ -124,7 +136,7 @@ export function tenderStage(
   if (isAward(notice.noticeType)) {
     return 'awarded';
   }
-  if (!isOpportunity(notice.noticeType)) {
+  if (!isOpportunity(notice.noticeType, notice.noticeStatus)) {
     return 'information';
   }
   if (isClosedByIssuer(notice.noticeStatus)) {

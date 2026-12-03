@@ -6,7 +6,6 @@ import type {
   RequirementDraft,
 } from '@pintell/contracts';
 
-import { criterionFingerprint } from '../fingerprint.js';
 import { sourceVerifier, type GroundingVerdict, type QuoteVerdict } from '../grounding.js';
 import {
   validateEvaluationCriterion,
@@ -19,6 +18,7 @@ import {
 import { ungroundedNumbers } from '../value-grounding.js';
 import { offVocabularyNames } from '../vocabulary.js';
 import type { ExtractionDocument, LayerProposal } from './contract.js';
+import { CriteriaSeen } from './declared-criteria.js';
 import { requotePositions } from './position-quotes.js';
 
 /** A proposal that passed the boundary, with the grounding it earned. */
@@ -91,7 +91,7 @@ export class ExtractionLedger {
   requoted = 0;
 
   private readonly established = new Map<string, Established>();
-  private readonly seen = new Set<string>();
+  private readonly seen: CriteriaSeen;
   private readonly verifiers = new Map<string, (quote: string) => QuoteVerdict>();
   private readonly texts: ReadonlyMap<string, string>;
 
@@ -109,6 +109,11 @@ export class ExtractionLedger {
       this.established.set(key, { layer: null, byRule: false });
     }
     this.texts = new Map(documents.map((document) => [document.id, document.text]));
+    this.seen = new CriteriaSeen(
+      new Set(
+        documents.filter((document) => document.qualificationCriteria === true).map(({ id }) => id),
+      ),
+    );
   }
 
   /** Keys `layer` need not look for: every settled key, except rule-read ones for a document. */
@@ -170,14 +175,13 @@ export class ExtractionLedger {
         });
         continue;
       }
-      const draft = checked.value;
       // One row per criterion per pass: the same key and tree read twice is one row.
-      const identity = criterionFingerprint(draft.key, draft.expression);
-      if (this.seen.has(identity) && !this.overridesRule(layer, draft.key)) {
+      const replaces = this.overridesRule(layer, checked.value.key);
+      const draft = this.seen.admit(checked.value, proposal.sourceDocumentId, replaces);
+      if (draft === null) {
         this.superseded += 1;
         continue;
       }
-      this.seen.add(identity);
       const [quote, sourceDocumentId] = this.ground(draft.evidenceQuote, proposal.sourceDocumentId);
       // A rule quotes the very sentence it parsed; only a model can drift from its quote.
       const missing =

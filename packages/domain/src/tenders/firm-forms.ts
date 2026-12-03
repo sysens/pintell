@@ -93,6 +93,8 @@ const FORMS: readonly LegalForm[] = [
   form('ab', 'se lt'),
   form('oy', 'fi'),
   form('aps', 'dk'),
+  form('anonim sirketi', 'tr'),
+  form('limited sirketi', 'tr'),
   form('ltd sti', 'tr'),
   form('sti', 'tr'),
   form('doo', 'rs hr si ba me mk'),

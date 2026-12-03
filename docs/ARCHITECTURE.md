@@ -144,8 +144,11 @@ spelling of its firm.
 their cores match — Cyrillic written in Latin, Cyrillic letters inside Latin words
 read as Latin, accents and the Turkish dotless i folded, "&" read as "and", the
 letters transliterations disagree on merged (kh/h/x, q/k, w/v), GRUP/GROUP and
-SERVIS/SERVICE read as one word, and one legal form dropped at the start ("LLC",
-"ООО", "OSOO") and any at the end ("Co., Ltd.") — and nothing says they differ:
+SERVIS/SERVICE read as one word, a Turkish name's trade-register short forms
+written out ("İNŞ. TAAH. TİC. VE SAN. A.Ş." = "İNŞAAT TAAHHÜT TİCARET VE SANAYİ
+ANONİM ŞİRKETİ", `firm-turkish.ts`), and one legal form dropped at the start
+("LLC", "ООО", "OSOO") and any at the end ("Co., Ltd.") — and nothing says they
+differ:
 
 - known countries must share one (an EBRD address reads as its last part); "KPMG
   LLC" in Belarus and "KPMG SA" in Morocco stay two firms;

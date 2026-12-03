@@ -43,7 +43,11 @@ const VALUTE = /<Valute\b[^>]*>([\s\S]*?)<\/Valute>/gu;
 const ANY_VALUTE = /<Valute\b/gu;
 const CODE = /^[A-Z]{3}$/u;
 const NOMINAL = /^[1-9]\d{0,5}$/u;
-const VALUE = /^\d{1,12}(?:\.\d{1,10})?$/u;
+/**
+ * A decimal point or, once, a comma: the 2016-07-01 table prints the first day's BYN as
+ * "3,9236". No value reaches a thousand somoni, so a comma is never a thousands mark.
+ */
+const VALUE = /^\d{1,12}(?:[.,]\d{1,10})?$/u;
 
 function field(block: string, name: string): string {
   return new RegExp(`<${name}>([^<]*)</${name}>`, 'u').exec(block)?.[1]?.trim() ?? '';
@@ -65,14 +69,15 @@ export function parseNbtRates(xml: string): DayRates {
   for (const block of xml.matchAll(VALUTE)) {
     blocks += 1;
     const body = block[1] ?? '';
-    const [code, nominal, value] = [
+    const [code, nominal, written] = [
       field(body, 'CharCode'),
       field(body, 'Nominal'),
       field(body, 'Value'),
     ];
-    if (!CODE.test(code) || !NOMINAL.test(nominal) || !VALUE.test(value)) {
+    if (!CODE.test(code) || !NOMINAL.test(nominal) || !VALUE.test(written)) {
       throw new NbtFormatError(`${date}: a currency line could not be read (${code || '?'})`);
     }
+    const value = written.replace(',', '.');
     const earlier = quotes.get(code);
     // The 2012-2013 tables list AUD and AMD twice (IDs "036" and "36"), the same numbers.
     if (earlier !== undefined && (earlier.nominal !== nominal || earlier.value !== value)) {

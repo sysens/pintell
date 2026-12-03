@@ -55,6 +55,11 @@ describe('parseNbtRates', () => {
     ]);
   });
 
+  it('reads a decimal comma as a point (the first day of BYN, 2016-07-01)', () => {
+    const comma = parseNbtRates(table(valute('USD', '1', '7.8680'), valute('BYN', '1', '3,9236')));
+    expect(comma.rates.find((entry) => entry.currency === 'BYN')?.unitsPerUsd).toBe('2.0053012540');
+  });
+
   it('refuses an answer it cannot trust, whole', () => {
     expect(() => parseNbtRates('<html>Not found</html>')).toThrow(NbtFormatError);
     expect(() => parseNbtRates(table(valute('AFN', '10', '0.9103')))).toThrow('no USD');
@@ -62,7 +67,7 @@ describe('parseNbtRates', () => {
       parseNbtRates(table(valute('USD', '1', '4.77'), valute('USD', '1', '4.78'))),
     ).toThrow('quoted twice, differently');
     expect(() => parseNbtRates(table(valute('USD', '1', '0.0000')))).toThrow('zero rate');
-    expect(() => parseNbtRates(table(valute('USD', '1', '4,7707')))).toThrow('could not be read');
+    expect(() => parseNbtRates(table(valute('USD', '1', '4,770,7')))).toThrow('could not be read');
     expect(() => parseNbtRates(table(valute('USD', '1', '4.7707'), '<Valute ID="2">'))).toThrow(
       'not closed',
     );

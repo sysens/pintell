@@ -18,6 +18,7 @@ import {
 } from '@pintell/domain/compliance';
 
 import { type CallShape, planCalls, sourceCalls } from './call-estimate.js';
+import { rereadMissedRows } from './criteria-reread.js';
 import { cacheTokensOf, groundedReading, type ModelReading, usageOfCalls } from './readings.js';
 import type { SpendGate } from './spend-cap.js';
 
@@ -235,6 +236,14 @@ async function readLinkedDocument(
     },
     signalOption(options.signal),
   );
+  // The criteria document is read once more for the table rows the reading skipped.
+  const rows =
+    document.qualificationCriteria === true && plan.wholeDocument
+      ? await rereadMissedRows(extractor, document.text, reading, {
+          ...options,
+          excludeKeys: [...call.excludeKeys],
+        })
+      : {};
   const grounded = groundedReading(reading.output.tenderRules, document.text);
   readings.push({
     layer: 'L3',
@@ -254,6 +263,7 @@ async function readLinkedDocument(
     ...grounded.notes,
     chunks_read: reading.chunksRead,
     chunks_aborted: reading.chunksAborted,
+    ...rows,
   });
 }
 

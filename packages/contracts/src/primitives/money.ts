@@ -30,6 +30,13 @@ export type Money = z.infer<typeof moneySchema>;
 export const moneyPartSchema = z.object({
   currency: z.string().trim().min(1).max(64),
   amount: z.string().regex(/^\d{1,16}(?:\.\d+)?$/),
+  /**
+   * The code the bank printed, present only where the feed corrected
+   * `currency` (feed award parser 10): a Belarusian rouble printed as BYN at
+   * the old BYR scale or the reverse, told apart by the bid's own USD or EUR
+   * price, and a contract printed in USD at exactly its evaluated UZS amount.
+   */
+  printedCurrency: z.string().trim().min(1).max(64).optional(),
 });
 export type MoneyPart = z.infer<typeof moneyPartSchema>;
 

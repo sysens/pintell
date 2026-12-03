@@ -8,7 +8,7 @@ import { formatMoney, formatNumber, formatPercent, formatQuantity } from '@/lib/
 const FRACTIONS = new Set(['share', 'peerShare', 'gap', 'uplift', 'over', 'elapsed']);
 /** Facts that are an amount in the finding's own `currency`. */
 const AMOUNTS = new Set(['price', 'signed', 'evaluated', 'estimate', 'lowestPrice', 'winnerPrice']);
-/** ISR figures, printed in US$ millions. */
+/** ISR figures, in millions of US$, or of the `currency` an older report prints. */
 const MILLIONS = new Set(['revised', 'original', 'cancelled']);
 /** Yes/no facts an ICU `select` reads as `true`, `false` or `null`. */
 const SWITCHES = new Set(['debarredOnDate', 'debarredToday', 'barsBankTenders', 'sameCountry']);
@@ -17,8 +17,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export interface FactLabels {
   /** A bidder role (`awarded`, `evaluated`, `rejected`) in the reader's language. */
   role: (role: string) => string;
-  /** `US$ 67.7 m` for an amount already in millions. */
-  millions: (amount: string) => string;
+  /** `US$ 67.7 m` (or `XDR 6.8 m`) for an amount already in millions of `currency`. */
+  millions: (amount: string, currency: string) => string;
   /** What stands in for a fact the source did not give. */
   none: string;
   /** A sanction's period from its formatted dates; `until` null when it has no end. */
@@ -89,7 +89,8 @@ function formatFact(
       : formatNumber(value, locale);
   }
   if (MILLIONS.has(key)) {
-    return labels.millions(formatQuantity(value, locale));
+    const code = typeof currency === 'string' && currency !== '' ? currency : 'USD';
+    return labels.millions(formatQuantity(value, locale), code);
   }
   // Counts stay numbers, so a message can pick a plural for them.
   return Number.isInteger(value) ? value : formatQuantity(value, locale);

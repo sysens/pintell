@@ -22,6 +22,12 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /** Glyphs PDF fonts map to the private use area (bullets, ticks). */
 const GLYPHS = /[\u{e000}-\u{f8ff}●•]/gu;
+/**
+ * The 2010–2015 template ("Implementation Status & Results", "Seq.No",
+ * "Archive Date", "Disbursements (in Millions)" with a currency column).
+ * Its own rules apply only to it, so a current report reads as before.
+ */
+const OLD_TEMPLATE = /Report No:\s*ISR\d+.{0,300}?Implementation Status & Results/;
 
 function flat(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
@@ -69,31 +75,68 @@ function rating(text: string, pages: readonly string[], label: string): IsrRatin
   };
 }
 
-function loans(text: string, pages: readonly string[]): IsrLoan[] {
+/** The older template prints the ratings under the column heads, before the PDO label. */
+function ratingAboveLabel(text: string, pages: readonly string[], label: string): IsrRating | null {
+  const match = new RegExp(
+    String.raw`Previous Rating\s+Current Rating\s+${RATING}\s+${RATING}\s+(?:Public Disclosure Copy\s+)?${label}`,
+  ).exec(text);
+  const previous = level(match?.[1]);
+  const current = level(match?.[2]);
+  if (match === null || previous === null || current === null) {
+    return null;
+  }
+  return { previous, current, quote: match[0], page: pageOf(pages, match[0]) };
+}
+
+function loans(text: string, pages: readonly string[], old: boolean): IsrLoan[] {
   const row = new RegExp(
     String.raw`${LOAN_ID}\s+${STATUS}\s+${AMOUNT}\s+${AMOUNT}\s+${AMOUNT}\s+${AMOUNT}\s+${AMOUNT}(?:\s+${AMOUNT})?\s+([\d.]+)\s*%`,
     'g',
   );
+  // Older rows: a currency before the amounts, no column for historical disbursement, no "%".
+  const oldRow = new RegExp(
+    String.raw`${LOAN_ID}\s+${STATUS}\s+([A-Z]{3})\s+${AMOUNT}\s+${AMOUNT}\s+${AMOUNT}\s+${AMOUNT}\s+${AMOUNT}\s+(\d+\.\d+)(?!\s*%)`,
+    'g',
+  );
   const found = new Map<string, IsrLoan>();
-  for (const match of text.matchAll(row)) {
+  const add = (match: RegExpMatchArray, first: number, currency: string | null): void => {
     const id = match[1] ?? '';
     if (found.has(id)) {
-      continue;
+      return;
     }
     found.set(id, {
       id,
       status: match[2] ?? '',
-      original: amount(match[3]),
-      revised: amount(match[4]),
-      cancelled: amount(match[5]),
-      disbursed: amount(match[6]),
-      undisbursed: amount(match[7]),
-      percent: Number(match[9]),
+      ...(currency === null ? {} : { currency }),
+      original: amount(match[first]),
+      revised: amount(match[first + 1]),
+      cancelled: amount(match[first + 2]),
+      disbursed: amount(match[first + 3]),
+      undisbursed: amount(match[first + 4]),
+      percent: Number(match[currency === null ? first + 6 : first + 5]),
       quote: match[0],
       page: pageOf(pages, match[0]),
     });
+  };
+  for (const match of text.matchAll(row)) {
+    add(match, 3, null);
+  }
+  for (const match of old ? text.matchAll(oldRow) : []) {
+    add(match, 4, match[3] ?? 'USD');
   }
   return [...found.values()];
+}
+
+/** Current reports list "Restructuring Level 2 Approved on …"; older ones a history line. */
+function restructurings(text: string, old: boolean): string[] {
+  const dates = (pattern: RegExp, within: string): string[] =>
+    [...within.matchAll(pattern)].flatMap((match) => isrDate(match[1]) ?? []).sort();
+  const current = dates(/Restructuring Level \d Approved on (\d{2}-[A-Z][a-z]{2}-\d{4})/g, text);
+  if (current.length > 0 || !old) {
+    return current;
+  }
+  const history = /Restructuring History (.*?)(?:Related Projects|$)/.exec(text)?.[1] ?? '';
+  return dates(/(?:Approved|Decision) on (\d{2}-[A-Z][a-z]{2}-\d{4})/g, history);
 }
 
 function loanDates(text: string, pages: readonly string[]): IsrLoanDates[] {
@@ -155,26 +198,27 @@ export function parseIsr(
 ): IsrReport | null {
   const cleaned = raw.replace(GLYPHS, ' ');
   const text = flat(cleaned);
-  if (!text.includes('Implementation Status') || !text.includes('Results Report')) {
+  const old = OLD_TEMPLATE.test(text);
+  if (!old && (!text.includes('Implementation Status') || !text.includes('Results Report'))) {
     return null;
   }
   const pages = cleaned.split('\f');
-  const sequence = /Seq\.? No:?\s*(\d+)/.exec(text)?.[1];
+  const sequence = /Seq\.?\s*No:?\s*(\d+)/.exec(text)?.[1];
+  const archived =
+    /Archived on (\d{2}-[A-Z][a-z]{2}-\d{4})/.exec(text) ??
+    (old ? /Archive Date:\s*(\d{2}-[A-Z][a-z]{2}-\d{4})/.exec(text) : null);
+  const pdoLabel = 'Progress towards achievement of PDO';
   const leaders = teamLeaders(text);
   return {
     documentId: source.documentId,
     url: source.url,
     sequence: sequence === undefined ? null : Number(sequence),
-    archivedOn: isrDate(/Archived on (\d{2}-[A-Z][a-z]{2}-\d{4})/.exec(text)?.[1]),
-    pdo: rating(text, pages, 'Progress towards achievement of PDO'),
+    archivedOn: isrDate(archived?.[1]),
+    pdo: rating(text, pages, pdoLabel) ?? (old ? ratingAboveLabel(text, pages, pdoLabel) : null),
     implementation: rating(text, pages, String.raw`Overall Implementation Progress \(IP\)`),
-    loans: loans(text, pages),
+    loans: loans(text, pages, old),
     loanDates: loanDates(text, pages),
-    restructurings: [
-      ...text.matchAll(/Restructuring Level \d Approved on (\d{2}-[A-Z][a-z]{2}-\d{4})/g),
-    ]
-      .flatMap((match) => isrDate(match[1]) ?? [])
-      .sort(),
+    restructurings: restructurings(text, old),
     teamLeaders: leaders.names,
     teamLeaderQuote: leaders.quote,
   };

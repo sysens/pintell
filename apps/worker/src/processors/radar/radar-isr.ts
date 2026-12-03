@@ -5,8 +5,11 @@ import { parseIsr } from '@pintell/domain/radar';
 import { readIsrDocuments, readStoredIsrs } from './radar-context.js';
 import { saveIsr } from './radar-writes.js';
 
-/** Bumped when `parseIsr` reads more or reads differently, so stored reports are read again. */
-export const ISR_PARSER_VERSION = 1;
+/**
+ * Bumped when `parseIsr` reads more or reads differently, so stored reports are read again.
+ * 2: the 2010–2015 template ("Implementation Status & Results"), stored as `not_isr` before.
+ */
+export const ISR_PARSER_VERSION = 2;
 /** The latest ISR rates the project; three earlier ones give the team leader's history. */
 const ISRS_KEPT = 4;
 const RETRY_FAILED_MS = 7 * 86_400_000;

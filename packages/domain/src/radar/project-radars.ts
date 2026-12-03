@@ -97,6 +97,11 @@ export function isrRating(input: RadarInput): RadarResult {
     : signal(code, findings);
 }
 
+/** The amounts' currency when an older ISR prints one other than US$ (the web prints it). */
+function inCurrency(loan: IsrLoan): { readonly currency?: string } {
+  return loan.currency === undefined || loan.currency === 'USD' ? {} : { currency: loan.currency };
+}
+
 /** Lines too small to matter for a contract: a US$ 0.3m trust fund closing soon is not the project. */
 function material(loan: IsrLoan, total: number): boolean {
   return loan.revised >= 1 && loan.revised >= total * 0.1;
@@ -148,6 +153,7 @@ export function disbursementLag(input: RadarInput): RadarResult {
             loan: loan.id,
             percent: loan.percent,
             revised: loan.revised,
+            ...inCurrency(loan),
             monthsLeft: Math.round(monthsLeft),
             elapsed: Math.round(elapsed * 100) / 100,
             closing: dates.revisedClosing,
@@ -225,6 +231,7 @@ export function cancellation(input: RadarInput): RadarResult {
           loan: loan.id,
           original: loan.original,
           cancelled: loan.cancelled,
+          ...inCurrency(loan),
           share: Math.round(share * 100) / 100,
         },
         [isrProof(report, loan.quote, loan.page, [loan.id])],
@@ -267,6 +274,7 @@ export function idleFinancing(input: RadarInput): RadarResult {
           loan: loan.id,
           percent: loan.percent,
           revised: loan.revised,
+          ...inCurrency(loan),
           share: Math.round(share * 100) / 100,
           effective: dates?.effectiveness ?? null,
         },

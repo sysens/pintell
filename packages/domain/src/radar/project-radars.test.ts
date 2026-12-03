@@ -75,6 +75,21 @@ describe('cancellation (P158372)', () => {
     expect(
       result.findings.map((item) => [item.facts.loan, item.facts.share, item.severity]),
     ).toEqual([['IDA-65500', 0.15, 'medium']]);
+    expect(result.findings[0]?.facts).not.toHaveProperty('currency');
+  });
+
+  it('carries the currency an older ISR reports its amounts in (P089566, 2014, XDR)', () => {
+    const report = isr('isr-p089566-old.txt');
+    const cancelled = {
+      ...report,
+      loans: report.loans.map((loan) =>
+        loan.id === 'IDA-H7580' ? { ...loan, cancelled: 1.2 } : loan,
+      ),
+    };
+    const result = cancellation(input({ isrReports: [cancelled] }));
+    expect(result.findings.map((item) => item.facts)).toEqual([
+      { loan: 'IDA-H7580', original: 6.6, cancelled: 1.2, currency: 'XDR', share: 0.18 },
+    ]);
   });
 });
 

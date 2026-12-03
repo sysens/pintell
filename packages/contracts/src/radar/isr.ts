@@ -32,10 +32,18 @@ export const isrRatingSchema = z.object({
 });
 export type IsrRating = z.infer<typeof isrRatingSchema>;
 
-/** One row of "7.2 Disbursements (by loan)", amounts in US$ millions. */
+/**
+ * One row of "7.2 Disbursements (by loan)", amounts in US$ millions; in the
+ * 2010–2015 template ("Disbursements (in Millions)"), in `currency` millions.
+ */
 export const isrLoanSchema = z.object({
   id: z.string().max(40),
   status: z.string().max(40),
+  /** The currency the older template prints (`XDR`, `USD`, `EUR`); absent means US$. */
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
   original: z.number(),
   revised: z.number(),
   cancelled: z.number(),

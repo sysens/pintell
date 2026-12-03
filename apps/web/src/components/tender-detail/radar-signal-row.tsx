@@ -93,7 +93,7 @@ export function useFindingText(): (finding: Pick<RadarFinding, 'kind' | 'facts'>
           const parsed = bidderRoleSchema.safeParse(role);
           return parsed.success ? enums(`bidderRole.${parsed.data}`) : role;
         },
-        millions: (amount) => t('millions', { amount }),
+        millions: (amount, currency) => t('millions', { amount, currency }),
         none: t('noValue'),
         period: (from, until) =>
           until === null ? t('periodOpen', { from }) : t('period', { from, until }),

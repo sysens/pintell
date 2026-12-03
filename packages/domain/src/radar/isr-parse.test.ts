@@ -76,7 +76,62 @@ describe('parseIsr', () => {
     expect(report.teamLeaderQuote).toContain('Team Leader: Federico Querio');
   });
 
+  it('reads the 2010–2015 template: Seq.No, Archive Date, loans in their currency (P089566)', () => {
+    const report = fixture('isr-p089566-old.txt');
+    expect(report.sequence).toBe(26);
+    expect(report.archivedOn).toBe('2014-11-30');
+    expect(report.pdo).toMatchObject({
+      previous: 'Moderately Satisfactory',
+      current: 'Moderately Satisfactory',
+    });
+    expect(report.implementation).toMatchObject({
+      previous: 'Moderately Satisfactory',
+      current: 'Satisfactory',
+    });
+    expect(
+      report.loans.map((loan) => [loan.id, loan.status, loan.currency, loan.revised, loan.percent]),
+    ).toEqual([
+      ['IDA-H1570', 'Closed', 'XDR', 6.8, 100],
+      ['IDA-H7580', 'Effective', 'XDR', 6.6, 80],
+    ]);
+    expect(report.loanDates.find((dates) => dates.id === 'IDA-H1570')).toMatchObject({
+      originalClosing: '2010-09-30',
+      revisedClosing: '2012-09-30',
+    });
+    // "Board Approved on 13-Jul-2009, Level two Approved on 18-Jun-2010"
+    expect(report.restructurings).toEqual(['2009-07-13', '2010-06-18']);
+    expect(report.teamLeaders).toEqual([]);
+  });
+
+  it('reads the older layout with the PDO ratings above their label (P129112)', () => {
+    const report = fixture('isr-p129112-old.txt');
+    expect(report.sequence).toBe(2);
+    expect(report.pdo).toMatchObject({
+      previous: 'Satisfactory',
+      current: 'Satisfactory',
+      page: 1,
+    });
+    expect(report.pdo?.quote).toContain('Progress towards achievement of PDO');
+    expect(report.loans).toMatchObject([
+      { id: 'TF-12004', currency: 'USD', revised: 0.49, disbursed: 0.43, percent: 87, page: 2 },
+    ]);
+    expect(report.restructurings).toEqual([]);
+  });
+
+  it('keeps a current report without a currency, so it reads as US$', () => {
+    expect(
+      fixture('isr-p162263-seq13.txt').loans.every((loan) => loan.currency === undefined),
+    ).toBe(true);
+  });
+
   it('refuses a document that is not an ISR', () => {
     expect(parseIsr('Project Appraisal Document', { documentId: 'x', url: null })).toBeNull();
+    // A completion report the Bank lists among a project's ISRs.
+    expect(
+      parseIsr('Report No: ICR00005905 IMPLEMENTATION COMPLETION AND RESULTS REPORT', {
+        documentId: 'x',
+        url: null,
+      }),
+    ).toBeNull();
   });
 });

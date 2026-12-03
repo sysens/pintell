@@ -41,6 +41,13 @@ export interface UsdRate {
   readonly unitsPerUsd: string;
 }
 
+/** One day of a central bank's rates as units per US dollar. */
+export interface DayRates {
+  /** `YYYY-MM-DD`: the day the bank's answer is dated. */
+  readonly date: string;
+  readonly rates: readonly UsdRate[];
+}
+
 const DAY_BLOCK = /<Cube\s+time=(['"])(\d{4}-\d{2}-\d{2})\1\s*>([\s\S]*?)<\/Cube>/g;
 const RATE = /<Cube\s+currency=(['"])([A-Z]{3})\1\s+rate=(['"])(\d{1,10}(?:\.\d{1,10})?)\3\s*\/>/g;
 const ANY_CUBE = /<Cube\b/g;
@@ -104,6 +111,14 @@ export function divideDecimal(numerator: string, denominator: string): string {
   const rounded = (twice + 1n) / 2n;
   const text = rounded.toString().padStart(PLACES + 1, '0');
   return `${text.slice(0, -PLACES)}.${text.slice(-PLACES)}`;
+}
+
+/** The product of two positive decimal strings, exactly. */
+export function multiplyDecimal(left: string, right: string): string {
+  const [one, other] = [scaled(left), scaled(right)];
+  const scale = one.scale + other.scale;
+  const digits = (one.digits * other.digits).toString().padStart(scale + 1, '0');
+  return scale === 0 ? digits : `${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
 
 /** One day's quotes as units per USD, EUR and USD included. */

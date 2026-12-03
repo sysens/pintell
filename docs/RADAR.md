@@ -87,7 +87,7 @@ bids, mass rejection) and cached for a day.
 | ISRs                     | the project's ISR documents among `project_documents`, fetched through the SSRF-safe fetcher and read as PDF text (`project_isr_reports`, the latest four), in the current template or the 2010–2015 one ("Implementation Status & Results", whose disbursement table prints each line's currency, so its amounts are shown in it, e.g. XDR); a completion report (ICR) listed among them is not an ISR | when a newer report is listed, or the parser (`ISR_PARSER_VERSION`) changed; a failed read retried after a week                                                                                                                                                  |
 | Debarment list           | the IDB consolidated list, which carries the WBG, ADB, AfDB and EBRD cross-debarments (`sanctions_entries`), one row per listing (`newestPerListing`: production holds Pintell's own 2026-11-15 copy and the feed's)                                                                                                                                                                                    | weekly by Pintell, or every six hours by the feed in the mirror's write mode, where only changed rows travel: the list's age is the later of its newest row and the mirror's last full read (`listConfirmedAt`); older than 14 days means `stale_sanctions_list` |
 | Inspection Panel         | the Panel's case register (`panel_cases`)                                                                                                                                                                                                                                                                                                                                                               | weekly, Mondays                                                                                                                                                                                                                                                  |
-| FX                       | `fx_rates`: the ECB's rates, the Central Bank of Uzbekistan's for the currencies the ECB does not quote (UZS, KZT, KGS, TJS, …); before August 2026, what `backfill-fx` adds for the days awards are priced on                                                                                                                                                                                          | daily (by the feed in the mirror's write mode); the history once, by an operator (Runs)                                                                                                                                                                          |
+| FX                       | `fx_rates`: the ECB's rates, the Central Bank of Uzbekistan's for the currencies the ECB does not quote (UZS, KZT, KGS, TJS, …); before August 2026, what `backfill-fx` adds, the National Bank of Tajikistan's where both lack one                                                                                                                                                                     | daily (by the feed in the mirror's write mode); the history once, by an operator (Runs)                                                                                                                                                                          |
 
 ## Holiday calendars
 
@@ -159,11 +159,15 @@ tests (holidays.test.ts checks weekdays, sources, windows and order) and bump
   `limit` days (100) it reads the ECB's whole history (`eurofxref-hist.zip`) and stores the
   day in force on each, then asks the Central Bank's archive (`json/all/<date>/`), a second
   apart and three tries each, about the days the ECB cannot price, unless a Central Bank
-  rate is stored on that date. Only rows `fx_rates` lacks are added, so the ECB's and the
-  feed's rows are never changed, and the Central Bank never stores a currency the ECB
-  quoted in the two weeks before. `continueUntilDone` queues the next batch after the last
-  day; a batch the Bank stopped fails with the day to resume after (`afterDate`). Measured
-  2 December 2026: 2,469 days, 2,331 of them for the Central Bank, about an hour. It is not
+  rate is stored on that date; then the National Bank of Tajikistan's
+  (`nbt.tj/en/kurs/export_xml.php?date=<date>`), the same way, for the currencies of a day
+  that still have no rate within `NEAR_RATE_DAYS`, and only those: it quotes some forty,
+  AFN, AMD, AZN, BYR/BYN, KGS, KZT and MDL among them, back to 2009, cross rates through the
+  somoni. Only rows `fx_rates` lacks are added, so the ECB's and the feed's rows are never
+  changed, and neither central bank stores a currency the ECB quoted in the two weeks
+  before. `continueUntilDone` queues the next batch after the last day; a batch a bank
+  stopped fails with the day to resume after (`afterDate`), a cancelled one says so.
+  Measured 2 December 2026: 2,469 days, 2,331 of them for the Central Bank, about an hour. It is not
   an aggregate job: the feed has no rates before its first day. Queue it from the worker
   container (`node --input-type=module` in `/app/apps/worker`) with `@pintell/jobs`:
   `enqueue(bindQueue(new Queue('maintenance', { connection, ...queueOptions('maintenance') }), 'maintenance'), 'backfill-fx', { continueUntilDone: true })`.
@@ -266,19 +270,21 @@ award texts, the ISRs and the lists. `verification-cases.test.ts` pins the cases
 - Public holidays are left out only for the borrowers and years the calendars cover
   (Holiday calendars); elsewhere business days leave out weekends only.
 - Rates before August 2026 are only what `backfill-fx` adds: the ECB's since 1999 for the
-  currencies it quotes, the Central Bank of Uzbekistan's for the rest, which it quotes from
-  September 2017 (KGS, KZT, TJS, AFN, BYN, GEL) and May 2018 (AMD, AZN, MDL); before that,
-  the soum and some twenty others. A price in two currencies with no rate within a week of
-  the award (`NEAR_RATE_DAYS`) is not compared (`no_fx_rate_on_date`): KGS and TJS awards
-  before September 2017 among them. A currency the World Bank prints by name (the Small
-  Assignment template: "Kyrgyzstan Som", "United States Dollars", 16 names on 2,988 award
-  rows in December 2026) is read as its ISO code from a fixed list of those names
-  (`packages/domain/src/radar/currency-names.ts`), and "BYR" on an award after Belarus's
-  July 2016 redenomination as BYN (notices print both for one amount, OP00061358); a name
-  not on it is never converted
-  (`no_fx_rate`), and neither is an award row with no currency (273 results). 54 winning
-  contracts print a price in several currencies, 766 an evaluation and a contract in
-  different ones (December 2026).
+  currencies it quotes, the Central Bank of Uzbekistan's for the rest, which it quotes
+  from September 2017 (KGS, KZT, TJS, AFN, BYN, GEL) and May 2018 (AMD, AZN, MDL), and
+  before that the National Bank of Tajikistan's, from 2009: cross rates of four-digit
+  quotes through the somoni (0.9103 somoni for 10 afghani), within a tenth of a per cent
+  of the currency's own central bank (23 August 2016: KGS 0.004%, KZT 0.02%, AMD 0.09%,
+  BYN 0.001%); Da Afghanistan Bank's archive starts in 2019. A price in two currencies
+  with no rate within a week of the award (`NEAR_RATE_DAYS`) is not compared
+  (`no_fx_rate_on_date`): awards before 2009 among them. A currency the World Bank prints
+  by name (the Small Assignment template: "Kyrgyzstan Som", "United States Dollars", 16
+  names on 2,988 award rows in December 2026) is read as its ISO code from a fixed list of
+  those names (`packages/domain/src/radar/currency-names.ts`), and "BYR" on an award after
+  Belarus's July 2016 redenomination as BYN (notices print both for one amount,
+  OP00061358); a name not on it is never converted (`no_fx_rate`), and neither is an award
+  row with no currency (273 results). 54 winning contracts print a price in several
+  currencies, 766 an evaluation and a contract in different ones (December 2026).
 - Contract amendments after signature are not published as data.
 - The IDB list does not say which of the IDB's own sanctions the Bank enforces.
 - Address, phone and beneficial-owner links between bidders are not checked.

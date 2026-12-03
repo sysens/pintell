@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EcbDay } from '../ingest/ecb-rates.js';
-import { EcbHistory, neededDays, needsCentralBank } from './fx-backfill-plan.js';
+import { EcbHistory, neededDays, notQuotedByEcb, RatedDays } from './fx-backfill-plan.js';
 
 const day = (date: string, ...currencies: string[]): EcbDay => ({
   date,
@@ -68,11 +68,32 @@ describe('EcbHistory', () => {
     expect([...history.quotedNear('2022-02-01')].sort()).toEqual(['EUR', 'USD']);
   });
 
-  it('leaves to the Central Bank only a day with a currency the ECB did not quote', () => {
+  it('leaves to the central banks only the currencies the ECB did not quote', () => {
     const needed = (date: string, ...currencies: string[]) => ({ date, currencies });
-    expect(needsCentralBank(needed('2022-03-02', 'EUR', 'JPY'), history)).toBe(false);
-    expect(needsCentralBank(needed('2022-03-02', 'RUB'), history)).toBe(false);
-    expect(needsCentralBank(needed('2022-03-25', 'RUB'), history)).toBe(true);
-    expect(needsCentralBank(needed('2022-03-02', 'JPY', 'UZS'), history)).toBe(true);
+    expect(notQuotedByEcb(needed('2022-03-02', 'EUR', 'JPY'), history)).toEqual([]);
+    expect(notQuotedByEcb(needed('2022-03-02', 'RUB'), history)).toEqual([]);
+    expect(notQuotedByEcb(needed('2022-03-25', 'RUB'), history)).toEqual(['RUB']);
+    expect(notQuotedByEcb(needed('2022-03-02', 'JPY', 'UZS'), history)).toEqual(['UZS']);
+  });
+});
+
+describe('RatedDays', () => {
+  const rated = new RatedDays([
+    { currency: 'KGS', date: '2016-07-12' },
+    { currency: 'AMD', date: '2016-07-25' },
+  ]);
+
+  it('takes a rate dated within a week on or before the day, as the radar does', () => {
+    expect(rated.near('KGS', '2016-07-19')).toBe(true);
+    expect(rated.near('KGS', '2016-07-20')).toBe(false);
+    expect(rated.near('KGS', '2016-07-11')).toBe(false);
+    expect(rated.near('AMD', '2016-07-19')).toBe(false);
+    expect(rated.near('AFN', '2016-07-19')).toBe(false);
+  });
+
+  it('counts what the batch adds', () => {
+    rated.add('2016-07-18', ['AMD', 'AFN']);
+    expect(rated.near('AMD', '2016-07-19')).toBe(true);
+    expect(rated.near('AFN', '2016-07-25')).toBe(true);
   });
 });

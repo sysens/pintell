@@ -63,6 +63,17 @@ describe('a tree of several parts quoted by one part', () => {
     expect(row?.ungroundedNumbers).toEqual([]);
   });
 
+  it('widens a quote that crosses into the row label to the cells it runs over', async () => {
+    // The 2026-12-03 re-read after #120 quoted from the row's label cell.
+    const outcome = await read(
+      { kind: 'any', children: [lot('Lot 1', 13_000), lot('Lot 2', 10_000)] },
+      `3.1 Specific Experience | A Participant shall demonstrate experience as a supplier of goods similar to those required under the Contract in: ${LOT_1}`,
+    );
+    const [row] = outcome.requirements;
+    expect(row?.grounding).toBe('verified');
+    expect(row?.draft.evidenceQuote).toBe(`3.1 Specific Experience | ${CELL}`);
+  });
+
   it('keeps a quote that states every number as it is', async () => {
     const outcome = await read(
       { kind: 'any', children: [lot('Lot 1', 13_000), lot('Lot 2', 10_000)] },

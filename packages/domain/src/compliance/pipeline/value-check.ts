@@ -10,6 +10,19 @@ const QUOTE_START = 60;
 /** A table row as `canonicalLines` keeps it: its cells joined by this. */
 const CELL = ' | ';
 
+/** The fewest cells side by side, joined as the row joins them, that hold `whole` (canonical). */
+function cellsHolding(cells: readonly string[], whole: string): string | null {
+  for (let width = 1; width <= cells.length; width += 1) {
+    for (let first = 0; first + width <= cells.length; first += 1) {
+      const span = cells.slice(first, first + width).join(CELL);
+      if (canonical(span).includes(whole)) {
+        return span;
+      }
+    }
+  }
+  return null;
+}
+
 /** A tree of several parts, such as one branch per lot. */
 function composite(expression: ExpressionNode): boolean {
   return (expression.kind === 'any' || expression.kind === 'all') && expression.children.length > 1;
@@ -61,7 +74,12 @@ export class ValueCheck {
       : { draft, missing };
   }
 
-  /** The cell (or line) of document `documentId` that holds the whole quote and more; null when none. */
+  /**
+   * The cells of document `documentId` the quote runs over, whole: one cell, or
+   * the fewest side by side when the quote crosses a cell's edge (the 2026-12-03
+   * re-read of EBRD-46863246 quoted "3.1 Specific Experience | A Participant …
+   * Lot No.1: …"). Null when no line holds the quote, or the cells add nothing.
+   */
   private cellOf(documentId: string | null, quote: string): string | null {
     const lines = documentId === null ? undefined : this.linesOf(documentId);
     const whole = canonical(quote);
@@ -73,8 +91,7 @@ export class ValueCheck {
       if (!canonical(line).includes(start)) {
         continue;
       }
-      const cell = line.split(CELL).find((part) => canonical(part).includes(whole));
-      const text = cell?.trim() ?? '';
+      const text = cellsHolding(line.split(CELL), whole)?.trim() ?? '';
       return canonical(text).length > whole.length ? text : null;
     }
     return null;

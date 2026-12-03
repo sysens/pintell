@@ -72,6 +72,38 @@ describe('applyBatch: deletes, awards, people and what it cannot apply', () => {
     expect(outcome.conflicts.map((item) => item.entityId)).toEqual(['OP00000001']);
   });
 
+  it('stores the price parts the feed sends, and clears them when it sends none (OP00082726)', async () => {
+    const store = new MemoryMirrorStore();
+    const base = sampleAward({ id: NOTICE_ID, noticeId: NOTICE_ID });
+    const parts = {
+      bidPriceOpening: [{ currency: 'UZS', amount: '103663626810.00' }],
+      evaluatedPrice: [{ currency: 'UZS', amount: '94239627770.40' }],
+      contractPrice: [
+        { currency: 'USD', amount: '9526957.95' },
+        { currency: 'UZS', amount: '20732732614.47' },
+      ],
+    };
+    const priced = {
+      ...base,
+      currency: 'UZS',
+      contractPrice: null,
+      priceParts: parts,
+      bidders: base.bidders.map((bidder) => ({ ...bidder, priceParts: parts })),
+    };
+    await apply(store, [
+      upsert({ entity: 'award', data: priced }, NOTICE_ID, '1'),
+      noticeChange({ documents: [] }, '2'),
+    ]);
+    expect(store.data.awards.get(NOTICE_ID)).toMatchObject({
+      contractPrice: null,
+      priceParts: parts,
+    });
+    expect(store.data.bidders.get(NOTICE_ID)?.[0]).toMatchObject({ priceParts: parts });
+    await apply(store, [upsert({ entity: 'award', data: base }, NOTICE_ID, '3')]);
+    expect(store.data.awards.get(NOTICE_ID)).toMatchObject({ priceParts: null });
+    expect(store.data.bidders.get(NOTICE_ID)?.[0]).toMatchObject({ priceParts: null });
+  });
+
   it('leaves team-lead enrichment and supplier websites alone', async () => {
     const store = new MemoryMirrorStore();
     store.data.teamLeads.set('a-lead', {

@@ -7,12 +7,13 @@ import {
   queueProcessorToken,
 } from '../../runtime/handler.js';
 import { HttpRatesFeed, RatesFeed } from '../ingest/rates-feed.js';
-import { BackfillFxHandler, Pause, TimerPause } from './backfill-fx.handler.js';
+import { BackfillFxHandler } from './backfill-fx.handler.js';
 import {
   AnswerCacheStore,
   DrizzleAnswerCacheStore,
   ExpireAnswerCacheHandler,
 } from './expire-answer-cache.handler.js';
+import { Pause, TimerPause } from './fx-archives.js';
 import { DrizzleFxBackfillStore, FxBackfillStore } from './fx-backfill-store.js';
 import { DrizzleFirmStore, FirmStore, MergeCompaniesHandler } from './merge-companies.handler.js';
 import { PruneOutOfScopeHandler } from './prune-out-of-scope.handler.js';

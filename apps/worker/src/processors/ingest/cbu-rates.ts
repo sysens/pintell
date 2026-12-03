@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { divideDecimal, type UsdRate } from './ecb-rates.js';
+import { type DayRates, divideDecimal, multiplyDecimal, type UsdRate } from './ecb-rates.js';
 
 /**
  * The Central Bank of Uzbekistan's official exchange rates — the second rate
@@ -54,28 +54,11 @@ const rowSchema = z.object({
 type CbuRow = z.infer<typeof rowSchema>;
 const feedSchema = z.array(rowSchema).min(1);
 
-export interface CbuDay {
-  /** `YYYY-MM-DD`. */
-  readonly date: string;
-  readonly rates: readonly UsdRate[];
-}
+export type CbuDay = DayRates;
 
 function isoDate(written: string): string {
   const [day = '', month = '', year = ''] = written.split('.');
   return `${year}-${month}-${day}`;
-}
-
-/** The product of two positive decimal strings, exactly. */
-function multiplyDecimal(left: string, right: string): string {
-  const parts = (value: string): [bigint, number] => {
-    const [whole = '0', fraction = ''] = value.split('.');
-    return [BigInt(`${whole}${fraction}`), fraction.length];
-  };
-  const [leftDigits, leftScale] = parts(left);
-  const [rightDigits, rightScale] = parts(right);
-  const scale = leftScale + rightScale;
-  const digits = (leftDigits * rightDigits).toString().padStart(scale + 1, '0');
-  return scale === 0 ? digits : `${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
 
 /**

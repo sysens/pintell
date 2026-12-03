@@ -1,4 +1,4 @@
-import { currencyCode, epochDay } from '@pintell/domain/radar';
+import { currencyCode, epochDay, NEAR_RATE_DAYS } from '@pintell/domain/radar';
 
 import { REFERENCE_WINDOW_DAYS } from '../ingest/cbu-rates.js';
 import type { EcbDay } from '../ingest/ecb-rates.js';
@@ -104,8 +104,45 @@ export class EcbHistory {
   }
 }
 
-/** A day the Central Bank must be asked about: a currency on it the ECB did not quote. */
-export function needsCentralBank(day: NeededDay, ecb: EcbHistory): boolean {
+/** The day's currencies the ECB did not quote then: the central banks' to fill. */
+export function notQuotedByEcb(day: NeededDay, ecb: EcbHistory): string[] {
   const quoted = ecb.quotedNear(day.date);
-  return day.currencies.some((currency) => !quoted.has(currency));
+  return day.currencies.filter((currency) => !quoted.has(currency));
+}
+
+/** A stored rate: its currency and day. */
+export interface RatedDay {
+  readonly currency: string;
+  readonly date: string;
+}
+
+/**
+ * Which currencies have a rate the radar would take for a day: one dated
+ * within `NEAR_RATE_DAYS` on or before it (the latest on or before is what
+ * it reads), from the stored rows and what the batch has added since.
+ */
+export class RatedDays {
+  readonly #dates = new Map<string, Set<string>>();
+
+  constructor(rows: readonly RatedDay[]) {
+    for (const row of rows) {
+      this.add(row.date, [row.currency]);
+    }
+  }
+
+  add(date: string, currencies: Iterable<string>): void {
+    for (const currency of currencies) {
+      this.#dates.set(currency, (this.#dates.get(currency) ?? new Set<string>()).add(date));
+    }
+  }
+
+  near(currency: string, day: string): boolean {
+    const since = daysBefore(day, NEAR_RATE_DAYS);
+    return [...(this.#dates.get(currency) ?? [])].some((date) => date >= since && date <= day);
+  }
+}
+
+/** The first day whose rates the radar could take for any of `days`. */
+export function nearFrom(day: string): string {
+  return daysBefore(day, NEAR_RATE_DAYS);
 }

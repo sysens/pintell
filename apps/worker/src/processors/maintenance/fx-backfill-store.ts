@@ -1,13 +1,13 @@
 import type { Executor } from '@pintell/db';
 import { contractAwards, fxRates, noticeEstimates, notices } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, between, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DATABASE } from '../../infra/tokens.js';
 import { CBU_SOURCE } from '../ingest/cbu-rates.js';
 import type { UsdRate } from '../ingest/ecb-rates.js';
-import type { DayCurrency } from './fx-backfill-plan.js';
+import type { DayCurrency, RatedDay } from './fx-backfill-plan.js';
 
 const dayCurrencySchema = z.object({ day: z.iso.date(), currency: z.string().min(1) });
 
@@ -19,6 +19,12 @@ export abstract class FxBackfillStore {
   abstract dayCurrencies(afterDate: string | undefined): Promise<DayCurrency[]>;
   /** Of `dates`, those a Central Bank rate is stored on. */
   abstract centralBankDates(dates: readonly string[]): Promise<ReadonlySet<string>>;
+  /** Every stored rate of `currencies` dated `from` to `to`, whoever wrote it. */
+  abstract ratedBetween(
+    currencies: readonly string[],
+    from: string,
+    to: string,
+  ): Promise<RatedDay[]>;
   /**
    * Adds the day's rates `fx_rates` lacks; a stored row is kept whoever wrote
    * it (the daily refresh, the feed's mirror, the ECB). How many were added.
@@ -73,6 +79,16 @@ export class DrizzleFxBackfillStore extends FxBackfillStore {
       .from(fxRates)
       .where(and(eq(fxRates.source, CBU_SOURCE), inArray(fxRates.rateDate, [...dates])));
     return new Set(rows.map((row) => row.date));
+  }
+
+  async ratedBetween(currencies: readonly string[], from: string, to: string): Promise<RatedDay[]> {
+    if (currencies.length === 0) {
+      return [];
+    }
+    return this.db
+      .select({ currency: fxRates.currency, date: fxRates.rateDate })
+      .from(fxRates)
+      .where(and(inArray(fxRates.currency, [...currencies]), between(fxRates.rateDate, from, to)));
   }
 
   async addMissing(

@@ -133,4 +133,18 @@ describe.skipIf(SERVER_URL === '')('the FX backfill store (PostgreSQL)', () => {
     );
     expect(await store.centralBankDates([])).toEqual(new Set());
   });
+
+  it('reads the stored rates of some currencies over a span, whoever wrote them', async () => {
+    await store.addMissing(
+      '2019-03-05',
+      [{ currency: 'KGS', unitsPerUsd: '69.8000000000' }],
+      'NBT',
+      NOW,
+    );
+    const rows = await store.ratedBetween(['UZS', 'KGS', 'AMD'], '2019-03-08', '2019-03-15');
+    expect(rows.map((row) => `${row.currency} ${row.date}`).sort()).toEqual(['UZS 2019-03-15']);
+    const wider = await store.ratedBetween(['KGS'], '2019-03-01', '2019-03-15');
+    expect(wider).toEqual([{ currency: 'KGS', date: '2019-03-05' }]);
+    expect(await store.ratedBetween([], '2019-03-01', '2019-03-15')).toEqual([]);
+  });
 });

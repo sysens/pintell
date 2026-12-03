@@ -1,42 +1,29 @@
-import { setTimeout as delay } from 'node:timers/promises';
-
-import { ensureError } from '@pintell/contracts';
 import type { JobPayload } from '@pintell/jobs';
 import { Injectable } from '@nestjs/common';
 
 import { Clock } from '../../infra/clock.js';
 import { JobProducer } from '../../infra/job-producer.js';
 import type { JobContext, JobResult } from '../../runtime/handler.js';
-import {
-  type CbuDay,
-  CbuFormatError,
-  CBU_SOURCE,
-  cbuArchiveUrl,
-  parseCbuRates,
-} from '../ingest/cbu-rates.js';
+import { CBU_SOURCE } from '../ingest/cbu-rates.js';
 import { ECB_FULL_HISTORY_URL, ecbHistoryCsv, parseEcbHistoryCsv } from '../ingest/ecb-history.js';
-import { ECB_SOURCE, type EcbDay, toUnitsPerUsd } from '../ingest/ecb-rates.js';
+import { type DayRates, ECB_SOURCE, type EcbDay, toUnitsPerUsd } from '../ingest/ecb-rates.js';
+import { NBT_SOURCE } from '../ingest/nbt-rates.js';
 import { RatesFeed } from '../ingest/rates-feed.js';
-import { EcbHistory, type NeededDay, neededDays, needsCentralBank } from './fx-backfill-plan.js';
+import {
+  ArchiveReader,
+  CENTRAL_BANK_OF_UZBEKISTAN,
+  NATIONAL_BANK_OF_TAJIKISTAN,
+  Pause,
+} from './fx-archives.js';
+import {
+  EcbHistory,
+  type NeededDay,
+  nearFrom,
+  neededDays,
+  notQuotedByEcb,
+  RatedDays,
+} from './fx-backfill-plan.js';
 import { FxBackfillStore } from './fx-backfill-store.js';
-
-/** Between two Central Bank requests: its archive is a public web page, not an API. */
-const CBU_PAUSE_MS = 1_000;
-/** Tries per date before the batch stops; the waits between grow 5 s, 15 s. */
-const CBU_ATTEMPTS = 3;
-const RETRY_PAUSE_MS = 5_000;
-
-/** Waits between requests; a test waits for nothing. */
-export abstract class Pause {
-  abstract wait(ms: number, signal: AbortSignal): Promise<void>;
-}
-
-@Injectable()
-export class TimerPause extends Pause {
-  async wait(ms: number, signal: AbortSignal): Promise<void> {
-    await delay(ms, undefined, { signal });
-  }
-}
 
 /**
  * Historical rates for the days the radar converts World Bank award prices
@@ -44,10 +31,12 @@ export class TimerPause extends Pause {
  * and stores the day in force on each of its days; then asks the Central
  * Bank of Uzbekistan, one date a second, about the days priced in a currency
  * the ECB did not quote then (the soum, the tenge, the som), unless a
- * Central Bank rate is stored on that very date already. Only rows
- * `fx_rates` lacks are added: a stored rate, the ECB's above all, is never
- * changed. A Central Bank answer it cannot read skips the date; one it
- * cannot reach stops the batch with the cursor to resume from.
+ * Central Bank rate is stored on that very date already; then the National
+ * Bank of Tajikistan for what still has no rate within a week (the som
+ * before September 2017, the dram, the afghani). Only rows `fx_rates` lacks
+ * are added: a stored rate, the ECB's above all, is never changed. An answer
+ * that is not a rate table skips the date; a bank it cannot reach stops the
+ * batch with the cursor to resume from.
  */
 @Injectable()
 export class BackfillFxHandler {
@@ -70,7 +59,7 @@ export class BackfillFxHandler {
     const ecb = new EcbHistory(parseEcbHistoryCsv(ecbHistoryCsv(zip)));
     const now = this.clock.now();
     const ecbResult = await this.#ecb(batch, ecb, now);
-    const cbuResult = await this.#centralBank(batch, ecb, now, payload.afterDate, context);
+    const banks = await this.#centralBanks(batch, ecb, now, payload.afterDate, context);
     const remaining = pending.length - batch.length;
     const continued = payload.continueUntilDone && remaining > 0;
     if (continued) {
@@ -86,7 +75,8 @@ export class BackfillFxHandler {
       to: last.date,
       days: batch.length,
       ecb: ecbResult,
-      cbu: cbuResult,
+      cbu: banks.cbu,
+      nbt: banks.nbt,
       remaining,
       continued,
     };
@@ -111,83 +101,88 @@ export class BackfillFxHandler {
     return { days: days.size, added, none };
   }
 
-  async #centralBank(
+  /**
+   * The central banks, day by day: the Central Bank of Uzbekistan for a day
+   * with a currency the ECB did not quote (unless one of its rates is stored
+   * on that date), then the National Bank of Tajikistan for the currencies
+   * still without a rate the radar would take (`RatedDays`), and only those.
+   * The ECB's currencies are never stored from either.
+   */
+  async #centralBanks(
     batch: readonly NeededDay[],
     ecb: EcbHistory,
     now: Date,
     afterDate: string | undefined,
     context: JobContext,
-  ): Promise<JobResult> {
-    const wanted = batch.filter((day) => needsCentralBank(day, ecb));
-    const stored = await this.store.centralBankDates(wanted.map((day) => day.date));
-    const answered = new Set<string>();
-    let [asked, added, unreadable] = [0, 0, 0];
-    for (const day of wanted) {
-      if (stored.has(day.date)) {
-        continue;
-      }
-      const resumeAfter = batch[batch.indexOf(day) - 1]?.date ?? afterDate;
-      const answer = await this.#ask(day.date, asked > 0, resumeAfter, context);
-      asked += 1;
-      if (answer === null) {
-        unreadable += 1;
-        continue;
-      }
-      if (answered.has(answer.date)) {
-        continue;
-      }
-      answered.add(answer.date);
-      // The ECB's currencies are the ECB's, on the Central Bank's day too.
-      const quoted = ecb.quotedNear(answer.date);
-      const rates = answer.rates.filter((rate) => !quoted.has(rate.currency));
-      added += await this.store.addMissing(answer.date, rates, CBU_SOURCE, now);
+  ): Promise<{ readonly cbu: JobResult; readonly nbt: JobResult }> {
+    const wanted = batch.flatMap((day) => {
+      const currencies = notQuotedByEcb(day, ecb);
+      return currencies.length === 0 ? [] : [{ day, currencies }];
+    });
+    const first = wanted[0]?.day.date;
+    const last = wanted.at(-1)?.day.date;
+    if (first === undefined || last === undefined) {
+      return { cbu: { days: 0 }, nbt: { days: 0 } };
     }
-    return { days: wanted.length, stored: stored.size, asked, added, unreadable };
+    const stored = await this.store.centralBankDates(wanted.map(({ day }) => day.date));
+    const codes = [...new Set(wanted.flatMap(({ currencies }) => currencies))];
+    const rated = new RatedDays(await this.store.ratedBetween(codes, nearFrom(first), last));
+    const reader = new ArchiveReader(this.feed, this.pause);
+    const cbu = { days: wanted.length, stored: stored.size, asked: 0, added: 0, unreadable: 0 };
+    const nbt = { days: 0, asked: 0, added: 0, unreadable: 0 };
+    const answered = new Set<string>();
+    for (const { day, currencies } of wanted) {
+      const resumeAfter = batch[batch.indexOf(day) - 1]?.date ?? afterDate;
+      if (!stored.has(day.date)) {
+        cbu.asked += 1;
+        const answer = await reader.ask(CENTRAL_BANK_OF_UZBEKISTAN, day.date, resumeAfter, context);
+        if (answer === null) {
+          cbu.unreadable += 1;
+        } else if (!answered.has(answer.date)) {
+          answered.add(answer.date);
+          cbu.added += await this.#fill(answer, ecb, CBU_SOURCE, null, rated, now);
+        }
+      }
+      const missing = currencies.filter((currency) => !rated.near(currency, day.date));
+      if (missing.length > 0) {
+        nbt.days += 1;
+        nbt.asked += 1;
+        const answer = await reader.ask(
+          NATIONAL_BANK_OF_TAJIKISTAN,
+          day.date,
+          resumeAfter,
+          context,
+        );
+        if (answer === null) {
+          nbt.unreadable += 1;
+        } else {
+          nbt.added += await this.#fill(answer, ecb, NBT_SOURCE, missing, rated, now);
+        }
+      }
+    }
+    return { cbu, nbt };
   }
 
   /**
-   * The Central Bank's rates in force on `date`; null when its answer is not
-   * a rate table, or dated after the day asked about. A request that fails
-   * is tried again, then stops the batch; so does the job's cancellation (a
-   * deploy restarting the worker), said as such.
+   * Adds a central bank's answer: every currency the ECB did not quote near
+   * its date, or only `only` of them. What it holds counts as rated after.
    */
-  async #ask(
-    date: string,
-    pauseFirst: boolean,
-    resumeAfter: string | undefined,
-    context: JobContext,
-  ): Promise<CbuDay | null> {
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        if (attempt > 1 || pauseFirst) {
-          const wait = attempt === 1 ? CBU_PAUSE_MS : RETRY_PAUSE_MS * 3 ** (attempt - 2);
-          await this.pause.wait(wait, context.signal);
-        }
-        const answer = parseCbuRates(await this.feed.read(cbuArchiveUrl(date), context.signal));
-        if (answer.date <= date) {
-          return answer;
-        }
-        context.log.warn({ date, answered: answer.date }, 'Central Bank answered a later day');
-        return null;
-      } catch (caught) {
-        const error = ensureError(caught);
-        if (error instanceof CbuFormatError) {
-          context.log.warn({ err: error, date }, 'Central Bank archive answer not read');
-          return null;
-        }
-        const resume = resumeAfter === undefined ? 'from the start' : `after ${resumeAfter}`;
-        if (context.signal.aborted) {
-          throw new Error(`stopped at ${date}, the job was cancelled; resume ${resume}`, {
-            cause: caught,
-          });
-        }
-        if (attempt >= CBU_ATTEMPTS) {
-          throw new Error(`Central Bank rates for ${date} not read; resume ${resume}`, {
-            cause: caught,
-          });
-        }
-        context.log.warn({ err: error, date, attempt }, 'Central Bank archive not reached');
-      }
-    }
+  async #fill(
+    answer: DayRates,
+    ecb: EcbHistory,
+    source: string,
+    only: readonly string[] | null,
+    rated: RatedDays,
+    now: Date,
+  ): Promise<number> {
+    const quoted = ecb.quotedNear(answer.date);
+    const rates = answer.rates.filter(
+      (rate) => !quoted.has(rate.currency) && (only === null || only.includes(rate.currency)),
+    );
+    rated.add(
+      answer.date,
+      rates.map((rate) => rate.currency),
+    );
+    return this.store.addMissing(answer.date, rates, source, now);
   }
 }

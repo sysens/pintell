@@ -32,10 +32,12 @@ describe('neededDays', () => {
         { day: '2016-01-04', currency: 'United States Dollars' },
         { day: '2016-01-05', currency: 'Ghana Cedi' },
         { day: '2016-02-30', currency: 'EUR' },
+        { day: '2018-06-20', currency: 'BYR' },
       ]),
     ).toEqual([
       { date: '2011-06-01', currencies: ['RUB'] },
       { date: '2015-06-15', currencies: ['KGS'] },
+      { date: '2018-06-20', currencies: ['BYN'] },
     ]);
   });
 });

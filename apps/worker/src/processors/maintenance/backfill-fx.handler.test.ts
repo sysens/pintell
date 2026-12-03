@@ -217,4 +217,22 @@ describe('BackfillFxHandler', () => {
     );
     expect(stuck.store.rate('UZS', '2019-03-14')?.source).toBe('CBU');
   });
+
+  it('says a cancelled job was cancelled, not that the Bank failed', async () => {
+    const { feed, store, jobs } = setUp();
+    const controller = new AbortController();
+    // A deploy restarts the worker during the pause before the second request.
+    class Cancelling extends Pause {
+      wait(): Promise<void> {
+        controller.abort();
+        return Promise.reject(controller.signal.reason as Error);
+      }
+    }
+    const handler = new BackfillFxHandler(feed, store, jobs, new FixedClock(NOW), new Cancelling());
+    const context = testContext({ ...CONTEXT, signal: controller.signal });
+    await expect(handler.handle({ limit: 100, continueUntilDone: true }, context)).rejects.toThrow(
+      'stopped at 2019-03-16, the job was cancelled; resume after 2019-03-15',
+    );
+    expect(feed.asked).toEqual(['2019-03-15']);
+  });
 });

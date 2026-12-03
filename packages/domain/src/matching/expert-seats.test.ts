@@ -53,6 +53,54 @@ describe('seatForPosition on a Russian design team', () => {
   });
 });
 
+// Titles of the seventeen sample Terms of Reference (Central Asia) that no rule knew, or knew wrongly.
+describe('seatForPosition on the sample Terms of Reference', () => {
+  it.each([
+    [
+      'Public Consultation and Engagement Specialist',
+      'community-development-stakeholder-engagement-specialist',
+    ],
+    [
+      'Специалист по общественным консультациям и взаимодействию',
+      'community-development-stakeholder-engagement-specialist',
+    ],
+    // A replacement cost survey values lost assets; it is no cost estimate.
+    ['Replacement Cost Survey Specialist', 'valuation-compensation-specialist'],
+    ['Специалист по оценке стоимости возмещения', 'valuation-compensation-specialist'],
+    ['110 kV OHL Engineer, international', 'transmission-distribution-engineer'],
+    ['Инженер-электрик по ВЛ', 'transmission-distribution-engineer'],
+    ['Commercial Metering Specialist', 'transmission-distribution-engineer'],
+    ['Специалист по коммерческому учёту', 'transmission-distribution-engineer'],
+    ['Insulation and Overvoltage Engineer', 'power-systems-engineer'],
+    ['Инженер по изоляции и перенапряжениям', 'power-systems-engineer'],
+    // "телемеханике" holds "механик", which filed it under building services.
+    ['Инженер по связи и телемеханике', 'scada-instrumentation-control-engineer'],
+    ['Инженер по релейной защите и автоматике', 'scada-instrumentation-control-engineer'],
+    ['Electronic engineer', 'scada-instrumentation-control-engineer'],
+    ['Aquatic eDNA Lead', 'environmental-social-expert'],
+    ['Botanist', 'environmental-social-expert'],
+    ['Entomologist', 'environmental-social-expert'],
+    ['Geophysical specialist', 'engineering-geologist'],
+    ['Expert in economics', 'economist'],
+    ['Hydromelioration engineer', 'irrigation-drainage-engineer'],
+  ])('files %s under %s', (title, seat) => {
+    expect(seatForPosition(title)).toBe(seat);
+  });
+
+  it.each([
+    ['Cost Engineer', 'quantity-surveyor-cost-engineer'],
+    ['Communication Specialist', 'communication-specialist'],
+    ['Инженер-механик', 'mep-engineer'],
+  ])('still files %s under %s', (title, seat) => {
+    expect(seatForPosition(title)).toBe(seat);
+  });
+
+  // Enumerators have no seat of their own.
+  it('gives local data collectors no seat', () => {
+    expect(seatForPosition('Local Data Collection and Processing Specialists')).toBeNull();
+  });
+});
+
 describe('isStaffPool', () => {
   it.each([
     'other non-key Experts',
@@ -65,6 +113,8 @@ describe('isStaffPool', () => {
     'Technical and support staff',
     'Administrative staff (as per Form TECH-6)',
     'Вспомогательный персонал',
+    'Field Teams (Local)',
+    'Technicians to conduct field investigations, sampling and monitoring',
   ])('reads %s as a pool nobody is named for', (title) => {
     expect(isStaffPool(title)).toBe(true);
   });
@@ -77,6 +127,8 @@ describe('isStaffPool', () => {
     'Another Structural Engineer',
     'Support Staff Coordinator',
     'Administrative Officer',
+    'Field Engineer',
+    'CAD Technicians (2)',
   ])('reads %s as a position', (title) => {
     expect(isStaffPool(title)).toBe(false);
   });

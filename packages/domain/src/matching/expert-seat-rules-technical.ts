@@ -53,7 +53,7 @@ export const TECHNICAL_SEAT_RULES: readonly SeatRule[] = [
   [
     'scada-instrumentation-control-engineer',
     rule(
-      String.raw`\bscada\b|instrumentation|\bi&c\b|automation|telemetr|control\s+systems?|\bасу\b|автоматизаци|\bкип\b`,
+      String.raw`\bscada\b|instrumentation|\bi&c\b|automation|telemetr|telemechan|relay\s+protection|\belectronics?\s+engineer|control\s+systems?|\bасу\b|автоматизаци|телемехан|релейн\w+\s+защит|электроник`,
     ),
   ],
   [
@@ -73,13 +73,13 @@ export const TECHNICAL_SEAT_RULES: readonly SeatRule[] = [
   [
     'transmission-distribution-engineer',
     rule(
-      String.raw`transmission|(?<!water\s)distribution\s+(?:engineer|network|system|line)|substation|\bgrid\b|\bлэп\b|подстанци|электрическ\w+\s+сет|электросет`,
+      String.raw`transmission|(?<!water\s)distribution\s+(?:engineer|network|system|line)|substation|\bgrid\b|\bohl\b|overhead\s+(?:power\s+)?lines?|(?:commercial|energy|electricity)\s+metering|\bлэп\b|\bвл\b|воздушн\w+\s+лини|подстанци|электрическ\w+\s+сет|электросет|коммерческ\w+\s+уч[её]т`,
     ),
   ],
   [
     'power-systems-engineer',
     rule(
-      String.raw`power\s+(?:systems?|plants?|generation|engineer\w*|sector)|thermal\s+power|\bccgt\b|energy\s+(?:engineer|specialist|expert|sector)|энергетик|электростанци|\bтэс\b|\bтэц\b`,
+      String.raw`power\s+(?:systems?|plants?|generation|engineer\w*|sector)|thermal\s+power|\bccgt\b|energy\s+(?:engineer|specialist|expert|sector)|overvoltage|энергетик|электростанци|\bтэс\b|\bтэц\b|перенапряжен`,
     ),
   ],
   [

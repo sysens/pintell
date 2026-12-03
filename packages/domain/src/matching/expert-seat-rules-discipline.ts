@@ -51,7 +51,7 @@ export const DISCIPLINE_SEAT_RULES: readonly SeatRule[] = [
   [
     'valuation-compensation-specialist',
     rule(
-      String.raw`valuation|\bvaluer\b|compensation\s+specialist|appraiser|оценщик|оценк\w+\s+(?:имуществ|земл)`,
+      String.raw`valuation|\bvaluer\b|compensation\s+specialist|appraiser|replacement\s+cost|оценщик|оценк\w+\s+(?:имуществ|земл|стоимост)`,
     ),
   ],
   // After the quantity surveyor: a land surveyor measures ground, not quantities.
@@ -81,7 +81,7 @@ export const DISCIPLINE_SEAT_RULES: readonly SeatRule[] = [
   [
     'irrigation-drainage-engineer',
     rule(
-      String.raw`irrigat|on-farm|(?<!roads?\s+(?:and|&)\s+)drainage\s+(?:engineer|specialist|expert)|ирригаци|мелиора`,
+      String.raw`irrigat|on-farm|(?<!roads?\s+(?:and|&)\s+)drainage\s+(?:engineer|specialist|expert)|melioration|ирригаци|мелиора`,
     ),
   ],
   // At a word's start further down: a hydrogeologist studies water, not foundations.
@@ -118,7 +118,7 @@ export const DISCIPLINE_SEAT_RULES: readonly SeatRule[] = [
   ],
   ['seismic-engineering-specialist', rule(String.raw`seismic|earthquake|сейсм`)],
   // At a word's start: a hydrogeologist was seated above.
-  ['engineering-geologist', rule(String.raw`\bgeolog|\bгеолог`)],
+  ['engineering-geologist', rule(String.raw`\bgeolog|geophysic|\bгеолог|геофизи`)],
   [
     'municipal-engineer',
     rule(

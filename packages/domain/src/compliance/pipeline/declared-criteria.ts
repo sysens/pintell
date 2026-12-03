@@ -19,9 +19,10 @@ import { criterionFingerprint } from '../fingerprint.js';
  * the words of its quote: the quote is the document's own sentence, the same
  * in every reading, so the key, the `criterion_id` made from it and the
  * vendor's answer filed under that survive a re-read; a label, reworded by
- * every reading, would not. Elsewhere the rule stands: a Terms of Reference
- * restating a licence in two chapters is one criterion, and a criterion two
- * documents state is one row.
+ * every reading, would not. The same holds when another document's row came
+ * first (`separateDeclaration`). Elsewhere the rule stands: a Terms of
+ * Reference restating a licence in two chapters is one criterion, and so is a
+ * row a document restates after the criteria stated it.
  */
 
 /** What the pass holds for a fingerprint: the canonical quote and the document of its row. */
@@ -104,9 +105,17 @@ function quoteKey(quote: string): string {
 
 /**
  * The row to keep for `draft`, whose fingerprint the ledger already holds as
- * `held`: `draft` under a key of its own when both are declared rows of the
- * same criteria document with different quotes, else null (the same
- * criterion, dropped as before). `taken` says whether a fingerprint is held.
+ * `held`: `draft` under a key of its own when it is a declared row of a
+ * criteria document with another quote than the held row, and the held row
+ * comes from that document or from one not named as the criteria; else null
+ * (the same criterion, dropped as before). `taken` says whether a fingerprint
+ * is held.
+ *
+ * The second case: Section VI states what a key expert must have ("Project
+ * Manager - experience in managing similar contracts"), a reading wrote it as
+ * the firm's `specific_experience == true`, and Section IV's own row 3.3 of the
+ * same tree, read after it, was dropped (EBRD-42568721, 2026-12-03). A row of
+ * the criteria is never lost to another document's row.
  */
 function separateDeclaration(
   draft: RequirementDraft,
@@ -117,13 +126,17 @@ function separateDeclaration(
 ): RequirementDraft | null {
   // A yes or no the bidder declares under the criterion's own key.
   const tree = draft.expression;
+  const heldByOtherCriteria =
+    held.documentId !== documentId &&
+    held.documentId !== null &&
+    criteriaDocuments.has(held.documentId);
   if (
     tree.kind !== 'scalar' ||
     tree.key !== draft.key ||
     typeof tree.value !== 'boolean' ||
     documentId === null ||
     !criteriaDocuments.has(documentId) ||
-    held.documentId !== documentId ||
+    heldByOtherCriteria ||
     canonical(draft.evidenceQuote) === held.quote
   ) {
     return null;

@@ -6,7 +6,7 @@ import type {
   TenderCategory,
 } from '@pintell/contracts';
 import type { DatabaseHandle, LimitOffset } from '@pintell/db';
-import { awardBidders, chunks, contractAwards, notices } from '@pintell/db/schema';
+import { awardBidders, chunks, companyAliases, contractAwards, notices } from '@pintell/db/schema';
 import {
   and,
   arrayOverlaps,
@@ -21,6 +21,7 @@ import {
 } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
+import { bidderAlias, bidderFirm, firmMatches } from '../companies/firms.js';
 
 /** One award notice with the notice columns its feed row shows. */
 export interface AwardRecord {
@@ -70,7 +71,7 @@ export interface BidderRecord {
 export interface AwardFeedFilters {
   /** The raw search text, matched against notice titles. */
   readonly q?: string | undefined;
-  /** `companyNameKey(q)`: matched against bidder name keys ('' matches no bidder). */
+  /** `companyNameKey(q)`: matched against every spelling of a bidder's firm ('' matches no bidder). */
   readonly nameKey?: string | undefined;
   readonly country?: string | undefined;
   readonly canonicalCountry?: string | undefined;
@@ -109,21 +110,21 @@ export function likePattern(text: string): string {
 
 /**
  * Award ids whose bidders match: a name-key substring (the key folds case,
- * accents and punctuation, so it holds no LIKE metacharacters), optionally in
- * one role. `award_bidders` carries no trigram index yet, so this semi-join
- * reads the narrow bidder table once; counts are cached per filter hash.
+ * accents and punctuation, so it holds no LIKE metacharacters) of any
+ * spelling of the bidder's firm (`company_aliases`, docs/ARCHITECTURE.md), so
+ * "aday group" finds the awards printed "ADAY GRUP İNŞAAT" too; optionally in
+ * one role. The semi-join reads the narrow bidder table once; counts are
+ * cached per filter hash, and a rebuild of the firms retires them.
  */
 function bidderMatch(nameKey: string | undefined, role: BidderRole | undefined): SQL {
   const conditions: SQL[] = [];
   if (nameKey !== undefined) {
-    conditions.push(
-      nameKey === '' ? sql`false` : sql`${awardBidders.nameKey} like ${likePattern(nameKey)}`,
-    );
+    conditions.push(nameKey === '' ? sql`false` : firmMatches(bidderFirm, likePattern(nameKey)));
   }
   if (role !== undefined) {
     conditions.push(eq(awardBidders.role, role));
   }
-  return sql`${contractAwards.noticeId} in (select ${awardBidders.noticeId} from ${awardBidders} where ${and(...conditions)})`;
+  return sql`${contractAwards.noticeId} in (select ${awardBidders.noticeId} from ${awardBidders} left join ${companyAliases} on ${bidderAlias} where ${and(...conditions)})`;
 }
 
 /**

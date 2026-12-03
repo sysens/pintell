@@ -123,6 +123,21 @@ describe('awardFeedWhere', () => {
     expect(render({ role: 'evaluated' }).sql).toContain('exists (select 1 from "award_bidders"');
   });
 
+  it('finds a bidder by any spelling of its firm', () => {
+    const where = render({ q: 'aday group' });
+    expect(where.sql).toContain(
+      'from "award_bidders" left join "company_aliases" on "company_aliases"."name_key" = "award_bidders"."name_key"',
+    );
+    expect(where.sql).toContain(
+      'coalesce("company_aliases"."firm_key", "award_bidders"."name_key") like',
+    );
+    expect(where.sql).toContain(
+      'select member.firm_key from "company_aliases" member where member.name_key like',
+    );
+    // The firm's key, its spellings, and the title.
+    expect(where.params.filter((param) => param === '%aday group%')).toHaveLength(3);
+  });
+
   it('matches nothing for an unknown country group', () => {
     expect(render({ countryGroup: 'atlantis' }).sql).toContain('false');
   });

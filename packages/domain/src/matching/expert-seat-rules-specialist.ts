@@ -52,7 +52,7 @@ export const SPECIALIST_SEAT_RULES: readonly SeatRule[] = [
   [
     'community-development-stakeholder-engagement-specialist',
     rule(
-      String.raw`community\s+(?:development|mobili[sz]ation|engagement|liaison)|stakeholder\s+engagement|\bngo\b|взаимодействи\w+\s+с\s+заинтересованн`,
+      String.raw`community\s+(?:development|mobili[sz]ation|engagement|liaison)|stakeholder\s+engagement|public\s+(?:consultation|participation|outreach)|\bngo\b|взаимодействи\w+\s+с\s+заинтересованн|общественн\w+\s+(?:консультаци|слушани)`,
     ),
   ],
   [
@@ -71,7 +71,7 @@ export const SPECIALIST_SEAT_RULES: readonly SeatRule[] = [
   [
     'environmental-social-expert',
     rule(
-      String.raw`environment|ecolog|\bsocial\b|safeguard|\besia\b|biodiversity|air\s+quality|эколог|социальн`,
+      String.raw`environment|ecolog|\bsocial\b|safeguard|\besia\b|biodiversity|air\s+quality|botan|entomolog|zoolog|ornitholog|ichthyolog|\bedna\b|эколог|социальн|ботаник|энтомолог|зоолог|орнитолог|ихтиолог`,
     ),
   ],
   [
@@ -106,7 +106,9 @@ export const SPECIALIST_SEAT_RULES: readonly SeatRule[] = [
   ],
   [
     'economist',
-    rule(String.raw`economist|economic\s+(?:analysis|analyst|expert|specialist)|экономист`),
+    rule(
+      String.raw`economist|economic\s+(?:analysis|analyst|expert|specialist)|\bin\s+economics\b|экономист`,
+    ),
   ],
   [
     'legal-advisor',
@@ -120,6 +122,6 @@ export const SPECIALIST_SEAT_RULES: readonly SeatRule[] = [
   ],
   [
     'quantity-surveyor-cost-engineer',
-    rule(String.raw`quantity\s+survey|\bcost\b|estimator|сметчик|смет\w*\b`),
+    rule(String.raw`quantity\s+survey|(?<!replacement\s+)\bcost\b|estimator|сметчик|смет\w*\b`),
   ],
 ];

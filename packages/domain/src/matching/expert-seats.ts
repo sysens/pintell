@@ -46,6 +46,7 @@ const STAFF_POOL = rule(
     String.raw`as\s+(?:the\s+need\s+may\s+arise|needed|required)`,
     String.raw`^(?:\w+\s+(?:and|&)\s+)?(?:support(?:ing)?|administrative|admin|secretarial|clerical)\s+(?:support\s+)?(?:staff|personnel)\s*(?:\([^)]*\))?$`,
     String.raw`^(?:\w+\s+и\s+)?(?:вспомогательн|административн)\w*\s+персонал\w*\s*(?:\([^)]*\))?$`,
+    String.raw`^field\s+(?:teams?|assistants|crews?)\b|^(?:field\s+)?technicians\s+(?:to|for)\b`,
   ].join('|'),
 );
 

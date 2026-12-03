@@ -11,7 +11,7 @@ import { z } from 'zod';
  * stored result computed under older rules is recomputed rather than shown,
  * and lists and filters read only results computed under these rules.
  */
-export const RADAR_RULES_VERSION = 5;
+export const RADAR_RULES_VERSION = 6;
 
 /**
  * The Inspection Panel register is refreshed weekly; older than this, the

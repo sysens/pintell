@@ -15,6 +15,8 @@ export const SAMPLE_FACTS: Readonly<Record<RadarFindingKind, Facts>> = {
     holidays: 0,
     workingWeekends: 0,
     country: 'Uzbekistan',
+    holidaysPending: false,
+    pendingHolidays: null,
   },
   submission_period_typo: {
     rule: 'eoi',
@@ -27,6 +29,8 @@ export const SAMPLE_FACTS: Readonly<Record<RadarFindingKind, Facts>> = {
     holidays: 0,
     workingWeekends: 0,
     country: 'Armenia',
+    holidaysPending: false,
+    pendingHolidays: null,
   },
   deadline_date_differs: {
     textDate: '2026-07-09',

@@ -1220,7 +1220,7 @@
     },
     {
       "year": 2027,
-      "through": "2027-01-01",
+      "through": "2027-12-31",
       "sources": [
         {
           "title": "Oʻzbekiston Respublikasining Mehnat kodeksi",
@@ -1236,9 +1236,59 @@
           "date": "2027-01-01",
           "name": "New Year (Yangi yil)",
           "sources": [0]
+        },
+        {
+          "date": "2027-03-08",
+          "name": "Women's Day (Xotin-qizlar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2027-03-22",
+          "name": "day off carried over from Sunday 21 March (Navruz) under Labour Code art. 208",
+          "sources": [0]
+        },
+        {
+          "date": "2027-05-10",
+          "name": "day off carried over from Sunday 9 May (Remembrance Day) under Labour Code art. 208",
+          "sources": [0]
+        },
+        {
+          "date": "2027-09-01",
+          "name": "Independence Day (Mustaqillik kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2027-10-01",
+          "name": "Teachers' and Mentors' Day (O'qituvchi va murabbiylar kuni)",
+          "sources": [0]
+        },
+        {
+          "date": "2027-12-08",
+          "name": "Constitution Day (Konstitutsiya kuni)",
+          "sources": [0]
         }
       ],
-      "workingDays": []
+      "workingDays": [],
+      "pending": [
+        {
+          "name": "Ramazon hayiti (Eid al-Fitr) and any extra day off with it",
+          "from": "2027-03-09",
+          "to": "2027-03-12",
+          "basis": "Eid al-Fitr 1448 AH is expected on 9 or 10 March 2027; the date is fixed only days before, on the moon sighting by a presidential act, which in past years added the next day too."
+        },
+        {
+          "name": "Qurbon hayiti (Eid al-Adha) and any extra day off with it",
+          "from": "2027-05-16",
+          "to": "2027-05-19",
+          "basis": "Eid al-Adha 1448 AH is expected on 16 or 17 May 2027; the date is fixed only days before, on the moon sighting by a presidential act; on a Sunday the day off moves to Monday (Labour Code art. 208), and past acts added the following days."
+        },
+        {
+          "name": "the 2027 decree on additional days off and transfers",
+          "from": "2027-01-02",
+          "to": "2027-12-31",
+          "basis": "Each year a presidential decree adds days off and moves days around the holidays (PF-257 for 2026, signed 24 December 2025); the 2027 one is not issued as of 3 December 2026."
+        }
+      ]
     }
   ]
 }

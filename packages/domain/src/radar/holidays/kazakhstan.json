@@ -1152,7 +1152,7 @@
     },
     {
       "year": 2027,
-      "through": "2027-05-14",
+      "through": "2027-12-31",
       "sources": [
         {
           "title": "О праздниках в Республике Казахстан",
@@ -1260,9 +1260,32 @@
           "date": "2027-05-10",
           "name": "day off carried over from Sunday 9 May (Victory Day)",
           "sources": [0, 3]
+        },
+        {
+          "date": "2027-07-06",
+          "name": "Capital Day",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2027-10-25",
+          "name": "Republic Day",
+          "sources": [0, 3]
+        },
+        {
+          "date": "2027-12-16",
+          "name": "Independence Day",
+          "sources": [0, 3]
         }
       ],
-      "workingDays": []
+      "workingDays": [],
+      "pending": [
+        {
+          "name": "Kurban ait (first day)",
+          "from": "2027-05-16",
+          "to": "2027-05-17",
+          "basis": "The Spiritual Administration of Muslims set Kurban ait 2027 provisionally on Sunday 16 May and said it may move by a day; a Kurban ait on a weekend is not carried over (Labour Code art. 84), on Monday 17 May it is a day off."
+        }
+      ]
     }
   ]
 }

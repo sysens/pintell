@@ -114,17 +114,80 @@ export const consultingAudienceSchema = z.enum(CONSULTING_AUDIENCES);
 export type ConsultingAudience = z.infer<typeof consultingAudienceSchema>;
 
 /**
- * The notice types a vendor can still respond to. Every other type (awards,
- * GPNs, cancellations) is informational. A prequalification invitation is one
- * of them: it has a deadline and it is the only way into the bidding that
- * follows, so reading it as informational hid works and EPC tenders from the
- * open list (5 of the World Bank's 671 open notices on 2026-11-26).
+ * The banks' notice types a vendor can still respond to (World Bank, ADB,
+ * EBRD, AIIB, and the console's manual notices). A prequalification invitation
+ * is one of them: it has a deadline and it is the only way into the bidding
+ * that follows, so reading it as informational hid works and EPC tenders from
+ * the open list (5 of the World Bank's 671 open notices on 2026-11-26).
  */
-export const OPPORTUNITY_NOTICE_TYPES = [
+export const BANK_OPPORTUNITY_NOTICE_TYPES = [
   'Request for Expression of Interest',
   'Invitation for Bids',
   'Invitation for Prequalification',
 ] as const;
+
+/**
+ * The solicitation types of the funders only the IFI Aggregator feed brings,
+ * spelled as the feed sends them: each asks for bids, quotations, proposals,
+ * expressions of interest or applications by its deadline. Until 2026-12-04
+ * none was an opportunity, which kept 2,149 notices with a future deadline
+ * out of every open list, reminder and document reading (86 of them in the
+ * focus countries); notices sampled that day at UNGM, TED, the EC portal and
+ * Grants.gov were open as the feed listed them.
+ *
+ * Not here: IsDB, whose feed type is the procurement method ("International
+ * Competitive Bidding"), which its contract awards and general notices carry
+ * too; and UNGM's "Not set".
+ */
+export const FUNDER_OPPORTUNITY_NOTICE_TYPES = [
+  // UNGM
+  'Request for quotation',
+  'Request for proposal',
+  'Invitation to bid',
+  'Call for individual consultants',
+  'Request for EOI',
+  'Request for pre-qualification',
+  'Request for information',
+  'Call for implementing partners',
+  'Grant support-call for proposal',
+  // TED
+  'Contract notice',
+  'Contract notice (social and other services)',
+  'Design contest notice',
+  // IADB
+  'Specific Procurement Notice',
+  'Request for Expressions of Interest',
+  'Request for Information',
+  // AfDB (its French and English titles)
+  'AMI',
+  'EOI',
+  'SPN',
+  'AOI',
+  'AAO',
+  'IFB',
+  // The EC Funding & Tenders portal
+  'Call for proposals',
+  'Cascade funding call',
+  'Prize / other',
+  // Grants.gov
+  'Notice of funding opportunity',
+] as const;
+
+/**
+ * The notice types a vendor or applicant can still respond to. Every other
+ * type (awards, GPNs, addenda, cancellations) is informational.
+ */
+export const OPPORTUNITY_NOTICE_TYPES = [
+  ...BANK_OPPORTUNITY_NOTICE_TYPES,
+  ...FUNDER_OPPORTUNITY_NOTICE_TYPES,
+] as const;
+
+/**
+ * Statuses of a call announced but not open yet (the EC portal's "Forecast"):
+ * it is no opportunity until it opens, whatever its deadline. Compared
+ * case-insensitively.
+ */
+export const NOT_YET_OPEN_NOTICE_STATUSES = ['forecast'] as const;
 
 /**
  * Notice statuses with which the issuer ends an opportunity before its

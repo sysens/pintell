@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { OPPORTUNITY_NOTICE_TYPES } from '@pintell/contracts';
+import { BANK_OPPORTUNITY_NOTICE_TYPES } from '@pintell/contracts';
 import { describe, expect, it } from 'vitest';
 
 const MIGRATION = join(
@@ -30,9 +30,10 @@ describe('migration 0031: prequalification, accent-free search and one spelling 
   const applied = statements();
   const position = (start: string) => applied.findIndex((line) => line.startsWith(start));
 
-  it('indexes open opportunities with the same literal list the queries state', () => {
-    const list = OPPORTUNITY_NOTICE_TYPES.map((type) => `'${type}'`).join(', ');
-    expect(OPPORTUNITY_NOTICE_TYPES).toContain('Invitation for Prequalification');
+  it('indexed open opportunities with the literal list the queries then stated', () => {
+    // The banks' three types; 0040 adds the other funders' (open-call-migration.test.ts).
+    const list = BANK_OPPORTUNITY_NOTICE_TYPES.map((type) => `'${type}'`).join(', ');
+    expect(BANK_OPPORTUNITY_NOTICE_TYPES).toContain('Invitation for Prequalification');
     expect(applied).toContain(
       `CREATE INDEX "notices_open_opportunity_idx" ON "notices" USING btree ("deadline_at") WHERE "notices"."notice_type" in (${list});`,
     );

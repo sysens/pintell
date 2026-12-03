@@ -191,4 +191,41 @@ describe('the stage-1 focus feed', () => {
     expect(isClosedByIssuer('CLOSED')).toBe(true);
     expect(isClosedByIssuer('Closed for clarification')).toBe(false);
   });
+
+  it("opens the other funders' calls until their deadline, but not an announced one", () => {
+    // UNGM-324486, an ITB for streets in Kandahar open until 13 Dec 2026, counted as information until 2026-12-04.
+    const itb = {
+      noticeType: 'Invitation to bid',
+      deadlineAt: inDays(9),
+      noticeStatus: 'Open',
+      countries: ['Afghanistan'],
+    };
+    expect(tenderStage(itb, NOW)).toBe('open');
+    expect(isFocus(itb, NOW)).toBe(true);
+    for (const type of [
+      'Request for quotation',
+      'Contract notice',
+      'AMI',
+      'Notice of funding opportunity',
+    ]) {
+      expect(tenderStage({ ...itb, noticeType: type }, NOW)).toBe('open');
+    }
+    expect(tenderStage({ ...itb, deadlineAt: inDays(-1) }, NOW)).toBe('closed');
+    // The EC portal's forecast: announced, not open yet, whatever its deadline.
+    const forecast = {
+      noticeType: 'Call for proposals',
+      deadlineAt: inDays(60),
+      noticeStatus: 'Forecast',
+    };
+    expect(tenderStage(forecast, NOW)).toBe('information');
+    expect(isActionable(forecast, NOW)).toBe(false);
+    expect(tenderStage({ ...forecast, noticeStatus: 'Open' }, NOW)).toBe('open');
+    expect(isOpportunity('Call for proposals')).toBe(true);
+    expect(isOpportunity('Call for proposals', ' FORECAST ')).toBe(false);
+    // IsDB's type is the procurement method, which its awards and general notices carry too.
+    expect(tenderStage({ ...itb, noticeType: 'International Competitive Bidding' }, NOW)).toBe(
+      'information',
+    );
+    expect(isOpportunity('Not set')).toBe(false);
+  });
 });

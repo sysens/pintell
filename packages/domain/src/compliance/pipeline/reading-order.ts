@@ -117,6 +117,10 @@ export interface ReadingCandidate {
   readonly qualificationCriteria: boolean;
   /** `languageCopy` of its names; null when it has none. */
   readonly copy?: LanguageCopy | null;
+  /** `documentRoles(names).requirementsSection`: read before the other documents of its kind. */
+  readonly requirementsSection?: boolean;
+  /** `documentRoles(names).study`: read only when the notice has nothing else. */
+  readonly study?: boolean;
 }
 
 /**
@@ -159,22 +163,35 @@ function withoutLanguageCopies<C extends ReadingCandidate>(
  * annexes of an EBRD tender (drawings, specifications, an impact assessment,
  * 100k–400k characters each) over its 12k-character Section IV
  * (2026-12-02: three of twelve focus notices read for $2–6 each and none of
- * their requirements found).
+ * their requirements found). Within a kind, the requirements section comes
+ * first; a study (`documentRoles`) is read only when the notice holds nothing
+ * else, not even the criteria (2026-12-03: impact assessments gave the
+ * supervision consultant's staff as the bidder's, and drawings nothing).
  */
 export function readingOrder<C extends ReadingCandidate>(
   candidates: readonly C[],
   max: number,
 ): { readonly selected: C[]; readonly skipped: C[] } {
   const { kept: ordered, copies } = withoutLanguageCopies(
-    [...candidates].sort((a, b) => a.rank - b.rank || b.size - a.size || a.id.localeCompare(b.id)),
+    [...candidates].sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        Number(b.requirementsSection === true) - Number(a.requirementsSection === true) ||
+        b.size - a.size ||
+        a.id.localeCompare(b.id),
+    ),
   );
   const criteria = ordered
     .filter((candidate) => candidate.qualificationCriteria)
     .slice(0, QUALIFICATION_CRITERIA_EXTRA);
   const first = new Set(criteria);
   const rest = ordered.filter((candidate) => !first.has(candidate));
+  const documents = rest.filter((candidate) => candidate.study !== true);
+  const studies = rest.filter((candidate) => candidate.study === true);
+  // Studies only for a notice that holds nothing else.
+  const pool = documents.length > 0 || criteria.length > 0 ? documents : studies;
   return {
-    selected: [...criteria, ...rest.slice(0, max)],
-    skipped: [...rest.slice(max), ...copies],
+    selected: [...criteria, ...pool.slice(0, max)],
+    skipped: [...pool.slice(max), ...(pool === studies ? [] : studies), ...copies],
   };
 }

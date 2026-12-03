@@ -3,6 +3,7 @@ import {
   type ComplianceDocumentRules,
   complianceDocumentRank,
   DEFAULT_COMPLIANCE_RULES,
+  documentRoles,
   languageCopy,
   namesQualificationCriteria,
   type ReadingCandidate,
@@ -189,6 +190,7 @@ export function selectNoticeDocuments(
         size: document.text.length,
         qualificationCriteria: namesQualificationCriteria(document.names ?? []),
         copy: languageCopy(document.names ?? []),
+        ...documentRoles(document.names ?? []),
       });
     } else if (refusal !== null) {
       refused.push({ id: document.id, refusal });

@@ -142,6 +142,7 @@ export {
   type ReadingCandidate,
   readingOrder,
 } from './pipeline/reading-order.js';
+export { documentRoles, type DocumentRoles } from './pipeline/document-roles.js';
 export type {
   AcceptedItem,
   AcceptedRequirement,

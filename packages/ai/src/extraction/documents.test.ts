@@ -209,7 +209,7 @@ describe('which documents are read', () => {
     expect(selection.refused).toEqual([{ id: 'scan', refusal: 'no_text_layer' }]);
   });
 
-  it('reads a document named as the qualification criteria besides the three longest', () => {
+  it('reads the qualification criteria besides, Section VI first, and no drawing beside them', () => {
     const selection = selectNoticeDocuments([
       {
         ...doc('specification', 'tor', QUALIFICATION_SECTION.repeat(9)),
@@ -228,13 +228,13 @@ describe('which documents are read', () => {
         names: [null, 'IV - Eligibility and Qualification Criteria (W).docx'],
       },
     ]);
+    // Drawings are read only by a notice that holds nothing else (`documentRoles`).
     expect(selection.selected.map((document) => document.id)).toEqual([
       'criteria',
-      'specification',
-      'drawings',
       'requirements',
+      'specification',
     ]);
-    expect(selection.skipped).toEqual([]);
+    expect(selection.skipped).toEqual(['drawings']);
   });
 
   it('reads a document once, though it is linked in Russian and in English', () => {

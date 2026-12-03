@@ -9,6 +9,7 @@ import {
 import {
   complianceDocumentRank,
   type ComplianceDocumentRules,
+  documentRoles,
   languageCopy,
   namesQualificationCriteria,
   readingOrder,
@@ -145,7 +146,8 @@ export function scansWorthReading(
     const size = state === 'readable' ? file.textChars : pagesRead(file) * CHARS_PER_SCANNED_PAGE;
     const qualificationCriteria = namesQualificationCriteria(file.names ?? []);
     const copy = languageCopy(file.names ?? []);
-    return [{ file, state, id: file.id, rank, size, qualificationCriteria, copy }];
+    const roles = documentRoles(file.names ?? []);
+    return [{ file, state, id: file.id, rank, size, qualificationCriteria, copy, ...roles }];
   });
   return readingOrder(ranked, MAX_DOCUMENTS_PER_NOTICE)
     .selected.filter((entry) => entry.state === 'due')

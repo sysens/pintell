@@ -54,6 +54,18 @@ describe('holiday calendars as data', () => {
         );
         const dates = year.daysOff.map((entry) => entry.date);
         expect(dates).toEqual([...new Set(dates)].sort());
+        // A day off not dated yet lies inside its year, as a window with a reason.
+        for (const window of year.pending ?? []) {
+          expect(window.from).toMatch(ISO);
+          expect(window.to).toMatch(ISO);
+          expect(window.from <= window.to).toBe(true);
+          expect([window.from.slice(0, 4), window.to.slice(0, 4)]).toEqual([
+            String(year.year),
+            String(year.year),
+          ]);
+          expect(window.name.trim()).not.toBe('');
+          expect(window.basis.trim()).not.toBe('');
+        }
       });
     });
   }
@@ -67,6 +79,7 @@ describe('business days with the borrower’s holidays', () => {
       holidays: 2,
       workingWeekends: 0,
       calendar: 'Uzbekistan',
+      pending: [],
     });
   });
 
@@ -76,6 +89,7 @@ describe('business days with the borrower’s holidays', () => {
       holidays: 1,
       workingWeekends: 1,
       calendar: 'Uzbekistan',
+      pending: [],
     });
   });
 
@@ -85,6 +99,7 @@ describe('business days with the borrower’s holidays', () => {
       holidays: 0,
       workingWeekends: 0,
       calendar: null,
+      pending: [],
     });
     expect(businessDaysFor('Uzbekistan', '2017-03-13', '2017-03-27')?.calendar).toBeNull();
     // Past the last day a calendar is complete for: the whole period goes uncounted.

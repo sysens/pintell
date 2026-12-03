@@ -1508,7 +1508,7 @@
     },
     {
       "year": 2027,
-      "through": "2027-01-07",
+      "through": "2027-12-31",
       "sources": [
         {
           "title": "Трудовой кодекс Кыргызской Республики от 23 января 2025 года № 23, статья 66 «Праздничные дни» (в силе с 28 января 2025 года; редакция от 06.11.2026)",
@@ -1576,9 +1576,69 @@
           "date": "2027-01-07",
           "name": "Orthodox Christmas",
           "sources": [0, 3]
+        },
+        {
+          "date": "2027-01-27",
+          "name": "presidential election voting day (Labour Code art. 65-1)",
+          "sources": [1, 2, 4]
+        },
+        {
+          "date": "2027-03-08",
+          "name": "International Women's Day",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2027-05-03",
+          "name": "May holidays",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2027-05-04",
+          "name": "May holidays",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2027-05-05",
+          "name": "Constitution Day",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2027-05-06",
+          "name": "May holidays",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2027-05-07",
+          "name": "May holidays",
+          "sources": [0, 4]
+        },
+        {
+          "date": "2027-08-31",
+          "name": "Independence Day",
+          "sources": [0, 4]
         }
       ],
-      "workingDays": []
+      "workingDays": [],
+      "pending": [
+        {
+          "name": "a further New Year day off (8 January)",
+          "from": "2027-01-08",
+          "to": "2027-01-08",
+          "basis": "The Cabinet added 8-9 January to the 2026 holidays by decree No. 835 of 25 December 2025; whether it does so for 2027 is not decided."
+        },
+        {
+          "name": "Orozo ait (Eid al-Fitr)",
+          "from": "2027-03-09",
+          "to": "2027-03-11",
+          "basis": "Eid al-Fitr 1448 AH is expected on 9 or 10 March 2027; the date is fixed only days before, on the moon sighting by the Muftiate; the Labour Code makes it a day off."
+        },
+        {
+          "name": "Kurman ait (Eid al-Adha)",
+          "from": "2027-05-16",
+          "to": "2027-05-18",
+          "basis": "Eid al-Adha 1448 AH is expected on 16 or 17 May 2027; the date is fixed only days before, on the moon sighting by the Muftiate; the Labour Code makes it a day off."
+        }
+      ]
     }
   ]
 }

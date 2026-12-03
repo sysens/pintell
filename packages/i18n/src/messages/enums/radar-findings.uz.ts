@@ -5,7 +5,7 @@ import type { radarFindingEnumsEn } from './radar-findings.en.js';
 export const radarFindingEnumsUz = {
   radarFinding: {
     submission_period_short:
-      'Chop etilgan: {published}, muddat: {deadline}. {businessDays, plural, other {# ish kuni}} (eng kami {minimum}). {holidaysCounted, select, true {{holidays, plural, =0 {Davr ichida {country} bayram kunlari yoʻq.} other {{country} bayram kunlaridan # tasi hisobga kirmadi.}}} other {Bayram kunlari chiqarilmagan: Pintellda bu sanalar uchun {country} bayram kalendari yoʻq.}}',
+      'Chop etilgan: {published}, muddat: {deadline}. {businessDays, plural, other {# ish kuni}} (eng kami {minimum}). {holidaysCounted, select, true {{holidays, plural, =0 {Davr ichida {country} bayram kunlari yoʻq.} other {{country} bayram kunlaridan # tasi hisobga kirmadi.}}} other {Bayram kunlari chiqarilmagan: Pintellda bu sanalar uchun {country} bayram kalendari yoʻq.}}{holidaysPending, select, true { Sanasi hali eʼlon qilinmagani uchun chiqarilmagan: {pendingHolidays}.} other {}}',
     submission_period_typo:
       'Chop etilgan sana va muddat bir xil ({deadline}): katta ehtimol bilan sana xato kiritilgan. Matndagi muddatni tekshiring.',
     deadline_date_differs: 'Eʼlon matnida: {text}. Bankning muddat maydonida: {field}.',

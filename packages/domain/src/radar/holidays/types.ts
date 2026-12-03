@@ -29,12 +29,25 @@ export interface HolidayDate {
   readonly sources: readonly number[];
 }
 
+/**
+ * A day off certain to come but not dated yet by its act: a religious
+ * holiday announced days before it, an annual decree not yet issued. It is
+ * not counted; a period it may fall in says so.
+ */
+export interface HolidayWindow {
+  readonly name: string;
+  /** `YYYY-MM-DD`, first and last day it may fall on, carried-over days included. */
+  readonly from: string;
+  readonly to: string;
+  /** Why the window is where it is (the expected date, its act). */
+  readonly basis: string;
+}
+
 export interface HolidayYear {
   readonly year: number;
   /**
-   * `YYYY-MM-DD`: the last day the lists are complete for. 31 December for a
-   * past year; earlier for a year whose religious holidays or transfers are
-   * not decided yet.
+   * `YYYY-MM-DD`: the last day the lists cover. 31 December, or earlier for a
+   * year whose acts are not issued far enough to trust the rest of it.
    */
   readonly through: string;
   readonly sources: readonly HolidaySource[];
@@ -42,6 +55,8 @@ export interface HolidayYear {
   readonly daysOff: readonly HolidayDate[];
   /** Saturdays and Sundays declared working days, the other half of a moved day off. */
   readonly workingDays: readonly HolidayDate[];
+  /** Days off certain to come in the year but not dated yet. */
+  readonly pending?: readonly HolidayWindow[];
 }
 
 export interface HolidayCalendar {

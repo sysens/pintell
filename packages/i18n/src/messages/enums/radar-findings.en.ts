@@ -12,7 +12,7 @@ interface RadarFindingLabels {
 export const radarFindingEnumsEn = {
   radarFinding: {
     submission_period_short:
-      'Published {published}, due {deadline}: {businessDays, plural, one {# business day} other {# business days}} against a minimum of {minimum}. {holidaysCounted, select, true {{holidays, plural, =0 {No public holiday of {country} falls in the period.} one {# public holiday of {country} left out.} other {# public holidays of {country} left out.}}} other {Public holidays are not counted: Pintell has no holiday calendar of {country} for these dates.}}',
+      'Published {published}, due {deadline}: {businessDays, plural, one {# business day} other {# business days}} against a minimum of {minimum}. {holidaysCounted, select, true {{holidays, plural, =0 {No public holiday of {country} falls in the period.} one {# public holiday of {country} left out.} other {# public holidays of {country} left out.}}} other {Public holidays are not counted: Pintell has no holiday calendar of {country} for these dates.}}{holidaysPending, select, true { Not dated yet, so not left out: {pendingHolidays}.} other {}}',
     submission_period_typo:
       'Published and due on the same day ({deadline}): most likely a date entry error. Check the deadline in the text.',
     deadline_date_differs: 'The notice text gives {text}; the Bank’s deadline field gives {field}.',

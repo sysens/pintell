@@ -1237,7 +1237,7 @@
     },
     {
       "year": 2027,
-      "through": "2027-03-08",
+      "through": "2027-12-31",
       "sources": [
         {
           "title": "Закон Республики Таджикистан «О праздничных днях», статья 3 «Праздничные нерабочие дни» (consolidated text on the Ministry of Justice legal portal, amendments through Law No. 1973 of 22.06.2023; 1 May removed from the non-working list by Law No. 1390 of 24.02.2017; Idi Ramazon and Idi Qurbon: one day each, date set yearly by the state body for religion)",
@@ -1274,9 +1274,84 @@
           "date": "2027-03-08",
           "name": "Mother's Day",
           "sources": [0]
+        },
+        {
+          "date": "2027-03-22",
+          "name": "Navruz",
+          "sources": [0]
+        },
+        {
+          "date": "2027-03-23",
+          "name": "Navruz",
+          "sources": [0]
+        },
+        {
+          "date": "2027-03-24",
+          "name": "Navruz",
+          "sources": [0]
+        },
+        {
+          "date": "2027-03-25",
+          "name": "day off carried over from Sunday 21 March (Navruz)",
+          "sources": [0, 1]
+        },
+        {
+          "date": "2027-03-26",
+          "name": "day off moved from Saturday 20 March by Government decree (Navruz)",
+          "sources": [2]
+        },
+        {
+          "date": "2027-05-10",
+          "name": "day off carried over from Sunday 9 May (Victory Day)",
+          "sources": [0, 1]
+        },
+        {
+          "date": "2027-06-28",
+          "name": "day off carried over from Sunday 27 June (National Unity Day)",
+          "sources": [0, 1]
+        },
+        {
+          "date": "2027-09-09",
+          "name": "Independence Day",
+          "sources": [0]
+        },
+        {
+          "date": "2027-09-10",
+          "name": "day off moved from Saturday 4 September by Government decree (Independence Day)",
+          "sources": [2]
+        },
+        {
+          "date": "2027-11-08",
+          "name": "day off carried over from Saturday 6 November (Constitution Day)",
+          "sources": [0, 1]
         }
       ],
-      "workingDays": []
+      "workingDays": [
+        {
+          "date": "2027-03-20",
+          "name": "working Saturday in exchange for Friday 26 March (Navruz)",
+          "sources": [2]
+        },
+        {
+          "date": "2027-09-04",
+          "name": "working Saturday in exchange for Friday 10 September (Independence Day)",
+          "sources": [2]
+        }
+      ],
+      "pending": [
+        {
+          "name": "Idi Ramazon (Eid al-Fitr)",
+          "from": "2027-03-09",
+          "to": "2027-03-12",
+          "basis": "Eid al-Fitr 1448 AH is expected on 9 or 10 March 2027; the date is fixed only days before, on the moon sighting by the Council of Ulema; on a weekend the day off moves to the next working day (Labour Code art. 89)."
+        },
+        {
+          "name": "Idi Qurbon (Eid al-Adha)",
+          "from": "2027-05-16",
+          "to": "2027-05-19",
+          "basis": "Eid al-Adha 1448 AH is expected on 16 or 17 May 2027; the date is fixed only days before, on the moon sighting by the Council of Ulema; a Sunday Eid moves the day off to Monday (Labour Code art. 89)."
+        }
+      ]
     }
   ]
 }

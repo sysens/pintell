@@ -99,19 +99,31 @@ holds one JSON file per country, read by `businessDaysFor`:
 - each year lists the official days off that fall Monday to Friday for a five-day week
   (holidays, a day off carried over from a weekend, days moved or added by decree) and the
   Saturdays and Sundays declared working days, each with the indexes of the acts that state it;
-- `through` is the last day a year is complete for: 31 December, or earlier while the
-  year's religious holidays or transfers are not decided;
+- `through` is the last day the lists cover: 31 December, or earlier for a year whose
+  acts are not issued far enough to trust the rest of it;
+- `pending` lists the days off certain to come but not dated yet (an Eid announced days
+  before it, an annual decree not issued), each as a window of the days it may fall on:
+  they are not left out, and a period that touches one says so (`holidaysPending`,
+  `pendingHolidays`); the count can then be too high by them, never too low;
 - `notes` gives the legal basis, the weekend rule and where sources disagree.
 
-| Borrower | Years | Complete through |
-| -------- | ----- | ---------------- |
-| COVERAGE |
+| Borrower        | Years     | Not dated yet in 2027 (`pending`)                                   |
+| --------------- | --------- | ------------------------------------------------------------------- |
+| Uzbekistan      | 2018–2027 | Ramazon and Qurbon hayiti; the 2027 decree on extra days off        |
+| Kazakhstan      | 2018–2027 | Kurban ait (16 or 17 May)                                           |
+| Kyrgyz Republic | 2018–2027 | Orozo and Kurman ait; a further New Year day off on 8 January       |
+| Tajikistan      | 2018–2027 | Idi Ramazon and Idi Qurbon (the 2027 transfer decree No. 646 is in) |
+
+Sources are the acts on lex.uz, adilet.zan.kz, cbd.minjust.gov.kg and adlia.tj where they
+are published; where they are not (most Eid dates in the Kyrgyz Republic and Tajikistan, the
+Kyrgyz transfer decrees of 2018–2021), a news report of the act, marked `news`.
 
 A period is counted with a calendar only when the calendar covers every day of it;
 otherwise weekends alone are left out, as before, and the result says so
-(`holidaysCounted: false`). Adding a year: append it to the country's file with its acts
-(the annual decree on days off, the religious holidays' acts), move `through`, run the
-domain tests (holidays.test.ts checks weekdays, sources and order) and bump
+(`holidaysCounted: false`). When a pending day is dated (the Eid announced, the decree
+signed): add it to `daysOff` or `workingDays` with its act and drop the window. Adding a
+year: append it to the country's file with its acts and its pending windows, run the domain
+tests (holidays.test.ts checks weekdays, sources, windows and order) and bump
 `RADAR_RULES_VERSION`.
 
 ## Runs

@@ -5,7 +5,13 @@ import tajikistan from './tajikistan.json' with { type: 'json' };
 import type { HolidayCalendar } from './types.js';
 import uzbekistan from './uzbekistan.json' with { type: 'json' };
 
-export type { HolidayCalendar, HolidayDate, HolidaySource, HolidayYear } from './types.js';
+export type {
+  HolidayCalendar,
+  HolidayDate,
+  HolidaySource,
+  HolidayWindow,
+  HolidayYear,
+} from './types.js';
 
 /** The borrowers whose public holidays the business-day counts leave out. */
 export const HOLIDAY_CALENDARS: readonly HolidayCalendar[] = [
@@ -15,10 +21,17 @@ export const HOLIDAY_CALENDARS: readonly HolidayCalendar[] = [
   tajikistan,
 ];
 
+interface Pending {
+  readonly name: string;
+  readonly from: number;
+  readonly to: number;
+}
+
 interface Prepared {
   readonly country: string;
   readonly daysOff: ReadonlySet<number>;
   readonly workingDays: ReadonlySet<number>;
+  readonly pending: readonly Pending[];
   /** Day numbers covered: from 1 January of the first year to the last year's `through`. */
   readonly from: number;
   readonly through: number;
@@ -33,6 +46,7 @@ function prepare(calendar: HolidayCalendar): Prepared | null {
   let through: number | null = null;
   const daysOff = new Set<number>();
   const workingDays = new Set<number>();
+  const pending: Pending[] = [];
   for (const year of calendar.years) {
     // A year stops the calendar where it is not complete: what follows is not covered.
     if (through !== null && through !== (epochDay(`${String(year.year)}-01-01`) ?? 0) - 1) {
@@ -44,12 +58,18 @@ function prepare(calendar: HolidayCalendar): Prepared | null {
     for (const entry of year.workingDays) {
       workingDays.add(epochDay(entry.date) ?? Number.NaN);
     }
+    for (const window of year.pending ?? []) {
+      const [start, end] = [epochDay(window.from), epochDay(window.to)];
+      if (start !== null && end !== null) {
+        pending.push({ name: window.name, from: start, to: end });
+      }
+    }
     through = epochDay(year.through);
   }
   const from = first === undefined ? null : epochDay(`${String(first.year)}-01-01`);
   return from === null || through === null
     ? null
-    : { country: calendar.country, daysOff, workingDays, from, through };
+    : { country: calendar.country, daysOff, workingDays, pending, from, through };
 }
 
 const BY_NAME = new Map<string, Prepared>();
@@ -70,12 +90,19 @@ export interface BusinessDayCount {
   readonly workingWeekends: number;
   /** The calendar applied; null when the borrower has none covering every day of the period. */
   readonly calendar: string | null;
+  /**
+   * Days off not dated yet that may fall in the period (a holiday announced
+   * days before it, a decree not issued): not counted, so the count can be
+   * too high by them.
+   */
+  readonly pending: readonly string[];
 }
 
 /**
  * Business days after `start` up to and including `end` for a borrower:
  * Monday to Friday, less the borrower's official days off, plus weekend days
- * it declared working. Without a calendar covering every day of the period
+ * it declared working, and the days off not dated yet that may fall in it.
+ * Without a calendar covering every day of the period
  * (another country, a year not yet sourced) only weekends are left out, as
  * before calendars: the count can then only be too high, and `calendar` is
  * null so the result can say so. Null for dates that are not dates.
@@ -110,5 +137,14 @@ export function businessDaysFor(
       businessDays += 1;
     }
   }
-  return { businessDays, holidays, workingWeekends, calendar: calendar?.country ?? null };
+  const pending = (calendar?.pending ?? [])
+    .filter((window) => window.from <= to && window.to >= from + 1)
+    .map((window) => window.name);
+  return {
+    businessDays,
+    holidays,
+    workingWeekends,
+    calendar: calendar?.country ?? null,
+    pending: [...new Set(pending)],
+  };
 }

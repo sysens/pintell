@@ -133,6 +133,9 @@ export function submissionPeriod(notice: RadarNotice): RadarResult {
     holidays: count?.holidays ?? 0,
     workingWeekends: count?.workingWeekends ?? 0,
     country: notice.country,
+    // A holiday not dated yet (an Eid, a decree to come) may still shorten the period.
+    holidaysPending: (count?.pending.length ?? 0) > 0,
+    pendingHolidays: count === null || count.pending.length === 0 ? null : count.pending.join('; '),
   };
   if (businessDays >= rule.minimum) {
     return clear(code, facts);

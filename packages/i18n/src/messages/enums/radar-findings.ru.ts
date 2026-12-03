@@ -4,7 +4,7 @@ import type { radarFindingEnumsEn } from './radar-findings.en.js';
 export const radarFindingEnumsRu = {
   radarFinding: {
     submission_period_short:
-      'Опубликовано {published}, срок {deadline}: {businessDays, plural, one {# рабочий день} few {# рабочих дня} many {# рабочих дней} other {# рабочего дня}} при минимуме {minimum}. {holidaysCounted, select, true {{holidays, plural, =0 {На период не приходится праздников ({country}).} one {Исключён # праздничный день ({country}).} few {Исключены # праздничных дня ({country}).} many {Исключено # праздничных дней ({country}).} other {Исключено # праздничного дня ({country}).}}} other {Праздники не учтены: у Pintell нет календаря праздников ({country}) на эти даты.}}',
+      'Опубликовано {published}, срок {deadline}: {businessDays, plural, one {# рабочий день} few {# рабочих дня} many {# рабочих дней} other {# рабочего дня}} при минимуме {minimum}. {holidaysCounted, select, true {{holidays, plural, =0 {На период не приходится праздников ({country}).} one {Исключён # праздничный день ({country}).} few {Исключены # праздничных дня ({country}).} many {Исключено # праздничных дней ({country}).} other {Исключено # праздничного дня ({country}).}}} other {Праздники не учтены: у Pintell нет календаря праздников ({country}) на эти даты.}}{holidaysPending, select, true { Ещё не датированы и поэтому не исключены: {pendingHolidays}.} other {}}',
     submission_period_typo:
       'Дата публикации и срок совпадают ({deadline}): скорее всего, ошибка ввода даты. Проверьте срок в тексте.',
     deadline_date_differs: 'В тексте объявления: {text}; в поле срока Банка: {field}.',

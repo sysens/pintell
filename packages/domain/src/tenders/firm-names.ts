@@ -1,5 +1,6 @@
 import { transliterate } from '../compliance/sanctions/names.js';
 import { legalForms } from './firm-forms.js';
+import { turkishWords } from './firm-turkish.js';
 import { canonicalCountry } from './regions.js';
 import { foldAccents } from './text.js';
 
@@ -93,20 +94,25 @@ function commonPlaces(forms: readonly (readonly string[])[]): readonly string[] 
   return common.length === 0 ? null : common;
 }
 
+function words(text: string): string[] {
+  return text.split(/[^a-z0-9]+/).filter((token) => token !== '');
+}
+
 /**
  * Folded words: Cyrillic in Latin, accents and Turkish dotless i folded,
  * apostrophes and dots inside abbreviations deleted ("L.L.C.", "O'Neil"),
  * "&" read as "and", and the letters transliterations disagree on merged.
- * Words in other scripts (Arabic, Chinese) drop out.
+ * A Turkish name has its short forms written out instead, its dots read as
+ * word breaks ("İNŞ.TAAH." is "insaat taahhut"; `turkishWords`). Words in
+ * other scripts (Arabic, Chinese) drop out.
  */
 export function firmTokens(name: string): string[] {
   const latin = name.toLowerCase().split(/(\s+)/).map(latinWord).join('');
-  return foldAccents(latin)
-    .replace(/[.'‘’`ʼʻ]/g, '')
-    .replace(/&/g, ' and ')
-    .split(/[^a-z0-9]+/)
-    .filter((token) => token !== '')
-    .map(foldLetters);
+  const folded = foldAccents(latin)
+    .replace(/['‘’`ʼʻ]/g, '')
+    .replace(/&/g, ' and ');
+  const tokens = turkishWords(words(folded)) ?? words(folded.replace(/\./g, ''));
+  return tokens.map(foldLetters);
 }
 
 /**

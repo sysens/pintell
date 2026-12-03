@@ -42,6 +42,25 @@ describe('PeriodLines', () => {
     ).toBe('');
   });
 
+  it('reads a French table: "Période :" and "Tableau" (EBRD-47137876)', () => {
+    const french = [
+      'Tableau 2. Situation financière',
+      'Période : de 01/2023 à 12/2025',
+      '2.1 Antécédents | La solidité financière doit être démontrée. | Doit satisfaire au critère',
+      'Tableau3. Expérience',
+      'Période : de 01/2021 jusqu’à la date de remise des offres',
+      "3.2 Expérience spécifique | Expérience en tant que principal entrepreneur d'au moins un marché. | Doit satisfaire",
+      'Tableau 4. Antécédents de non-exécution',
+      '4.1 Litiges | Un Participant ne doit pas avoir de litiges constants. | Doit satisfaire',
+    ].join('\n');
+    const lines = new PeriodLines(new Map([['iv-fr', french]]));
+    // The line comes back canonical: its curly apostrophe straight.
+    expect(
+      lines.of('iv-fr', "Expérience en tant que principal entrepreneur d'au moins un marché."),
+    ).toBe("Période : de 01/2021 jusqu'à la date de remise des offres");
+    expect(lines.of('iv-fr', 'Un Participant ne doit pas avoir de litiges constants.')).toBe('');
+  });
+
   it('finds none for a quote, or a document, it cannot place', () => {
     expect(periods().of('section-iv', 'Not a sentence of this text.')).toBe('');
     expect(periods().of('another', 'Experience as a main contractor.')).toBe('');

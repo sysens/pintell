@@ -153,15 +153,61 @@ describe('buildChatRequest', () => {
     const record = currentNoticeRecord({
       noticeId: 'OP0200',
       title: 'Supply of laboratory equipment',
-      country: 'Armenia',
+      countries: ['Armenia'],
       noticeType: 'Invitation for Bids',
       deadline: null,
       open: false,
+      brief: null,
     });
     expect(record.noticeId).toBe('OP0200');
     expect(record.content).toContain('Supply of laboratory equipment');
+    expect(record.content).toContain('Country: Armenia.');
     expect(record.content).toContain('Deadline: not published');
     expect(openTendersRecord(0, [])).toBeNull();
+  });
+
+  it('names every country of a regional tender and what it asks for (ADB-CSRN-120809)', () => {
+    const { content } = currentNoticeRecord({
+      noticeId: 'ADB-CSRN-120809',
+      title: 'Power Systems Expert',
+      countries: ['Azerbaijan', 'Kazakhstan', 'Uzbekistan'],
+      noticeType: 'Request for Expression of Interest',
+      deadline: '2026-12-08 15:59 UTC',
+      open: true,
+      brief: {
+        expertise: ['Power Systems Expert', 'Engineering'],
+        objective: null,
+        positions: [
+          {
+            title: 'Power Systems Expert',
+            qualifications: 'At least 10 years of relevant international experience in HVDC.',
+          },
+        ],
+      },
+    });
+    expect(content).toContain('Countries: Azerbaijan, Kazakhstan, Uzbekistan.');
+    expect(content).toContain('Expertise sought: Power Systems Expert; Engineering.');
+    expect(content).toContain(
+      '- Power Systems Expert: At least 10 years of relevant international experience in HVDC.',
+    );
+  });
+
+  it('says which countries an open-tenders count covers, beside the worldwide one', () => {
+    const row = {
+      noticeId: 'OP0300',
+      title: 'Roads',
+      country: 'Armenia',
+      deadline: '2026-12-10 10:00 UTC',
+    };
+    const regional = openTendersRecord(80, [row], '/search', {
+      countries: ['Armenia', 'Kazakhstan'],
+      worldwideTotal: 818,
+    });
+    expect(regional?.content).toContain(
+      "80 tenders are open for bids in Pintell's focus region (Armenia, Kazakhstan)",
+    );
+    expect(regional?.content).toContain('Across every country, 818 tenders are open.');
+    expect(openTendersRecord(818, [row])?.content).toMatch(/^818 tenders are open for bids\. /u);
   });
 });
 

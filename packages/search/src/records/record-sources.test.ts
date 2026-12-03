@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { flat, mockDb } from '../__fixtures__/sql.js';
-import { formatDeadlineUtc, openTendersQuery, RecordSources } from './record-sources.js';
+import {
+  currentNoticeQuery,
+  formatDeadlineUtc,
+  noticeCountries,
+  openTendersQuery,
+  RecordSources,
+} from './record-sources.js';
 
 const NOW = new Date('2026-09-24T09:00:00Z');
 
@@ -55,5 +61,24 @@ describe('RecordSources', () => {
 describe('formatDeadlineUtc', () => {
   it('states the instant with its zone and no locale', () => {
     expect(formatDeadlineUtc(new Date('2026-10-01T14:00:00Z'))).toBe('2026-10-01 14:00 UTC');
+  });
+});
+
+describe('noticeCountries', () => {
+  it('names the primary country first and every other the notice covers, each once', () => {
+    expect(noticeCountries('Azerbaijan', ['Azerbaijan', 'Kazakhstan', 'Uzbekistan'])).toEqual([
+      'Azerbaijan',
+      'Kazakhstan',
+      'Uzbekistan',
+    ]);
+    expect(noticeCountries(null, ['Kazakhstan'])).toEqual(['Kazakhstan']);
+    expect(noticeCountries(null, [])).toEqual([]);
+  });
+});
+
+describe('currentNoticeQuery', () => {
+  it('reads the countries and the stored opportunity form beside the deadline', () => {
+    const sql = flat(currentNoticeQuery(mockDb, 'ADB-CSRN-120809').toSQL().sql);
+    expect(sql).toContain('"country", "countries", "opportunity"');
   });
 });

@@ -213,7 +213,10 @@ could not be read are said as such, never as "no risk". The tender chat gets the
 a citable record (`packages/ai/src/chat/radar-record.ts`: every signal with its facts, a
 quote and its link, the clear and unchecked checks by name, or the pending/unsupported
 state); its citation leads to this block, and the prompt (v8) keeps the model to the
-signals the record lists and to the radar's framing.
+signals the record lists and to the radar's framing. The record names checks, reasons and
+facts in plain words with their units (`radar-facts.ts`: "revised US$ 177 m", never
+`revised=177` or `disbursement_lag`), because an identifier in a record came back as an
+identifier in the answer.
 
 ## Operator console
 

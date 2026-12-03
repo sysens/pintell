@@ -90,17 +90,42 @@ describe('radarRecord', () => {
     const record = radarRecord('OP00463901', ready([singleBid, result({}), shortPeriod, missing]));
     expect(record).toMatchObject({ noticeId: 'OP00463901', section: 'radar' });
     const { content } = record;
-    expect(content.indexOf('[high] submission_period')).toBeLessThan(
-      content.indexOf('[medium] single_bid'),
+    expect(content.indexOf('[high] submission period')).toBeLessThan(
+      content.indexOf('[medium] single bid'),
     );
-    expect(content).toContain('businessDays=4; minimum=10; published=2026-09-07.');
+    expect(content).toContain('business days 4; minimum 10; published 2026-09-07.');
     expect(content).toContain(
       `"Bidder Name: Royal Dizayn Evaluated Bid Price: USD 1,200,000" — ${AWARD_URL}`,
     );
     expect(content).toContain('never a finding of wrongdoing');
     expect(content).toContain('No other check raised a signal.');
-    expect(content).toContain('Ran and found nothing (1): deadline_text.');
-    expect(content).toContain('so not clean (1): isr_rating (no_isr).');
+    expect(content).toContain('Ran and found nothing (1): deadline text.');
+    expect(content).toContain('so not clean (1): isr rating (no isr).');
+    expect(content).not.toMatch(/[a-z]_[a-z]/u);
+  });
+
+  it('gives facts their units as the tender page does, never as identifiers (P176114)', () => {
+    const lag = result({
+      code: 'disbursement_lag',
+      scope: 'project',
+      outcome: 'signal',
+      severity: 'high',
+      findings: [
+        {
+          kind: 'disbursement_lag',
+          severity: 'high',
+          confidence: 'verified',
+          facts: { loan: 'IBRD-92840', revised: 177, percent: 20.45, elapsed: 0.98, monthsLeft: 1 },
+          evidence: [],
+        },
+      ],
+    });
+    const { content } = radarRecord('OP00468997', ready([lag]));
+    expect(content).toContain('[high] disbursement lag — about the project');
+    expect(content).toContain(
+      'loan IBRD-92840; revised US$ 177 m; percent 20.45%; elapsed 98%; months left 1.',
+    );
+    expect(content).not.toMatch(/[a-z]_[a-z]|[a-z][A-Z]|=/u);
   });
 
   it('says the radar found nothing only when it ran', () => {
@@ -141,7 +166,7 @@ describe('radarRecord', () => {
     );
     const { content } = radarRecord('OP00463901', ready(many));
     expect(content.length).toBeLessThanOrEqual(RADAR_RECORD_MAX_CHARS);
-    expect(content).toMatch(/…and \d+ more signals \(single_bid/u);
+    expect(content).toMatch(/…and \d+ more signals \(single bid/u);
   });
 
   it('reaches the model as a numbered record under the rule that keeps signals questions', () => {

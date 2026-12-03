@@ -95,7 +95,7 @@ export const webChatUz = {
     label: 'Savolingiz',
     placeholder: 'Masalan: ishtirokchidan qanday tajriba talab qilinadi?',
     submit: 'Chatda soʻrash',
-    hint: 'Javobda shu eʼlon va uning hujjatlaridan parchalar keltiriladi.',
+    hint: 'Enter — yuborish, Shift+Enter — yangi qator. Javobda shu eʼlon va uning hujjatlaridan parchalar keltiriladi.',
   },
   widget: {
     open: 'Arxivdan soʻrash',

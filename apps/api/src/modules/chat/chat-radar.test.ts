@@ -87,7 +87,7 @@ describe('the tender chat reads the risk radar', () => {
     const claude = new ScriptedClaude([message(RADAR_ANSWER)]);
     const answer = await ask(claude);
     expect(h.radar.asked).toEqual(['OP00001']);
-    expect(prompt(claude)).toContain('[high] single_bid');
+    expect(prompt(claude)).toContain('[high] single bid');
     expect(prompt(claude)).toContain(AWARD_URL);
     expect(prompt(claude)).toContain('No other check raised a signal.');
     expect(answer.sources[1]).toMatchObject({

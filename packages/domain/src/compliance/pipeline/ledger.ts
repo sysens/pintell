@@ -15,12 +15,11 @@ import {
   type Validation,
   type ValidationIssue,
 } from '../validate.js';
-import { ungroundedNumbers } from '../value-grounding.js';
 import { offVocabularyNames } from '../vocabulary.js';
 import type { ExtractionDocument, LayerProposal } from './contract.js';
 import { CriteriaSeen } from './declared-criteria.js';
-import { PeriodLines } from './period-lines.js';
 import { requotePositions } from './position-quotes.js';
+import { ValueCheck } from './value-check.js';
 
 /** A proposal that passed the boundary, with the grounding it earned. */
 export interface AcceptedItem<T> {
@@ -95,14 +94,14 @@ export class ExtractionLedger {
   private readonly seen: CriteriaSeen;
   private readonly verifiers = new Map<string, (quote: string) => QuoteVerdict>();
   private readonly texts: ReadonlyMap<string, string>;
-  private readonly periods: PeriodLines;
+  private readonly values: ValueCheck;
 
   constructor(
     private readonly noticeBody: string,
     documents: readonly ExtractionDocument[],
     seeds: LedgerSeeds = {},
     /** The notice's publication year, which grounds a year floor read from "the last N years". */
-    private readonly referenceYear: number | null = null,
+    referenceYear: number | null = null,
   ) {
     for (const key of seeds.ruleKeys ?? []) {
       this.established.set(key, { layer: null, byRule: true });
@@ -111,7 +110,7 @@ export class ExtractionLedger {
       this.established.set(key, { layer: null, byRule: false });
     }
     this.texts = new Map(documents.map((document) => [document.id, document.text]));
-    this.periods = new PeriodLines(this.texts);
+    this.values = new ValueCheck(this.texts, referenceYear);
     this.seen = new CriteriaSeen(
       new Set(
         documents.filter((document) => document.qualificationCriteria === true).map(({ id }) => id),
@@ -180,23 +179,21 @@ export class ExtractionLedger {
       }
       // One row per criterion per pass: the same key and tree read twice is one row.
       const replaces = this.overridesRule(layer, checked.value.key);
-      const draft = this.seen.admit(checked.value, proposal.sourceDocumentId, replaces);
-      if (draft === null) {
+      const admitted = this.seen.admit(checked.value, proposal.sourceDocumentId, replaces);
+      if (admitted === null) {
         this.superseded += 1;
         continue;
       }
-      const [quote, sourceDocumentId] = this.ground(draft.evidenceQuote, proposal.sourceDocumentId);
-      // A rule quotes the very sentence it parsed; only a model can drift from its quote.
-      // The period line of the quote's table grounds its years (`period-lines.ts`).
-      const missing =
+      const [quote, sourceDocumentId] = this.ground(
+        admitted.evidenceQuote,
+        proposal.sourceDocumentId,
+      );
+      // A rule quotes the very sentence it parsed; only a model can drift from its quote
+      // (the period line of its table, the cell of a tree of several parts: `value-check.ts`).
+      const { draft, missing } =
         quote === 'verified' && layer !== 'L1'
-          ? ungroundedNumbers(
-              draft.expression,
-              draft.evidenceQuote,
-              this.referenceYear,
-              this.periods.of(sourceDocumentId, draft.evidenceQuote),
-            )
-          : [];
+          ? this.values.check(admitted, sourceDocumentId)
+          : { draft: admitted, missing: [] };
       const grounding: GroundingVerdict =
         quote === 'verified' && missing.length > 0 ? 'value_mismatch' : quote;
       if (grounding === 'verified') {

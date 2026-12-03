@@ -1,3 +1,4 @@
+import type { ClaudeClient, ClaudeMessage, ClaudeRequest } from '@pintell/ai';
 import { DEFAULT_KEY_CATALOGUE, RequirementExtractor } from '@pintell/ai/extraction';
 import { describe, expect, it } from 'vitest';
 
@@ -30,7 +31,49 @@ const SECTION_IV = [
   `5.2 Specific ESHS Management Experience | ${ESHS} | Must meet requirement | Form ESH-2`,
 ].join('\n');
 
-function input(claude: ScriptedClaude, overrides: Partial<PipelineInput> = {}): PipelineInput {
+/** Eight rows, each stating one condition in a sentence of its own. */
+const ROW_NUMBERS = ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '4.1', '4.2'];
+const sentence = (number: string) => `A Participant shall meet condition ${number}.`;
+const EIGHT_ROWS = [
+  'Table 2. Criteria',
+  ...ROW_NUMBERS.map(
+    (number) =>
+      `${number} Criterion | ${sentence(number)} | Must meet requirement | Form ${number}`,
+  ),
+].join('\n');
+
+/**
+ * A model that reads the rows it is shown and returns only the first few, as
+ * the real one does with a long list: `first` of them for the whole document,
+ * `perRequest` for a request about some rows.
+ */
+class PartialTableModel implements ClaudeClient {
+  readonly sources: string[] = [];
+
+  constructor(
+    private readonly first: number,
+    private readonly perRequest: number,
+  ) {}
+
+  send(request: ClaudeRequest): Promise<ClaudeMessage> {
+    const source = /<source>\n([\s\S]*)\n<\/source>/u.exec(userText(request))?.[1] ?? '';
+    const shown = ROW_NUMBERS.filter((number) => source.includes(`${number} Criterion |`));
+    const whole = shown.length === ROW_NUMBERS.length;
+    if (askedOf(request).includes('requirements')) {
+      this.sources.push(source);
+    }
+    const returned = shown.slice(0, whole ? this.first : this.perRequest);
+    return Promise.resolve(
+      answer({
+        requirements: returned.map((number) =>
+          requirementRow(`other:condition_${number.replace('.', '_')}`, sentence(number)),
+        ),
+      }),
+    );
+  }
+}
+
+function input(claude: ClaudeClient, overrides: Partial<PipelineInput> = {}): PipelineInput {
   return {
     layers: ['L3'],
     noticeBody: '',
@@ -115,6 +158,47 @@ describe('reading the criteria table rows a reading missed', () => {
     });
     expect(claude.requests).toHaveLength(PARTS);
     expect(notesOf(result)).not.toHaveProperty('criteria_rows');
+  });
+
+  it('asks five rows at a time, then once more for the rows still left out', async () => {
+    const model = new PartialTableModel(2, 2);
+    const eight = input(model);
+    const result = await runPipeline({
+      ...eight,
+      documents: eight.documents.map((document) => ({ ...document, text: EIGHT_ROWS })),
+    });
+    // The whole document (one requirements request), then 2.3-4.1 and 4.2, then 3.1-4.1.
+    const shown = model.sources.map((source) =>
+      ROW_NUMBERS.filter((number) => source.includes(`${number} Criterion |`)),
+    );
+    expect(shown).toEqual([
+      ROW_NUMBERS,
+      ['2.3', '2.4', '3.1', '3.2', '4.1'],
+      ['4.2'],
+      ['3.1', '3.2', '4.1'],
+    ]);
+    expect(result.outcome.requirements).toHaveLength(7);
+    expect(notesOf(result)).toMatchObject({
+      criteria_rows: 8,
+      criteria_rows_missed: 6,
+      criteria_rows_recovered: 5,
+      criteria_reread_requests: 3,
+    });
+  });
+
+  it('asks no second round when the first recovered nothing', async () => {
+    const model = new PartialTableModel(2, 0);
+    const eight = input(model);
+    const result = await runPipeline({
+      ...eight,
+      documents: eight.documents.map((document) => ({ ...document, text: EIGHT_ROWS })),
+    });
+    expect(model.sources).toHaveLength(3);
+    expect(notesOf(result)).toMatchObject({
+      criteria_rows_missed: 6,
+      criteria_rows_recovered: 0,
+      criteria_reread_requests: 2,
+    });
   });
 
   it('skips the second request past the spend ceiling, keeping the first reading', async () => {

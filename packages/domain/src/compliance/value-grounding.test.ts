@@ -104,4 +104,48 @@ describe('ungroundedNumbers', () => {
     expect(ungroundedNumbers(tree, stated, null)).toEqual([2017]);
     expect(ungroundedNumbers(tree, stated, 2030)).toEqual([2017]);
   });
+
+  describe('with the period line of the quote’s table (EBRD Section IV, 2026-12-03)', () => {
+    const PERIOD = 'Period: from 01/2021 to deadline for submission of proposals';
+    const ROW = 'A Participant shall demonstrate experience in a minimum of two (2) contracts.';
+    const contracts = (year: number, amount?: number): ExpressionNode => ({
+      kind: 'count',
+      entity: 'contracts',
+      op: '>=',
+      value: 2,
+      where: [
+        { field: 'completed_year', op: '>=', value: year },
+        ...(amount === undefined
+          ? []
+          : [{ field: 'value', op: '>=' as const, value: usd(amount) }]),
+      ],
+    });
+
+    it('grounds a record year the period states, and no other', () => {
+      expect(ungroundedNumbers(contracts(2021), ROW)).toEqual([2021]);
+      expect(ungroundedNumbers(contracts(2021), ROW, null, PERIOD)).toEqual([]);
+      expect(ungroundedNumbers(contracts(2020), ROW, null, PERIOD)).toEqual([2020]);
+    });
+
+    it('grounds nothing but years: an amount still needs the quote', () => {
+      const period = 'Period: from 01/2021 to 12/2025, contracts of USD 2,000,000';
+      expect(ungroundedNumbers(contracts(2021, 2_000_000), ROW, null, period)).toEqual([2_000_000]);
+    });
+
+    it('grounds a number of years its range spans', () => {
+      const audited: ExpressionNode = {
+        kind: 'scalar',
+        key: 'audited_financial_statements_years',
+        op: '>=',
+        value: 3,
+        unit: 'years',
+      };
+      const soundness = 'Financial soundness shall be demonstrated by audited statements.';
+      expect(ungroundedNumbers(audited, soundness)).toEqual([3]);
+      expect(
+        ungroundedNumbers(audited, soundness, null, 'Period: from 01/2023 to 12/2025'),
+      ).toEqual([]);
+      expect(ungroundedNumbers(audited, soundness, null, PERIOD)).toEqual([3]);
+    });
+  });
 });

@@ -19,6 +19,7 @@ import { ungroundedNumbers } from '../value-grounding.js';
 import { offVocabularyNames } from '../vocabulary.js';
 import type { ExtractionDocument, LayerProposal } from './contract.js';
 import { CriteriaSeen } from './declared-criteria.js';
+import { PeriodLines } from './period-lines.js';
 import { requotePositions } from './position-quotes.js';
 
 /** A proposal that passed the boundary, with the grounding it earned. */
@@ -94,6 +95,7 @@ export class ExtractionLedger {
   private readonly seen: CriteriaSeen;
   private readonly verifiers = new Map<string, (quote: string) => QuoteVerdict>();
   private readonly texts: ReadonlyMap<string, string>;
+  private readonly periods: PeriodLines;
 
   constructor(
     private readonly noticeBody: string,
@@ -109,6 +111,7 @@ export class ExtractionLedger {
       this.established.set(key, { layer: null, byRule: false });
     }
     this.texts = new Map(documents.map((document) => [document.id, document.text]));
+    this.periods = new PeriodLines(this.texts);
     this.seen = new CriteriaSeen(
       new Set(
         documents.filter((document) => document.qualificationCriteria === true).map(({ id }) => id),
@@ -184,9 +187,15 @@ export class ExtractionLedger {
       }
       const [quote, sourceDocumentId] = this.ground(draft.evidenceQuote, proposal.sourceDocumentId);
       // A rule quotes the very sentence it parsed; only a model can drift from its quote.
+      // The period line of the quote's table grounds its years (`period-lines.ts`).
       const missing =
         quote === 'verified' && layer !== 'L1'
-          ? ungroundedNumbers(draft.expression, draft.evidenceQuote, this.referenceYear)
+          ? ungroundedNumbers(
+              draft.expression,
+              draft.evidenceQuote,
+              this.referenceYear,
+              this.periods.of(sourceDocumentId, draft.evidenceQuote),
+            )
           : [];
       const grounding: GroundingVerdict =
         quote === 'verified' && missing.length > 0 ? 'value_mismatch' : quote;

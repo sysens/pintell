@@ -17,6 +17,13 @@ import { numberKey, quotedNumbers } from './quote-numbers.js';
  * a count of one ("a similar contract" states it without a digit), and a
  * completion-year floor the notice left to arithmetic ("within the last ten
  * years" read against its publication year, as the prompt instructs).
+ *
+ * And one place besides the quote: the period a criteria table states once
+ * for its rows ("Period: from 01/2021 to deadline for submission of
+ * proposals"), passed as `period`. It grounds what it can state, a calendar
+ * year of a record and a number of years its range spans, and nothing else:
+ * thirteen of the fourteen withheld rows of seven EBRD notices were
+ * experience rows whose year floor came from it (2026-12-03).
  */
 
 interface StatedNumber {
@@ -27,6 +34,13 @@ interface StatedNumber {
   readonly count: boolean;
   /** A code on a scale, stated in words rather than digits ("a master's degree" is 2). */
   readonly words?: RegExp;
+  /** A number of years (`audited_financial_statements_years >= 3`), which a stated range spans. */
+  readonly span?: boolean;
+}
+
+/** A scalar counting years: by its key, or by its unit. */
+function countsYears(key: string, unit: string | undefined): boolean {
+  return key.endsWith('_years') || unit?.trim().toLowerCase() === 'years';
 }
 
 /**
@@ -72,8 +86,12 @@ export function expressionNumbers(node: ExpressionNode): StatedNumber[] {
   switch (node.kind) {
     case 'scalar': {
       const stated = valueNumber(node.key, node.value);
-      const words = stated === null ? undefined : SCALE_WORDS[node.key]?.[stated.value];
-      return stated === null ? [] : [words === undefined ? stated : { ...stated, words }];
+      if (stated === null) {
+        return [];
+      }
+      const words = SCALE_WORDS[node.key]?.[stated.value];
+      const span = countsYears(node.key, node.unit);
+      return [{ ...stated, ...(words === undefined ? {} : { words }), ...(span ? { span } : {}) }];
     }
     case 'count':
       return [{ value: node.value, year: false, count: true }, ...filterNumbers(node.where)];
@@ -107,17 +125,41 @@ function derivedYear(
   );
 }
 
+const CALENDAR_YEAR_RE = /\b(?:19|20)\d{2}\b/gu;
+
+/** The numbers of years a stated range spans: "01/2023 to 12/2025" is 3 (or 2, counted between). */
+function rangeSpans(text: string): ReadonlySet<number> {
+  const years = [...text.matchAll(CALENDAR_YEAR_RE)].map((match) => Number(match[0]));
+  const first = years.at(0);
+  const last = years.at(-1);
+  if (first === undefined || last === undefined || last <= first) {
+    return new Set();
+  }
+  return new Set([last - first + 1, last - first]);
+}
+
 /**
  * The numbers of `expression` that `quote` does not state, as written in the
- * tree; empty when every one is grounded.
+ * tree; empty when every one is grounded. `period` is the period line of the
+ * table the quote is a row of, when it has one.
  */
 export function ungroundedNumbers(
   expression: ExpressionNode,
   quote: string,
   referenceYear: number | null = null,
+  period = '',
 ): number[] {
   const stated = quotedNumbers(quote);
+  const periodYears = period === '' ? new Set<string>() : quotedNumbers(period);
+  const spans = rangeSpans(period);
   return expressionNumbers(expression).flatMap((number) => {
+    const periodKey = keyOf(number.value);
+    if (number.year && periodKey !== null && periodYears.has(periodKey)) {
+      return [];
+    }
+    if (number.span === true && spans.has(number.value)) {
+      return [];
+    }
     if (number.count && (number.value === 0 || number.value === 1)) {
       return [];
     }

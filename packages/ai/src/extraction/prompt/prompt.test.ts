@@ -26,9 +26,18 @@ function leaves(node: ExpressionNode): ExpressionNode[] {
 }
 
 describe('the extraction system prompt', () => {
-  it('is version v16 and long enough to be cached (512-token minimum)', () => {
-    expect(PROMPT_VERSION).toBe('v16');
+  it('is version v17 and long enough to be cached (512-token minimum)', () => {
+    expect(PROMPT_VERSION).toBe('v17');
     expect(EXTRACTION_SYSTEM_PROMPT.length).toBeGreaterThan(4 * 512);
+  });
+
+  it('counts a condition with no number as a criterion, and supplies no number for it', () => {
+    // v16 told the model to drop "a mere expectation with no threshold attached", and it
+    // dropped solvency and audited statements from every EBRD Section IV it read.
+    expect(EXTRACTION_SYSTEM_PROMPT).not.toContain('no threshold attached');
+    expect(EXTRACTION_SYSTEM_PROMPT).toContain('A condition needs no number to be a criterion.');
+    expect(EXTRACTION_SYSTEM_PROMPT).toContain('Where the text states no number, never supply one');
+    expect(EXTRACTION_SYSTEM_PROMPT).toContain('return every such row');
   });
 
   it('carries nothing per-request: no role names, no publication year, no placeholders', () => {

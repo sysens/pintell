@@ -66,8 +66,17 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * read, because the API refuses the one schema that held them all
  * (`EXTRACTION_ANSWERS`). The system prompt is unchanged; in the tree's
  * schema `all` and `any` are one object, and the model writes what it wrote.
+ *
+ * v17: a condition with no number is a criterion (solvency, financial
+ * soundness shown by audited statements, ESHS experience), written as a yes or
+ * no with no number the text does not state, and every row of a criteria table
+ * a bidder must meet is returned. v16 dropped what had no threshold: three EBRD
+ * Section IV tables read three times each gave 70 of 96 rows, solvency in none
+ * of nine readings and audited statements in one; v17 gave 62 of 64 rows in two
+ * readings each, and six World Bank Terms of Reference the same rows as before
+ * (2026-12-03).
  */
-export const PROMPT_VERSION = 'v16';
+export const PROMPT_VERSION = 'v17';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

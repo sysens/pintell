@@ -26,7 +26,7 @@ export interface HoldRequest {
  * dropped in the transaction that books its cost (`ExtractionStore.finishRun`).
  */
 export abstract class SpendLedger {
-  /** Settled public spend of the UTC day and month `now` falls in, plus every live hold. */
+  /** Settled public spend of the spend day and month `now` falls in (Tashkent's), plus every live hold. */
   abstract inFlight(now: Date): Promise<ExtractionSpend>;
   /** Takes or grows the hold when it fits under both ceilings; otherwise the ceiling it would pass. */
   abstract hold(request: HoldRequest): Promise<'daily' | 'monthly' | null>;

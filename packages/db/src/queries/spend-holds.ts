@@ -9,8 +9,8 @@ import {
   type ExtractionSpend,
   PUBLIC_CALL_FEATURES,
   type PublicSpendFeature,
-  startOfUtcDate,
-  startOfUtcMonth,
+  startOfSpendDay,
+  startOfSpendMonth,
   usd,
 } from './extraction-spend.js';
 
@@ -59,7 +59,7 @@ function settledSince(db: Executor, since: Date): SQL {
 }
 
 /**
- * Settled public spend of the UTC day and month plus every live hold, read
+ * Settled public spend of the spend day and month (Tashkent's) plus every live hold, read
  * in one statement so a run that settles meanwhile is counted exactly once.
  * A live hold counts against today whenever it was taken: it is spend still
  * to come.
@@ -68,8 +68,8 @@ export async function publicSpendInFlight(db: Executor, now: Date): Promise<Extr
   const held = sql`coalesce(sum(${publicSpendHolds.amountUsd}), 0)`;
   const [row] = await db
     .select({
-      today: sql<string>`(${settledSince(db, startOfUtcDate(now))} + ${held})::text`,
-      month: sql<string>`(${settledSince(db, startOfUtcMonth(now))} + ${held})::text`,
+      today: sql<string>`(${settledSince(db, startOfSpendDay(now))} + ${held})::text`,
+      month: sql<string>`(${settledSince(db, startOfSpendMonth(now))} + ${held})::text`,
     })
     .from(publicSpendHolds)
     .where(gte(publicSpendHolds.heldAt, new Date(now.getTime() - STALE_SPEND_HOLD_AGE_MS)));

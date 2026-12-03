@@ -1,3 +1,4 @@
+import { codeOfName } from './currency-names.js';
 import { daysBetween } from './dates.js';
 import type { RadarInput } from './inputs.js';
 
@@ -18,13 +19,16 @@ export interface MoneyAmount {
 export const NEAR_RATE_DAYS = 7;
 
 /**
- * A currency code as the checks compare it: upper case, and the Russian
- * rouble's pre-1998 code read as today's. Notices print "RUR" for current
- * roubles beside "RUB" for the same amount (OP00104472: evaluated RUB
- * 33,130,770, signed RUR 33,130,770). Stored rows keep the code as printed.
+ * A currency code as the checks compare it: upper case, a name the World
+ * Bank prints instead of a code read as its ISO code ("Kyrgyzstan Som" is
+ * KGS, currency-names.ts), and the Russian rouble's pre-1998 code read as
+ * today's. Notices print "RUR" for current roubles beside "RUB" for the same
+ * amount (OP00104472: evaluated RUB 33,130,770, signed RUR 33,130,770).
+ * Stored rows keep the currency as printed.
  */
 export function currencyCode(currency: string): string {
-  const code = currency.trim().toUpperCase();
+  const printed = currency.trim().toUpperCase().replace(/\s+/gu, ' ');
+  const code = codeOfName(printed) ?? printed;
   return code === 'RUR' ? 'RUB' : code;
 }
 

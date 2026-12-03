@@ -241,9 +241,13 @@ award texts, the ISRs and the lists. `verification-cases.test.ts` pins the cases
   September 2017 (KGS, KZT, TJS, AFN, BYN, GEL) and May 2018 (AMD, AZN, MDL); before that,
   the soum and some twenty others. A price in two currencies with no rate within a week of
   the award (`NEAR_RATE_DAYS`) is not compared (`no_fx_rate_on_date`): KGS and TJS awards
-  before September 2017 among them. A currency printed as a name ("Kyrgyzstan Som", 887
-  awards) is never converted. 54 winning contracts print a price in several currencies, 766
-  an evaluation and a contract in different ones (December 2026).
+  before September 2017 among them. A currency the World Bank prints by name (the Small
+  Assignment template: "Kyrgyzstan Som", "United States Dollars", 16 names on 2,988 award
+  rows in December 2026) is read as its ISO code from a fixed list of those names
+  (`packages/domain/src/radar/currency-names.ts`); a name not on it is never converted
+  (`no_fx_rate`), and neither is an award row with no currency (273 results). 54 winning
+  contracts print a price in several currencies, 766 an evaluation and a contract in
+  different ones (December 2026).
 - Contract amendments after signature are not published as data.
 - The IDB list does not say which of the IDB's own sanctions the Bank enforces.
 - Address, phone and beneficial-owner links between bidders are not checked.

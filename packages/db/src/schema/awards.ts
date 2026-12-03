@@ -32,7 +32,8 @@ export const contractAwards = pgTable(
     contractDuration: text(),
     // What upstream printed: an ISO code on the main template ("BDT"), the
     // currency's name on the Small Assignment one ("Kyrgyzstan Som"). Kept
-    // verbatim rather than mapped through a names-to-ISO table nobody sourced.
+    // verbatim; the radar reads the names it knows as codes (domain radar
+    // currency-names.ts).
     // The first currency the notice printed; each price below is set only
     // when it is one amount in this currency.
     currency: text(),

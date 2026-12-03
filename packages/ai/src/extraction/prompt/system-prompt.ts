@@ -75,8 +75,14 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * of nine readings and audited statements in one; v17 gave 62 of 64 rows in two
  * readings each, and six World Bank Terms of Reference the same rows as before
  * (2026-12-03).
+ *
+ * v18: a threshold stated per lot is one criterion, an `any` with a child per
+ * lot and per priced combination, and the digits win over the words. v17 wrote
+ * Lot 1's amount alone ("USD 2,700,000" of "Lot 1 2.7m; Lot 2 1.8m; both
+ * 4.5m"), wrong for a bidder on Lot 2; v18 wrote all three in each of the 20
+ * lot rows its readings returned (EBRD-43048406, 2026-12-03).
  */
-export const PROMPT_VERSION = 'v17';
+export const PROMPT_VERSION = 'v18';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

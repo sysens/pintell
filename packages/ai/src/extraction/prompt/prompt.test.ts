@@ -26,8 +26,8 @@ function leaves(node: ExpressionNode): ExpressionNode[] {
 }
 
 describe('the extraction system prompt', () => {
-  it('is version v17 and long enough to be cached (512-token minimum)', () => {
-    expect(PROMPT_VERSION).toBe('v17');
+  it('is version v18 and long enough to be cached (512-token minimum)', () => {
+    expect(PROMPT_VERSION).toBe('v18');
     expect(EXTRACTION_SYSTEM_PROMPT.length).toBeGreaterThan(4 * 512);
   });
 
@@ -38,6 +38,13 @@ describe('the extraction system prompt', () => {
     expect(EXTRACTION_SYSTEM_PROMPT).toContain('A condition needs no number to be a criterion.');
     expect(EXTRACTION_SYSTEM_PROMPT).toContain('Where the text states no number, never supply one');
     expect(EXTRACTION_SYSTEM_PROMPT).toContain('return every such row');
+  });
+
+  it('reads a threshold stated per lot as one criterion with every lot in it', () => {
+    // v17 kept Lot 1's amount alone, wrong for a bidder on Lot 2 (EBRD-43048406).
+    expect(EXTRACTION_SYSTEM_PROMPT).toContain('A tender split into lots');
+    expect(EXTRACTION_SYSTEM_PROMPT).toContain('an `any` holding one child per lot');
+    expect(EXTRACTION_SYSTEM_PROMPT).toContain("Where an amount's words and digits disagree");
   });
 
   it('carries nothing per-request: no role names, no publication year, no placeholders', () => {

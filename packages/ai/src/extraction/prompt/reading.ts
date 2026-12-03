@@ -15,6 +15,8 @@ Extract a criterion only when the document states a condition a bidder must meet
 
 A condition needs no number to be a criterion. "A Participant shall not be bankrupt or insolvent" and "financial soundness shall be demonstrated by audited financial statements" are criteria. Where the text states no number, never supply one: write the yes or no the bidder declares (WHAT A TREE CAN CHECK), under an \`other:\` key when the key that fits counts a number. A table of criteria states one criterion in each row a bidder must meet ("Must meet requirement"): return every such row, and rows that fall under one key are still separate criteria.
 
+A tender split into lots may state its threshold per lot ("for Lot 1 - USD 2,700,000; for Lot 2 - USD 1,800,000; for both Lots - USD 4,500,000"). That is one criterion, and it is returned like any other: once, quoting the sentence, with an \`any\` holding one child per lot and per combination the text prices, and the lots and their amounts in the label. Where an amount's words and digits disagree, use the digits.
+
 Do NOT extract:
 - descriptions of the work to be done, the scope, or the deliverables;
 - deadlines, submission addresses, or contact details;

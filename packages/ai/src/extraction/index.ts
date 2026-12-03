@@ -1,4 +1,18 @@
-export { type DocumentReading, type DocumentReadRequest, readDocument } from './document-reader.js';
+export {
+  criteriaRows,
+  type CriteriaRow,
+  MAX_REREAD_CHARS,
+  MIN_CRITERIA_ROWS,
+  rowsExtract,
+  rowsWithoutQuote,
+} from './criteria-rows.js';
+export {
+  type DocumentReading,
+  type DocumentReadRequest,
+  readDocument,
+  rereadRows,
+  type RowsRereadRequest,
+} from './document-reader.js';
 export {
   chunkDocument,
   type ChunkingOptions,

@@ -107,6 +107,68 @@ export async function readDocument(
   return reading;
 }
 
+export interface RowsRereadRequest {
+  /** `rowsExtract` of the rows a reading returned nothing for. */
+  extract: string;
+  roleSlugs: readonly string[];
+  excludeKeys?: readonly string[];
+  keys?: KeyCatalogue;
+}
+
+/**
+ * Asks once more, for the requirements alone, about the criteria-table rows a
+ * whole reading returned nothing for (`criteria-rows.ts`), and adds what comes
+ * back to `reading`: its rows, calls and cost. The extract is read as a part
+ * of the document, so only what it states is returned; its confidence, which
+ * judges a fragment, does not lower the document's. A failed request leaves the
+ * reading as it was, failure and all: the rows it did return are not undone.
+ * Returns whether the request was answered.
+ */
+export async function rereadRows(
+  extractor: RequirementExtractor,
+  reading: DocumentReading,
+  request: RowsRereadRequest,
+  options: { signal?: AbortSignal } = {},
+): Promise<boolean> {
+  const source = await extractor.read(
+    {
+      sourceText: request.extract,
+      kind: 'document_chunk',
+      chunk: null,
+      answer: 'requirements',
+      withScopeSummary: false,
+      roleSlugs: request.roleSlugs,
+      excludeKeys: request.excludeKeys ?? [],
+      ...(request.keys === undefined ? {} : { keys: request.keys }),
+    },
+    options,
+  );
+  for (const call of source.calls) {
+    reading.calls.push(call);
+    reading.usage = addUsage(reading.usage, call.usage);
+    reading.costUsd = Math.round((reading.costUsd + call.costUsd) * 1e6) / 1e6;
+  }
+  if (source.answered === 0) {
+    return false;
+  }
+  const { output } = reading;
+  const before = output.requirements.length;
+  appendUnique(output.requirements, source.output.requirements, (row) => [
+    row.key,
+    row.evidenceQuote,
+  ]);
+  output.duplicatesDropped +=
+    source.output.duplicatesDropped +
+    source.output.requirements.length -
+    (output.requirements.length - before);
+  output.excludedKeysReturned += source.output.excludedKeysReturned;
+  output.rejected.push(
+    ...source.output.rejected.map((row) => ({ ...row, reason: `rows: ${row.reason}` })),
+  );
+  reading.answered += source.answered;
+  return true;
+}
+
 function mergeInto(
   target: ExtractionOutput,
   next: ExtractionOutput,

@@ -6,7 +6,7 @@ import { radarFactValues, type FactLabels } from './radar-facts';
 
 const LABELS: FactLabels = {
   role: (role) => `<${role}>`,
-  millions: (amount) => `US$ ${amount} m`,
+  millions: (amount, currency) => `${currency === 'USD' ? 'US$' : currency} ${amount} m`,
   none: '—',
   period: (from, until) => (until === null ? `since ${from}` : `${from} to ${until}`),
 };
@@ -37,6 +37,18 @@ describe('radarFactValues', () => {
       revised: 'US$ 67.7 m',
       effective: '28 August 2024',
     });
+  });
+
+  it('prints an older ISR amount in the currency it was reported in', () => {
+    const values = radarFactValues(
+      {
+        kind: 'cancellation',
+        facts: { loan: 'IDA-H7580', original: 6.6, cancelled: 1.2, currency: 'XDR', share: 0.18 },
+      },
+      'en',
+      LABELS,
+    );
+    expect(values).toMatchObject({ original: 'XDR 6.6 m', cancelled: 'XDR 1.2 m', share: '18%' });
   });
 
   it('keeps counts as numbers so a message can choose a plural', () => {

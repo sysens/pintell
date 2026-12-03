@@ -27,7 +27,7 @@ export const tenderRadarEn = {
     compared: 'Compared {notices} notices and {awards} awards of the project',
     sanctionsAsOf: 'Debarment list of {date}',
     isr: 'Implementation report no. {sequence} of {date}',
-    millions: 'US$ {amount} m',
+    millions: '{currency, select, USD {US$ {amount} m} other {{currency} {amount} m}}',
     noValue: '—',
     company: {
       title: 'Risk signals',

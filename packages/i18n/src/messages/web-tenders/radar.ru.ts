@@ -33,7 +33,7 @@ export const tenderRadarRu = {
     compared: 'Сравнено объявлений проекта: {notices}, контрактов: {awards}',
     sanctionsAsOf: 'Список отстранённых от {date}',
     isr: 'Отчёт о реализации № {sequence} от {date}',
-    millions: '{amount} млн долл. США',
+    millions: '{currency, select, USD {{amount} млн долл. США} other {{amount} млн {currency}}}',
     noValue: '—',
     company: {
       title: 'Сигналы риска',

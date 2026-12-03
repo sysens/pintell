@@ -29,7 +29,7 @@ export const tenderRadarUz = {
     compared: 'Loyihaning {notices} ta eʼloni va {awards} ta gʻolib eʼloni solishtirildi',
     sanctionsAsOf: 'Chetlatilganlar roʻyxati sanasi: {date}',
     isr: 'Amalga oshirish hisoboti № {sequence}, sana: {date}',
-    millions: '{amount} mln AQSh dollari',
+    millions: '{currency, select, USD {{amount} mln AQSh dollari} other {{amount} mln {currency}}}',
     noValue: '—',
     company: {
       title: 'Xavf signallari',

@@ -143,6 +143,15 @@ function covers(entry: RadarSanction, date: string): boolean {
  * The list entries a participant's name comes close to, best first. An
  * entry that ended before the notice date and before today bars nobody here.
  */
+/**
+ * Whether two trigram sets of these sizes can reach SIMILAR_NAME_SCORE: Jaccard
+ * is at most the smaller over the larger, so the rest of the list is skipped
+ * unscored (half of P169943's radar run went to scoring it, 2026-12-04).
+ */
+function closeInSize(left: number, right: number): boolean {
+  return Math.min(left, right) >= SIMILAR_NAME_SCORE * Math.max(left, right);
+}
+
 export function matchParticipant(
   participant: { readonly name: string; readonly country: string | null },
   entries: readonly PreparedSanction[],
@@ -161,7 +170,9 @@ export function matchParticipant(
           ? 1
           : own.key.length < FUZZY_KEY_LENGTH || listed.key.length < FUZZY_KEY_LENGTH
             ? 0
-            : gramSimilarity(own.grams, listed.grams);
+            : closeInSize(own.grams.size, listed.grams.size)
+              ? gramSimilarity(own.grams, listed.grams)
+              : 0;
       // The same core name ("Cosmos Yatırım Holding A.Ş.", "COSMOS YATIRIM A.S.") is a similar name.
       const core = listed.loose === own.loose ? SIMILAR_NAME_SCORE : 0;
       best = Math.max(best, score, core);

@@ -58,6 +58,15 @@ describe('textDeadline', () => {
     expect(textDeadline('The project was signed on March 3, 2025.')).toBeNull();
   });
 
+  it('skips the issue date under a "Supply, Delivery" title and reads "11 th January , 2027" (OP00485412)', () => {
+    const text =
+      'Contract Title: Supply, Delivery, Installation and Commissioning of Mammograms Grant No: E336-MW Project ID No : P505187 Issue Date: 26th November, 2026 . The Government of Malawi has received financing. Bids must be deposited in the tender box at or before 10:00 hours local time on 11 th January , 2027.';
+    expect(textDeadline(text)).toMatchObject({ date: '2027-01-11', time: '10:00' });
+    expect(
+      textDeadline('Issue Date: 26th November, 2026 for the supply and delivery of goods.'),
+    ).toBeNull();
+  });
+
   it('reads 16h00, 15-00 and 4:00 PM clocks', () => {
     expect(textDeadline('submitted by September 10, 2026 16h00 Bishkek time')?.time).toBe('16:00');
     expect(textDeadline('must be received no later than 12.10.2026, 15-00')?.time).toBe('15:00');

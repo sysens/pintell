@@ -2,6 +2,7 @@ import { daysBetween } from './dates.js';
 import type { RadarNotice } from './inputs.js';
 import { methodKind, type MethodKind } from './methods.js';
 import { titleWords } from './similarity.js';
+import { memo } from './notice-text.js';
 
 /**
  * Whether two notices advertise the same assignment. The buyer's own package
@@ -41,14 +42,19 @@ function tokens(reference: string): string[] {
 
 /** The buyer's identifier of a package without a re-bid mark. */
 export function packageKey(reference: string | null): string {
-  return tokens(withoutSuffix(reference)).join('-');
+  return memo(packageKeys, reference ?? '', (value) => tokens(withoutSuffix(value)).join('-'));
 }
+
+const packageKeys = new Map<string, string>();
+const referenceBases = new Map<string, string>();
 
 /** The identifier with its method words left out: what stays when a re-tender changes method. */
 export function referenceBase(reference: string | null): string {
-  return tokens(withoutSuffix(reference))
-    .filter((token) => !METHOD_TOKENS.has(token))
-    .join('-');
+  return memo(referenceBases, reference ?? '', (value) =>
+    tokens(withoutSuffix(value))
+      .filter((token) => !METHOD_TOKENS.has(token))
+      .join('-'),
+  );
 }
 
 function joined(

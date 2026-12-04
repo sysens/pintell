@@ -22,23 +22,26 @@ const MONTHS: Readonly<Record<string, number>> = {
 /** Printed spellings the regular expression must see; `fold` maps them back to the keys above. */
 const ACCENTED = ['février', 'août', 'décembre', 'março'];
 const MONTH_WORDS = [...Object.keys(MONTHS), ...ACCENTED].join('|');
-const DAY = String.raw`(?<!\d)(\d{1,2})(?:st|nd|rd|th|er)?`;
+/** OP00485412 prints "11 th January , 2027": a space may stand before the ordinal and the comma. */
+const DAY = String.raw`(?<!\d)(\d{1,2})(?:\s?(?:st|nd|rd|th|er))?`;
 const YEAR = String.raw`(20\d\d)`;
 /** "December 10, 2026" · "10 December 2026" · "10 de diciembre de 2026" · "10 декабря 2026" · "10.12.2026" · "2026-12-10". */
 const DATE_RE = new RegExp(
   [
-    String.raw`\b(${MONTH_WORDS})\.?\s+${DAY},?\s+${YEAR}`,
-    String.raw`${DAY}\s+(?:of\s+|de\s+)?(${MONTH_WORDS})\.?,?\s+(?:de\s+|del\s+)?${YEAR}`,
+    String.raw`\b(${MONTH_WORDS})\.?\s+${DAY}\s*,?\s+${YEAR}`,
+    String.raw`${DAY}\s+(?:of\s+|de\s+)?(${MONTH_WORDS})\.?\s*,?\s+(?:de\s+|del\s+)?${YEAR}`,
     String.raw`${DAY}\.(\d{1,2})\.${YEAR}`,
     String.raw`${YEAR}-(\d{2})-(\d{2})(?!\d)`,
   ].join('|'),
   'giu',
 );
 
+// "Delivery" alone is a title word ("Supply, Delivery and Installation of …"): OP00485412 read its
+// issue date as the deadline from it. Bids are "delivered", or there is a "delivery of bids".
 const KEY_RE =
-  /(deliver|submi|deadline|on or before|no later than|not later than|closing date|must be received|received by|until|au plus tard|date limite|avant le|d[ée]pos|soumi|a m[aá]s tardar|fecha l[ií]mite|plazo|presentad|prazo|data limite|n[eе] позднее|срок|подач|представ|принима)/iu;
+  /(deliver(?!y)|delivery of (?:bids|proposals|applications|expressions)|submi|deadline|on or before|at or before|no later than|not later than|closing date|must be received|received by|until|au plus tard|date limite|avant le|d[ée]pos|soumi|a m[aá]s tardar|fecha l[ií]mite|plazo|presentad|prazo|data limite|n[eе] позднее|срок|подач|представ|принима)/iu;
 const NOT_RE =
-  /(conference|meeting|webinar|clarification|published|dated|issued on|signed|loan|credit|conf[ée]rence|r[ée]union|publi[ée]|dat[ée] du|conferencia|reuni[oó]n|publicad|конференц|совещан|опубликован|разъяснен)/iu;
+  /(conference|meeting|webinar|clarification|published|dated|issued on|issue date|date of issue|signed|loan|credit|conf[ée]rence|r[ée]union|publi[ée]|dat[ée] du|date d'[ée]mission|conferencia|reuni[oó]n|publicad|fecha de emisi[oó]n|конференц|совещан|опубликован|разъяснен|дата выпуска)/iu;
 const EXT_RE =
   /(extend|amend|revised|new deadline|postpone|corrigend|addend|prorog|report[ée]|pr[oó]rroga|ampl[ií]a|продл|перенос)/iu;
 

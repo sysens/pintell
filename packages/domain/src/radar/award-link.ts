@@ -67,8 +67,8 @@ const SECTION_HEADING = /\b(awarded|evaluated|rejected)\s+(?:bidder|firm)/giu;
  * here. Null when the name is not in the text.
  */
 export function textRole(award: RadarAward, name: string): RadarBidder['role'] | null {
-  const text = award.notice.bodyText.replace(/\s+/g, ' ');
-  const at = text.toLowerCase().indexOf(name.replace(/\s+/g, ' ').trim().toLowerCase());
+  const { text, lower } = flatText(award);
+  const at = lower.indexOf(name.replace(/\s+/g, ' ').trim().toLowerCase());
   if (at < 0) {
     return null;
   }
@@ -113,6 +113,20 @@ function printed(block: string, label: RegExp, day: string | null): PrintedPrice
   return parts.length === 0 ? null : (priceOf(parts) ?? 'several');
 }
 
+/** An award's text and prices are read for every notice and check of the project: once per award. */
+const flatTexts = new WeakMap<RadarAward, { text: string; lower: string }>();
+const printedCache = new WeakMap<RadarAward, ReturnType<typeof readPrices>>();
+
+function flatText(award: RadarAward): { text: string; lower: string } {
+  let flat = flatTexts.get(award);
+  if (flat === undefined) {
+    const text = award.notice.bodyText.replace(/\s+/g, ' ');
+    flat = { text, lower: text.toLowerCase() };
+    flatTexts.set(award, flat);
+  }
+  return flat;
+}
+
 /**
  * The winner's evaluated and signed prices with the currency printed beside
  * each part, read from the awarded block of the notice text. Stored rows keep
@@ -123,7 +137,19 @@ export function printedPrices(award: RadarAward): {
   evaluated: PrintedPrice | null;
   signed: PrintedPrice | null;
 } {
-  const text = award.notice.bodyText.replace(/\s+/g, ' ');
+  let prices = printedCache.get(award);
+  if (prices === undefined) {
+    prices = readPrices(award);
+    printedCache.set(award, prices);
+  }
+  return prices;
+}
+
+function readPrices(award: RadarAward): {
+  evaluated: PrintedPrice | null;
+  signed: PrintedPrice | null;
+} {
+  const { text } = flatText(award);
   const start = text.search(/awarded\s+(?:bidder|firm)/iu);
   const rest = start < 0 ? '' : text.slice(start);
   const end = rest.search(/(?:evaluated|rejected)\s+(?:bidder|firm)/iu);

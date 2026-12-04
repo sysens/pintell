@@ -1,8 +1,8 @@
 import type { RadarFinding, RadarResult } from '@pintell/contracts';
 
-import { nameKey } from '../compliance/sanctions/names.js';
 import { awardUsd, distinctAwards, distinctBids, winners } from './award-link.js';
 import { evidence } from './evidence.js';
+import { looseFirmKey } from './firm-key.js';
 import type { RadarAward, RadarInput } from './inputs.js';
 import { isCompetitive, methodKind } from './methods.js';
 import { REOI, submissionPeriod } from './notice-period.js';
@@ -45,7 +45,8 @@ export function supplierConcentration(input: RadarInput): RadarResult {
       bidder.jvMembers.length > 0 ? bidder.jvMembers : [bidder.name],
     );
     for (const firm of new Set(firms)) {
-      const key = nameKey(firm);
+      // One firm under its Turkish and English spellings ("Grup"/"Group", "A.Ş."), not two.
+      const key = looseFirmKey(firm);
       if (key.length < 3) {
         continue;
       }

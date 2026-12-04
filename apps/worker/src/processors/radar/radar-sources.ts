@@ -1,4 +1,5 @@
 import type { NoticeEstimate, PanelCase } from '@pintell/domain/radar';
+import { decodeEntities } from '@pintell/domain/text';
 import { z } from 'zod';
 
 const TIMEOUT_MS = 60_000;
@@ -40,7 +41,6 @@ const estimatesSchema = z.object({
 const panelSettingsSchema = z.object({
   extractCases: z.record(z.string(), z.string()),
   cases_fiscal_years: z.record(z.string(), z.array(z.string())).default({}),
-  regional_data: z.record(z.string(), z.record(z.string(), z.array(z.string()))).default({}),
   processingHistory_data: z
     .record(z.string(), z.union([z.number(), z.record(z.string(), z.array(z.string()))]))
     .default({}),
@@ -49,12 +49,43 @@ const panelSettingsSchema = z.object({
 /** Later stages first: a case investigated was also registered. */
 const STAGES = ['Investigations Undertaken', 'Investigations Recommended', 'Registered'];
 
+function titleKey(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * Each case's country from the Panel's case list (`panel-cases`), a table of
+ * case number, title, country and date: the data page gives only a region.
+ * Keyed by the title, which both pages print alike (195 of 197 cases,
+ * December 2026: the rest are a duplicate and a test node).
+ */
+export function parsePanelCountries(html: string): Map<string, string> {
+  const countries = new Map<string, string>();
+  const body = /<tbody>([\s\S]*?)<\/tbody>/.exec(html)?.[1] ?? '';
+  for (const [, row = ''] of body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const title = /<a [^>]*>([\s\S]*?)<\/a>/.exec(row)?.[1];
+    const country = /field-case-country">([\s\S]*?)<\/td>/.exec(row)?.[1];
+    const text = (value: string) => decodeEntities(value.replace(/<[^>]+>/g, '')).trim();
+    if (title !== undefined && country !== undefined && text(country) !== '') {
+      countries.set(titleKey(text(title)), text(country));
+    }
+  }
+  if (countries.size === 0) {
+    throw new Error('the Inspection Panel case list has no rows');
+  }
+  return countries;
+}
+
 /**
  * Builds the case list from the Panel's data page, whose Drupal settings JSON
- * carries every case's title (with the project ids it names), fiscal year,
- * region and processing stage. Verified on the live page, December 2026.
+ * carries every case's title (with the project ids it names), fiscal year
+ * and processing stage, and its case list's countries (`parsePanelCountries`).
+ * Verified on the live pages, December 2026.
  */
-export function parsePanelPage(html: string): PanelCase[] {
+export function parsePanelPage(html: string, countries: ReadonlyMap<string, string>): PanelCase[] {
   const match =
     /<script type="application\/json" data-drupal-selector="drupal-settings-json">([\s\S]*?)<\/script>/.exec(
       html,
@@ -66,12 +97,6 @@ export function parsePanelPage(html: string): PanelCase[] {
   const yearOf = new Map<string, number>();
   for (const [year, ids] of Object.entries(settings.cases_fiscal_years)) {
     ids.forEach((id) => yearOf.set(id, Number(year)));
-  }
-  const regionOf = new Map<string, string>();
-  for (const regions of Object.values(settings.regional_data)) {
-    for (const [region, ids] of Object.entries(regions)) {
-      ids.forEach((id) => regionOf.set(id, region));
-    }
   }
   const stageOf = new Map<string, string>();
   for (const value of Object.values(settings.processingHistory_data)) {
@@ -90,7 +115,7 @@ export function parsePanelPage(html: string): PanelCase[] {
   return Object.entries(settings.extractCases).map(([id, title]) => ({
     id,
     title: title.trim(),
-    country: regionOf.get(id) ?? null,
+    country: countries.get(titleKey(title)) ?? null,
     year: yearOf.get(id) ?? null,
     stage: stageOf.get(id) ?? 'Request received',
     url: `https://www.inspectionpanel.org/node/${id}`,
@@ -99,6 +124,7 @@ export function parsePanelPage(html: string): PanelCase[] {
 }
 
 export const PANEL_DATA_URL = 'https://www.inspectionpanel.org/panel-cases/data';
+export const PANEL_LIST_URL = 'https://www.inspectionpanel.org/panel-cases?items_per_page=All';
 
 /** The World Bank sources the radar reads itself (the feed does not carry them). */
 export abstract class RadarSources {
@@ -133,6 +159,10 @@ export class HttpRadarSources extends RadarSources {
   }
 
   async panelCases(signal: AbortSignal): Promise<PanelCase[]> {
-    return parsePanelPage(await readText(PANEL_DATA_URL, signal, 'text/html', this.userAgent));
+    const [data, list] = await Promise.all([
+      readText(PANEL_DATA_URL, signal, 'text/html', this.userAgent),
+      readText(PANEL_LIST_URL, signal, 'text/html', this.userAgent),
+    ]);
+    return parsePanelPage(data, parsePanelCountries(list));
   }
 }

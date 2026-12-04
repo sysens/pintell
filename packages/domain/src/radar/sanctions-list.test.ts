@@ -30,12 +30,28 @@ describe('radar sanctions list', () => {
 
   it('dates the list from the mirror`s last full read while it writes, never from an empty list', () => {
     const rowsAt = new Date('2026-11-24T19:06:50Z');
-    const rows = [{ fetchedAt: new Date('2026-11-15T02:28:01Z') }, { fetchedAt: rowsAt }];
+    const rows = [
+      { source: 'idb', fetchedAt: new Date('2026-11-15T02:28:01Z') },
+      { source: 'idb', fetchedAt: rowsAt },
+    ];
     const caughtUp = new Date('2026-12-01T16:57:00Z');
     expect(listConfirmedAt(rows, { cursorMode: 'write', caughtUpAt: caughtUp })).toEqual(caughtUp);
     expect(listConfirmedAt(rows, { cursorMode: 'shadow', caughtUpAt: caughtUp })).toEqual(rowsAt);
     expect(listConfirmedAt(rows, null)).toEqual(rowsAt);
     expect(listConfirmedAt([], { cursorMode: 'write', caughtUpAt: caughtUp })).toBeNull();
+  });
+
+  it('dates each list by its own rows: a fresh list never hides one whose refresh stopped', () => {
+    const idb = { source: 'idb', fetchedAt: new Date('2026-12-04T06:00:00Z') };
+    const bank = { source: 'worldbank', fetchedAt: new Date('2026-11-10T06:00:00Z') };
+    expect(listConfirmedAt([idb, bank], null)).toEqual(bank.fetchedAt);
+    expect(
+      listFreshness(listConfirmedAt([idb, bank], null)?.toISOString() ?? null, '2026-12-04'),
+    ).toMatchObject({ stale: true });
+    const caughtUp = new Date('2026-12-04T12:00:00Z');
+    expect(listConfirmedAt([idb, bank], { cursorMode: 'write', caughtUpAt: caughtUp })).toEqual(
+      caughtUp,
+    );
   });
 
   it('screens against a list for fourteen calendar days after its UTC date, then stops', () => {

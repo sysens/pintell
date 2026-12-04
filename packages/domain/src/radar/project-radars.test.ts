@@ -189,6 +189,23 @@ describe('buyer history', () => {
     ]);
   });
 
+  it('counts one Turkish firm under its Turkish and English spellings once', () => {
+    const won = (id: string, firm: string, usd: number) =>
+      award(id, [bidder(firm)], { contractPrice: usd, evaluatedPrice: usd });
+    const awards = [
+      won('K1', 'Kalyon Grup İnşaat Sanayi ve Ticaret A.Ş.', 4_000_000),
+      won('K2', 'KALYON GROUP INSAAT SANAYI VE TICARET ANONIM SIRKETI', 4_000_000),
+      won('K3', 'Kalyon Group Insaat LLC', 4_000_000),
+      won('O1', 'OTHER ONE', 3_000_000),
+      won('O2', 'OTHER TWO', 3_000_000),
+    ];
+    const result = supplierConcentration(input({ projectAwards: awards }));
+    expect(result.findings[0]).toMatchObject({
+      kind: 'supplier_concentration',
+      facts: { wins: 3, share: 0.67 },
+    });
+  });
+
   it('counts the share of direct awards, UN agencies apart', () => {
     const direct = (id: string) => {
       const item = award(id, [bidder('LLC BARS CONSULTING')]);

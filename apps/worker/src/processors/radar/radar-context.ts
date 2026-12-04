@@ -10,8 +10,14 @@ import {
   projectDocuments,
   projectIsrReports,
 } from '@pintell/db/schema';
-import type { FxRate, NoticeEstimate, PanelCase, PeerShare } from '@pintell/domain/radar';
-import { and, desc, eq, inArray, isNotNull, max, sql } from 'drizzle-orm';
+import type {
+  FxRate,
+  NoticeEstimate,
+  PanelCase,
+  PanelDocument,
+  PeerShare,
+} from '@pintell/domain/radar';
+import { and, desc, eq, ilike, inArray, isNotNull, max, sql } from 'drizzle-orm';
 
 /** The supporting data a radar run reads besides notices and awards. */
 
@@ -78,9 +84,9 @@ export async function readStoredIsrs(db: Database, projectId: string): Promise<S
   }));
 }
 
+/** The Panel's whole register (about 200 cases): a case may name the project by its name only. */
 export async function readPanelCases(
   db: Database,
-  projectId: string,
 ): Promise<{ cases: PanelCase[] | null; fetchedAt: string | null }> {
   const [[latest], rows] = await Promise.all([
     db.select({ fetchedAt: max(panelCases.fetchedAt) }).from(panelCases),
@@ -94,14 +100,42 @@ export async function readPanelCases(
         url: panelCases.url,
         projectIds: panelCases.projectIds,
       })
-      .from(panelCases)
-      .where(sql`${panelCases.projectIds} @> array[${projectId}]::text[]`),
+      .from(panelCases),
   ]);
   const fetchedAt = latest?.fetchedAt ?? null;
   return {
     cases: fetchedAt === null ? null : rows,
     fetchedAt: fetchedAt?.toISOString() ?? null,
   };
+}
+
+/**
+ * The project's documents the Bank's Documents & Reports types as Inspection
+ * Panel ones ("Inspection Panel Notice of Registration", "… Report and
+ * Recommendation"), as TenderRadar searched them; the feed lists every
+ * document of a project, so no other source is asked.
+ */
+export async function readPanelDocuments(
+  db: Database,
+  projectId: string,
+): Promise<PanelDocument[]> {
+  const rows = await db
+    .select({
+      id: projectDocuments.id,
+      title: projectDocuments.title,
+      docType: projectDocuments.docType,
+      docDate: projectDocuments.docDate,
+      url: sql<string | null>`coalesce(${projectDocuments.pdfUrl}, ${projectDocuments.url})`,
+    })
+    .from(projectDocuments)
+    .where(
+      and(
+        eq(projectDocuments.projectId, projectId),
+        ilike(projectDocuments.docType, '%inspection panel%'),
+      ),
+    )
+    .orderBy(desc(projectDocuments.docDate));
+  return rows.flatMap((row) => (row.docType === null ? [] : [{ ...row, docType: row.docType }]));
 }
 
 export async function readEstimates(

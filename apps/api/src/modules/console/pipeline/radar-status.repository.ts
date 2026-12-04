@@ -146,6 +146,7 @@ export class RadarStatusRepository {
     const [rows, [mirror]] = await Promise.all([
       this.database.db
         .select({
+          source: sanctionsEntries.source,
           nameKey: sanctionsEntries.nameKey,
           sanctionedBy: sanctionsEntries.sanctionedBy,
           from: sanctionsEntries.fromDate,

@@ -98,6 +98,7 @@ export function input(
     },
     isrReports: null,
     panelCases: null,
+    panelDocuments: [],
     estimates: new Map(),
     usdRate: (currency, date) =>
       currency === 'UZS'

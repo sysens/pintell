@@ -17,8 +17,9 @@ function listState(input: RadarInput): 'no_sanctions_list' | 'stale_sanctions_li
 }
 
 /**
- * Whether the listing bars a firm from Bank-financed tenders. The list is the
- * IDB's: its "WBG cross debarment" rows are the Bank's own debarments and its
+ * Whether the listing bars a firm from Bank-financed tenders. Every row of the
+ * Bank's own list does ("World Bank", "ADB cross debarment"). On the IDB's
+ * list, its "WBG cross debarment" rows are the Bank's own debarments and its
  * "ADB / AfDB / EBRD cross debarment" rows are enforced by every bank under
  * the 2010 mutual enforcement agreement. A row marked only "IDB" is the IDB's
  * own sanction, which the Bank enforces only when it qualifies for cross

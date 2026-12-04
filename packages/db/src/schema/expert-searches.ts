@@ -1,4 +1,9 @@
-import type { ErrorCode, ExpertEvidenceItem, StoredSearchPosition } from '@pintell/contracts';
+import type {
+  ErrorCode,
+  ExpertEvidenceItem,
+  StoredPositionConfirmation,
+  StoredSearchPosition,
+} from '@pintell/contracts';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -48,6 +53,12 @@ export const expertSearches = pgTable(
       .$type<StoredSearchPosition[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    // What members confirmed or corrected of each position's requirements, by
+    // position id (`p1`, `p2`, …); validated with the contracts schema on write.
+    confirmations: jsonb()
+      .$type<Record<string, StoredPositionConfirmation>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     // What the reading cost the organization's monthly budget.
     model: text(),
     inputTokens: integer().notNull().default(0),

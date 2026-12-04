@@ -1,0 +1,1 @@
+ALTER TABLE "expert_searches" ADD COLUMN "confirmations" jsonb DEFAULT '{}'::jsonb NOT NULL;

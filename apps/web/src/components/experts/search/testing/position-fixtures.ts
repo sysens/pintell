@@ -60,6 +60,7 @@ export const POSITION: ExpertSearchPosition = {
   languageRequirements: 'Fluent English',
   evidenceQuote: 'Position K-1: Team Leader/Engineer’s Representative [30]',
   scanCheck: null,
+  confirmation: null,
   seat: {
     id: 'cat_1',
     slug: 'team-leader-project-manager',

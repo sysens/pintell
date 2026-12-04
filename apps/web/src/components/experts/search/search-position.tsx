@@ -9,6 +9,7 @@ import { EMPTY_EXPERT_QUERY, EMPTY_LISTS, expertsHref } from '@/lib/experts/filt
 
 import { EvidenceCheck } from './evidence-check';
 import { ExpertMatchRow } from './expert-match';
+import { RequirementsConfirmation } from './requirements-confirmation';
 
 /** What a position says of the second reading of its scan, by what that reading found. */
 const SCAN_CHECK_MESSAGE = {
@@ -143,6 +144,7 @@ export function SearchPosition({
             {position.evidenceQuote}
           </blockquote>
         </details>
+        <RequirementsConfirmation searchId={searchId} position={position} />
       </section>
       <section className="flex flex-col gap-2.5 border-t pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

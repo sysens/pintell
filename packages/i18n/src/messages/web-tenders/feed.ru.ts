@@ -34,6 +34,7 @@ export const tenderFeedRu = {
   },
   feed: {
     modeLabel: 'Какие тендеры показывать',
+    tendersMode: 'Тендеры',
     focusMode: 'Открытые возможности',
     archiveMode: 'Весь архив',
     forecastingMode: 'Прогноз',

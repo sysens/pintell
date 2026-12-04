@@ -34,6 +34,7 @@ export const tenderFeedUz = {
   },
   feed: {
     modeLabel: 'Qaysi tenderlar koʻrsatilsin',
+    tendersMode: 'Tenderlar',
     focusMode: 'Ochiq imkoniyatlar',
     archiveMode: 'Butun arxiv',
     forecastingMode: 'Prognoz',

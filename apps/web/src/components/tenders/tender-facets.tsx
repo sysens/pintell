@@ -58,8 +58,18 @@ function bucketsFor(facets: TenderFacets | null, key: FacetKey): readonly FacetB
   }
 }
 
-/** Groups the feed already fixes: it lists open opportunities in its own region only. */
-const FIXED_BY_FOCUS: ReadonlySet<FacetKey> = new Set(['stage', 'noticeType', 'countryGroup']);
+/**
+ * Groups the feed already fixes: it lists open opportunities in its own region
+ * only. Its status shows (`feedStatus`): ticking another one opens the archive.
+ */
+const FIXED_BY_FOCUS: ReadonlySet<FacetKey> = new Set(['noticeType', 'countryGroup']);
+
+/** The feed's status group: open, ticked, and closed, which the archive lists. */
+function feedStatus(options: FacetOption[], closedLabel: string): FacetOption[] {
+  return options.some((option) => option.value === 'closed')
+    ? options
+    : [...options, { value: 'closed', label: closedLabel }];
+}
 /** The job board lists open calls for individual consultants only. */
 const FIXED_BY_JOB_BOARD: ReadonlySet<FacetKey> = new Set(['stage', 'audience']);
 const NONE_FIXED: ReadonlySet<FacetKey> = new Set();
@@ -87,12 +97,17 @@ export async function tenderFacetGroups(
   return FACET_KEYS.filter((key) => consulting || (key !== 'subcategory' && key !== 'audience'))
     .filter((key) => !fixed.has(key))
     .map((key) => {
-      const selected = selectedValues(query, key);
+      const feed = query.focus && key === 'stage' && query.stage.length === 0;
+      const selected = feed ? ['open'] : selectedValues(query, key);
+      const options = toOptions(bucketsFor(facets, key), labelers[key], selected);
       return {
         key,
         title: t(key),
         selected,
-        options: withFlags(key, toOptions(bucketsFor(facets, key), labelers[key], selected)),
+        options: withFlags(
+          key,
+          feed ? feedStatus(options, labelers.stage('closed', null)) : options,
+        ),
       };
     })
     .filter((group) => group.options.length > 0);

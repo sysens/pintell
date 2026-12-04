@@ -32,6 +32,7 @@ export const tenderFeedEn = {
   },
   feed: {
     modeLabel: 'Which tenders to list',
+    tendersMode: 'Tenders',
     focusMode: 'Open opportunities',
     archiveMode: 'Whole archive',
     forecastingMode: 'Forecasting',

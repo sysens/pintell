@@ -80,6 +80,23 @@ export function restrictiveCriteria(
     const own = criteriaIn(notice);
     return own.length === 0 ? clear(code, {}) : signal(code, own.slice(0, 6));
   }
+  let result = buyerResults.get(projectNotices);
+  if (result === undefined) {
+    result = buyerReois(projectNotices);
+    buyerResults.set(projectNotices, result);
+  }
+  return result;
+}
+
+/**
+ * The buyer's latest REOIs, read once per notice list: every other notice of
+ * the project gets the same result, and reading them again for each of
+ * P168233's 1,274 awards took one radar run past three minutes (2026-12-04).
+ */
+const buyerResults = new WeakMap<readonly RadarNotice[], RadarResult>();
+
+function buyerReois(projectNotices: readonly RadarNotice[]): RadarResult {
+  const code = 'restrictive_criteria';
   const reois = projectNotices
     .filter((other) => other.noticeType === REOI && methodKind(other.methodCode) !== 'individual')
     .sort((left, right) => (right.noticeDate ?? '').localeCompare(left.noticeDate ?? ''))

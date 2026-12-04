@@ -59,6 +59,26 @@ describe('quotedNumbers', () => {
     }
   });
 
+  it('reads French and Russian number words, Russian counts in the genitive', () => {
+    const cases: readonly (readonly [string, string])[] = [
+      ['plusieurs centrales solaires photovoltaïques (au moins deux)', '2'],
+      ["trente deux millions d'euros", '32000000'],
+      ['dix-huit mois', '18'],
+      ['quatre-vingt-dix jours', '90'],
+      ['quatre-vingts jours', '80'],
+      ['deux cents mètres', '200'],
+      ['cent jours', '100'],
+      ['vingt et un jours', '21'],
+      ['не менее двух контрактов', '2'],
+      ['не менее трёх лет', '3'],
+      ['пять миллионов долларов', '5000000'],
+      ['двадцать пять', '25'],
+    ];
+    for (const [quote, key] of cases) {
+      expect(quotedNumbers(quote).has(key), quote).toBe(true);
+    }
+  });
+
   it('never reads a scale into a word that only starts like one, or into words between', () => {
     expect(quotedNumbers('a 5 metres wide road').has('5000000')).toBe(false);
     expect(quotedNumbers('2 (two) contracts and 3 months').has('2000000')).toBe(false);
@@ -71,6 +91,22 @@ describe('ungroundedNumbers', () => {
 
   it('accepts a tree whose numbers its quote states', () => {
     expect(ungroundedNumbers(turnover(28_000_000), quote)).toEqual([]);
+  });
+
+  it("grounds EBRD-47137876's solar plant row: two plants, completed since 2021", () => {
+    const plants: ExpressionNode = {
+      kind: 'count',
+      entity: 'contracts',
+      op: '>=',
+      value: 2,
+      where: [
+        { field: 'subsectors', op: '==', value: ['solar'] },
+        { field: 'completed_year', op: '>=', value: 2021 },
+      ],
+    };
+    const quoted =
+      "Expérience d'achèvement significatif : La réalisation complète de plusieurs centrales solaires photovoltaïques (au moins deux) en exploitation, durant les 5 dernières années (2021-2025)";
+    expect(ungroundedNumbers(plants, quoted)).toEqual([]);
   });
 
   it('grounds a degree level by the degree the quote names, not by a digit', () => {

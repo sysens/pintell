@@ -1,6 +1,7 @@
 import { foldCase } from '../text/fold.js';
 import { canonical } from '../text/canonical.js';
 import { parseDecimal, type Decimal } from './decimal.js';
+import { HUNDRED_WORDS, JOIN_WORDS, SCALE_WORD_VALUES, SMALL_WORDS } from './number-words.js';
 
 /**
  * Every number a quote states, in the spellings procurement text uses: digits
@@ -59,43 +60,6 @@ function scaleOf(word: string): number | undefined {
   return SCALE_WORDS.find(([pattern]) => pattern.test(bare))?.[1];
 }
 
-const SMALL: Readonly<Record<string, number>> = {
-  zero: 0,
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12,
-  thirteen: 13,
-  fourteen: 14,
-  fifteen: 15,
-  sixteen: 16,
-  seventeen: 17,
-  eighteen: 18,
-  nineteen: 19,
-  twenty: 20,
-  thirty: 30,
-  forty: 40,
-  fifty: 50,
-  sixty: 60,
-  seventy: 70,
-  eighty: 80,
-  ninety: 90,
-};
-
-const WORD_SCALES: Readonly<Record<string, bigint>> = {
-  thousand: 1_000n,
-  million: 1_000_000n,
-  billion: 1_000_000_000n,
-};
-
 /** A decimal as a key equal for equal values: trailing fractional zeros dropped. */
 export function numberKey(value: Decimal): string {
   let { units, scale } = value;
@@ -146,11 +110,16 @@ function addDigits(text: string, found: Set<string>): void {
   }
 }
 
-/** Runs of cardinal words, "twenty-eight million" → 28000000; "and" joins inside a run. */
+/**
+ * Runs of cardinal words in English, French and Russian (`number-words.ts`):
+ * "twenty-eight million" → 28000000, "trente deux" → 32, "quatre-vingt-dix" →
+ * 90, "не менее двух" → 2; "and" and "et" join inside a run.
+ */
 function addWords(text: string, found: Set<string>): void {
   let total = 0n;
   let current = 0n;
   let active = false;
+  let previous = '';
   const flush = (): void => {
     if (active) {
       found.add((total + current).toString());
@@ -159,20 +128,25 @@ function addWords(text: string, found: Set<string>): void {
     current = 0n;
     active = false;
   };
-  for (const word of text.split(/[^a-z]+/)) {
-    const small = SMALL[word];
-    const scale = WORD_SCALES[word];
-    if (small !== undefined) {
+  for (const word of text.split(/[^\p{L}]+/u)) {
+    const small = SMALL_WORDS[word];
+    const scale = SCALE_WORD_VALUES[word];
+    if (small !== undefined && small === 20 && previous === 'quatre' && active) {
+      current += 76n; // "quatre-vingt(s)": four twenties
+    } else if (small !== undefined) {
       current += BigInt(small);
       active = true;
-    } else if (word === 'hundred' && active) {
+    } else if (HUNDRED_WORDS.has(word) && (active || word !== 'hundred')) {
       current = (current === 0n ? 1n : current) * 100n;
-    } else if (scale !== undefined && active) {
+      active = true;
+    } else if (scale !== undefined && (active || word === 'mille')) {
       total += (current === 0n ? 1n : current) * scale;
       current = 0n;
-    } else if (!(word === 'and' && active)) {
+      active = true;
+    } else if (!(JOIN_WORDS.has(word) && active)) {
       flush();
     }
+    previous = word;
   }
   flush();
 }

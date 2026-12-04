@@ -28,6 +28,7 @@ const DETAIL: ExpertSearchDetail = {
   state: 'ready',
   positionsFound: 1,
   withheld: 0,
+  groupWeights: null,
   positions: [
     {
       id: 'p1',

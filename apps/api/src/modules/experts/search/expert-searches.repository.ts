@@ -3,6 +3,7 @@ import type {
   DocumentFormat,
   DocumentStatus,
   ErrorCode,
+  GroupWeights,
   StoredPositionConfirmation,
   StoredSearchPosition,
   TextSource,
@@ -53,6 +54,8 @@ export interface SearchRecord {
   readonly readAt: Date | null;
   readonly failureCode: ErrorCode | null;
   readonly positions: readonly StoredSearchPosition[];
+  /** The Data Sheet's weights of the sub-criteria experts are scored on; null where none are stated. */
+  readonly groupWeights: GroupWeights | null;
   /** What members confirmed of each position, by position id. */
   readonly confirmations: Readonly<Record<string, StoredPositionConfirmation>>;
   readonly createdAt: Date;
@@ -82,6 +85,7 @@ const RECORD = {
   failureCode: expertSearches.failureCode,
   positions: expertSearches.positions,
   confirmations: expertSearches.confirmations,
+  groupWeights: expertSearches.groupWeights,
   createdAt: expertSearches.createdAt,
 };
 

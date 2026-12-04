@@ -18,6 +18,7 @@ import {
   type ExpertEngagement,
   expertFitScorer,
   type ExpertProfileFacts,
+  type GroupWeights,
   isStaffPool,
 } from '@pintell/domain/matching';
 
@@ -215,12 +216,17 @@ export function profileOf(
  * the pool is scored (domain `expertFitScorer`); ties go to the name, so the
  * same search shows the same people in the same order. `today` is where an
  * ongoing engagement's years are counted to; `checks` is what an evidence
- * check found for these candidates (`withEvidence`).
+ * check found for these candidates (`withEvidence`); `weights` the
+ * document's own weights of the fit's groups, where its Data Sheet gives them.
  */
 export function matchPosition(
   position: ShownPosition,
   pool: SeatPool | undefined,
-  options: { readonly today?: string; readonly checks?: PositionChecks } = {},
+  options: {
+    readonly today?: string;
+    readonly checks?: PositionChecks;
+    readonly weights?: GroupWeights;
+  } = {},
 ): ExpertSearchPosition {
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const shown = {
@@ -237,9 +243,14 @@ export function matchPosition(
     confirmation: null,
   };
   if (pool === undefined) {
-    return { ...shown, seat: null, candidates: 0, ...withEvidence(position, [], options.checks) };
+    return {
+      ...shown,
+      seat: null,
+      candidates: 0,
+      ...withEvidence(position, [], options.checks, options.weights),
+    };
   }
-  const fitOf = expertFitScorer(position, today);
+  const fitOf = expertFitScorer(position, today, options.weights);
   const matches = pool.cards
     .map((expert) => ({ expert, fit: fitOf(profileOf(expert, pool.histories?.get(expert.id))) }))
     .sort(
@@ -260,6 +271,6 @@ export function matchPosition(
     ...shown,
     seat: pool.seat,
     candidates: pool.total,
-    ...withEvidence(position, matches, options.checks),
+    ...withEvidence(position, matches, options.checks, options.weights),
   };
 }

@@ -27,20 +27,22 @@ export interface ExpertFit {
 }
 
 export type FitFactor = Exclude<MatchFactor, 'seat'>;
-type Group = 'general' | 'adequacy' | 'region';
+export type FitGroup = 'general' | 'adequacy' | 'region';
+/** What each group counts for, in points of 100. */
+export type GroupWeights = Readonly<Record<FitGroup, number>>;
 
 /**
  * The three sub-criteria a Request for Proposals scores an expert on (the
  * Data Sheet's "general qualifications", "adequacy for the assignment",
  * "experience in the region and language"), at the weights most give them.
  */
-export const EXPERT_FIT_GROUP_WEIGHTS: Readonly<Record<Group, number>> = {
+export const EXPERT_FIT_GROUP_WEIGHTS: GroupWeights = {
   general: 25,
   adequacy: 60,
   region: 15,
 };
 
-const FACTOR_GROUP: Readonly<Record<FitFactor, Group>> = {
+const FACTOR_GROUP: Readonly<Record<FitFactor, FitGroup>> = {
   title: 'adequacy',
   specific: 'adequacy',
   similar: 'adequacy',
@@ -120,12 +122,15 @@ const shown = (entry: MatchFactorResult): MatchFactorResult => ({
 
 /**
  * The score, the coverage and the rank of what was assessed. Each group
- * counts by its weight, and within a group a required factor twice a welcome
+ * counts by its weight (the document's own, where its Data Sheet gives them), and within a group a required factor twice a welcome
  * one. The score is taken over what the profile says anything about; the
  * rank over everything asked, so that an expert shown to meet three things
  * stands before one whose headline is all that is known.
  */
-export function grade(assessed: readonly Assessed[]): Omit<ExpertFit, 'specialtyYears'> {
+export function grade(
+  assessed: readonly Assessed[],
+  weights: GroupWeights = EXPERT_FIT_GROUP_WEIGHTS,
+): Omit<ExpertFit, 'specialtyYears'> {
   let scored = 0;
   let scoredOf = 0;
   let covered = 0;
@@ -136,7 +141,7 @@ export function grade(assessed: readonly Assessed[]): Omit<ExpertFit, 'specialty
     if (entries.length === 0) {
       continue;
     }
-    const weight = EXPERT_FIT_GROUP_WEIGHTS[group];
+    const weight = weights[group];
     const known = entries.filter((entry) => entry.outcome !== 'unknown');
     const askedWeight = sum(entries.map(weightOf));
     const knownWeight = sum(known.map(weightOf));

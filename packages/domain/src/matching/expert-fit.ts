@@ -14,9 +14,11 @@ import {
 import {
   assess,
   type Assessed,
+  EXPERT_FIT_GROUP_WEIGHTS,
   type ExpertFit,
   type FitFactor,
   grade,
+  type GroupWeights,
   yearsShown,
 } from './expert-fit-grade.js';
 import {
@@ -126,11 +128,12 @@ function listed(
 /**
  * One position, read once, held against every candidate of its seat:
  * `expertFitScorer(ask, today)(profile)`. `today` is where an ongoing
- * engagement is counted to.
+ * engagement is counted to; `weights` what each group of factors counts for.
  */
 export function expertFitScorer(
   ask: PositionAsk,
   today: string,
+  weights: GroupWeights = EXPERT_FIT_GROUP_WEIGHTS,
 ): (profile: ExpertProfileFacts) => ExpertFit {
   const alternatives = titleAlternatives(ask.title);
   const seat = seatForPosition(ask.title);
@@ -261,7 +264,7 @@ export function expertFitScorer(
         each: false,
       }),
     ];
-    return { ...grade(assessed), specialtyYears };
+    return { ...grade(assessed, weights), specialtyYears };
   };
 }
 

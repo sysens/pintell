@@ -7,10 +7,12 @@ import {
 import {
   ensureError,
   type ErrorCode,
+  type GroupWeights,
   positionProfileOf,
   type ScanCheck,
   type StoredSearchPosition,
 } from '@pintell/contracts';
+import { dataSheetGroupWeights } from '@pintell/domain/matching';
 import { canonicalLines } from '@pintell/domain/text';
 import type { JobPayload } from '@pintell/jobs';
 import { Inject, Injectable } from '@nestjs/common';
@@ -118,9 +120,10 @@ export class ReadExpertSearchHandler {
     if (refusal !== null) {
       return this.#fail(search.id, 'unsupported_document', { refusal });
     }
+    const groupWeights = dataSheetGroupWeights(text);
     const earlier = await this.searches.earlierReading(search);
     if (earlier !== null) {
-      return this.#reuse(search, earlier);
+      return this.#reuse(search, earlier, groupWeights);
     }
     if (this.extractor === null) {
       return this.#fail(search.id, 'service_unavailable');
@@ -183,7 +186,7 @@ export class ReadExpertSearchHandler {
     };
     await this.searches.finish(
       search.id,
-      { positions, model: write.run.model, ...usage },
+      { positions, model: write.run.model, ...usage, groupWeights },
       this.clock.now(),
     );
     return {
@@ -218,10 +221,20 @@ export class ReadExpertSearchHandler {
    * The organization searched the very same file before: that reading's
    * positions are this search's too, with no model call and no charge.
    */
-  async #reuse(search: PendingSearch, earlier: EarlierReading): Promise<JobResult> {
+  async #reuse(
+    search: PendingSearch,
+    earlier: EarlierReading,
+    groupWeights: GroupWeights | null,
+  ): Promise<JobResult> {
     await this.searches.finish(
       search.id,
-      { positions: earlier.positions, model: earlier.model, inputTokens: 0, outputTokens: 0 },
+      {
+        positions: earlier.positions,
+        model: earlier.model,
+        inputTokens: 0,
+        outputTokens: 0,
+        groupWeights,
+      },
       this.clock.now(),
     );
     return { status: 'reused', from: earlier.searchId, positions: earlier.positions.length };

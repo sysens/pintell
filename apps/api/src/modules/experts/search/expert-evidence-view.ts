@@ -4,6 +4,7 @@ import {
   evidenceRequirements,
   evidenceRequirementsKey,
   gradeEvidence,
+  type GroupWeights,
 } from '@pintell/domain/matching';
 
 import type { PositionChecks } from './expert-evidence.repository.js';
@@ -22,6 +23,7 @@ export function withEvidence(
   position: EvidencePosition,
   matches: readonly ExpertMatch[],
   checks: PositionChecks | undefined,
+  weights?: GroupWeights,
 ): { readonly matches: ExpertMatch[]; readonly evidenceCheck: EvidenceCheck } {
   if (checks === undefined) {
     return { matches: [...matches], evidenceCheck: IDLE };
@@ -32,7 +34,7 @@ export function withEvidence(
     if (stored?.requirementsKey !== key) {
       return { match, place, rank: null };
     }
-    const graded = gradeEvidence(stored.items);
+    const graded = gradeEvidence(stored.items, weights);
     const evidence: ExpertEvidence = {
       score: graded.score,
       items: stored.items,

@@ -109,10 +109,19 @@ describe('ReadExpertSearchHandler, for a file the organization searched before',
       model: 'claude-sonnet-5-5',
       inputTokens: 0,
       outputTokens: 0,
+      groupWeights: null,
     });
     expect(searches.failed).toBeNull();
     expect(claude.requests).toEqual([]);
     expect(quota.settled).toEqual([]);
+  });
+
+  it('keeps the weights its own Data Sheet gives the sub-criteria experts are scored on', async () => {
+    const dataSheet =
+      '1) General qualifications (education and experience): 20% 2) Adequacy for the Assignment (similar assignments): 70% 3) Relevant experience in the region (language): 10% ';
+    const { handler, searches } = setup(EARLIER, upload({ text: `${dataSheet}${upload().text}` }));
+    await handler.handle(job, context);
+    expect(searches.finished?.groupWeights).toEqual({ general: 20, adequacy: 70, region: 10 });
   });
 
   it('still says the budget is spent when there is no earlier reading', async () => {

@@ -184,7 +184,7 @@ export class ExpertSearchesService {
     const record = await this.owned(principal, searchId);
     const summary = toSearch(record);
     if (summary.state !== 'ready') {
-      return { ...summary, ...searchText(record), positions: [], withheld: 0 };
+      return { ...summary, ...searchText(record), positions: [], withheld: 0, groupWeights: null };
     }
     const shown = shownPositions(record.positions, record.textSource);
     const confirmed = shown.positions.map((position) => ({
@@ -212,10 +212,12 @@ export class ExpertSearchesService {
       positions: seated.map(({ position, seat }, index) => ({
         ...matchPosition(position, seat === null ? undefined : pools.get(seat), {
           checks: checks.get(position.id),
+          ...(record.groupWeights === null ? {} : { weights: record.groupWeights }),
         }),
         confirmation: shownConfirmation(confirmed[index]?.confirmed ?? null, names),
       })),
       withheld: shown.withheld,
+      groupWeights: record.groupWeights,
       ...searchText(record),
     };
   }

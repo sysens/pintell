@@ -247,6 +247,18 @@ export type ExpertSearch = z.infer<typeof expertSearchSchema>;
 export const expertSearchListSchema = z.object({ items: z.array(expertSearchSchema) });
 export type ExpertSearchList = z.infer<typeof expertSearchListSchema>;
 
+/**
+ * What a Request for Proposals' Data Sheet gives the three sub-criteria its
+ * key experts are scored on, in points of 100: general qualifications,
+ * adequacy for the assignment, experience in the region and language.
+ */
+export const groupWeightsSchema = z.object({
+  general: z.number().int().min(0).max(100),
+  adequacy: z.number().int().min(0).max(100),
+  region: z.number().int().min(0).max(100),
+});
+export type GroupWeights = z.infer<typeof groupWeightsSchema>;
+
 /** `GET /v1/organization/expert-searches/:id` */
 export const expertSearchDetailSchema = expertSearchSchema.extend({
   positions: z.array(expertSearchPositionSchema),
@@ -260,5 +272,7 @@ export const expertSearchDetailSchema = expertSearchSchema.extend({
   textSource: textSourceSchema.nullable().default(null),
   /** Some pages of a transcribed scan were not read: a position stated there is not shown. */
   textIncomplete: z.boolean().default(false),
+  /** The document's own weights of the fit's three groups; null where it states none (25/60/15 apply). */
+  groupWeights: groupWeightsSchema.nullable().default(null),
 });
 export type ExpertSearchDetail = z.infer<typeof expertSearchDetailSchema>;

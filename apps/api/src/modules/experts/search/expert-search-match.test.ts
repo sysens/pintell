@@ -148,4 +148,18 @@ describe('matchPosition', () => {
       candidates: 0,
     });
   });
+  it('scores by the weights the Data Sheet gives the three sub-criteria', () => {
+    if (position === undefined) {
+      throw new Error('fixture');
+    }
+    // Twelve of the fifteen years asked: short in the general qualifications, which this Data Sheet weighs less.
+    const pool = {
+      seat,
+      total: 1,
+      cards: [card({ briefInfo: 'Team Leader', experienceYears: 12 })],
+    };
+    const score = (weights?: { general: number; adequacy: number; region: number }) =>
+      matchPosition(position, pool, weights === undefined ? {} : { weights }).matches[0]?.score;
+    expect([score(), score({ general: 10, adequacy: 80, region: 10 })]).toEqual([94, 98]);
+  });
 });

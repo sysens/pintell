@@ -310,6 +310,9 @@ services:
     environment:
       <<: *server-env
       WORKER_QUEUES: extract,index
+      # Sources per indexing sweep (every 20 min), for notices and documents each. Keyword-only
+      # indexing takes about a minute per 400, so the 2,000 cap clears a backlog in hours.
+      INDEX_BATCH_SIZE: ${INDEX_BATCH_SIZE:-2000}
       # The people-data gateway of the expert lookup (paid per call); only this worker calls it.
       TREG_TOKEN: ${TREG_TOKEN:-}
       ADB_BROWSER_ENABLED: 'false'

@@ -34,6 +34,26 @@ describe('restrictive criteria beyond the notice itself', () => {
     expect(result.findings[0]?.evidence[0]?.noticeId).toBe('R1');
   });
 
+  it('reads the buyer`s REOIs once for all of a project`s notices (P168233: 1,274 awards)', () => {
+    let reads = 0;
+    const counted = reoi('R1', '2026-01-10', LONG);
+    const text = counted.bodyText;
+    Object.defineProperty(counted, 'bodyText', {
+      get: () => {
+        reads += 1;
+        return text;
+      },
+    });
+    const notices = [
+      counted,
+      ...Array.from({ length: 300 }, (_, index) => notice({ id: `A${index}`, noticeType: IFB })),
+    ];
+    const results = notices.slice(1).map((item) => restrictiveCriteria(item, notices));
+    expect(results[0]).toMatchObject({ outcome: 'signal' });
+    expect(results.at(-1)).toBe(results[0]);
+    expect(reads).toBeLessThanOrEqual(2);
+  });
+
   it('says so when the buyer published no REOI to read', () => {
     expect(restrictiveCriteria(notice({ noticeType: IFB }), [])).toMatchObject({
       outcome: 'not_applicable',

@@ -118,9 +118,13 @@ const expertRowShape = z.object({
   isMandatory: z.boolean(),
   minimumQualifications: note(4000),
   personMonths: figure.transform((value) => (value === null || value > 1000 ? null : value)),
+  personDays: positive(20_000),
   assessment: choice(POSITION_ASSESSMENTS),
   // The profile (output-schema.ts `positionProfileWire`); absent from answers written before it.
-  code: note(32),
+  // A table's row number ("1", "2") or a section number ("11.3") is no position code.
+  code: note(32).transform((value) =>
+    value !== null && /^\d+(?:\.\d+)*\.?$/u.test(value) ? null : value,
+  ),
   staffGroup: note(200),
   isKeyExpert: truth,
   expertOrigin,
@@ -138,7 +142,22 @@ const expertRowShape = z.object({
   languageRequirements: note(1000),
 });
 
-export const expertRow = z.preprocess(loneFigureIsGeneral, expertRowShape);
+/**
+ * Working days a month, where a document gives a position's input in days
+ * ("40 рабочих дней") and the product counts person-months: the World Bank's
+ * usual 22. shortcut: a document that sets its own month (20 or 21 days) is
+ * read at 22 too; carry the days themselves if that difference starts to matter.
+ */
+const WORKING_DAYS_A_MONTH = 22;
+
+export const expertRow = z
+  .preprocess(loneFigureIsGeneral, expertRowShape)
+  .transform(({ personDays, ...row }) => ({
+    ...row,
+    personMonths:
+      row.personMonths ??
+      (personDays === null ? null : Math.round((10 * personDays) / WORKING_DAYS_A_MONTH) / 10),
+  }));
 
 export const criterionRow = z.object({
   evidenceQuote: quote,

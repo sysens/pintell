@@ -1,6 +1,13 @@
 import type { EvidenceRequirementId, MatchOutcome } from '@pintell/contracts';
 
-import { assess, type ExpertFit, type FitFactor, grade } from './expert-fit-grade.js';
+import {
+  assess,
+  EXPERT_FIT_GROUP_WEIGHTS,
+  type ExpertFit,
+  type FitFactor,
+  grade,
+  type GroupWeights,
+} from './expert-fit-grade.js';
 import { writtenAlternatives } from './expert-fit-titles.js';
 
 /**
@@ -129,6 +136,7 @@ const PARTIAL_CREDIT = 0.5;
  */
 export function gradeEvidence(
   items: readonly { readonly requirement: EvidenceRequirementId; readonly outcome: MatchOutcome }[],
+  weights: GroupWeights = EXPERT_FIT_GROUP_WEIGHTS,
 ): Pick<ExpertFit, 'score' | 'coverage' | 'evidence'> {
   const { score, coverage, evidence } = grade(
     items.map((item) =>
@@ -138,6 +146,7 @@ export function gradeEvidence(
         item.outcome === 'partial' ? { credit: PARTIAL_CREDIT } : {},
       ),
     ),
+    weights,
   );
   return { score, coverage, evidence };
 }

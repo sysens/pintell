@@ -1,0 +1,1 @@
+ALTER TABLE "expert_searches" ADD COLUMN "group_weights" jsonb;

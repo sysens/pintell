@@ -200,6 +200,9 @@ export default async function ExpertSearchPage({ params }: Props) {
               <>
                 <p className="text-muted-foreground max-w-prose text-xs">
                   {t('result.disclaimer')}
+                  {search.groupWeights === null
+                    ? null
+                    : ` ${t('result.weights', search.groupWeights)}`}
                 </p>
                 <ul className="flex flex-col gap-4">
                   {search.positions.map((position) => (

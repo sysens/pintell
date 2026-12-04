@@ -1,6 +1,7 @@
 import type {
   ErrorCode,
   ExpertEvidenceItem,
+  GroupWeights,
   StoredPositionConfirmation,
   StoredSearchPosition,
 } from '@pintell/contracts';
@@ -59,6 +60,8 @@ export const expertSearches = pgTable(
       .$type<Record<string, StoredPositionConfirmation>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    // The Data Sheet's weights of the three sub-criteria experts are scored on; null where none are stated.
+    groupWeights: jsonb().$type<GroupWeights>(),
     // What the reading cost the organization's monthly budget.
     model: text(),
     inputTokens: integer().notNull().default(0),

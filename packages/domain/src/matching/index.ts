@@ -20,7 +20,13 @@ export {
   requiredLanguages,
   welcomedLanguages,
 } from './expert-fit-asks.js';
-export { compareExpertFits, EXPERT_FIT_GROUP_WEIGHTS, type ExpertFit } from './expert-fit-grade.js';
+export {
+  compareExpertFits,
+  EXPERT_FIT_GROUP_WEIGHTS,
+  type ExpertFit,
+  type GroupWeights,
+} from './expert-fit-grade.js';
+export { dataSheetGroupWeights } from './expert-fit-weights.js';
 export { titleAlternatives, titleWords } from './expert-fit-titles.js';
 export {
   isStaffPool,

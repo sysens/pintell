@@ -71,6 +71,8 @@ export const expertSearchUz = {
         'Hujjatda kerakli ekspertlar roʻyxati boʻlmasligi mumkin: qiziqish bildirish soʻrovida u koʻpincha boʻlmaydi. Texnik topshiriq yoki takliflar soʻrovini yuklang.',
       disclaimer:
         'Bular bazadan tavsiyalar boʻlib, profilda koʻrsatilgan maʼlumot boʻyicha tartiblangan. Profilda yozilmagan fakt hech qachon ekspert zarariga hisoblanmaydi.',
+      weights:
+        'Ball shu hujjatning Data Sheet qismidagi vaznlar bilan hisoblandi: umumiy malaka {general}%, topshiriqqa moslik {adequacy}%, mintaqa va til {region}%.',
       transcribed:
         'Bu hujjat skan. Uning sahifalarini sunʼiy intellekt matnga oʻgirgan va quyidagi har bir iqtibos faylning matn qatlami bilan emas, shu matn bilan solishtirilgan. Muhim raqamlarni skanning oʻzi bilan solishtiring.',
       transcribedIncomplete:

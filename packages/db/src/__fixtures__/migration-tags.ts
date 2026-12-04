@@ -46,4 +46,5 @@ export const MIGRATION_TAGS: readonly string[] = [
   '0039_award_price_parts',
   '0040_open_calls_of_other_funders',
   '0041_expert_search_confirmations',
+  '0042_expert_search_group_weights',
 ];

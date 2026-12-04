@@ -71,6 +71,8 @@ export const expertSearchEn = {
         'The document may not list the experts it needs: a Request for Expressions of Interest often does not. Upload the Terms of Reference or the Request for Proposals.',
       disclaimer:
         'Suggestions from the directory, ranked by what each profile shows. A fact a profile does not state is never counted against the expert.',
+      weights:
+        'Scored by the weights this document’s Data Sheet gives: general qualifications {general}%, adequacy for the assignment {adequacy}%, region and language {region}%.',
       transcribed:
         'This document is a scan. AI transcribed its pages, and every quote below was checked against that transcription, not against a text layer of the file. Compare the figures that matter with the scan itself.',
       transcribedIncomplete:

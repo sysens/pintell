@@ -1,4 +1,4 @@
-import type { ErrorCode, StoredSearchPosition } from '@pintell/contracts';
+import type { ErrorCode, GroupWeights, StoredSearchPosition } from '@pintell/contracts';
 import type { Database } from '@pintell/db';
 import { documents, expertSearches } from '@pintell/db/schema';
 import { Inject, Injectable } from '@nestjs/common';
@@ -22,6 +22,8 @@ export interface SearchReading {
   readonly model: string | null;
   readonly inputTokens: number;
   readonly outputTokens: number;
+  /** The Data Sheet's weights of the sub-criteria experts are scored on; null where none are stated. */
+  readonly groupWeights: GroupWeights | null;
 }
 
 /** A reading the organization already has of the very same file, under another search. */
@@ -103,6 +105,7 @@ export class DrizzleExpertSearchStore extends ExpertSearchStore {
         model: reading.model,
         inputTokens: reading.inputTokens,
         outputTokens: reading.outputTokens,
+        groupWeights: reading.groupWeights,
         failureCode: null,
         readAt: at,
       })

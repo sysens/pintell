@@ -108,7 +108,8 @@ export const radarEnumsEn = {
     cancellation: 'Part of a live financing line cancelled.',
     idle_financing: 'An effective line, a year or more old, with less than 5% disbursed.',
     team_lead_change: 'The Bank’s task team leader named in the reports changed.',
-    inspection_panel: 'A request to the World Bank Inspection Panel that names this project.',
+    inspection_panel:
+      'A request to the World Bank Inspection Panel that names this project, or a Panel document in the Bank’s listing of its documents; the country’s other cases as context.',
   },
   radarReason: {
     not_world_bank: 'The radar covers World Bank notices only.',

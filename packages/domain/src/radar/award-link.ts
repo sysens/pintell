@@ -1,5 +1,5 @@
-import { nameKey } from '../compliance/sanctions/names.js';
 import { priceOf } from '../tenders/award-money.js';
+import { looseFirmKey } from './firm-key.js';
 import { currenciesOf, currencyCode, inUsd, type MoneyAmount } from './fx.js';
 import type { RadarAward, RadarBidder, RadarInput } from './inputs.js';
 import { referenceKey } from './notice-text.js';
@@ -165,14 +165,15 @@ const awardKeys = new WeakMap<RadarAward, string | null>();
  * What makes two award notices one award published twice: the same winners,
  * price, currency and reference (punctuation aside: `CHSW5/NMZTOY-3(G)` and
  * `CHSW5/NMZTOY-3G`). A yearly audit by the same firm at the same fee keeps
- * its own reference (`HV-CS-1/2020_ESR`, `HV-CS-1/2021_ESRAF`). Null when an
- * award has no winner or price to compare.
+ * its own reference (`HV-CS-1/2020_ESR`, `HV-CS-1/2021_ESRAF`). Winners are
+ * compared by `looseFirmKey`, so a notice re-published with "Grup" for
+ * "Group" is still the same award. Null when an award has no winner or price.
  */
 export function awardKey(award: RadarAward): string | null {
   let key = awardKeys.get(award);
   if (key === undefined) {
     const firms = winners(award)
-      .map((bidder) => nameKey(bidder.name))
+      .map((bidder) => looseFirmKey(bidder.name))
       .filter((name) => name !== '')
       .sort();
     const price = award.contractPrice ?? award.evaluatedPrice;

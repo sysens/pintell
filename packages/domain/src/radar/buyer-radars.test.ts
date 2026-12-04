@@ -154,6 +154,23 @@ describe('buyer history radars', () => {
     ]);
   });
 
+  it('drops an award published twice before it folds a Turkish firm`s spellings into one', () => {
+    const kalyon = [
+      published('K1', '2024-03-01', 'PIU/W-01', 'Kalyon Grup İnşaat Sanayi ve Ticaret A.Ş.', 4e6),
+      // The same contract published again, the winner spelt the English way.
+      published('K1b', '2024-04-01', 'PIU/W-01', 'KALYON GROUP INSAAT SANAYI VE TICARET', 4e6),
+      published('K2', '2024-05-01', 'PIU/W-02', 'KALYON INSAAT ANONIM SIRKETI', 4e6),
+      published('K3', '2024-06-01', 'PIU/W-03', 'Kalyon Group Insaat LLC', 4e6),
+    ];
+    const others = awards(2, 1, (id) => award(id, [bidder(`FIRM ${id}`)], { contractPrice: 3e6 }));
+    const result = supplierConcentration(input({ projectAwards: [...kalyon, ...others] }));
+    expect(result.checked).toMatchObject({ awards: 5, totalUsd: 18_000_000 });
+    expect(result.findings[0]).toMatchObject({
+      kind: 'supplier_concentration',
+      facts: { firm: 'Kalyon Grup İnşaat Sanayi ve Ticaret A.Ş.', wins: 3, share: 0.67 },
+    });
+  });
+
   it('never reads an award published twice as the same rise on another award', () => {
     const rise = { evaluatedPrice: 1_000_000 };
     const first = published('OP1', '2025-01-10', 'PIU/W-01', 'BUILDER', 1_300_000, rise);

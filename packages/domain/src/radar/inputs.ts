@@ -55,15 +55,25 @@ export interface RadarProject {
   readonly closingDate: string | null;
 }
 
-/** An Inspection Panel case naming the project. */
+/** A case in the Inspection Panel's register. */
 export interface PanelCase {
   readonly id: string;
   readonly title: string;
+  /** The country the Panel's case list gives (World Bank spelling); null when it gives none. */
   readonly country: string | null;
   readonly year: number | null;
   readonly stage: string | null;
   readonly url: string;
   readonly projectIds: readonly string[];
+}
+
+/** A document of the project the Bank's Documents & Reports types as an Inspection Panel one. */
+export interface PanelDocument {
+  readonly id: string;
+  readonly title: string | null;
+  readonly docType: string;
+  readonly docDate: string | null;
+  readonly url: string | null;
 }
 
 /** A cost estimate the World Bank publishes on a notice (`bid_estimate_amount`). */
@@ -113,8 +123,10 @@ export interface RadarInput {
   };
   /** Parsed ISRs, newest first; null when the project has none disclosed. */
   readonly isrReports: readonly IsrReport[] | null;
-  /** Inspection Panel cases naming the project; null when the case list has never been fetched. */
+  /** The Inspection Panel's whole case register; null when it has never been fetched. */
   readonly panelCases: readonly PanelCase[] | null;
+  /** The project's Inspection Panel documents among its Documents & Reports listing. */
+  readonly panelDocuments: readonly PanelDocument[];
   readonly estimates: ReadonlyMap<string, NoticeEstimate>;
   /**
    * The rate of an upper-case `currency` nearest `date` (the latest on or

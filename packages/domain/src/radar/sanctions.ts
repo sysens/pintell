@@ -1,4 +1,12 @@
 import { gramSimilarity, nameKey, trigrams } from '../compliance/sanctions/names.js';
+import { looseFirmKey } from './firm-key.js';
+
+/**
+ * The `source` of the World Bank's own debarment list. It names everyone
+ * barred from Bank-financed contracts, cross-debarments included, so among
+ * equally close listings its row is the one reported.
+ */
+export const WORLD_BANK_SANCTIONS = 'worldbank';
 
 /** One debarment list entry with the dates the radar needs. */
 export interface RadarSanction {
@@ -25,6 +33,8 @@ export interface RadarSanction {
 interface Spelling {
   readonly key: string;
   readonly grams: ReadonlySet<string>;
+  /** `looseFirmKey`: the same core name once generic words are set aside. */
+  readonly loose: string;
 }
 
 export interface PreparedSanction {
@@ -48,7 +58,9 @@ export const SIMILAR_NAME_SCORE = 0.9;
 
 function spelling(name: string): Spelling | null {
   const key = nameKey(name);
-  return key.length < MIN_KEY_LENGTH ? null : { key, grams: trigrams(key) };
+  return key.length < MIN_KEY_LENGTH
+    ? null
+    : { key, grams: trigrams(key), loose: looseFirmKey(name) };
 }
 
 /**
@@ -99,16 +111,21 @@ function sameCountry(participant: string | null, entry: RadarSanction): boolean 
 }
 
 /**
- * How many listings give `country` as address or nationality: context on the
- * country's record (TenderRadar's R17), never a signal. Null without a country.
+ * How many listed firms give `country` as address or nationality: context on
+ * the country's record (TenderRadar's R17), never a signal. A firm on both
+ * lists (the IDB's and the Bank's own) counts once. Null without a country.
  */
 export function listedFrom(
   entries: readonly PreparedSanction[],
   country: string | null,
 ): number | null {
-  return countryKey(country) === ''
-    ? null
-    : entries.filter(({ entry }) => sameCountry(country, entry) === true).length;
+  if (countryKey(country) === '') {
+    return null;
+  }
+  const firms = entries
+    .filter(({ entry }) => sameCountry(country, entry) === true)
+    .map(({ entry, spellings }) => spellings[0]?.key ?? entry.id);
+  return new Set(firms).size;
 }
 
 function covers(entry: RadarSanction, date: string): boolean {
@@ -140,7 +157,9 @@ export function matchParticipant(
           : own.key.length < FUZZY_KEY_LENGTH || listed.key.length < FUZZY_KEY_LENGTH
             ? 0
             : gramSimilarity(own.grams, listed.grams);
-      best = Math.max(best, score);
+      // The same core name ("Cosmos Yatırım Holding A.Ş.", "COSMOS YATIRIM A.S.") is a similar name.
+      const core = listed.loose === own.loose ? SIMILAR_NAME_SCORE : 0;
+      best = Math.max(best, score, core);
     }
     if (best < SIMILAR_NAME_SCORE) {
       continue;
@@ -158,5 +177,7 @@ export function matchParticipant(
       debarredToday,
     });
   }
-  return matches.sort((left, right) => right.score - left.score);
+  const bank = (match: ParticipantMatch): number =>
+    match.entry.source === WORLD_BANK_SANCTIONS ? 1 : 0;
+  return matches.sort((left, right) => right.score - left.score || bank(right) - bank(left));
 }

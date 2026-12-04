@@ -24,6 +24,7 @@ import {
   readEstimates,
   readFxRates,
   readPanelCases,
+  readPanelDocuments,
   readPeerShares,
   readStoredIsrs,
   usdRateFrom,
@@ -33,7 +34,12 @@ import { refreshIsrs } from './radar-isr.js';
 import { readSanctions } from './radar-sanctions.js';
 import { readAwards, readProject, readProjectNotices } from './radar-reads.js';
 import { RadarSources } from './radar-sources.js';
-import { saveEstimates, saveNoticeRadars, saveProjectRadars } from './radar-writes.js';
+import {
+  panelFetchedAt,
+  saveEstimates,
+  saveNoticeRadars,
+  saveProjectRadars,
+} from './radar-writes.js';
 
 /** Estimates move only when a notice is published: re-read weekly. */
 const ESTIMATES_EVERY_MS = 7 * 86_400_000;
@@ -115,7 +121,7 @@ export class RadarProjectHandler {
           sanctionsFetchedAt: input.sanctions.fetchedAt,
           isrDate: latestIsr?.archivedOn ?? null,
           isrSequence: latestIsr?.sequence ?? null,
-          panelFetchedAt: (await readPanelCases(this.db, projectId)).fetchedAt,
+          panelFetchedAt: (await panelFetchedAt(this.db))?.toISOString() ?? null,
         },
       },
       RADAR_RULES_VERSION,
@@ -167,10 +173,11 @@ export class RadarProjectHandler {
         ...[...estimates.values()].map((estimate) => estimate.currency.toUpperCase()),
       ]),
     ];
-    const [project, stored, panel, fx, sanctions, peers] = await Promise.all([
+    const [project, stored, panel, panelDocuments, fx, sanctions, peers] = await Promise.all([
       readProject(this.db, projectId),
       readStoredIsrs(this.db, projectId),
-      readPanelCases(this.db, projectId),
+      readPanelCases(this.db),
+      readPanelDocuments(this.db, projectId),
       readFxRates(this.db, currencies),
       this.sanctionsList(),
       this.peerShares(now),
@@ -192,6 +199,7 @@ export class RadarProjectHandler {
       sanctions,
       isrReports: reports.length === 0 ? null : reports,
       panelCases: panel.cases,
+      panelDocuments,
       estimates,
       usdRate: usdRateFrom(fx),
       peers: {

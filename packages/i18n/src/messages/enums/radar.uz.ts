@@ -87,7 +87,8 @@ export const radarEnumsUz = {
     idle_financing:
       'Kuchga kirganiga bir yil va undan koʻp boʻlgan, 5% dan kam oʻzlashtirilgan liniya.',
     team_lead_change: 'Hisobotlarda koʻrsatilgan Bank guruh rahbari almashgan.',
-    inspection_panel: 'Jahon banki Tekshiruv paneliga shu loyiha nomi bilan murojaat.',
+    inspection_panel:
+      'Jahon banki Tekshiruv paneliga shu loyiha nomi bilan murojaat yoki Bank roʻyxatidagi loyiha hujjatlari orasida Panel hujjati; mamlakatdagi boshqa ishlar kontekst sifatida.',
   },
   radarReason: {
     not_world_bank: 'Radar faqat Jahon banki eʼlonlarini qamraydi.',

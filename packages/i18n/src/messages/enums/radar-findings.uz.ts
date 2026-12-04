@@ -77,6 +77,11 @@ export const radarFindingEnumsUz = {
       '{loan}: oʻzlashtirilgan {percent} (jami {revised}, loyiha moliyasining {share}). Kuchga kirgan: {effective}.',
     team_lead_change:
       'Guruh rahbari almashgan: {previous} ({previousIsr} hisoboti) → {current} ({currentIsr} hisoboti).',
-    inspection_panel_case: 'Ish: “{case}” ({year}), bosqich: {stage}.',
+    inspection_panel_case:
+      'Ish: “{case}” ({year}), bosqich: {stage}.{matchedBy, select, name { Loyiha nomi boʻyicha topildi ({country}): aynan shu loyiha ekanini tekshiring.} other {}}',
+    inspection_panel_document:
+      'Bank bu loyiha hujjatlari orasida “{docType}” hujjatini koʻrsatadi ({date}): {title}.',
+    inspection_panel_country:
+      '{country} boʻyicha Tekshiruv panelida yana {cases, plural, other {# ta ish}} bor, hech biri bu loyihani nomlamaydi; eng soʻnggisi: “{latest}” ({latestYear}). Bu kontekst, xavf emas.',
   },
 } satisfies LocaleMessages<typeof radarFindingEnumsEn>;

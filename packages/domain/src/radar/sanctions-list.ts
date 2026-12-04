@@ -36,6 +36,8 @@ export function listFreshness(confirmedAt: string | null, today: string): ListFr
 
 /** A stored list row as far as telling copies of one listing apart needs. */
 export interface ListingRow {
+  /** The list it came from (`idb`, `worldbank`): each list is refreshed, and ages, on its own. */
+  readonly source: string;
   readonly nameKey: string;
   readonly sanctionedBy: string | null;
   readonly from: string | null;
@@ -64,23 +66,27 @@ export function newestPerListing<Row extends ListingRow>(rows: readonly Row[]): 
 
 /**
  * When the list was last confirmed current. Pintell's own weekly fetch stamps
- * every row; in the mirror's write mode the feed re-reads the IDB list every
- * six hours and sends only rows that changed, so an unchanged list keeps its
- * old stamps while the feed the mirror last read to its end is current. The
- * later of the two is the list's age, and a mirror that stopped lets it go
- * stale as it should. No rows, no list.
+ * every row; in the mirror's write mode the feed re-reads each list every six
+ * hours and sends only rows that changed, so an unchanged list keeps its old
+ * stamps while the feed the mirror last read to its end is current. A list's
+ * age is the later of the two; with several lists (the IDB's and the World
+ * Bank's own), each is dated by its own rows and the oldest dates them all,
+ * so a fresh list never hides one whose refresh stopped. A mirror that stopped
+ * lets them go stale as it should. No rows, no list.
  */
 export function listConfirmedAt(
-  rows: readonly Pick<ListingRow, 'fetchedAt'>[],
+  rows: readonly Pick<ListingRow, 'source' | 'fetchedAt'>[],
   mirror: { readonly cursorMode: string | null; readonly caughtUpAt: Date | null } | null,
 ): Date | null {
-  const newestRow = rows.reduce<Date | null>(
-    (latest, row) => (latest === null || row.fetchedAt > latest ? row.fetchedAt : latest),
-    null,
-  );
-  if (newestRow === null) {
-    return null;
+  const newest = new Map<string, Date>();
+  for (const row of rows) {
+    const held = newest.get(row.source);
+    if (held === undefined || row.fetchedAt > held) {
+      newest.set(row.source, row.fetchedAt);
+    }
   }
   const fed = mirror?.cursorMode === 'write' ? mirror.caughtUpAt : null;
-  return fed !== null && fed > newestRow ? fed : newestRow;
+  return [...newest.values()]
+    .map((at) => (fed !== null && fed > at ? fed : at))
+    .reduce<Date | null>((oldest, at) => (oldest === null || at < oldest ? at : oldest), null);
 }

@@ -15,7 +15,8 @@ export const sanctionsEntries = pgTable(
   'sanctions_entries',
   {
     id: uuid().primaryKey().defaultRandom(),
-    // The list it came from: `idb` (IDB open data, CC BY 4.0, cross-debarment included).
+    // The list it came from: `idb` (IDB open data, CC BY 4.0, cross-debarment included) or
+    // `worldbank` (the Bank's own list, its short debarments included).
     source: text().notNull(),
     name: text().notNull(),
     nameKey: text().notNull(),

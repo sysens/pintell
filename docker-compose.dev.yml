@@ -1,12 +1,15 @@
 # Local infrastructure only. The apps run on the host with `bun run dev`.
 # PostgreSQL and Redis publish on 5433 and 6380 so they never collide with a
 # locally installed PostgreSQL or Redis (Memurai) on the default ports.
+# The long-running services restart with Docker: after a reboot they come up
+# without `docker compose up`.
 name: pintell-dev
 
 services:
   postgres:
     # The image docker-compose.prod.yml and CI pin, so local SQL runs on the same pgvector.
     image: pgvector/pgvector:0.8.7-pg17-bookworm
+    restart: unless-stopped
     environment:
       POSTGRES_USER: pintell
       POSTGRES_PASSWORD: pintell
@@ -44,6 +47,7 @@ services:
   minio:
     image: bitnamilegacy/minio:2025.5.24
     command: ['minio', 'server', '/bitnami/minio/data', '--console-address', ':9001']
+    restart: unless-stopped
     environment:
       MINIO_ROOT_USER: pintell
       MINIO_ROOT_PASSWORD: pintell-dev-secret
@@ -76,6 +80,7 @@ services:
     # Same version and authentication mode as docker-compose.prod.yml.
     image: permify/permify:v1.7.6
     command: [serve]
+    restart: unless-stopped
     environment:
       PERMIFY_DATABASE_ENGINE: postgres
       PERMIFY_DATABASE_URI: postgres://pintell:pintell@postgres:5432/permify?sslmode=disable

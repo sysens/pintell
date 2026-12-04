@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { positionProfileShape } from '../../compliance/requirement.js';
+import { positionProfileSchema, positionProfileShape } from '../../compliance/requirement.js';
 import { groundingSchema } from '../../enums/compliance.js';
 import { scanCheckSchema, textSourceSchema } from '../../enums/documents.js';
 import { positionAssessmentSchema } from '../../enums/opportunity.js';
@@ -96,6 +96,52 @@ export const storedSearchPositionSchema = z.object({
 export type StoredSearchPosition = z.infer<typeof storedSearchPositionSchema>;
 
 /**
+ * What a member may correct of what the reading found about a position, and
+ * confirms: the figures and the words a profile is held against. Every field,
+ * null where the document states nothing.
+ */
+export const positionRequirementsSchema = positionProfileSchema.pick({
+  generalExperienceYears: true,
+  specificExperienceYears: true,
+  specificExperience: true,
+  similarAssignments: true,
+  similarAssignmentYears: true,
+  education: true,
+  languageRequirements: true,
+});
+export type PositionRequirements = z.infer<typeof positionRequirementsSchema>;
+
+/** `PUT /v1/organization/expert-searches/:id/positions/:positionId/requirements` */
+export const confirmPositionRequirementsBodySchema = positionRequirementsSchema.strict();
+export type ConfirmPositionRequirementsBody = z.infer<typeof confirmPositionRequirementsBodySchema>;
+
+/**
+ * A confirmation as a search keeps it (`expert_searches.confirmations`), by
+ * position id. `title` is the position's as confirmed: a confirmation whose
+ * title no longer matches the position at that place is not applied.
+ */
+export const storedPositionConfirmationSchema = z.object({
+  title: z.string(),
+  requirements: positionRequirementsSchema,
+  /** The member's user id; null once that account is gone. */
+  confirmedBy: z.string().nullable(),
+  confirmedAt: isoDateTimeSchema,
+});
+export type StoredPositionConfirmation = z.infer<typeof storedPositionConfirmationSchema>;
+
+/** A confirmation as a position shows it. */
+export const positionConfirmationSchema = z.object({
+  confirmedAt: isoDateTimeSchema,
+  /** The member who confirmed, by name; null when the name is unknown. */
+  confirmedBy: z.string().nullable(),
+  /** The requirements differ from what the reading found. */
+  edited: z.boolean(),
+  /** What the reading found, before any correction. */
+  asRead: positionRequirementsSchema,
+});
+export type PositionConfirmation = z.infer<typeof positionConfirmationSchema>;
+
+/**
  * What a position asks that a profile can be held against: the seat it is
  * filled from, the role its title names (`title`), years in that specialty
  * (`specific`) and assignments held in it (`similar`), years of work overall
@@ -176,6 +222,12 @@ export const expertSearchPositionSchema = z.object({
    * text layer of its own, where the quote is the file's.
    */
   scanCheck: scanCheckSchema.nullable().default(null),
+  /**
+   * Whether a member confirmed what the position asks, and whether they
+   * corrected it. The position's fields, its matches and any evidence check
+   * already follow the confirmed requirements. Null until confirmed.
+   */
+  confirmation: positionConfirmationSchema.nullable().default(null),
 });
 export type ExpertSearchPosition = z.infer<typeof expertSearchPositionSchema>;
 

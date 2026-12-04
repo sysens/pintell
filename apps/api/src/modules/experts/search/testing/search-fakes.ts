@@ -43,6 +43,7 @@ export function record(overrides: Partial<SearchRecord> = {}): SearchRecord {
     readAt: new Date('2026-11-14T10:05:00.000Z'),
     failureCode: null,
     positions: [],
+    confirmations: {},
     createdAt: new Date('2026-11-14T10:00:00.000Z'),
     ...overrides,
   };

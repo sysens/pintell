@@ -169,6 +169,29 @@ export const expertSearchUz = {
       },
       years: '{count, plural, other {# yil}}',
     },
+    confirm: {
+      notConfirmed:
+        'Hali tasdiqlanmagan. Oʻqilganini hujjat bilan solishtiring, kerak boʻlsa tuzating va tasdiqlang: quyidagi ekspertlar shundan keyin tasdiqlangan talablar bilan solishtiriladi.',
+      confirmedBy: '{date} kuni {name} tasdiqlagan.',
+      confirmedOn: '{date} kuni tasdiqlangan.',
+      edited: 'Qoʻlda tuzatilgan: ekspertlar tuzatilgan talablar bilan solishtiriladi.',
+      confirm: 'Tasdiqlash',
+      correct: 'Tuzatish',
+      save: 'Saqlash va tasdiqlash',
+      cancel: 'Bekor qilish',
+      hint: 'Hujjat hech narsa demagan maydonni boʻsh qoldiring.',
+      invalid:
+        'Raqamlarni tekshiring: yillar 1 dan 60 gacha butun son, oʻxshash topshiriqlar 1 dan 100 gacha.',
+      field: {
+        generalExperienceYears: 'Umumiy tajriba, yil',
+        specificExperienceYears: 'Mutaxassislikdagi tajriba, yil',
+        similarAssignments: 'Oʻxshash topshiriqlar',
+        similarAssignmentYears: 'Har biri kamida, yil',
+        specificExperience: 'Maxsus tajriba',
+        education: 'Maʼlumoti',
+        languageRequirements: 'Tillar va mintaqa',
+      },
+    },
     export: {
       button: 'Excel faylini yuklab olish',
       failed: 'Fayl tayyorlanmadi. Qayta urinib koʻring.',

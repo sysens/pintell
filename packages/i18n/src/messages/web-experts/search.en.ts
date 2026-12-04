@@ -170,6 +170,29 @@ export const expertSearchEn = {
       },
       years: '{count, plural, one {# year} other {# years}}',
     },
+    confirm: {
+      notConfirmed:
+        'Not confirmed yet. Check what was read against the document, correct it if needed, and confirm: the experts below are then held against what you confirmed.',
+      confirmedBy: 'Confirmed {date} by {name}.',
+      confirmedOn: 'Confirmed {date}.',
+      edited: 'Corrected by hand: the experts are held against the corrected requirements.',
+      confirm: 'Confirm',
+      correct: 'Correct',
+      save: 'Save and confirm',
+      cancel: 'Cancel',
+      hint: 'Leave a field empty where the document states nothing.',
+      invalid:
+        'Check the figures: years from 1 to 60 in whole numbers, similar assignments from 1 to 100.',
+      field: {
+        generalExperienceYears: 'Years in total',
+        specificExperienceYears: 'Years in the specific field',
+        similarAssignments: 'Similar assignments',
+        similarAssignmentYears: 'Each at least, years',
+        specificExperience: 'Specific experience',
+        education: 'Education',
+        languageRequirements: 'Languages and region',
+      },
+    },
     export: {
       button: 'Download as Excel',
       failed: 'The file could not be made. Try again.',

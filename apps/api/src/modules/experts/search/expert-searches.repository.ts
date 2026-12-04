@@ -3,6 +3,7 @@ import type {
   DocumentFormat,
   DocumentStatus,
   ErrorCode,
+  StoredPositionConfirmation,
   StoredSearchPosition,
   TextSource,
 } from '@pintell/contracts';
@@ -14,6 +15,7 @@ import {
   experts,
   expertSearches,
   expertTypeLinks,
+  users,
 } from '@pintell/db/schema';
 import { and, desc, eq, inArray, or, type SQL, sql } from 'drizzle-orm';
 
@@ -51,6 +53,8 @@ export interface SearchRecord {
   readonly readAt: Date | null;
   readonly failureCode: ErrorCode | null;
   readonly positions: readonly StoredSearchPosition[];
+  /** What members confirmed of each position, by position id. */
+  readonly confirmations: Readonly<Record<string, StoredPositionConfirmation>>;
   readonly createdAt: Date;
 }
 
@@ -77,6 +81,7 @@ const RECORD = {
   readAt: expertSearches.readAt,
   failureCode: expertSearches.failureCode,
   positions: expertSearches.positions,
+  confirmations: expertSearches.confirmations,
   createdAt: expertSearches.createdAt,
 };
 
@@ -135,6 +140,45 @@ export class ExpertSearchesRepository {
       .where(eq(expertSearches.organizationId, organizationId))
       .orderBy(desc(expertSearches.createdAt), desc(expertSearches.id))
       .limit(limit);
+  }
+
+  /**
+   * Keeps what a member confirmed of one position, beside the others'. One
+   * statement, so two members confirming two positions at once both stand.
+   */
+  async confirm(
+    searchId: string,
+    organizationId: string,
+    positionId: string,
+    confirmation: StoredPositionConfirmation,
+  ): Promise<void> {
+    await this.database.db
+      .update(expertSearches)
+      .set({
+        confirmations: sql`${expertSearches.confirmations} || jsonb_build_object(${positionId}::text, ${JSON.stringify(confirmation)}::jsonb)`,
+      })
+      .where(
+        and(eq(expertSearches.id, searchId), eq(expertSearches.organizationId, organizationId)),
+      );
+  }
+
+  /** The names of `userIds` that have one. */
+  async userNames(userIds: readonly string[]): Promise<Map<string, string>> {
+    if (userIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.database.db
+      .select({ id: users.id, fullName: users.fullName, email: users.email })
+      .from(users)
+      .where(inArray(users.id, [...userIds]));
+    return new Map(
+      rows.flatMap((row) => {
+        const name = [row.fullName, row.email]
+          .map((value) => value?.trim() ?? '')
+          .find((value) => value !== '');
+        return name === undefined ? [] : [[row.id, name] as const];
+      }),
+    );
   }
 
   /** The active directory seats among `slugs`. */

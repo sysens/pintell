@@ -58,6 +58,7 @@ const DETAIL: ExpertSearchDetail = {
       },
       matches: [],
       candidates: 137,
+      confirmation: null,
       evidenceCheck: { state: 'idle', failureCode: null },
       scanCheck: null,
     },
@@ -106,6 +107,36 @@ describe('organization expert searches', () => {
         'https://api.pintell.test/v1/organization/expert-searches/es_1/positions/p3/evidence',
       ],
     ]);
+  });
+
+  it('confirms what one position asks', async () => {
+    const requirements = {
+      generalExperienceYears: 20,
+      specificExperienceYears: null,
+      specificExperience: null,
+      similarAssignments: null,
+      similarAssignmentYears: null,
+      education: null,
+      languageRequirements: null,
+    };
+    const answer = {
+      confirmedAt: '2026-12-04T09:00:00.000Z',
+      confirmedBy: 'Aziza Karimova',
+      edited: true,
+      asRead: { ...requirements, generalExperienceYears: 15 },
+    };
+    const { fetch, requests } = recordingFetch(() => jsonResponse(answer));
+    const client = createApiClient({ baseUrl: 'https://api.pintell.test', fetch });
+    expect(
+      await client.organization.expertSearches.confirmRequirements('es_1', 'p1', requirements),
+    ).toEqual(answer);
+    expect(requests.map((request) => [request.method, request.url])).toEqual([
+      [
+        'PUT',
+        'https://api.pintell.test/v1/organization/expert-searches/es_1/positions/p1/requirements',
+      ],
+    ]);
+    expect(requests[0]?.body).toContain('"generalExperienceYears":20');
   });
 
   it('lists the searches of the organization', async () => {

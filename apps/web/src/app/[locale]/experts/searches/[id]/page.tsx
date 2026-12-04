@@ -119,6 +119,8 @@ export default async function ExpertSearchPage({ params }: Props) {
           </Link>
           <PageHeader
             title={search.title}
+            // A file name is often one long word ("RFP-Supervision-C24_ver_02.02.2026"): let it wrap.
+            titleClassName="[overflow-wrap:anywhere]"
             description={
               search.state === 'ready'
                 ? t('result.summary', { count: search.positionsFound })

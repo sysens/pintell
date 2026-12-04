@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import type { RelationshipTuple } from '@pintell/authz';
-import type { DocumentStatus } from '@pintell/contracts';
+import type { DocumentStatus, StoredPositionConfirmation } from '@pintell/contracts';
 import type { Executor } from '@pintell/db';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
@@ -71,6 +71,8 @@ export async function setUp(
   const audits: AuditEntry[] = [];
   const jobs: { name: string; input: object }[] = [];
   const presigned: UploadRequest[] = [];
+  /** What members confirmed, by position id, on top of what the stored search holds. */
+  const confirmed: Record<string, StoredPositionConfirmation> = {};
   const pooled = [
     card({ fullName: 'Zoe Leader', briefInfo: 'Team Leader', experienceYears: 20 }),
     card({ fullName: 'Adam Other', briefInfo: 'Site Engineer' }),
@@ -100,7 +102,21 @@ export async function setUp(
             Promise.resolve(
               stored?.id !== searchId || organizationId !== ORG
                 ? null
-                : { ...stored, status: status.get(stored.documentId) ?? stored.status },
+                : {
+                    ...stored,
+                    status: status.get(stored.documentId) ?? stored.status,
+                    confirmations: { ...stored.confirmations, ...confirmed },
+                  },
+            ),
+          confirm: (
+            _searchId: string,
+            _organizationId: string,
+            positionId: string,
+            confirmation: StoredPositionConfirmation,
+          ) => Promise.resolve(void (confirmed[positionId] = confirmation)),
+          userNames: (ids: readonly string[]) =>
+            Promise.resolve(
+              new Map(ids.includes('user_1') ? [['user_1', 'Aziza Karimova'] as const] : []),
             ),
           list: () => Promise.resolve(stored === null ? [] : [stored]),
           seats: (slugs: readonly string[]) =>
@@ -206,5 +222,6 @@ export async function setUp(
     jobs,
     presigned,
     conditions,
+    confirmed,
   };
 }

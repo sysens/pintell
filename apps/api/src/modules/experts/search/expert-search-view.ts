@@ -234,6 +234,7 @@ export function matchPosition(
     ...positionProfileOf(position),
     evidenceQuote: position.evidenceQuote,
     scanCheck: position.scanCheck ?? null,
+    confirmation: null,
   };
   if (pool === undefined) {
     return { ...shown, seat: null, candidates: 0, ...withEvidence(position, [], options.checks) };

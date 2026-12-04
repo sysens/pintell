@@ -3,12 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { type Authz, uploadedDocumentTuples } from '@pintell/authz';
 import type {
+  ConfirmPositionRequirementsBody,
   CreateExpertSearchBody,
   ExpertSearch,
   ExpertSearchDetail,
   ExpertSearchList,
   ExpertSearchTicket,
   Locale,
+  PositionConfirmation,
 } from '@pintell/contracts';
 import type { ObjectStore } from '@pintell/documents/storage';
 import { seatForPosition } from '@pintell/domain/matching';
@@ -28,6 +30,7 @@ import { isUuid, organizationOf } from '../../member/active-organization.js';
 import { ExpertEvidenceRepository } from './expert-evidence.repository.js';
 import { matchPosition, searchText, shownPositions, toSearch } from './expert-search-view.js';
 import { ExpertSearchesRepository, type SearchRecord } from './expert-searches.repository.js';
+import { applyConfirmation, confirmersOf, shownConfirmation } from './position-confirmations.js';
 import { SeatPools } from './seat-pools.js';
 
 /** Presigned PUTs live ten minutes, as a tender's uploads do. */
@@ -183,12 +186,17 @@ export class ExpertSearchesService {
     if (summary.state !== 'ready') {
       return { ...summary, ...searchText(record), positions: [], withheld: 0 };
     }
-    const { positions, withheld } = shownPositions(record.positions, record.textSource);
+    const shown = shownPositions(record.positions, record.textSource);
+    const confirmed = shown.positions.map((position) => ({
+      read: position,
+      confirmed: applyConfirmation(position, record.confirmations[position.id]),
+    }));
+    const positions = confirmed.map(({ read, confirmed: entry }) => entry?.position ?? read);
     const seated = positions.map((position) => ({
       position,
       seat: seatForPosition(position.title),
     }));
-    const [pools, checks] = await Promise.all([
+    const [pools, checks, names] = await Promise.all([
       this.pools.load(
         seated.flatMap(({ seat }) => (seat === null ? [] : [seat])),
         locale,
@@ -197,17 +205,69 @@ export class ExpertSearchesService {
         searchId,
         positions.map((position) => position.id),
       ),
+      this.searches.userNames(confirmersOf(confirmed.map((entry) => entry.confirmed))),
     ]);
     return {
       ...summary,
-      positions: seated.map(({ position, seat }) =>
-        matchPosition(position, seat === null ? undefined : pools.get(seat), {
+      positions: seated.map(({ position, seat }, index) => ({
+        ...matchPosition(position, seat === null ? undefined : pools.get(seat), {
           checks: checks.get(position.id),
         }),
-      ),
-      withheld,
+        confirmation: shownConfirmation(confirmed[index]?.confirmed ?? null, names),
+      })),
+      withheld: shown.withheld,
       ...searchText(record),
     };
+  }
+
+  /**
+   * Keeps what a member confirmed a position asks, corrected or as read. The
+   * search then matches and checks evidence against it.
+   */
+  async confirm(
+    actor: UploadActor,
+    searchId: string,
+    positionId: string,
+    body: ConfirmPositionRequirementsBody,
+    now: Date = new Date(),
+  ): Promise<PositionConfirmation> {
+    const organizationId = organizationOf(actor.principal);
+    const record = await this.owned(actor.principal, searchId);
+    const position =
+      toSearch(record).state === 'ready'
+        ? shownPositions(record.positions, record.textSource).positions.find(
+            (entry) => entry.id === positionId,
+          )
+        : undefined;
+    if (position === undefined) {
+      throw notFound('Expert search position not found.');
+    }
+    const stored = {
+      title: position.title,
+      requirements: body,
+      confirmedBy: actor.principal.userId,
+      confirmedAt: now.toISOString(),
+    };
+    const applied = applyConfirmation(position, stored);
+    await this.searches.confirm(record.id, organizationId, positionId, stored);
+    await this.audit.record({
+      action: 'expert_search.confirm_requirements',
+      targetType: 'expert_search',
+      targetId: record.id,
+      actorUserId: actor.principal.userId,
+      organizationId,
+      metadata: { positionId, edited: applied?.confirmation.edited ?? false },
+      client: actor.client,
+    });
+    const names = await this.searches.userNames([actor.principal.userId]);
+    return (
+      shownConfirmation(applied, names) ?? {
+        confirmedAt: stored.confirmedAt,
+        confirmedBy: null,
+        edited: false,
+        asRead: body,
+      }
+    );
   }
 
   /** The caller's organization's search, or 404 — another organization's does not exist. */

@@ -89,6 +89,8 @@ export const PRODUCT_ROUTES = {
       `${API_PREFIX}/organization/expert-searches/${pathSegment(id)}/complete`,
     expertSearchEvidence: (id: string, positionId: string): string =>
       `${API_PREFIX}/organization/expert-searches/${pathSegment(id)}/positions/${pathSegment(positionId)}/evidence`,
+    expertSearchRequirements: (id: string, positionId: string): string =>
+      `${API_PREFIX}/organization/expert-searches/${pathSegment(id)}/positions/${pathSegment(positionId)}/requirements`,
     screening: `${API_PREFIX}/organization/screening`,
     partnerDetail: (id: string): string => `${API_PREFIX}/organization/partners/${pathSegment(id)}`,
   },

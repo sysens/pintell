@@ -195,3 +195,90 @@ describe('GET /v1/organization/expert-searches', () => {
     });
   });
 });
+
+describe('PUT /v1/organization/expert-searches/:id/positions/:positionId/requirements', () => {
+  const asRead = {
+    generalExperienceYears: 15,
+    specificExperienceYears: null,
+    specificExperience: null,
+    similarAssignments: null,
+    similarAssignmentYears: null,
+    education: null,
+    languageRequirements: null,
+  };
+  const leader = () =>
+    record({ positions: [part({ title: 'Team Leader', isKeyExpert: true, ...asRead })] });
+
+  it('matches against what a member corrected, and says who confirmed it and what was read', async () => {
+    const { service, audits } = await setUp(leader());
+    const confirmation = await service.confirm(
+      actor,
+      SEARCH_ID,
+      'p1',
+      { ...asRead, generalExperienceYears: 25 },
+      new Date('2026-12-04T09:00:00.000Z'),
+    );
+    expect(confirmation).toEqual({
+      confirmedAt: '2026-12-04T09:00:00.000Z',
+      confirmedBy: 'Aziza Karimova',
+      edited: true,
+      asRead,
+    });
+    expect(audits).toContainEqual(
+      expect.objectContaining({
+        action: 'expert_search.confirm_requirements',
+        metadata: { positionId: 'p1', edited: true },
+      }),
+    );
+    const detail = await service.detail(principal, SEARCH_ID, 'en');
+    expect(expertSearchDetailSchema.parse(detail)).toEqual(detail);
+    const [position] = detail.positions;
+    expect(position).toMatchObject({ generalExperienceYears: 25, confirmation });
+    // Zoe Leader's twenty years met the fifteen read; they fall short of the twenty-five confirmed.
+    expect(
+      position?.matches
+        .find((match) => match.expert.fullName === 'Zoe Leader')
+        ?.factors.find((factor) => factor.factor === 'experience')?.outcome,
+    ).not.toBe('met');
+  });
+
+  it('keeps a confirmation of what was read as not edited', async () => {
+    const { service } = await setUp(leader());
+    expect(await service.confirm(actor, SEARCH_ID, 'p1', asRead)).toMatchObject({
+      confirmedBy: 'Aziza Karimova',
+      edited: false,
+    });
+    const detail = await service.detail(principal, SEARCH_ID, 'en');
+    expect(detail.positions[0]?.confirmation).toMatchObject({ edited: false });
+  });
+
+  it('does not apply a confirmation made for another position at that place', async () => {
+    const { service } = await setUp(
+      record({
+        positions: [part({ title: 'Deputy Team Leader', ...asRead })],
+        confirmations: {
+          p1: {
+            title: 'Team Leader',
+            requirements: { ...asRead, generalExperienceYears: 30 },
+            confirmedBy: 'user_1',
+            confirmedAt: '2026-12-01T00:00:00.000Z',
+          },
+        },
+      }),
+    );
+    const detail = await service.detail(principal, SEARCH_ID, 'en');
+    expect(detail.positions[0]).toMatchObject({ generalExperienceYears: 15, confirmation: null });
+  });
+
+  it('answers 404 for a position the search does not show, or another organization', async () => {
+    const { service, confirmed } = await setUp(leader());
+    await expect(service.confirm(actor, SEARCH_ID, 'p9', asRead)).rejects.toMatchObject({
+      status: 404,
+    });
+    const stranger = { ...actor, principal: { ...principal, organizationId: 'org_other' } };
+    await expect(service.confirm(stranger, SEARCH_ID, 'p1', asRead)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(confirmed).toEqual({});
+  });
+});

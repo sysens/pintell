@@ -11,12 +11,16 @@ import {
   type ExpertSearchDetail,
   type ExpertSearchList,
   type ExpertSearchTicket,
+  type PositionConfirmation,
+  positionConfirmationSchema,
+  type confirmPositionRequirementsBodySchema,
 } from '@pintell/contracts';
 
 import type { CallOptions, Transport } from '../transport.js';
 import type { BodyOf } from '../types.js';
 
 export type CreateExpertSearchInput = BodyOf<typeof createExpertSearchBodySchema>;
+export type ConfirmPositionRequirementsInput = BodyOf<typeof confirmPositionRequirementsBodySchema>;
 
 /**
  * The organization's expert searches: a tender document it holds (an REOI, a
@@ -81,6 +85,25 @@ export function expertSearchesApi(t: Transport) {
           signal: options?.signal,
         },
         evidenceRequestResponseSchema,
+      ),
+    /**
+     * Confirms what one position asks, as read or corrected; `get` then shows
+     * the position, its experts and their evidence against what was confirmed.
+     */
+    confirmRequirements: (
+      searchId: string,
+      positionId: string,
+      body: ConfirmPositionRequirementsInput,
+      options?: CallOptions,
+    ): Promise<PositionConfirmation> =>
+      t.json(
+        {
+          method: 'PUT',
+          path: API_ROUTES.organization.expertSearchRequirements(searchId, positionId),
+          body,
+          signal: options?.signal,
+        },
+        positionConfirmationSchema,
       ),
   };
 }

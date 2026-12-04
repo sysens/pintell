@@ -5,10 +5,13 @@ import {
   HttpCode,
   Param,
   Post,
+  Put,
   Req,
   SerializeOptions,
 } from '@nestjs/common';
 import {
+  type ConfirmPositionRequirementsBody,
+  confirmPositionRequirementsBodySchema,
   type CreateExpertSearchBody,
   createExpertSearchBodySchema,
   type EvidenceRequestResponse,
@@ -23,6 +26,8 @@ import {
   expertSearchTicketSchema,
   idSchema,
   type Locale,
+  type PositionConfirmation,
+  positionConfirmationSchema,
   searchPositionIdSchema,
 } from '@pintell/contracts';
 import type { FastifyRequest } from 'fastify';
@@ -90,6 +95,23 @@ export class ExpertSearchesController {
     @Req() request: FastifyRequest,
   ): Promise<ExpertSearch> {
     return this.searches.complete(actorOf(principal, request), id);
+  }
+
+  /**
+   * Confirms what one position asks, as read or corrected; the search then
+   * matches its experts, and checks their evidence, against it.
+   */
+  @Put(':id/positions/:positionId/requirements')
+  @RateLimit('uploads')
+  @SerializeOptions({ schema: positionConfirmationSchema })
+  confirmRequirements(
+    @Param('id', { schema: idSchema }) id: string,
+    @Param('positionId', { schema: searchPositionIdSchema }) positionId: string,
+    @Body({ schema: confirmPositionRequirementsBodySchema }) body: ConfirmPositionRequirementsBody,
+    @CurrentPrincipal() principal: Principal,
+    @Req() request: FastifyRequest,
+  ): Promise<PositionConfirmation> {
+    return this.searches.confirm(actorOf(principal, request), id, positionId, body);
   }
 
   /** Asks for the candidates shown under one position to be checked against its requirements. */

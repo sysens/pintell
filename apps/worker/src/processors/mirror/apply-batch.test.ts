@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { applyBatch } from './apply-batch.js';
 import {
   documentChange,
+  documentState,
   NOTICE_ID,
   noticeChange,
   noticeDocument,
@@ -59,6 +60,24 @@ describe('applyBatch', () => {
     expect(again.updated).toEqual([]);
     expect(again.readableDocuments).toEqual([]);
     expect({ ...store.data, inherited: [] }).toEqual({ ...before, inherited: [] });
+  });
+
+  it('drops NUL bytes from the text and its spans, which Postgres text cannot store', async () => {
+    const store = new MemoryMirrorStore();
+    const base = documentState();
+    const nul = (value: string) => value.replace(' ', '\u0000 ');
+    const text =
+      base.text === null
+        ? null
+        : {
+            ...base.text,
+            text: nul(base.text.text),
+            spans: base.text.spans.map((span) => ({ ...span, text: nul(span.text) })),
+          };
+    await apply(store, [noticeChange(), documentChange({ text })]);
+    const stored = store.data.texts.get(TOR_ID);
+    expect(stored?.text).toBe('Hello world');
+    expect(stored?.spans.map((span) => span.text)).toEqual(['Hello world']);
   });
 
   it('keeps Pintell ids: a document Pintell harvested is mapped, not duplicated', async () => {

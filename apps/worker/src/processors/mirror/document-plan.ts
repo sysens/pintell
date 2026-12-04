@@ -100,7 +100,16 @@ export function textWrite(state: DocumentState): DocumentTextWrite | null {
   if (state.text === null || state.text.text === '') {
     return null;
   }
-  return { text: state.text.text, truncated: state.text.truncated, spans: state.text.spans };
+  return {
+    text: withoutNul(state.text.text),
+    truncated: state.text.truncated,
+    spans: state.text.spans.map((span) => ({ ...span, text: withoutNul(span.text) })),
+  };
+}
+
+/** Postgres text cannot hold NUL: one in a feed span failed every pull (2026-12-03). */
+function withoutNul(value: string): string {
+  return value.replaceAll('\u0000', '');
 }
 
 /**

@@ -165,17 +165,44 @@ export function sameAssignment(
     return true;
   }
   const { similarity, shared } = overlap(left.words, right.words);
+  const days = daysBetween(from, to) ?? Infinity;
+  const alike = (least: number) =>
+    left.numbers === right.numbers && similarity >= least && days <= TITLE_ONLY_DAYS;
   if (left.base.length >= 4 && right.base.length >= 4) {
     // The method changed ("KSP-QCBS-02-2" then "KSP-CQS-02/2") or the year did ("…/01-2024" then
     // "…/01-2025"). Short titles share a word by chance ("Supply of vehicles", "Supply of office
     // furniture"): three at least.
     return (
-      left.undated === right.undated &&
-      left.years === right.years &&
-      similarity >= 0.35 &&
-      shared >= 3
+      (left.undated === right.undated &&
+        left.years === right.years &&
+        similarity >= 0.35 &&
+        shared >= 3) ||
+      // The buyer numbered the new round on: "…-G-002" then "…-G-002/1" (a typo in the long title
+      // aside), or "…/AF-2026-3" then "-4" under the very same title. TenderRadar's R4 found both
+      // (2026); "AMP/C1/RFB/43" farm and "/54" small machinery stay two packages.
+      (shared >= 6 &&
+        ((renumbered(left.key, right.key) === 'appended' && alike(0.85)) ||
+          (renumbered(left.key, right.key) === 'next' && alike(0.92))))
     );
   }
-  const days = daysBetween(from, to) ?? Infinity;
-  return left.numbers === right.numbers && similarity >= 0.92 && days <= TITLE_ONLY_DAYS;
+  return alike(0.92);
+}
+
+/** How `later` numbers on from `earlier`: a number added, or the last one moved up by one. */
+function renumbered(earlier: string, later: string): 'appended' | 'next' | null {
+  const [from, to] = [earlier.split('-'), later.split('-')];
+  const last = to.at(-1) ?? '';
+  if (!/^\d+$/.test(last)) {
+    return null;
+  }
+  if (to.length === from.length + 1 && from.every((token, index) => token === to[index])) {
+    return 'appended';
+  }
+  const previous = from.at(-1) ?? '';
+  return to.length === from.length &&
+    /^\d+$/.test(previous) &&
+    Number(last) === Number(previous) + 1 &&
+    from.slice(0, -1).every((token, index) => token === to[index])
+    ? 'next'
+    : null;
 }

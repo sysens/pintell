@@ -20,7 +20,11 @@ export const radarFindingEnumsEn = {
       'The time differs: the notice text gives {text}; the Bank’s field gives {field}.',
     reference_differs: 'The notice text prints {text}; the Bank’s reference field is {field}.',
     contact_email_differs: 'The notice text gives {text}; the Bank’s contact field gives {field}.',
+    deadline_time_not_stated:
+      'The Bank’s field gives {field}; the notice text gives {text} with no time.',
     webmail_contact: '{email} is a free webmail address, not the agency’s own domain.',
+    webmail_contact_buyer:
+      'Other notices of this buyer gave a free webmail address: {emails} (notices: {notices}, latest {latest}). Confirm the address with the agency, and send nothing to one this notice does not give.',
     amended_in_place: 'The text says “{marker}”. Deadline in the text: {deadline}.',
     retender_method_change:
       'Advertised {rounds} times ({first} to {last}) with methods {methods}: competition was reduced on the way.',
@@ -30,8 +34,12 @@ export const radarFindingEnumsEn = {
     criteria_country_experience: 'Asks for experience in one country only: “{criterion}”.',
     criteria_local_licence: 'Asks for a local licence or registration: “{criterion}”.',
     criteria_turnover: 'Sets a financial floor: “{criterion}”.',
+    criteria_buyer_reoi:
+      'The buyer’s request for expressions of interest {notice} ({noticeDate}) asks: “{criterion}”.',
     regulations_older_edition:
       '{cited, select, Guidelines {Cites the Procurement Guidelines that came before the 2016 Regulations.} other {Cites edition {cited} of the Regulations; the buyer cited edition {newer} on {newerDate} ({newerNotice}).}}',
+    regulations_superseded_edition:
+      'Published {published}, the notice cites edition {cited} of the Regulations; the 7th (September 2025) is the current one. Right if the Legal Agreement fixes the older edition: its paragraph numbers can differ from the 7th’s.',
     single_bid: 'One bid: {winner} ({method}), {usd}.',
     lowest_bid_not_awarded:
       '{lowest} was evaluated at {lowestPrice}; the winner {winner} at {winnerPrice}, {gap} more. {lowest} is not listed as rejected.',
@@ -71,7 +79,7 @@ export const radarFindingEnumsEn = {
     disbursement_lag:
       '{loan}: {percent} of {revised} disbursed with {elapsed} of the time gone; closes {closing}, {monthsLeft, plural, one {# month} other {# months}} left.',
     closing_extension:
-      '{loan}: closing moved from {original} to {revised}, {months, plural, one {# month} other {# months}} later ({restructurings} restructurings).',
+      '{loan}: closing moved from {original} to {revised}, {months, plural, one {# month} other {# months}} later ({restructurings} restructurings; revised closing dates in the reports read: {extensions}).',
     cancellation: '{loan}: {cancelled} of {original} cancelled ({share}).',
     idle_financing:
       '{loan}: {percent} of {revised} disbursed ({share} of the project’s financing), effective since {effective}.',

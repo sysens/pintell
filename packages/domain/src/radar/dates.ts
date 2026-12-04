@@ -77,3 +77,11 @@ export function shiftYears(date: string, years: number): string | null {
   const day = Math.min(Number(match[3]), lastDay);
   return `${String(year).padStart(4, '0')}-${match[2]}-${String(day).padStart(2, '0')}`;
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** `2027-06-30` as an ISR prints it, `30-Jun-2027`, so it can be highlighted. */
+export function printedDate(iso: string): string {
+  const [year = '', month = '', day = ''] = iso.split('-');
+  return `${day}-${MONTHS[Number(month) - 1] ?? ''}-${year}`;
+}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { award, bidder, input, notice } from './__fixtures__/inputs.js';
+import { distinctAwards } from './award-link.js';
+import { priceAboveEvaluated } from './award-prices.js';
 import type { RadarAward } from './inputs.js';
 import {
   directSelectionShare,
@@ -9,6 +11,23 @@ import {
   singleBidShare,
   supplierConcentration,
 } from './buyer-radars.js';
+
+/** An award notice with its own date, reference, single winner and price. */
+function published(
+  id: string,
+  noticeDate: string,
+  bidReference: string,
+  winner: string,
+  price: number,
+  overrides: Partial<RadarAward> = {},
+): RadarAward {
+  const base = award(id, [bidder(winner)], {
+    contractPrice: price,
+    evaluatedPrice: price,
+    ...overrides,
+  });
+  return { ...base, notice: { ...base.notice, noticeDate, bidReference } };
+}
 
 /** `count` awards of one shape, numbered from `from`. */
 function awards(count: number, from: number, make: (id: string) => RadarAward): RadarAward[] {
@@ -103,6 +122,52 @@ describe('buyer history radars', () => {
       ['supplier_concentration', 'ALPHA'],
       ['incumbent', 'BETA'],
     ]);
+  });
+
+  it('counts an award the Bank published twice once, and a yearly repeat twice', () => {
+    const [first, again, audit2020, audit2021] = [
+      // P120219: one award under two notices, the reference differing by brackets.
+      ['OP00097860', '2012-03-01', 'CHSW5/NMZTOY-3(G)', 'art tekniks', 6_740_390, 'RUB'],
+      ['OP00110826', '2012-09-14', 'CHSW5/NMZTOY-3G', 'Art Tekniks', 6_740_390, 'RUB'],
+      // P116748: the same audit firm and fee two years running, each year its own contract.
+      ['A2020', '2020-05-01', 'HV-CS-1/2020_ESR', 'Grant Thornton CJSC', 1_151_000, 'AMD'],
+      ['A2021', '2021-05-01', 'HV-CS-1/2021_ESRAF', 'Grant Thornton CJSC', 1_151_000, 'AMD'],
+    ].map(([id, date, reference, winner, price, currency]) =>
+      published(String(id), String(date), String(reference), String(winner), Number(price), {
+        currency: String(currency),
+      }),
+    ) as [RadarAward, RadarAward, RadarAward, RadarAward];
+    expect(
+      distinctAwards([again, first, audit2020, audit2021]).map((item) => item.notice.id),
+    ).toEqual(['OP00097860', 'A2020', 'A2021']);
+    const others = awards(4, 1, (id) => award(id, [bidder(`FIRM ${id}`)]));
+    expect(
+      directSelectionShare(input({ projectAwards: [first, again, ...others] })).checked,
+    ).toMatchObject({ awards: 5 });
+    // Rates for RUB and AMD, so every award is priced.
+    const usdRate = (_currency: string, date: string) => ({ usdPerUnit: 0.01, date });
+    const repeat = supplierConcentration(
+      input({ projectAwards: [first, again, audit2020, audit2021, ...others], usdRate }),
+    );
+    expect(repeat.findings.map((item) => [item.facts.firm, item.facts.wins])).toEqual([
+      ['Grant Thornton CJSC', 2],
+    ]);
+  });
+
+  it('never reads an award published twice as the same rise on another award', () => {
+    const rise = { evaluatedPrice: 1_000_000 };
+    const first = published('OP1', '2025-01-10', 'PIU/W-01', 'BUILDER', 1_300_000, rise);
+    const again = published('OP2', '2025-02-10', 'PIU/W-01', 'BUILDER', 1_300_000, rise);
+    const projectAwards = [first, again];
+    expect(priceAboveEvaluated(again, input({ projectAwards }))).toMatchObject({
+      severity: 'high',
+      findings: [{ kind: 'price_above_evaluated' }],
+    });
+    // A different contract with the same rise still reads as tax.
+    const other = published('OP3', '2025-03-10', 'PIU/W-02', 'BUILDER', 1_300_000, rise);
+    expect(
+      priceAboveEvaluated(again, input({ projectAwards: [...projectAwards, other] })).findings,
+    ).toMatchObject([{ kind: 'price_above_evaluated_tax', facts: { sameUplift: 1 } }]);
   });
 
   it('counts short expression-of-interest periods across the buyer`s notices', () => {

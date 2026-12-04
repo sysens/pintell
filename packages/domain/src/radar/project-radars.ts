@@ -1,6 +1,6 @@
 import type { RadarEvidence, RadarFinding, RadarResult, RadarSeverity } from '@pintell/contracts';
 
-import { daysBetween, monthsBetween } from './dates.js';
+import { daysBetween, monthsBetween, printedDate } from './dates.js';
 import { evidence } from './evidence.js';
 import type { RadarInput } from './inputs.js';
 import { PROBLEM_RANK, ratingRank, type IsrLoan, type IsrReport } from './isr-types.js';
@@ -23,10 +23,9 @@ function isrProof(
   });
 }
 
-function latest(
-  input: RadarInput,
-  code: Parameters<typeof notChecked>[0],
-): IsrReport | RadarResult {
+type Code = Parameters<typeof notChecked>[0];
+
+function latest(input: RadarInput, code: Code): IsrReport | RadarResult {
   if (input.project === null) {
     return notApplicable(code, 'no_project');
   }
@@ -34,14 +33,6 @@ function latest(
 }
 
 const isResult = (value: IsrReport | RadarResult): value is RadarResult => 'outcome' in value;
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** `2027-06-30` as the ISR prints it, `30-Jun-2027`, so it can be highlighted. */
-export function printedDate(iso: string): string {
-  const [year = '', month = '', day = ''] = iso.split('-');
-  return `${day}-${MONTHS[Number(month) - 1] ?? ''}-${year}`;
-}
 
 /** A line still paying out: closed and fully disbursed lines say nothing about new contracts. */
 function live(loan: { readonly status: string }): boolean {
@@ -123,9 +114,11 @@ export function disbursementLag(input: RadarInput): RadarResult {
   }
   const total = report.loans.reduce((sum, loan) => sum + loan.revised, 0);
   const findings: RadarFinding[] = [];
+  let undated = 0;
   for (const loan of report.loans.filter((item) => live(item) && material(item, total))) {
     const dates = report.loanDates.find((item) => item.id === loan.id);
     if (dates === undefined) {
+      undated += 1;
       continue;
     }
     const monthsLeft = monthsBetween(input.today, dates.revisedClosing) ?? 0;
@@ -166,12 +159,22 @@ export function disbursementLag(input: RadarInput): RadarResult {
       );
     }
   }
-  return findings.length === 0
-    ? clear(code, { lines: report.loans.length })
-    : signal(code, findings);
+  return judged(code, findings, report.loans.length, undated);
 }
 
-/** A live line's closing date moved: delivery problems, and a contract end date to check. */
+/** A line whose key dates did not read was not judged: never clean on a guess. */
+function judged(code: Code, findings: RadarFinding[], lines: number, undated: number) {
+  const checked = { lines, undated };
+  if (findings.length > 0) {
+    return signal(code, findings, checked);
+  }
+  return undated > 0 ? notChecked(code, 'no_key_dates', checked) : clear(code, checked);
+}
+
+/**
+ * A live line's closing date moved: a contract end date to check. Moved twice
+ * across the stored reports, or by two years, is TenderRadar's high case.
+ */
 export function closingExtension(input: RadarInput): RadarResult {
   const code = 'closing_extension';
   const report = latest(input, code);
@@ -181,19 +184,28 @@ export function closingExtension(input: RadarInput): RadarResult {
   if (report.loanDates.length === 0) {
     return notChecked(code, 'no_key_dates');
   }
+  const dated = new Set(report.loanDates.map((dates) => dates.id));
+  const undated = report.loans.filter((loan) => live(loan) && !dated.has(loan.id)).length;
   const findings = report.loanDates
     .filter((dates) => live(dates) && dates.revisedClosing > dates.originalClosing)
     .map((dates) => {
       const months = Math.round(monthsBetween(dates.originalClosing, dates.revisedClosing) ?? 0);
+      const extensions = new Set(
+        (input.isrReports ?? [])
+          .flatMap((older) => older.loanDates.filter((item) => item.id === dates.id))
+          .map((item) => item.revisedClosing)
+          .filter((day) => day > dates.originalClosing && day <= dates.revisedClosing),
+      ).size;
       return finding(
         'closing_extension',
-        months >= 24 ? 'high' : months >= 6 ? 'medium' : 'low',
+        months >= 24 || extensions >= 2 ? 'high' : 'medium',
         'verified',
         {
           loan: dates.id,
           original: dates.originalClosing,
           revised: dates.revisedClosing,
           months,
+          extensions,
           restructurings: report.restructurings.length,
         },
         [
@@ -204,9 +216,7 @@ export function closingExtension(input: RadarInput): RadarResult {
         ],
       );
     });
-  return findings.length === 0
-    ? clear(code, { lines: report.loanDates.length })
-    : signal(code, findings);
+  return judged(code, findings, report.loanDates.length, undated);
 }
 
 /** Money cancelled from a live line. A closed line's leftover cancellation is routine. */

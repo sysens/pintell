@@ -12,7 +12,11 @@ export const radarFindingEnumsUz = {
     deadline_time_differs: 'Vaqt farq qiladi. Eʼlon matnida: {text}. Bank maydonida: {field}.',
     reference_differs: 'Eʼlon matnida: {text}. Bankning raqam maydonida: {field}.',
     contact_email_differs: 'Eʼlon matnida: {text}. Bankning aloqa maydonida: {field}.',
+    deadline_time_not_stated:
+      'Bank maydonida: {field}. Eʼlon matnida: {text}, vaqt koʻrsatilmagan.',
     webmail_contact: '{email} — bepul pochta xizmati manzili, tashkilotning oʻz domeni emas.',
+    webmail_contact_buyer:
+      'Shu buyurtmachining boshqa eʼlonlarida bepul pochta manzili berilgan: {emails} (eʼlonlar: {notices}, oxirgisi: {latest}). Manzilni agentlik bilan tasdiqlang va bu eʼlonda yoʻq manzilga hech narsa yubormang.',
     amended_in_place: 'Matnda: “{marker}”. Matndagi muddat: {deadline}.',
     retender_method_change:
       'Eʼlonlar soni: {rounds} ({first} – {last}), usullar: {methods}. Yoʻl-yoʻlakay raqobat pasaytirilgan.',
@@ -23,8 +27,12 @@ export const radarFindingEnumsUz = {
     criteria_local_licence:
       'Mahalliy litsenziya yoki roʻyxatdan oʻtish talab qilinadi: “{criterion}”.',
     criteria_turnover: 'Moliyaviy chegara qoʻyilgan: “{criterion}”.',
+    criteria_buyer_reoi:
+      'Buyurtmachining qiziqish bildirish soʻrovida ({notice}, {noticeDate}): “{criterion}”.',
     regulations_older_edition:
       '{cited, select, Guidelines {2016 yilgi Qoidalardan oldingi Xarid yoʻriqnomasi keltirilgan.} other {Qoidalar tahriri: {cited}. Buyurtmachi avval keltirgan tahrir: {newer} ({newerDate}, {newerNotice}).}}',
+    regulations_superseded_edition:
+      'Eʼlon sanasi: {published}. Keltirilgan Qoidalar tahriri: {cited}; amaldagisi 7-tahrir (2025-yil sentabr). Kredit kelishuvi eski tahrirni belgilagan boʻlsa, bu toʻgʻri: uning band raqamlari 7-tahrirnikidan farq qilishi mumkin.',
     single_bid: 'Bitta taklif: {winner} ({method}), {usd}.',
     lowest_bid_not_awarded:
       '{lowest} taklifi: {lowestPrice}. Gʻolib {winner} taklifi: {winnerPrice}, farq: +{gap}. {lowest} rad etilganlar qatorida yoʻq.',
@@ -63,7 +71,7 @@ export const radarFindingEnumsUz = {
     disbursement_lag:
       '{loan}: oʻzlashtirilgan {percent} (jami {revised}), oʻtgan vaqt {elapsed}. Yopilish: {closing}, {monthsLeft, plural, other {# oy}} qoldi.',
     closing_extension:
-      '{loan}: yopilish sanasi {original} → {revised}, {months, plural, other {# oyga}} surilgan. Qayta tuzishlar: {restructurings}.',
+      '{loan}: yopilish sanasi {original} → {revised}, {months, plural, other {# oyga}} surilgan. Qayta tuzishlar: {restructurings}. Oʻqilgan hisobotlardagi yangi yopilish sanalari: {extensions}.',
     cancellation: '{loan}: bekor qilingan {cancelled} (jami {original}, {share}).',
     idle_financing:
       '{loan}: oʻzlashtirilgan {percent} (jami {revised}, loyiha moliyasining {share}). Kuchga kirgan: {effective}.',

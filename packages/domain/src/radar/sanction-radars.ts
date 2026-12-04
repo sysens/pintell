@@ -1,10 +1,10 @@
 import type { RadarFinding, RadarResult, RadarSeverity } from '@pintell/contracts';
 
-import { textRole } from './award-link.js';
+import { distinctAwards, textRole } from './award-link.js';
 import { awardQuote } from './award-radars.js';
 import { evidence } from './evidence.js';
 import type { BidderRole, RadarAward, RadarInput } from './inputs.js';
-import { matchParticipant, type ParticipantMatch } from './sanctions.js';
+import { listedFrom, matchParticipant, type ParticipantMatch } from './sanctions.js';
 import { listFreshness } from './sanctions-list.js';
 import { clear, finding, notApplicable, notChecked, signal } from './types.js';
 
@@ -162,6 +162,7 @@ export function sanctionedParticipant(
   const checked = {
     participants: participants(awards).length,
     listEntries: input.sanctions.entries.length,
+    listedFromCountry: listedFrom(input.sanctions.entries, input.notice.country),
   };
   return findings.length === 0
     ? clear(code, checked)
@@ -174,17 +175,19 @@ export function sanctionedParticipants(input: RadarInput): RadarResult {
   if (input.project === null) {
     return notApplicable(code, 'no_project');
   }
-  if (input.projectAwards.length === 0) {
+  const awards = distinctAwards(input.projectAwards);
+  if (awards.length === 0) {
     return notChecked(code, 'too_few_awards', { awards: 0 });
   }
   const state = listState(input);
   if (state !== null) {
     return notChecked(code, state);
   }
-  const findings = screen(input.projectAwards, input);
+  const findings = screen(awards, input);
   const checked = {
-    awards: input.projectAwards.length,
-    participants: participants(input.projectAwards).length,
+    awards: awards.length,
+    participants: participants(awards).length,
+    listedFromCountry: listedFrom(input.sanctions.entries, input.project.country),
   };
   return findings.length === 0
     ? clear(code, checked)

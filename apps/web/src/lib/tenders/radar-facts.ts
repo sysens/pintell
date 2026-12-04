@@ -111,7 +111,11 @@ export function radarFactValues(
   for (const [key, value] of Object.entries(finding.facts)) {
     values[key] = formatFact(key, value, finding.facts, locale, labels);
   }
-  if (finding.kind === 'deadline_date_differs' || finding.kind === 'deadline_time_differs') {
+  if (
+    finding.kind === 'deadline_date_differs' ||
+    finding.kind === 'deadline_time_differs' ||
+    finding.kind === 'deadline_time_not_stated'
+  ) {
     values.text = deadline(finding.facts, 'text', locale, labels.none);
     values.field = deadline(finding.facts, 'field', locale, labels.none);
   }

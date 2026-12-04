@@ -67,6 +67,11 @@ export const radarFindingEnumsRu = {
       '{loan}: освоено {percent} из {revised} ({share} финансирования проекта), действует с {effective}.',
     team_lead_change:
       'Руководитель группы {previous} (отчёт от {previousIsr}) сменился на {current} (отчёт от {currentIsr}).',
-    inspection_panel_case: 'Дело «{case}» ({year}), стадия: {stage}.',
+    inspection_panel_case:
+      'Дело «{case}» ({year}), стадия: {stage}.{matchedBy, select, name { Найдено по названию проекта ({country}): проверьте, что это именно этот проект.} other {}}',
+    inspection_panel_document:
+      'Банк указывает среди документов проекта «{docType}» ({date}): {title}.',
+    inspection_panel_country:
+      'По стране {country} ещё {cases, plural, one {# дело} few {# дела} many {# дел} other {# дела}} Инспекционной панели, ни одно не называет этот проект; последнее — «{latest}» ({latestYear}). Это контекст, не риск.',
   },
 } satisfies LocaleMessages<typeof radarFindingEnumsEn>;

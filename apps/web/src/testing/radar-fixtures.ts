@@ -220,5 +220,17 @@ export const SAMPLE_FACTS: Readonly<Record<RadarFindingKind, Facts>> = {
     year: 2025,
     stage: 'Investigation',
     country: 'Tajikistan',
+    matchedBy: 'name',
+  },
+  inspection_panel_document: {
+    docType: 'Inspection Panel Notice of Registration',
+    title: 'Cameroon - Petroleum Development and Pipeline Project : Inspection Panel notice',
+    date: '2001-10-05',
+  },
+  inspection_panel_country: {
+    country: 'Tajikistan',
+    cases: 2,
+    latest: 'Energy Loss Reduction Project (Request from Uzbekistan)',
+    latestYear: 2010,
   },
 };

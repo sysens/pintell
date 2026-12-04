@@ -77,6 +77,10 @@ export const radarFindingEnumsEn = {
       '{loan}: {percent} of {revised} disbursed ({share} of the project’s financing), effective since {effective}.',
     team_lead_change:
       'Team leader {previous} (report of {previousIsr}) is now {current} (report of {currentIsr}).',
-    inspection_panel_case: 'Case “{case}” ({year}), stage: {stage}.',
+    inspection_panel_case:
+      'Case “{case}” ({year}), stage: {stage}.{matchedBy, select, name { Found by the project’s name in {country}: confirm it is this project.} other {}}',
+    inspection_panel_document: 'The Bank lists a “{docType}” for this project ({date}): {title}.',
+    inspection_panel_country:
+      '{cases, plural, one {# other Inspection Panel case} other {# other Inspection Panel cases}} in {country}, none naming this project; the latest is “{latest}” ({latestYear}). Context, not risk.',
   },
 } as const satisfies RadarFindingLabels;

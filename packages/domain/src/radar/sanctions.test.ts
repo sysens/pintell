@@ -37,3 +37,47 @@ describe('matchParticipant country', () => {
     expect(sameCountry('Georgia', { ...caucasia, country: null, nationality: null })).toBeNull();
   });
 });
+
+describe('matchParticipant names', () => {
+  // On the World Bank's own list on 4 December 2026, debarred to 9 December 2026.
+  const cosmos = sanction('COSMOS YATIRIM HOLDING A.S.', {
+    source: 'worldbank',
+    country: 'Turkiye',
+    from: '2025-12-10',
+    until: '2026-12-09',
+  });
+
+  it('calls the same core name under Turkish spellings a similar name, never a match', () => {
+    const [match] = matchParticipant(
+      { name: 'Cosmos Yatırım Holding Anonim Şirketi', country: 'Turkiye' },
+      prepareRadarSanctions([cosmos]),
+      DATES,
+    );
+    expect(match).toMatchObject({ score: 0.9 });
+  });
+
+  it('does not tie two firms that share only a short stem and a generic word', () => {
+    const alpha = sanction('Alpha Engineering LLC');
+    const matches = matchParticipant(
+      { name: 'Alpha Consulting LLC', country: null },
+      prepareRadarSanctions([alpha]),
+      DATES,
+    );
+    expect(matches).toEqual([]);
+  });
+
+  it('reports the Bank’s own listing of a firm both lists name', () => {
+    const idb = sanction('CNN Caucasia LLC', { source: 'idb', sanctionedBy: 'IDB' });
+    const bank = sanction('CNN CAUCASIA LLC', {
+      id: 'wb-caucasia',
+      source: 'worldbank',
+      sanctionedBy: 'IDB cross debarment',
+    });
+    const [match] = matchParticipant(
+      { name: 'CNN Caucasia', country: null },
+      prepareRadarSanctions([idb, bank]),
+      DATES,
+    );
+    expect(match?.entry.id).toBe('wb-caucasia');
+  });
+});

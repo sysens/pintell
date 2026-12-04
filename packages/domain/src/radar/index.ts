@@ -8,6 +8,7 @@ export type {
   FxRate,
   NoticeEstimate,
   PanelCase,
+  PanelDocument,
   PeerShare,
   RadarAward,
   RadarBidder,
@@ -29,10 +30,12 @@ export {
   type RegulationRule,
 } from './regulations.js';
 export { runNoticeRadars, runProjectRadars, topSeverity } from './run.js';
+export { looseFirmKey } from './firm-key.js';
 export {
   matchParticipant,
   prepareRadarSanctions,
   SIMILAR_NAME_SCORE,
+  WORLD_BANK_SANCTIONS,
   type ParticipantMatch,
   type PreparedSanction,
   type RadarSanction,

@@ -92,7 +92,7 @@ export const productEnumsUz = {
   },
   retrievalDegradedReason: {
     embeddings_unavailable:
-      'Maʼno boʻyicha qidiruv oʻchirilgan, shuning uchun bular eʼlon matnlaridagi kalit soʻz mosliklari.',
+      'Kalit soʻzlar boʻyicha topildi: savol eʼlon matnlari va hujjatlar uchun inglizcha qidiruv soʻzlariga aylantirildi.',
     embeddings_failed:
       'Savolni maʼno boʻyicha qidiruvga tayyorlab boʻlmadi, shuning uchun bular kalit soʻz mosliklari.',
     vector_search_failed:

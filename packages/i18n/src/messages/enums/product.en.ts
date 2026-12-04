@@ -127,7 +127,7 @@ export const productEnumsEn = {
   },
   retrievalDegradedReason: {
     embeddings_unavailable:
-      'Meaning search is switched off, so these are keyword matches over the notice texts.',
+      'Found by keywords: the question was turned into English search words for the notice texts and documents.',
     embeddings_failed:
       'The question could not be prepared for meaning search, so these are keyword matches.',
     vector_search_failed:

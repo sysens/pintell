@@ -7,7 +7,11 @@ import { BACKGROUND, QUALIFICATION_SECTION } from './__fixtures__/texts.js';
 import { type DocumentChunk, selectChunks } from './document-chunks.js';
 import { planDocument } from './documents.js';
 import { extractionOutputFormat } from './output-schema.js';
-import { type ExtractionRequest, RequirementExtractor } from './requirement-extractor.js';
+import {
+  type ExtractionRequest,
+  POSITIONS_EFFORT,
+  RequirementExtractor,
+} from './requirement-extractor.js';
 
 // An expert search reads a tender document for its positions alone, and a
 // Request for Proposals states them where the prefilter's score does not
@@ -30,6 +34,14 @@ describe('the positions answer', () => {
     chunk: { index: 3, total: 64 },
     answer: 'positions',
   };
+
+  // At low effort Sonnet 5.5 returned 4 of 10, 2 of 9 and 4 of 15 positions of three sample TORs.
+  it('reads positions at high effort and keeps the settings for the other answers', () => {
+    const build = (answer: 'positions' | 'requirements') =>
+      extractor(new ScriptedClaude([])).buildRequest({ ...request, answer });
+    expect(build('positions').output_config?.effort).toBe(POSITIONS_EFFORT);
+    expect(build('requirements').output_config?.effort).toBe('low');
+  });
 
   it('asks for the positions and nothing else, in a schema a fraction of the full one', () => {
     const positions = extractionOutputFormat({

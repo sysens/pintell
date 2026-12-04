@@ -1,6 +1,6 @@
 import { callClaude } from '../core/claude-call.js';
 import type { ClaudeClient, ClaudeRequest } from '../core/claude-client.js';
-import { DEFAULT_CLAUDE_MODEL, type ModelSettings } from '../core/models.js';
+import { DEFAULT_CLAUDE_MODEL, type Effort, type ModelSettings } from '../core/models.js';
 import { buildClaudeRequest, userText } from '../core/request.js';
 import { parseJsonAnswer } from '../core/structured-output.js';
 import { buildInstruction, buildUserTurn, type SourceKind } from './instructions.js';
@@ -27,6 +27,15 @@ export const EXTRACTION_DEFAULTS: ModelSettings = {
   maxTokens: 16_000,
   refusalFallback: true,
 };
+
+/**
+ * The positions request thinks harder than the others. At `low` effort Sonnet
+ * 5.5 returned 4 of the 10 positions of one Terms of Reference, 2 of 9 and 4
+ * of 15 of two others, and a second reading gave other counts; at `high` it
+ * returned 10, 8 and 15, for about four cents more a document (samples 05, 12
+ * and 15, 2026-12-04). Requirements and the selection keep the settings' effort.
+ */
+export const POSITIONS_EFFORT: Effort = 'high';
 
 /**
  * A source past `chars` is a long document read whole, and its answer outgrows
@@ -148,6 +157,7 @@ export class RequirementExtractor {
     return buildClaudeRequest({
       settings: {
         ...this.settings,
+        ...(answer === 'positions' ? { effort: POSITIONS_EFFORT } : {}),
         maxTokens: extractionMaxTokens(request.sourceText.length, this.settings.maxTokens),
       },
       system: extractionSystemPrompt(catalogue),

@@ -40,6 +40,30 @@ describe('quotedNumbers', () => {
     const numbers = quotedNumbers('at least two (2) contracts within (2016-2025)');
     expect(['2', '2016', '2025'].every((key) => numbers.has(key))).toBe(true);
   });
+
+  it('reads French, Russian and Spanish scale words, plural, after a spelled-out copy', () => {
+    // EBRD-47137876 (Tunisia), Section IV in French, read 2026-12-04.
+    const cases: readonly (readonly [string, string])[] = [
+      ["au moins 32 (trente deux) millions d'euros", '32000000'],
+      ["équivalentes à 13 (treize) millions d'euros", '13000000'],
+      ['un chiffre de 1,5 milliard de francs CFA', '1500000000'],
+      ['не менее 2,5 млн долларов США', '2500000'],
+      ['не менее 5 миллионов долларов', '5000000'],
+      ['не менее 300 тыс. долларов', '300000'],
+      ['un mínimo de 10 millones de dólares', '10000000'],
+      ['USD 28 (twenty-eight) million', '28000000'],
+      ['two million and 3 millions', '3000000'],
+    ];
+    for (const [quote, key] of cases) {
+      expect(quotedNumbers(quote).has(key), quote).toBe(true);
+    }
+  });
+
+  it('never reads a scale into a word that only starts like one, or into words between', () => {
+    expect(quotedNumbers('a 5 metres wide road').has('5000000')).toBe(false);
+    expect(quotedNumbers('2 (two) contracts and 3 months').has('2000000')).toBe(false);
+    expect(quotedNumbers('2 (two) contracts and 3 months').has('2')).toBe(true);
+  });
 });
 
 describe('ungroundedNumbers', () => {

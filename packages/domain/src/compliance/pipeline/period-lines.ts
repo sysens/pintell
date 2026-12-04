@@ -10,10 +10,10 @@ import { canonical } from '../../text/canonical.js';
  * `canonicalLines` keeps it), within the same part of the table.
  */
 
-const PERIOD_LINE = /^(?:period|период)\s*:/iu;
+const PERIOD_LINE = /^(?:period|période|periode|период)\s*:/iu;
 
-/** A new part of the table: the period above it belongs to other rows. */
-const TABLE_LINE = /^(?:table|таблица)\s+\d/iu;
+/** A new part of the table: the period above it belongs to other rows ("Tableau3." too). */
+const TABLE_LINE = /^(?:table|tableau|таблица)\s*\d/iu;
 
 /** Lines looked back over: a table part's heading and the rows before this one. */
 const LOOK_BACK = 30;

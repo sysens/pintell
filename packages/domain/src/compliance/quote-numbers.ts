@@ -6,8 +6,9 @@ import { parseDecimal, type Decimal } from './decimal.js';
  * Every number a quote states, in the spellings procurement text uses: digits
  * with or without thousands grouping ("28,000,000.00", "28 000 000",
  * "28.000.000"), a scale word or suffix ("28 million", "USD 28M", "5.6 mln",
- * "1.2bn", "150k"), and cardinal words ("two (2)", "twenty-eight million",
- * "Twenty-two million and four hundred thousand").
+ * "1.2bn", "150k", the French "32 (trente deux) millions d'euros", the Russian
+ * "2,5 млн", the Spanish "10 millones"), and cardinal words ("two (2)",
+ * "twenty-eight million", "Twenty-two million and four hundred thousand").
  *
  * Returned as normalised decimal keys (`numberKey`), so "28,000,000.00" and
  * "28 million" are one entry. A scaled figure also contributes its bare digits
@@ -15,20 +16,48 @@ import { parseDecimal, type Decimal } from './decimal.js';
  * appears at all, and a lenient reader only errs towards accepting a quote.
  */
 
-const SCALES: Readonly<Record<string, number>> = {
-  thousand: 3,
-  k: 3,
-  million: 6,
-  mln: 6,
-  mn: 6,
-  m: 6,
-  billion: 9,
-  bn: 9,
-  b: 9,
-};
+/**
+ * A scale word after a figure, singular or plural, in English, French, Russian
+ * and Spanish, and the power of ten it stands for. A spelled-out copy of the
+ * figure may sit between them in parentheses: EBRD-47137876's French Section IV
+ * states "au moins 32 (trente deux) millions d'euros", which went unread until
+ * 2026-12-04, so its EUR 32,000,000 floor was held as `value_mismatch`.
+ */
+const SCALE_WORDS: readonly (readonly [RegExp, number])[] = [
+  [/^(?:thousands?|k|тыс.*)$/u, 3],
+  [/^(?:millions?|mln|mn|m|millones|millón|млн|миллион.*)$/u, 6],
+  [/^(?:billions?|milliards?|bn|b|млрд|миллиард.*)$/u, 9],
+];
 
-const DIGITS_RE =
-  /(?<![\d.,])(\d{1,3}(?:([,\s])\d{3})(?:\2\d{3})*(?:\.\d+)?|\d{1,3}(?:\.\d{3}){2,}|\d+,\d{1,2}(?=\s*(?:million|mln|mn|billion|bn)\b)|\d+(?:\.\d+)?)(?!\d)(?:\s*(thousand|million|mln|mn|billion|bn|k|m|b)\b)?/giu;
+const SCALE = String.raw`thousands?|millions?|milliards?|billions?|millones|millón|mln|mn|bn|k|m|b|тыс(?:\.|яч[аи]?)?|млн\.?|миллион(?:а|ов)?|млрд\.?|миллиард(?:а|ов)?`;
+
+/** Words in parentheses that spell the figure out: "(trente deux)", "(twenty-eight)". */
+const SPELLED = String.raw`(?:\s*\([^()\d]{1,40}\))?`;
+
+/** No letter or digit right after a scale word ("m" of "28M", not of "28 metres"). */
+const SCALE_END = String.raw`(?![\p{L}\p{N}])`;
+
+const DIGITS_RE = new RegExp(
+  String.raw`(?<![\d.,])(\d{1,3}(?:([,\s])\d{3})(?:\2\d{3})*(?:\.\d+)?|\d{1,3}(?:\.\d{3}){2,}|\d+,\d{1,2}(?=` +
+    SPELLED +
+    String.raw`\s*(?:` +
+    SCALE +
+    ')' +
+    SCALE_END +
+    String.raw`)|\d+(?:\.\d+)?)(?!\d)(?:` +
+    SPELLED +
+    String.raw`\s*(` +
+    SCALE +
+    ')' +
+    SCALE_END +
+    ')?',
+  'giu',
+);
+
+function scaleOf(word: string): number | undefined {
+  const bare = word.toLowerCase().replace(/\.$/u, '');
+  return SCALE_WORDS.find(([pattern]) => pattern.test(bare))?.[1];
+}
 
 const SMALL: Readonly<Record<string, number>> = {
   zero: 0,
@@ -110,7 +139,7 @@ function addDigits(text: string, found: Set<string>): void {
         }
       }
     }
-    const scale = SCALES[(match[3] ?? '').toLowerCase()];
+    const scale = match[3] === undefined ? undefined : scaleOf(match[3]);
     if (scale !== undefined) {
       found.add(numberKey(shifted(value, scale)));
     }

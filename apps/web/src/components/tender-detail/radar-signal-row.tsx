@@ -1,17 +1,11 @@
-import {
-  bidderRoleSchema,
-  type RadarEvidence,
-  type RadarFinding,
-  type RadarResult,
-  type RadarSeverity,
-} from '@pintell/contracts';
+import type { RadarEvidence, RadarFinding, RadarResult, RadarSeverity } from '@pintell/contracts';
 import { cn } from '@pintell/ui';
-import { ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { radarFactValues } from '@/lib/tenders/radar-facts';
+import { factLabels, radarFactValues } from '@/lib/tenders/radar-facts';
 
 import { RadarEvidenceList } from './radar-evidence';
+import { BankRule, LevelWhy, RadarFold, WhatToDo } from './radar-signal-notes';
 
 /** The level is written out beside it; the square only repeats it, as every status on the site. */
 const MARKER: Readonly<Record<RadarSeverity, string>> = {
@@ -80,25 +74,28 @@ function evidenceOf(findings: RadarResult['findings']): RadarEvidence[] {
     .slice(0, QUOTES);
 }
 
-/** A finding as one sentence filled from its facts; the decision card reuses it. */
-export function useFindingText(): (finding: Pick<RadarFinding, 'kind' | 'facts'>) => string {
+/** Facts as the reader's language writes them: money, shares, dates, roles. */
+function useFactValues(): (
+  finding: Parameters<typeof radarFactValues>[0],
+) => ReturnType<typeof radarFactValues> {
   const locale = useLocale();
   const t = useTranslations('webTenders.radar');
   const enums = useTranslations('enums');
-  return (finding) =>
-    enums(
-      `radarFinding.${finding.kind}`,
-      radarFactValues(finding, locale, {
-        role: (role) => {
-          const parsed = bidderRoleSchema.safeParse(role);
-          return parsed.success ? enums(`bidderRole.${parsed.data}`) : role;
-        },
-        millions: (amount, currency) => t('millions', { amount, currency }),
-        none: t('noValue'),
-        period: (from, until) =>
-          until === null ? t('periodOpen', { from }) : t('period', { from, until }),
-      }),
-    );
+  return (finding) => radarFactValues(finding, locale, factLabels(t, enums));
+}
+
+/** A finding as one sentence filled from its facts; the decision card reuses it. */
+export function useFindingText(): (finding: Pick<RadarFinding, 'kind' | 'facts'>) => string {
+  const enums = useTranslations('enums');
+  const values = useFactValues();
+  return (finding) => enums(`radarFinding.${finding.kind}`, values(finding));
+}
+
+/** What a check that found nothing read, from its `checked` facts. */
+export function useClearText(): (result: Pick<RadarResult, 'code' | 'checked'>) => string {
+  const clear = useTranslations('webTenders.radarClear');
+  const values = useFactValues();
+  return (result) => clear(result.code, values({ facts: result.checked }));
 }
 
 /**
@@ -156,18 +153,18 @@ export function RadarSignalRow({ result }: { result: RadarResult }) {
               {t('more', { count: result.findings.length - SHOWN })}
             </p>
           ) : null}
-          {evidence.length === 0 ? null : (
-            <details className="group">
-              <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm text-xs font-semibold outline-none focus-visible:ring-2 sm:min-h-0 [&::-webkit-details-marker]:hidden">
-                <ChevronRightIcon
-                  aria-hidden="true"
-                  className="size-3.5 transition-transform duration-150 group-open:rotate-90"
-                />
-                {t('evidence', { count: evidence.length })}
-              </summary>
-              <RadarEvidenceList items={evidence} />
-            </details>
-          )}
+          <WhatToDo code={result.code} />
+          <div className="flex flex-col">
+            {evidence.length === 0 ? null : (
+              <RadarFold label={t('evidence', { count: evidence.length })}>
+                <RadarEvidenceList items={evidence} />
+              </RadarFold>
+            )}
+            {result.rule === undefined ? null : (
+              <BankRule rule={result.rule} citedEdition={result.checked.citedEdition} />
+            )}
+            <LevelWhy code={result.code} severity={severity} />
+          </div>
         </div>
         <p className="label-mono text-muted-foreground">
           <span className="sr-only">{columns('basis')}: </span>

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { ProjectRadarResponse, TenderRadarResponse } from '@pintell/contracts';
-import { RADAR_RULES_VERSION } from '@pintell/domain/radar';
+import type { ProjectRadarResponse, RadarResult, TenderRadarResponse } from '@pintell/contracts';
+import { RADAR_RULES_VERSION, radarRule } from '@pintell/domain/radar';
 
 import { RadarRepository } from './radar.repository.js';
 
@@ -12,6 +12,14 @@ const EMPTY_SOURCES = {
   isrSequence: null,
   panelFetchedAt: null,
 };
+
+/** Each result with the Bank rule it measures against, read from the catalogue: stored rows carry none. */
+function withRules(results: readonly RadarResult[]): RadarResult[] {
+  return results.map((result) => {
+    const rule = radarRule(result.code);
+    return rule === undefined ? result : { ...result, rule };
+  });
+}
 
 /**
  * One notice's radar: its own and its award's results, followed by its
@@ -46,16 +54,17 @@ export class RadarService {
       computedAt: notice.computedAt.toISOString(),
       rulesVersion: RADAR_RULES_VERSION,
       projectId: notice.projectId,
-      results: [...notice.results, ...(current?.results ?? [])],
+      results: withRules([...notice.results, ...(current?.results ?? [])]),
       sources: current?.sources ?? EMPTY_SOURCES,
       projectPending: notice.projectId !== null && current === null,
     };
   }
 
   /**
-   * One project's radar: the buyer's record and the project's health. A
-   * project of another bank is `unsupported`; one the radar has not run on
-   * under the current rules is `pending`.
+   * One project's radar: the buyer's record and the project's health, and
+   * its notices by the top level the radar raised on them. A project of
+   * another bank is `unsupported`; one the radar has not run on under the
+   * current rules is `pending`.
    */
   async forProject(projectId: string): Promise<ProjectRadarResponse> {
     const source = await this.radar.projectSource(projectId);
@@ -65,7 +74,10 @@ export class RadarService {
     if (source !== 'worldbank') {
       return { state: 'unsupported' };
     }
-    const row = await this.radar.project(projectId);
+    const [row, noticeLevels] = await Promise.all([
+      this.radar.project(projectId),
+      this.radar.noticeLevels(projectId),
+    ]);
     if (row?.rulesVersion !== RADAR_RULES_VERSION) {
       return { state: 'pending' };
     }
@@ -74,8 +86,9 @@ export class RadarService {
       computedAt: row.computedAt.toISOString(),
       rulesVersion: RADAR_RULES_VERSION,
       projectId,
-      results: row.results,
+      results: withRules(row.results),
       sources: row.sources,
+      noticeLevels,
     };
   }
 }

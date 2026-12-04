@@ -3,7 +3,9 @@
 import { ArrowUpRightIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-const ORDER = ['first', 'second', 'third'] as const;
+const ARCHIVE = ['first', 'second', 'third'] as const;
+/** A tender thread also asks about its risk signals: the chat's radar record answers that. */
+const TENDER = [...ARCHIVE, 'radar'] as const;
 
 /**
  * Example questions on an empty thread (legacy ChatPage starters): about the
@@ -18,15 +20,16 @@ export function StarterQuestions({
   onAsk: (question: string) => void;
 }) {
   const t = useTranslations('webChat.starters');
-  const set = scoped ? 'tender' : 'archive';
+  const questions = scoped
+    ? TENDER.map((key) => ({ key, question: t(`tender.${key}`) }))
+    : ARCHIVE.map((key) => ({ key, question: t(`archive.${key}`) }));
   return (
     <div className="flex w-full flex-col gap-2.5">
       <p className="text-muted-foreground text-xs font-semibold tracking-[0.04em] uppercase">
         {t('title')}
       </p>
-      <ul className="grid gap-2 @2xl:grid-cols-3">
-        {ORDER.map((key) => {
-          const question = t(`${set}.${key}`);
+      <ul className={scoped ? 'grid gap-2 @2xl:grid-cols-2' : 'grid gap-2 @2xl:grid-cols-3'}>
+        {questions.map(({ key, question }) => {
           return (
             <li key={key} className="flex">
               <button

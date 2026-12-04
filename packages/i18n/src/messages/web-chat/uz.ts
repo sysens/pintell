@@ -45,6 +45,7 @@ export const webChatUz = {
       first: 'Bu tender qanday moliyaviy talablar qoʻyadi?',
       second: 'Qoʻshma korxonaga ruxsat berilganmi, qanday shartlarda?',
       third: 'Taklif bilan birga qanday hujjatlar topshiriladi?',
+      radar: 'Radar bu tenderda qanday xavf signallarini topdi va ular nimaga asoslanadi?',
     },
   },
   answer: {

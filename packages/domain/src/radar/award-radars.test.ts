@@ -5,7 +5,7 @@ import { linkedAwards } from './award-link.js';
 import { priceAboveEstimate, priceAboveEvaluated } from './award-prices.js';
 import { directSelection, lowestBidNotAwarded, massRejection, singleBid } from './award-radars.js';
 import { noticeFamilies, referenceBase, retender } from './retender.js';
-import { sanctionedParticipant } from './sanction-radars.js';
+import { debarmentListUrl, sanctionedParticipant } from './sanction-radars.js';
 
 describe('award radars', () => {
   it('grades a single bid by contract size, and skips CQS where one proposal is the method', () => {
@@ -157,6 +157,9 @@ describe('sanctioned participants', () => {
       severity: 'low',
       findings: [{ kind: 'sanctioned_name_match', confidence: 'verified' }],
     });
+    // The listing links the published list a reader can confirm it on.
+    expect(result.findings[0]?.evidence[0]?.url).toContain('iadb.org');
+    expect(debarmentListUrl('worldbank')).toContain('worldbank.org/');
   });
 
   it('reports a winner debarred on the award date high', () => {

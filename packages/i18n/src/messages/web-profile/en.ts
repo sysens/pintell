@@ -1,6 +1,7 @@
 import { profileRecordLabelsEn, profileScalarLabelsEn } from '../profile-fields/en.js';
 import { evidenceProfileEn } from './evidence.en.js';
 import { expertCollectionsEn, expertProfileEn, expertRecordFieldsEn } from './expert.en.js';
+import { partnerScreeningProfileEn } from './partner-screening.en.js';
 import { partnersProfileEn } from './partners.en.js';
 import { companyCollectionsEn, profileSectionsEn } from './sections.en.js';
 
@@ -86,6 +87,7 @@ export const webProfileEn = {
   discard: 'Discard changes',
   ...evidenceProfileEn,
   ...partnersProfileEn,
+  ...partnerScreeningProfileEn,
   ...expertProfileEn,
   nav: {
     label: 'Profile sections',

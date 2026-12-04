@@ -1,5 +1,6 @@
-import type { RadarFact, RadarFinding } from '@pintell/contracts';
+import { bidderRoleSchema, type RadarFact, type RadarFinding } from '@pintell/contracts';
 import { INTL_LOCALE_TAGS, type Locale } from '@pintell/i18n';
+import type { getTranslations } from 'next-intl/server';
 
 import { formatCalendarDate } from '@/lib/format/dates';
 import { formatMoney, formatNumber, formatPercent, formatQuantity } from '@/lib/format/numbers';
@@ -10,8 +11,14 @@ const FRACTIONS = new Set(['share', 'peerShare', 'gap', 'uplift', 'over', 'elaps
 const AMOUNTS = new Set(['price', 'signed', 'evaluated', 'estimate', 'lowestPrice', 'winnerPrice']);
 /** ISR figures, in millions of US$, or of the `currency` an older report prints. */
 const MILLIONS = new Set(['revised', 'original', 'cancelled']);
-/** Yes/no facts an ICU `select` reads as `true`, `false` or `null`. */
-const SWITCHES = new Set(['debarredOnDate', 'debarredToday', 'barsBankTenders', 'sameCountry']);
+/** Facts an ICU `select` reads, `null` when unknown: yes/no, or a count that may be missing. */
+const SWITCHES = new Set([
+  'debarredOnDate',
+  'debarredToday',
+  'barsBankTenders',
+  'sameCountry',
+  'listedFromCountry',
+]);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface FactLabels {
@@ -23,6 +30,24 @@ export interface FactLabels {
   none: string;
   /** A sanction's period from its formatted dates; `until` null when it has no end. */
   period: (from: string, until: string | null) => string;
+}
+
+/** The radar block's messages and the enums, as a hook or `getTranslations` gives them. */
+export type RadarMessages = Awaited<ReturnType<typeof getTranslations<'webTenders.radar'>>>;
+export type EnumMessages = Awaited<ReturnType<typeof getTranslations<'enums'>>>;
+
+/** The labels facts are written with, from the radar block's own messages: the page and the report share them. */
+export function factLabels(radar: RadarMessages, enums: EnumMessages): FactLabels {
+  return {
+    role: (role) => {
+      const parsed = bidderRoleSchema.safeParse(role);
+      return parsed.success ? enums(`bidderRole.${parsed.data}`) : role;
+    },
+    millions: (amount, currency) => radar('millions', { amount, currency }),
+    none: radar('noValue'),
+    period: (from, until) =>
+      until === null ? radar('periodOpen', { from }) : radar('period', { from, until }),
+  };
 }
 
 /** A share of one that keeps a decimal below 10% (0.8%), whole above it. */
@@ -100,10 +125,11 @@ function formatFact(
  * The values a finding's message is filled with: money with its currency,
  * shares as percentages, dates as published, roles in the reader's
  * language. Deadlines are joined into one "date time zone" value per side,
- * a sanction's dates into one period.
+ * a sanction's dates into one period. Without a `kind` (a check's `checked`
+ * facts), the values only.
  */
 export function radarFactValues(
-  finding: Pick<RadarFinding, 'kind' | 'facts'>,
+  finding: Pick<RadarFinding, 'facts'> & Partial<Pick<RadarFinding, 'kind'>>,
   locale: Locale,
   labels: FactLabels,
 ): Record<string, string | number> {

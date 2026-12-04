@@ -80,6 +80,8 @@ export interface AwardFeedFilters {
   readonly category?: TenderCategory | undefined;
   readonly subcategory?: ConsultingSubcategory | undefined;
   readonly role?: BidderRole | undefined;
+  /** One project's awards (`notices_project_id_idx`). */
+  readonly projectId?: string | undefined;
 }
 
 const awardColumns = {
@@ -153,6 +155,9 @@ export function awardFeedWhere(filters: AwardFeedFilters): SQL {
   }
   if (filters.subcategory !== undefined) {
     conditions.push(eq(notices.subcategory, filters.subcategory));
+  }
+  if (filters.projectId !== undefined) {
+    conditions.push(eq(notices.projectId, filters.projectId));
   }
   if (filters.q !== undefined && filters.role !== undefined) {
     // "Only awards where a bidder matching q held this role."

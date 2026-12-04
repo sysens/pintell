@@ -4,6 +4,7 @@ import { window } from './deadline-text.js';
 import { noticeText } from './evidence.js';
 import type { RadarInput, RadarNotice } from './inputs.js';
 import { isOpportunity } from './notice-period.js';
+import { REGULATIONS_EDITION } from './regulations.js';
 import { clear, finding, notApplicable, notChecked, signal } from './types.js';
 
 /** The Regulations' editions by the date or ordinal a notice prints. */
@@ -48,7 +49,7 @@ function citation(notice: RadarNotice): Citation | null {
 }
 
 /** The 7th edition (September 2025): the one the radar's rule paragraphs are numbered by. */
-export const CURRENT_EDITION = 7;
+export const CURRENT_EDITION = REGULATIONS_EDITION;
 const CURRENT_SINCE = '2025-09-01';
 
 /** The edition the notice cites; null when it cites none the radar reads. */

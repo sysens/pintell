@@ -12,15 +12,7 @@ import {
 } from '@pintell/contracts';
 
 import { inLocale } from '@/lib/compliance/localized';
-
-/** A spreadsheet cell: text, a number, or empty. */
-export type Cell = string | number | null;
-
-/** One sheet of the download: its tab name and its rows, the header first. */
-export interface Sheet {
-  readonly name: string;
-  readonly rows: readonly (readonly Cell[])[];
-}
+import type { Cell, Sheet } from '@/lib/export/sheet';
 
 export const POSITION_COLUMNS = [
   'code',

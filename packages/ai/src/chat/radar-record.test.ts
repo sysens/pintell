@@ -128,6 +128,24 @@ describe('radarRecord', () => {
     expect(content).not.toMatch(/[a-z]_[a-z]|[a-z][A-Z]|=/u);
   });
 
+  it('names the Bank rule a signal measures against, with its governing words and link', () => {
+    const withRule = {
+      ...shortPeriod,
+      rule: {
+        paragraph: 'Annex XII, para 7.1 e.',
+        quote: 'e. Submission of Expressions of Interests: normally no less than 10 Business Days.',
+        highlights: ['normally no less than 10 Business Days'],
+        title: 'Procurement Regulations for IPF Borrowers, 7th edition (September 2025)',
+        url: 'https://thedocs.worldbank.org/regulations.pdf',
+        edition: 7,
+      },
+    };
+    const { content } = radarRecord('OP00463901', ready([withRule]));
+    expect(content).toContain(
+      'Bank rule (Procurement Regulations for IPF Borrowers, 7th edition (September 2025), Annex XII, para 7.1 e.): "normally no less than 10 Business Days" — https://thedocs.worldbank.org/regulations.pdf',
+    );
+  });
+
   it('says the radar found nothing only when it ran', () => {
     const { content } = radarRecord('OP00463901', ready([result({})]));
     expect(content).toContain('No check raised a signal.');

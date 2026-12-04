@@ -2,6 +2,7 @@ import type { Messages } from '../../canonical.js';
 import { profileRecordLabelsRu, profileScalarLabelsRu } from '../profile-fields/ru.js';
 import { evidenceProfileRu } from './evidence.ru.js';
 import { expertCollectionsRu, expertProfileRu, expertRecordFieldsRu } from './expert.ru.js';
+import { partnerScreeningProfileRu } from './partner-screening.ru.js';
 import { partnersProfileRu } from './partners.ru.js';
 import { companyCollectionsRu, profileSectionsRu } from './sections.ru.js';
 
@@ -87,6 +88,7 @@ export const webProfileRu = {
   discard: 'Отменить изменения',
   ...evidenceProfileRu,
   ...partnersProfileRu,
+  ...partnerScreeningProfileRu,
   ...expertProfileRu,
   nav: {
     label: 'Разделы профиля',

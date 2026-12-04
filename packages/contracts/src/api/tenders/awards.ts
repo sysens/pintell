@@ -67,6 +67,8 @@ export const awardListQuerySchema = pageQuerySchema.extend({
   subcategory: consultingSubcategorySchema.optional(),
   /** Only awards where a bidder matching `q` held this role (all bidders without `q`). */
   role: bidderRoleSchema.optional(),
+  /** Only the awards of this project (the radar report's awards sheet). */
+  projectId: projectIdSchema.optional(),
 });
 export type AwardListQuery = z.infer<typeof awardListQuerySchema>;
 

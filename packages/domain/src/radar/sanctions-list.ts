@@ -1,7 +1,9 @@
+import { RADAR_SANCTIONS_STALE_DAYS } from '@pintell/contracts';
+
 import { daysBetween, epochDay, isoFromEpochDay } from './dates.js';
 
-/** A list older than this vouches for nobody: its refresh has been failing. */
-export const LIST_FRESH_DAYS = 14;
+/** A list older than this vouches for nobody: its refresh has been failing. In the contracts: the page marks it too. */
+export const LIST_FRESH_DAYS = RADAR_SANCTIONS_STALE_DAYS;
 
 /** How old the list is on a given day, by the rule the sanction checks apply. */
 export interface ListFreshness {

@@ -24,6 +24,9 @@ export const routes = {
   teamLeads: '/team-leads',
   teamLead: (slug: string): string => `/team-leads/${segment(slug)}`,
   project: (id: string): string => `/projects/${segment(id)}`,
+  /** member: a tender's or a project's risk radar as an Excel file (route handlers, not pages). */
+  tenderRadarReport: (id: string): string => `/tenders/${segment(id)}/radar-report`,
+  projectRadarReport: (id: string): string => `/projects/${segment(id)}/radar-report`,
   pricing: '/pricing',
   about: '/about',
   terms: '/legal/terms',

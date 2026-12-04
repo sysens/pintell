@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { radarView } from '@/lib/tenders/radar-view';
-import { READY_RADAR } from '@/testing/radar-response';
+import { READY_RADAR, TODAY } from '@/testing/radar-response';
 import { renderWithIntl } from '@/testing/render';
 
 import { CompanyRadarPanel } from './company-radar';
@@ -61,13 +61,38 @@ describe('radar panels on record pages', () => {
   });
 
   it('shows a project`s radar, or that it has not run on the project yet', () => {
-    const view = radarView(READY_RADAR);
+    const view = radarView(READY_RADAR, TODAY);
     if (view === null) {
       throw new Error('expected a radar');
     }
-    renderWithIntl(<ProjectRadarPanel view={view} />);
+    renderWithIntl(<ProjectRadarPanel view={view} projectId="P178286" />);
     expect(screen.getByRole('heading', { name: 'Risk signals' })).toBeTruthy();
-    renderWithIntl(<ProjectRadarPanel view={{ state: 'pending' }} />);
+    renderWithIntl(<ProjectRadarPanel view={{ state: 'pending' }} projectId="P178286" />);
     expect(screen.getByText(/has not run on this project yet/)).toBeTruthy();
+  });
+
+  it('counts a project`s notices by level and links the high ones', () => {
+    const view = radarView(
+      {
+        ...READY_RADAR,
+        noticeLevels: {
+          checked: 24,
+          counts: { high: 2, medium: 3, low: 5, info: 0 },
+          high: [{ id: 'OP00463901', title: 'Consultant for the PIU' }],
+        },
+      },
+      TODAY,
+    );
+    if (view === null) {
+      throw new Error('expected a radar');
+    }
+    renderWithIntl(<ProjectRadarPanel view={view} projectId="P178286" />);
+    expect(screen.getByText('24 notices checked:')).toBeTruthy();
+    expect(screen.getByText('14 without a signal')).toBeTruthy();
+    const notice = screen.getByRole('link', { name: 'Consultant for the PIU' });
+    expect(notice.getAttribute('href')?.endsWith('#radar')).toBe(true);
+    const all = screen.getByRole('link', { name: 'all 2 in the list' });
+    expect(all.getAttribute('href')).toMatch(/projectId=P178286/);
+    expect(all.getAttribute('href')).toMatch(/radar=high/);
   });
 });

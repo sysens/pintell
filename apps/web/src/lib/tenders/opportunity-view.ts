@@ -161,7 +161,7 @@ export function opportunityView(
     cost: costView(opportunity?.costEstimate ?? null),
     documents: heldDocuments(panels),
     contacts: contactTiers(full?.contacts ?? []),
-    radar: radarView(panels?.radar ?? null),
+    radar: radarView(panels?.radar ?? null, today),
   };
   const scope = viewer === 'member' ? view.terms !== null : tender.excerpt !== null;
   const flags: Readonly<Record<OpportunityBlockId, boolean>> = {

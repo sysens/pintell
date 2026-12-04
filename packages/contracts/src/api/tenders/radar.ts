@@ -46,6 +46,21 @@ export const radarFindingSchema = z.object({
 export type RadarFinding = z.infer<typeof radarFindingSchema>;
 
 /**
+ * The Bank rule a check measures against, quoted verbatim from the
+ * Regulations (`title`, `edition`) at `url`. Source text: never translated.
+ */
+export const radarRuleSchema = z.object({
+  paragraph: z.string().max(200),
+  quote: z.string().max(4000),
+  /** Exact substrings of `quote` that carry the rule. */
+  highlights: z.array(z.string().max(500)).max(12),
+  title: z.string().max(200),
+  url: httpUrlSchema,
+  edition: z.number().int().positive(),
+});
+export type RadarRule = z.infer<typeof radarRuleSchema>;
+
+/**
  * One radar's outcome. `checked` says what was looked at (how many notices,
  * which ISR), so a `clear` names its own coverage; `reason` says why a radar
  * did not run.
@@ -59,6 +74,11 @@ export const radarResultSchema = z.object({
   reason: radarReasonSchema.nullable(),
   checked: factsSchema,
   findings: z.array(radarFindingSchema).max(40),
+  /**
+   * The check's Bank rule, added by the API from the radar's catalogue (stored
+   * results carry none). Absent for a check that compares facts or peers.
+   */
+  rule: radarRuleSchema.optional(),
 });
 export type RadarResult = z.infer<typeof radarResultSchema>;
 
@@ -72,6 +92,21 @@ export const radarSourcesSchema = z.object({
   panelFetchedAt: isoDateTimeSchema.nullable(),
 });
 export type RadarSources = z.infer<typeof radarSourcesSchema>;
+
+const countSchema = z.number().int().nonnegative();
+
+/**
+ * A project's notices by the most serious level the radar raised on each
+ * (its own and its award's checks) under the current rules; `checked` counts
+ * every notice with a current radar, so the rest raised nothing. `high` lists
+ * the newest notices flagged high.
+ */
+export const radarNoticeLevelsSchema = z.object({
+  checked: countSchema,
+  counts: z.object({ high: countSchema, medium: countSchema, low: countSchema, info: countSchema }),
+  high: z.array(z.object({ id: noticeIdSchema, title: z.string().max(2000).nullable() })).max(10),
+});
+export type RadarNoticeLevels = z.infer<typeof radarNoticeLevelsSchema>;
 
 /**
  * The radar of one notice. `unsupported`: the radar covers World Bank
@@ -93,6 +128,8 @@ export const tenderRadarResponseSchema = z.discriminatedUnion('state', [
      * checks are missing from `results` — not clean. Absent means false.
      */
     projectPending: z.boolean().optional(),
+    /** A project's radar only: its notices by top level. Absent on a notice's radar. */
+    noticeLevels: radarNoticeLevelsSchema.optional(),
   }),
 ]);
 export type TenderRadarResponse = z.infer<typeof tenderRadarResponseSchema>;

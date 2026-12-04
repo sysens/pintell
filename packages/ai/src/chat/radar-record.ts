@@ -3,6 +3,7 @@ import type {
   RadarEvidence,
   RadarFinding,
   RadarResult,
+  RadarRule,
   RadarSeverity,
   TenderRadarResponse,
 } from '@pintell/contracts';
@@ -46,6 +47,13 @@ function quoteOf(evidence: RadarEvidence): string {
   return `   Evidence (${evidence.kind.replace(/_/gu, ' ')}): "${cut}" — ${where}`;
 }
 
+/** The rule's governing words, so an answer can say what the Bank requires and where. */
+function ruleLine(rule: RadarRule): string {
+  const words = rule.highlights.length > 0 ? rule.highlights.join(' … ') : rule.quote;
+  const cut = words.length > QUOTE_CHARS ? `${words.slice(0, QUOTE_CHARS - 1)}…` : words;
+  return `   Bank rule (${rule.title}, ${rule.paragraph}): "${cut}" — ${rule.url}`;
+}
+
 function signalBlock(result: RadarResult, index: number): string {
   const level = result.severity ?? 'info';
   const head = `${String(index + 1)}. [${level}] ${plainWords(result.code)} — about the ${result.scope}, measured against ${BASIS[result.basis]}.`;
@@ -60,7 +68,8 @@ function signalBlock(result: RadarResult, index: number): string {
           `   …and ${String(result.findings.length - FINDINGS_SHOWN)} more findings on the tender page.`,
         ]
       : [];
-  return [head, ...findings, ...more].join('\n');
+  const rule = result.rule === undefined ? [] : [ruleLine(result.rule)];
+  return [head, ...rule, ...findings, ...more].join('\n');
 }
 
 function codes(results: readonly RadarResult[], withReason: boolean): string {

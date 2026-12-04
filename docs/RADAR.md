@@ -240,12 +240,51 @@ run, else the notice's results followed by its project's, with the sources' fres
 the project's row was computed under older rules (or not at all), its checks are left out and
 `projectPending` is true; the tender page, the decision card and the chat record each say
 the buyer's and project's checks are missing, never that they are clean.
-`GET /v1/projects/:id/radar` (members): the project's own results, same shape.
+`GET /v1/projects/:id/radar` (members): the project's own results, same shape, plus
+`noticeLevels`: the project's notices by the top level of their current radar and the
+newest five flagged high. Every result of a rule-based check carries `rule` (paragraph,
+verbatim quote, highlights, the Regulations' title, edition and PDF link), which the API
+adds from `RADAR_CATALOG` (`radarRule`) when it serves the row, so stored rows need no
+recompute when a quote changes.
 `GET /v1/companies/:slug/radar` (members): every spelling of the company
 (`company_aliases`, ARCHITECTURE.md) against the list, each listing once as its closest
 spelling matched it (exact or similar, active or ended, whether it bars Bank tenders), and
 its awards under any spelling whose award checks raised something, worst first
 (`awardsChecked` counts what the radar read).
+
+`GET /v1/organization/partners/screening` (members of a confirmed organization) screens
+the organization's saved JV partners (`jv_partners`, name and country), and
+`POST /v1/organization/partners/screening` `{ names }` up to 20 typed names (a partner, a
+subcontractor, a competitor: TenderRadar's `--partners`; 2–200 characters, letters of any
+script, digits and the punctuation firm names print, checked at the boundary). Each name goes
+through the radar's own matching (`matchParticipant` over `newestPerListing`, `looseFirmKey`
+included) against both lists, `idb` and `worldbank`; each listing it matched is returned once
+with its kind (`exact`, or `similar`: a person must confirm), the list (`source`) and that
+list's page (`debarmentListUrl`), active or ended. A name too short to compare is
+`screened: false`, never clear, and a missing or stale list answers `not_checked` with the
+radar's reason (`sanctionsListState`, the same 14 days). Each call reads the whole lists, so
+the routes have their own rate limit (`screening`, 20 a minute per user). The profile page
+shows both under the JV partners in ledger rows: name, match, listed firm, list, since or
+until, a link.
+
+The tender page's risk block and the project page's radar offer **Download the report
+(Excel)**: `/<locale>/tenders/:id/radar-report` and `/<locale>/projects/:id/radar-report`, web
+route handlers that read the radar from the API with the member's token (so the API's member
+guard and rate limit apply; anyone else is sent to sign in first) and answer
+`private, no-store`. The workbook follows TenderRadar's: **Summary** (the notice or project,
+signals by level, what was read and when, the stale marks, how to read the confidence),
+**Signals** (one finding a row: scope, level, check, basis, the finding as the page writes
+it, its confidence, what to do, up to five source texts verbatim with their marked words and
+links, the Bank rule's paragraph, verbatim text and link, an empty reviewer-notes column),
+**Coverage** (every check: signal, found nothing with what it read, could not run or does not
+apply with why), **Awards** (the project's newest 200 awards from
+`GET /v1/awards?projectId=`, one row per bidder: role, prices, the reason given for a
+rejection, the notice link), **Manual checks** (the Limits below, with a notes column) and
+**Sources** (each source link once, the Regulations included). It is built in the web app
+because the radar's words live in its message catalogues (uz, en, ru), with the SheetJS
+`xlsx` package the expert search export already uses; every cell is written as text, so a
+quoted "=" is never a formula, and a cell is cut at Excel's 32,767 characters. The API keeps
+serving JSON only.
 
 Every tender list (`GET /v1/tenders`, recommendations, a project's and a team lead's
 notices) carries `radarLevel`, the notice's top level under the current rules, and the
@@ -255,11 +294,24 @@ searches and their digests included).
 The tender page shows a **Risk signals** block after the award: signals by level, then
 one section per scope with ledger rows (level, check, what was found, basis), each
 finding as a sentence filled from its facts and its source texts one click away with the
-decisive words marked. Checks that found nothing and checks that could not run are
-folded under one line each, with the reason. List rows mark a high, medium or low
-level ("Risk: High") linking to that block; the project page shows the project's radar
-and the company page the company's. Messages are in
-`packages/i18n/src/messages/enums/radar*.ts` and `web-tenders/radar.*.ts`.
+decisive words marked. Each row also says what to do (the reader's own step where one is
+known, then the question for the buyer the decision card asks), why the check has its
+level (its thresholds, `web-tenders/radar-levels.*`), and, for a rule-based check, the
+Bank rule folded under its paragraph; a check whose `checked` facts carry `citedEdition`
+says its paragraph numbers may differ in that edition. A debarment-list quote links the
+list its listing came from (`debarmentListUrl`): the Bank's debarred-firms page for
+`source: 'worldbank'`, the IDB's page for `idb`. Checks that found nothing are folded with
+what they read (`web-tenders/radar-clear.*`; a sanction check adds `listedFromCountry`
+where the country is known), checks that could not run with the reason. The footer dates
+the sources, the Inspection Panel register included; `sanctionsFetchedAt` is the older
+list's date (`listConfirmedAt`), so it is labelled as both lists'. It marks the lists after
+14 days (`RADAR_SANCTIONS_STALE_DAYS`, the day the sanction checks stop) and the register
+after 8 (`RADAR_PANEL_STALE_DAYS`). Under
+the checks, "What the radar does not check" lists the manual checks (Limits) with where
+to do them. List rows mark a high, medium or low level ("Risk: High") linking to that
+block; the project page shows the project's notices by level, its high ones linked, and
+the project's radar, and the company page the company's. Messages are in
+`packages/i18n/src/messages/enums/radar*.ts` and `web-tenders/radar*.ts`.
 
 The decision card of the compliance check (`POST /v1/tenders/:id/assessment`,
 `decision.radar`) reads the same view: high and medium signals are listed as questions to
@@ -267,9 +319,10 @@ put to the buyer, each with its worst finding and a link to this block, and they
 "submit" into "ask the client before you submit" — never anything stronger, and advice
 that already asks something of the firm stands. `pending`, `unsupported` and a radar that
 could not be read are said as such, never as "no risk". The tender chat gets the radar as
-a citable record (`packages/ai/src/chat/radar-record.ts`: every signal with its facts, a
-quote and its link, the clear and unchecked checks by name, or the pending/unsupported
-state); its citation leads to this block, and the prompt (v8) keeps the model to the
+a citable record (`packages/ai/src/chat/radar-record.ts`: every signal with its facts,
+its Bank rule's governing words and link, a quote and its link, the clear and unchecked
+checks by name, or the pending/unsupported state), and a tender thread offers a starter
+question about its risk signals; its citation leads to this block, and the prompt (v8) keeps the model to the
 signals the record lists and to the radar's framing. The record names checks, reasons and
 facts in plain words with their units (`radar-facts.ts`: "revised US$ 177 m", never
 `revised=177` or `disbursement_lag`), because an identifier in a record came back as an
@@ -343,3 +396,5 @@ award texts, the ISRs and the lists. `verification-cases.test.ts` pins the cases
   list does for those it cross-debarred ("IDB cross debarment"), and that row is the one
   reported. The Bank's temporary suspensions are not published.
 - Address, phone and beneficial-owner links between bidders are not checked.
+- Partner screening compares names only: a typed name carries no country, so a namesake
+  abroad reads as a match until a person compares the address and registration number.

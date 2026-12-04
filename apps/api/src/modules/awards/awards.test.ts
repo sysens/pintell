@@ -138,6 +138,12 @@ describe('awardFeedWhere', () => {
     expect(where.params.filter((param) => param === '%aday group%')).toHaveLength(3);
   });
 
+  it('keeps one project’s awards for the radar report', () => {
+    const where = render({ projectId: 'P162263' });
+    expect(where.sql).toContain('"notices"."project_id" =');
+    expect(where.params).toContain('P162263');
+  });
+
   it('matches nothing for an unknown country group', () => {
     expect(render({ countryGroup: 'atlantis' }).sql).toContain('false');
   });

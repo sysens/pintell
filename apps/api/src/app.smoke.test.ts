@@ -133,6 +133,12 @@ describe('HTTP smoke', () => {
     const response = await app.inject({ method: 'GET', url: '/v1/me' });
     expect(response.statusCode).toBe(401);
     expect(response.json()).toMatchObject({ error: { code: 'not_authenticated' } });
+    const screening = await app.inject({
+      method: 'POST',
+      url: '/v1/organization/partners/screening',
+      payload: { names: ['Royal Dizayn Loyiha'] },
+    });
+    expect(screening.statusCode).toBe(401);
   });
 
   it('verifies the Clerk webhook over the raw body and acknowledges unmirrored events', async () => {

@@ -1,3 +1,4 @@
+import { nameKey } from '../compliance/sanctions/names.js';
 import { priceOf } from '../tenders/award-money.js';
 import { currenciesOf, currencyCode, inUsd, type MoneyAmount } from './fx.js';
 import type { RadarAward, RadarBidder, RadarInput } from './inputs.js';
@@ -156,6 +157,58 @@ export function plausible(left: number, right: number): boolean {
 
 export function winners(award: RadarAward): RadarBidder[] {
   return award.bidders.filter((bidder) => bidder.role === 'awarded');
+}
+
+const awardKeys = new WeakMap<RadarAward, string | null>();
+
+/**
+ * What makes two award notices one award published twice: the same winners,
+ * price, currency and reference (punctuation aside: `CHSW5/NMZTOY-3(G)` and
+ * `CHSW5/NMZTOY-3G`). A yearly audit by the same firm at the same fee keeps
+ * its own reference (`HV-CS-1/2020_ESR`, `HV-CS-1/2021_ESRAF`). Null when an
+ * award has no winner or price to compare.
+ */
+export function awardKey(award: RadarAward): string | null {
+  let key = awardKeys.get(award);
+  if (key === undefined) {
+    const firms = winners(award)
+      .map((bidder) => nameKey(bidder.name))
+      .filter((name) => name !== '')
+      .sort();
+    const price = award.contractPrice ?? award.evaluatedPrice;
+    key =
+      firms.length === 0 || price === null
+        ? null
+        : [
+            firms.join('+'),
+            Math.round(price),
+            (award.currency ?? '').toUpperCase(),
+            (award.notice.bidReference ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''),
+          ].join('|');
+    awardKeys.set(award, key);
+  }
+  return key;
+}
+
+/**
+ * The project's awards with each award the Bank published twice counted once,
+ * the earliest notice kept (TenderRadar did the same). For counts and lists
+ * over the buyer's record; a notice's own award keeps its own result.
+ */
+export function distinctAwards(awards: readonly RadarAward[]): RadarAward[] {
+  const first = new Map<string, RadarAward>();
+  const order = (award: RadarAward) => `${award.notice.noticeDate ?? '9999'}|${award.notice.id}`;
+  for (const award of awards) {
+    const key = awardKey(award);
+    const kept = key === null ? undefined : first.get(key);
+    if (key !== null && (kept === undefined || order(award) < order(kept))) {
+      first.set(key, award);
+    }
+  }
+  return awards.filter((award) => {
+    const key = awardKey(award);
+    return key === null || first.get(key) === award;
+  });
 }
 
 /** The awarded price the radar compares: evaluated where published, else signed. */

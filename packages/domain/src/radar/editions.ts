@@ -47,11 +47,21 @@ function citation(notice: RadarNotice): Citation | null {
   return null;
 }
 
+/** The 7th edition (September 2025): the one the radar's rule paragraphs are numbered by. */
+export const CURRENT_EDITION = 7;
+const CURRENT_SINCE = '2025-09-01';
+
+/** The edition the notice cites; null when it cites none the radar reads. */
+export function citedEdition(notice: RadarNotice): number | null {
+  return citation(notice)?.edition ?? null;
+}
+
 /**
  * The notice cites an older edition of the Regulations than its own buyer
- * already used, or the pre-2016 Guidelines on a project approved under the
- * Regulations. Often right (the Legal Agreement fixes the edition), so it is
- * information: ask which edition governs before relying on a clause number.
+ * already used, or than the 7th once that was out (TenderRadar's R21), or the
+ * pre-2016 Guidelines on a project approved under the Regulations. Often
+ * right (the Legal Agreement fixes the edition), so it is information: ask
+ * which edition governs before relying on a clause number.
  */
 export function regulationsEdition(input: RadarInput): RadarResult {
   const code = 'regulations_edition';
@@ -71,6 +81,17 @@ export function regulationsEdition(input: RadarInput): RadarResult {
       finding('regulations_older_edition', 'low', 'inferred', { cited: 'Guidelines', approval }, [
         noticeText(notice, guidelines[0], ['Guidelines']),
       ]),
+    );
+  }
+  if (own !== null && own.edition < CURRENT_EDITION && (notice.noticeDate ?? '') >= CURRENT_SINCE) {
+    findings.push(
+      finding(
+        'regulations_superseded_edition',
+        'info',
+        'inferred',
+        { cited: own.edition, published: notice.noticeDate },
+        [noticeText(notice, own.quote, [own.printed])],
+      ),
     );
   }
   if (own !== null) {

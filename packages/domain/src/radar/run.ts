@@ -12,7 +12,7 @@ import {
   supplierConcentration,
 } from './buyer-radars.js';
 import { restrictiveCriteria } from './criteria.js';
-import { regulationsEdition } from './editions.js';
+import { citedEdition, CURRENT_EDITION, regulationsEdition } from './editions.js';
 import type { RadarAward, RadarInput, RadarNotice } from './inputs.js';
 import {
   amendment,
@@ -79,15 +79,15 @@ export function runNoticeRadars(input: RadarInput): RadarResult[] {
   const families =
     input.projectNotices.length > 0 ? familiesOf(input.projectNotices) : noticeFamilies([notice]);
   const awards = linkedAwards(input);
-  return [
+  const results = [
     submissionPeriod(notice),
     deadlineText(notice),
     referenceText(notice),
     contactEmailText(notice),
-    webmailContact(notice),
+    webmailContact(notice, input.projectNotices),
     amendment(notice),
     retender(notice, families),
-    restrictiveCriteria(notice),
+    restrictiveCriteria(notice, input.projectNotices),
     regulationsEdition(input),
     overAwards('single_bid', awards, (award) => singleBid(award, input)),
     overAwards('lowest_bid_not_awarded', awards, lowestBidNotAwarded),
@@ -97,6 +97,15 @@ export function runNoticeRadars(input: RadarInput): RadarResult[] {
     sanctionedParticipant(awards, input),
     overAwards('direct_selection', awards, (award) => directSelection(award, input)),
   ];
+  // Rule paragraphs are the 7th edition's; a notice under an older one may number them differently.
+  const cited = citedEdition(notice);
+  return cited === null || cited >= CURRENT_EDITION
+    ? results
+    : results.map((result) =>
+        result.basis === 'rule'
+          ? { ...result, checked: { ...result.checked, citedEdition: cited } }
+          : result,
+      );
 }
 
 /** The buyer's history and the project's health: the same for every notice of the project. */

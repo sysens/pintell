@@ -5,7 +5,7 @@ import { noticeText } from './evidence.js';
 import type { RadarNotice } from './inputs.js';
 import { methodKind } from './methods.js';
 import { REOI } from './notice-period.js';
-import { clear, finding, notApplicable, notChecked, signal } from './types.js';
+import { bySeverity, clear, finding, notApplicable, notChecked, signal } from './types.js';
 
 /**
  * Shortlisting criteria that may narrow the field beyond what Annex XII 7.1 f.
@@ -50,22 +50,71 @@ const PATTERNS: readonly (readonly [
 /** A criterion stated as an advantage is not a requirement. */
 const ADVANTAGE =
   /\b(?:advantage|advantageous|preferred|preferable|desirable|an asset|added value|considered as an? (?:plus|merit)|приветствуется|преимуществ)/iu;
-/** "in Uzbekistan or similar countries" opens the door it seems to close. */
+/**
+ * "in Uzbekistan or similar countries" opens the door it seems to close. So
+ * does a region (Central Asia, the CIS): the check asks about one country
+ * only, which is why the place list above names no region.
+ */
 const ALTERNATIVE =
   /\b(?:or (?:in )?(?:other|similar|comparable)|and\/or|or the region|or in the region|or Central Asia)\b/iu;
 
-export function restrictiveCriteria(notice: RadarNotice): RadarResult {
+/** How many of the buyer's latest REOIs a bid invitation or an award is read with (TenderRadar's R6). */
+const BUYER_REOIS = 5;
+
+/**
+ * An REOI's own criteria. On any other notice there are none to read, so the
+ * buyer's latest firm REOIs are, each graded on its own.
+ */
+export function restrictiveCriteria(
+  notice: RadarNotice,
+  projectNotices: readonly RadarNotice[] = [],
+): RadarResult {
   const code = 'restrictive_criteria';
-  if (notice.noticeType !== REOI || methodKind(notice.methodCode) === 'individual') {
-    return notApplicable(
-      code,
-      notice.noticeType === REOI ? 'individual_consultant' : 'not_opportunity',
-    );
+  if (notice.noticeType === REOI) {
+    if (methodKind(notice.methodCode) === 'individual') {
+      return notApplicable(code, 'individual_consultant');
+    }
+    if (notice.bodyText.trim() === '') {
+      return notChecked(code, 'no_body_text');
+    }
+    const own = criteriaIn(notice);
+    return own.length === 0 ? clear(code, {}) : signal(code, own.slice(0, 6));
   }
-  const text = notice.bodyText.replace(/\s+/g, ' ');
-  if (text.trim() === '') {
+  const reois = projectNotices
+    .filter((other) => other.noticeType === REOI && methodKind(other.methodCode) !== 'individual')
+    .sort((left, right) => (right.noticeDate ?? '').localeCompare(left.noticeDate ?? ''))
+    .slice(0, BUYER_REOIS);
+  if (reois.length === 0) {
+    return notApplicable(code, 'no_reoi');
+  }
+  const read = reois.filter((other) => other.bodyText.trim() !== '');
+  if (read.length === 0) {
     return notChecked(code, 'no_body_text');
   }
+  const found = read.flatMap((other) =>
+    criteriaIn(other).map((item) =>
+      finding(
+        'criteria_buyer_reoi',
+        item.severity,
+        item.confidence,
+        {
+          ...item.facts,
+          notice: other.id,
+          noticeDate: other.noticeDate,
+        },
+        item.evidence,
+      ),
+    ),
+  );
+  const checked = { reois: read.length };
+  return found.length === 0
+    ? clear(code, checked)
+    : signal(code, [...found].sort(bySeverity).slice(0, 6), checked);
+}
+
+/** The criteria one REOI states, medium when it asks two kinds of them. */
+function criteriaIn(notice: RadarNotice): RadarFinding[] {
+  const text = notice.bodyText.replace(/\s+/g, ' ');
   const spans: [number, number][] = [];
   const findings: RadarFinding[] = [];
   for (const [kind, pattern, applies] of PATTERNS) {
@@ -94,11 +143,8 @@ export function restrictiveCriteria(notice: RadarNotice): RadarResult {
       );
     }
   }
-  if (findings.length === 0) {
-    return clear(code, {});
-  }
   const kinds = new Set(findings.map((item) => item.kind));
-  const graded =
-    kinds.size >= 2 ? findings.map((item) => ({ ...item, severity: 'medium' as const })) : findings;
-  return signal(code, graded.slice(0, 6));
+  return kinds.size >= 2
+    ? findings.map((item) => ({ ...item, severity: 'medium' as const }))
+    : findings;
 }

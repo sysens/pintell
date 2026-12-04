@@ -98,6 +98,19 @@ function sameCountry(participant: string | null, entry: RadarSanction): boolean 
   return mine === '' || theirs.length === 0 ? null : theirs.includes(mine);
 }
 
+/**
+ * How many listings give `country` as address or nationality: context on the
+ * country's record (TenderRadar's R17), never a signal. Null without a country.
+ */
+export function listedFrom(
+  entries: readonly PreparedSanction[],
+  country: string | null,
+): number | null {
+  return countryKey(country) === ''
+    ? null
+    : entries.filter(({ entry }) => sameCountry(country, entry) === true).length;
+}
+
 function covers(entry: RadarSanction, date: string): boolean {
   return (
     (entry.from === null || entry.from <= date) && (entry.until === null || entry.until >= date)

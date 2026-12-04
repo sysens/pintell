@@ -159,7 +159,7 @@ describe('sanctioned participants', () => {
     });
     // The listing links the published list a reader can confirm it on.
     expect(result.findings[0]?.evidence[0]?.url).toContain('iadb.org');
-    expect(debarmentListUrl('WBG cross debarment')).toContain('worldbank.org/');
+    expect(debarmentListUrl('worldbank')).toContain('worldbank.org/');
   });
 
   it('reports a winner debarred on the award date high', () => {

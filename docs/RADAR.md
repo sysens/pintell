@@ -265,12 +265,14 @@ known, then the question for the buyer the decision card asks), why the check ha
 level (its thresholds, `web-tenders/radar-levels.*`), and, for a rule-based check, the
 Bank rule folded under its paragraph; a check whose `checked` facts carry `citedEdition`
 says its paragraph numbers may differ in that edition. A debarment-list quote links the
-Bank's debarred-firms page for a WBG listing, the IDB's list otherwise. Checks that found
-nothing are folded with what they read (`web-tenders/radar-clear.*`; a sanction check adds
-`listedFromCountry` where the country is known), checks that could not run with the
-reason. The footer dates the sources, the Inspection Panel register
-included, and marks the debarment list after 14 days (`RADAR_SANCTIONS_STALE_DAYS`, the
-day the sanction checks stop) and the register after 8 (`RADAR_PANEL_STALE_DAYS`). Under
+list its listing came from (`debarmentListUrl`): the Bank's debarred-firms page for
+`source: 'worldbank'`, the IDB's page for `idb`. Checks that found nothing are folded with
+what they read (`web-tenders/radar-clear.*`; a sanction check adds `listedFromCountry`
+where the country is known), checks that could not run with the reason. The footer dates
+the sources, the Inspection Panel register included; `sanctionsFetchedAt` is the older
+list's date (`listConfirmedAt`), so it is labelled as both lists'. It marks the lists after
+14 days (`RADAR_SANCTIONS_STALE_DAYS`, the day the sanction checks stop) and the register
+after 8 (`RADAR_PANEL_STALE_DAYS`). Under
 the checks, "What the radar does not check" lists the manual checks (Limits) with where
 to do them. List rows mark a high, medium or low level ("Risk: High") linking to that
 block; the project page shows the project's notices by level, its high ones linked, and

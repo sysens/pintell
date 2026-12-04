@@ -74,7 +74,7 @@ export const tenderRadarGuideUz = {
         },
         banks: {
           name: 'ADB va EBRD chetlatish roʻyxatlari',
-          how: 'Radar oʻqiydigan roʻyxatda ularning faqat oʻzaro chetlatishlari bor. Gʻoliblar va hamkorlaringizni ADB sanksiyalar roʻyxati va EBRD ning ishtirokka yaroqsizlar sahifasida qidiring.',
+          how: 'Radar oʻqiydigan roʻyxatlarda (IDB va Jahon bankining oʻz roʻyxati) ularning faqat oʻzaro chetlatishlari bor. Gʻoliblar va hamkorlaringizni ADB sanksiyalar roʻyxati va EBRD ning ishtirokka yaroqsizlar sahifasida qidiring.',
         },
         step: {
           name: 'Xarid rejasi va STEP',
@@ -84,6 +84,8 @@ export const tenderRadarGuideUz = {
     },
     sources: {
       panelAsOf: 'Tekshiruv paneli reyestri sanasi: {date}',
+      sanctionsAsOf:
+        'Chetlatilganlar roʻyxatlari (IDB va Jahon banki) sanasi: {date}, eskirogʻiniki',
       stale: '{source}: eskirgan, {days} kundan eski',
     },
     project: {

@@ -30,11 +30,11 @@ export const tenderRadarLevelsUz = {
     mass_rejection:
       'Toʻrt va undan koʻp taklifning 60% yoki koʻprogʻi rad etilsa signal: 80% dan boshlab oʻrta, kamroq boʻlsa past.',
     sanctioned_participant:
-      'Gʻolib eʼlon sanasida Bank tenderlarini taqiqlovchi yozuv bilan chetlatilgan boʻlsa yuqori, baholangan ishtirokchi boʻlsa oʻrta, rad etilgan boʻlsa past. Yozuvda boshqa davlat koʻrsatilgan boʻlsa bir daraja past; boshqa har qanday yozuv yoki oʻxshash nom past.',
+      'Gʻolib eʼlon sanasida Bank tenderlarini taqiqlovchi yozuv bilan chetlatilgan boʻlsa yuqori, baholangan ishtirokchi boʻlsa oʻrta, rad etilgan boʻlsa past. Yozuvda boshqa davlat koʻrsatilgan boʻlsa bir daraja past; boshqa har qanday yozuv yoki oʻxshash nom past, Group, Holding yoki A.Ş. kabi soʻzlarsiz bir xil qoladigan nom ham.',
     direct_selection:
       '100 000 AQSh dollaridan oshsa signal: 1 mln dollardan boshlab oʻrta, kamroq boʻlsa past. BMT agentligi maʼlumot uchun.',
     supplier_concentration:
-      'Bitta firma uch va undan koʻp shartnoma orqali berilgan qiymatning 40% dan koʻpini olsa oʻrta; boshqa qayta yutganlar maʼlumot uchun.',
+      'Bitta firma (yozilish shakllari birlashtirilgan: Grup va Group, A.Ş. bilan yoki usiz) uch va undan koʻp shartnoma orqali berilgan qiymatning 40% dan koʻpini olsa oʻrta; boshqa qayta yutganlar maʼlumot uchun.',
     direct_selection_share:
       'Buyurtmachi shartnomalarining 30% dan koʻpi boʻlsa signal: 50% dan boshlab yuqori, kamroq boʻlsa oʻrta.',
     single_bid_share:
@@ -46,7 +46,7 @@ export const tenderRadarLevelsUz = {
     retender_frequency:
       'Paket raqobati kamroq usul bilan qaytsa oʻrta; uch yilda uch va undan koʻp paket qayta eʼlon qilinsa va bu buyurtmachi eʼlonlarining kamida oʻndan biri boʻlsa past; aks holda maʼlumot uchun.',
     sanctioned_participants:
-      'Bitta gʻolib eʼlonidagidek: chetlatilgan gʻolib yuqori, baholangan ishtirokchi oʻrta, rad etilgani past; yozuvda boshqa davlat boʻlsa bir daraja past.',
+      'Bitta gʻolib eʼlonidagidek: chetlatilgan gʻolib yuqori, baholangan ishtirokchi oʻrta, rad etilgani past; yozuvda boshqa davlat boʻlsa bir daraja past; oʻxshash nom past.',
     award_anomalies: 'Loyihaning oʻtgan shartnomalaridagi eng jiddiy topilma darajasi.',
     isr_rating:
       'Baho Moderately Unsatisfactory yoki undan pastga tushsa yuqori; tushib, undan yuqori qolsa yoki avvaldan shunday past boʻlsa oʻrta.',
@@ -59,6 +59,7 @@ export const tenderRadarLevelsUz = {
     idle_financing:
       '12 oy yoki koʻproq amalda boʻlib, 5% dan kam oʻzlashtirilgan liniya: moliyalashtirishning 25% yoki koʻprogʻi boʻlsa yuqori, kamroq boʻlsa oʻrta.',
     team_lead_change: 'Har doim maʼlumot uchun: almashinuv nimani anglatishini inson baholaydi.',
-    inspection_panel: 'Loyiha nomi bilan ish boʻlsa, har doim oʻrta.',
+    inspection_panel:
+      'Ish loyihani raqami bilan yoki shu davlatda nomi bilan atasa (buni inson tasdiqlaydi) yoki Bank loyiha uchun Tekshiruv paneli hujjatini koʻrsatsa oʻrta; davlatdagi boshqa ishlar maʼlumot uchun.',
   },
 } satisfies LocaleMessages<typeof tenderRadarLevelsEn>;

@@ -72,7 +72,7 @@ export const tenderRadarGuideEn = {
         },
         banks: {
           name: 'ADB and EBRD debarment lists',
-          how: 'The list the radar reads carries only their cross-debarments. Search the winners and your partners on ADB’s sanctions list and EBRD’s ineligible entities page.',
+          how: 'The lists the radar reads, the IDB’s and the World Bank’s own, carry only their cross-debarments. Search the winners and your partners on ADB’s sanctions list and EBRD’s ineligible entities page.',
         },
         step: {
           name: 'Procurement plan and STEP',
@@ -82,6 +82,7 @@ export const tenderRadarGuideEn = {
     },
     sources: {
       panelAsOf: 'Inspection Panel register of {date}',
+      sanctionsAsOf: 'Debarment lists (IDB and World Bank) of {date}, the older list’s date',
       stale: '{source}: out of date, older than {days} days',
     },
     project: {

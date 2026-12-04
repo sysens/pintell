@@ -31,11 +31,11 @@ const levelsEn = {
   mass_rejection:
     'Signals when 60% or more of four or more bids are rejected: medium from 80%, low below.',
   sanctioned_participant:
-    'High for a winner debarred on the award date by a listing that bars Bank tenders, medium for an evaluated bidder, low for a rejected one. One level lower when the listing names another country; low for any other listing or a similar name.',
+    'High for a winner debarred on the award date by a listing that bars Bank tenders, medium for an evaluated bidder, low for a rejected one. One level lower when the listing names another country; low for any other listing or a similar name, the same core name once words like Group, Holding or A.Ş. are set aside included.',
   direct_selection:
     'Signals above US$ 100,000: medium from US$ 1 million, low below. A UN agency is context.',
   supplier_concentration:
-    'Medium when one firm holds over 40% of the awarded value across three or more contracts; other repeat winners are context.',
+    'Medium when one firm, its spellings joined (Grup and Group, with or without A.Ş.), holds over 40% of the awarded value across three or more contracts; other repeat winners are context.',
   direct_selection_share: 'Signals above 30% of the buyer’s awards: high from 50%, medium below.',
   single_bid_share:
     'Medium when 40% or more of at least 8 competitive awards drew one bid, and that is 15 points and one and a half times above the country’s share.',
@@ -46,7 +46,7 @@ const levelsEn = {
   retender_frequency:
     'Medium when a package came back with a less competitive method; low for three or more packages advertised again in three years, at least one in ten of the buyer’s notices; context otherwise.',
   sanctioned_participants:
-    'As for one award: high for a debarred winner, medium for an evaluated bidder, low for a rejected one, one level lower for a listing in another country.',
+    'As for one award: high for a debarred winner, medium for an evaluated bidder, low for a rejected one, one level lower for a listing in another country; a similar name is low.',
   award_anomalies: 'The level of the most serious finding among the project’s past awards.',
   isr_rating:
     'High when a rating fell to Moderately Unsatisfactory or worse; medium when it fell but stayed above, or was already that low.',
@@ -58,7 +58,8 @@ const levelsEn = {
   idle_financing:
     'For a line effective 12 months or more with under 5% disbursed: high when it is 25% or more of the financing, medium below.',
   team_lead_change: 'Always context: a person judges what the change means.',
-  inspection_panel: 'Medium whenever a case names the project.',
+  inspection_panel:
+    'Medium when a case names the project by its id, or by its name in the same country (a person confirms that one), or when the Bank lists an Inspection Panel document for it; the country’s other cases are context.',
 } as const satisfies Readonly<Record<RadarCode, string>>;
 
 export const tenderRadarLevelsEn = { radarLevels: levelsEn } as const;

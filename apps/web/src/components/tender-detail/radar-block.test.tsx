@@ -99,7 +99,8 @@ describe('RadarBlock', () => {
       throw new Error('expected a radar');
     }
     renderWithIntl(<RadarBlock view={view} viewer="member" />);
-    const stale = screen.getByText(/Debarment list of 30 November 2026: out of date/);
+    const stale = screen.getByText(/Debarment lists \(IDB and World Bank\) of 30 November 2026/);
+    expect(stale.textContent).toContain('the older list’s date: out of date');
     expect(stale.textContent).toContain('older than 14 days');
     expect(
       screen.getByText(/Inspection Panel register of 30 November 2026: out of date/),

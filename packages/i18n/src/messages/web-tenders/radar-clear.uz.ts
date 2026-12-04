@@ -11,7 +11,8 @@ export const tenderRadarClearUz = {
     webmail_contact:
       '{emails, plural, other {# ta aloqa manzili oʻqildi}}; hech biri bepul pochtada emas, buyurtmachining boshqa eʼlonlarida ham.',
     amendment: 'Eʼlon matnida oʻzgartirish yoki muddat uzaytirilgani aytilmagan.',
-    retender: 'Bu paketning oraliqda gʻolib eʼlonisiz oldingi eʼloni yoʻq.',
+    retender:
+      'Bu paketning na oʻz raqami bilan, na buyurtmachi oʻsha nom bilan keyingi raqamga surgan raqam bilan (…-3 → -4, …-002 → …-002/1) oraliqda gʻolib eʼlonisiz oldingi eʼloni yoʻq.',
     restrictive_criteria: 'Oʻqilgan qiziqish bildirish soʻrovlarida toraytiruvchi talab topilmadi.',
     regulations_edition: 'Keltirilgan tahrir: {edition}; buyurtmachi avval keltirgandan eski emas.',
     single_bid: 'Raqobatli usulda {bids, plural, other {# ta alohida taklif}}.',
@@ -49,6 +50,7 @@ export const tenderRadarClearUz = {
     idle_financing:
       'Soʻnggi hisobotda {lines, plural, other {# ta moliyalashtirish liniyasi}}; bir yildan oshib, 5% dan kam oʻzlashtirilgani yoʻq.',
     team_lead_change: '{reports} ta hisobotda almashinuv yoʻq; soʻnggisida: {leaders}.',
-    inspection_panel: 'Tekshiruv panelida {project} nomi bilan ish yoʻq.',
+    inspection_panel:
+      'Tekshiruv panelining {cases} ta ishidan hech biri {project} ni yoki uning davlatini atamaydi, Bank ham u uchun Panel hujjatini koʻrsatmaydi.',
   },
 } satisfies LocaleMessages<typeof tenderRadarClearEn>;

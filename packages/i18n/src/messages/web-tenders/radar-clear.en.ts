@@ -13,7 +13,8 @@ const clearEn = {
   webmail_contact:
     '{emails, plural, one {# contact address read} other {# contact addresses read}}; none on free webmail, nor in the buyer’s other notices.',
   amendment: 'The notice text names no amendment or extension.',
-  retender: 'No earlier notice of this package without an award in between.',
+  retender:
+    'No earlier notice of this package, under its number or one the buyer numbered on (…-3 → -4, …-002 → …-002/1) under the same title, without an award in between.',
   restrictive_criteria:
     'No narrowing criterion found in the requests for expressions of interest read.',
   regulations_edition: 'Edition cited: {edition}; not older than the buyer cited before.',
@@ -49,7 +50,8 @@ const clearEn = {
   idle_financing:
     '{lines, plural, one {# financing line} other {# financing lines}} in the latest report; none a year old with under 5% disbursed.',
   team_lead_change: 'No change across {reports} reports; the latest names {leaders}.',
-  inspection_panel: 'No Inspection Panel case names {project}.',
+  inspection_panel:
+    'None of the Inspection Panel’s {cases} cases names {project} or its country, and the Bank lists no Panel document for it.',
 } as const satisfies Readonly<Record<RadarCode, string>>;
 
 export const tenderRadarClearEn = { radarClear: clearEn } as const;

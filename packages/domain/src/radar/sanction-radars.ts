@@ -4,7 +4,12 @@ import { distinctAwards, textRole } from './award-link.js';
 import { awardQuote } from './award-radars.js';
 import { evidence } from './evidence.js';
 import type { BidderRole, RadarAward, RadarInput } from './inputs.js';
-import { listedFrom, matchParticipant, type ParticipantMatch } from './sanctions.js';
+import {
+  listedFrom,
+  matchParticipant,
+  type ParticipantMatch,
+  WORLD_BANK_SANCTIONS,
+} from './sanctions.js';
 import { listFreshness } from './sanctions-list.js';
 import { clear, finding, notApplicable, notChecked, signal } from './types.js';
 
@@ -34,13 +39,9 @@ const WORLD_BANK_LIST =
 const IDB_LIST =
   'https://www.iadb.org/en/who-we-are/transparency/sanctions-system/sanctioned-firms-and-individuals';
 
-/**
- * The published list a reader can confirm a listing on: the Bank's own for
- * its debarments, else the IDB's, the list the radar reads (it carries the
- * ADB, AfDB and EBRD cross-debarments too).
- */
-export function debarmentListUrl(sanctionedBy: string | null): string {
-  return /\bWBG\b|World Bank/iu.test(sanctionedBy ?? '') ? WORLD_BANK_LIST : IDB_LIST;
+/** The published list a listing came from (`source`), where a reader can confirm it. */
+export function debarmentListUrl(source: string): string {
+  return source === WORLD_BANK_SANCTIONS ? WORLD_BANK_LIST : IDB_LIST;
 }
 
 /**
@@ -144,7 +145,7 @@ function screen(awards: readonly RadarAward[], input: RadarInput): RadarFinding[
     const proof = [
       evidence('sanctions_list', listQuote, {
         highlights: [entry.name],
-        url: debarmentListUrl(entry.sanctionedBy),
+        url: debarmentListUrl(entry.source),
         locator: entry.source,
       }),
       awardQuote(participant.award, [participant.name]),

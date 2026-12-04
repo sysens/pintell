@@ -64,5 +64,5 @@ export const SAMPLE_CHECKED: Readonly<Record<RadarCode, Facts>> = {
   cancellation: { lines: 2 },
   idle_financing: { lines: 2 },
   team_lead_change: { reports: 3, leaders: 'Mohini Kak' },
-  inspection_panel: { project: 'P178286' },
+  inspection_panel: { project: 'P178286', cases: 197 },
 };

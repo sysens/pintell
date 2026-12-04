@@ -137,7 +137,7 @@ export function RadarProvenance({ view }: { view: Extract<RadarView, { state: 'r
     sources.sanctionsFetchedAt === null
       ? null
       : dated(
-          t('sanctionsAsOf', { date: day(sources.sanctionsFetchedAt) }),
+          guide('sanctionsAsOf', { date: day(sources.sanctionsFetchedAt) }),
           stale.sanctions,
           RADAR_SANCTIONS_STALE_DAYS,
         ),

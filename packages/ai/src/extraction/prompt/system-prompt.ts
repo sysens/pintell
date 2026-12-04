@@ -81,8 +81,13 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * Lot 1's amount alone ("USD 2,700,000" of "Lot 1 2.7m; Lot 2 1.8m; both
  * 4.5m"), wrong for a bidder on Lot 2; v18 wrote all three in each of the 20
  * lot rows its readings returned (EBRD-43048406, 2026-12-03).
+ *
+ * v19: a document that names its positions and leaves the consultant free to
+ * add non-key experts of its own lists those positions as key. Two copies of
+ * one Terms of Reference (samples 07 and 09, same text re-typeset) were read
+ * yes and not stated; v19 read both yes in two readings each (2026-12-04).
  */
-export const PROMPT_VERSION = 'v18';
+export const PROMPT_VERSION = 'v19';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

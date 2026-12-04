@@ -48,7 +48,12 @@ describe('seatForPosition on a Russian design team', () => {
   });
 
   // No seat of the directory is a process engineer's, and a finance director is not a project's.
-  it.each(['Инженер технолог', 'Финансовый директор'])('gives %s no seat', (title) => {
+  it.each([
+    'Инженер технолог',
+    'Финансовый директор',
+    // A water chemist of the design team: the laboratory is a building it designs.
+    'Лаборант (разделы ТХ Лаборатории, Учебного Центра, Общежития)',
+  ])('gives %s no seat', (title) => {
     expect(seatForPosition(title)).toBeNull();
   });
 });

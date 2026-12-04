@@ -166,7 +166,8 @@ describe('what the API compiles', () => {
   it('weighs the parts as the API was measured to', () => {
     // Measured 2026-11-20 by padding each schema until refused: 63, 29 and 42 of 72.
     expect(grammarWeight(format('requirements'))).toBe(63.5);
-    expect(grammarWeight(format('positions'))).toBe(28.5);
+    // One number more since: a position's input in working days (2026-12-04).
+    expect(grammarWeight(format('positions'))).toBe(29.5);
     expect(grammarWeight(format('selection'))).toBe(41.5);
   });
 

@@ -86,8 +86,13 @@ import { CLOSING_SECTION, READING_SECTION } from './reading.js';
  * add non-key experts of its own lists those positions as key. Two copies of
  * one Terms of Reference (samples 07 and 09, same text re-typeset) were read
  * yes and not stated; v19 read both yes in two readings each (2026-12-04).
+ *
+ * v20: a position's input given in working days is returned as days
+ * (`personDays`, made person-months at 22 a month), and a table's row number
+ * or a section number is no position code. Samples 08 and 15 state inputs in
+ * days and lost them; 05 and 17 had their row numbers shown as codes (2026-12-04).
  */
-export const PROMPT_VERSION = 'v19';
+export const PROMPT_VERSION = 'v20';
 
 /** Distinct catalogues kept; the vocabulary changes only when operators edit it. */
 const MAX_CACHED_PROMPTS = 8;

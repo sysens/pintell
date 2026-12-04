@@ -59,6 +59,7 @@ export function expertRow(
     isMandatory: true,
     minimumQualifications: null,
     personMonths: null,
+    personDays: 0,
     assessment: null,
     ...SILENT_PROFILE,
     ...overrides,

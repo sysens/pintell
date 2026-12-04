@@ -55,9 +55,16 @@ export function isStaffPool(title: string): boolean {
   return STAFF_POOL.test(title.replace(/\s+/gu, ' ').trim());
 }
 
+/**
+ * A bracket that lists the sections a designer draws ("разделы ТХ Лаборатории,
+ * Учебного Центра") names the parts of the design, not the profession: the
+ * laboratory there is a building, not where the person works.
+ */
+const SECTIONS = /\(\s*(?:раздел|sections?\b)[^)]*\)/giu;
+
 /** The seat for a position title, or null when no rule knows it. */
 export function seatForPosition(title: string): string | null {
-  const name = title.replace(/\s+/gu, ' ').trim();
+  const name = title.replace(SECTIONS, ' ').replace(/\s+/gu, ' ').trim();
   if (name === '') {
     return null;
   }

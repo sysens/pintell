@@ -79,6 +79,11 @@ export function expertWire(roleSlugs: readonly string[]) {
       .nullable()
       .describe('The minimum education and experience the position requires, as written, or null'),
     personMonths: z.number().nullable().describe('The stated input in person-months, or null'),
+    personDays: z
+      .number()
+      .describe(
+        'The stated input in working days, where the document gives days and not months; 0 otherwise',
+      ),
     assessment: positionAssessmentSchema
       .nullable()
       .describe('scored when the CV earns points, pass_fail when it only has to meet its minimum'),

@@ -176,6 +176,26 @@ describe('reading a position profile', () => {
     ]);
   });
 
+  // Samples 08 and 15 give inputs in working days ("40 рабочих дней"); 05 and 17 number their table rows.
+  it('reads working days as person-months, and a row number as no code', () => {
+    const output = read([
+      expertRow('Лаборант', null, 'Лаборант', { code: '10', personDays: 40 }),
+      expertRow('Team Leader', null, 'Team Leader', {
+        code: 'K-1',
+        personMonths: 6,
+        personDays: 132,
+      }),
+      expertRow('Geologist', null, 'Geologist', { code: '11.3' }),
+    ]);
+    expect(
+      output.expertPositions.map((position) => [position.code, position.personMonths]),
+    ).toEqual([
+      [null, 1.8],
+      ['K-1', 6],
+      [null, null],
+    ]);
+  });
+
   it('still reads an answer written before the profile existed', () => {
     const before = Object.fromEntries(
       Object.entries(expertRow('Team Leader', 'team-leader', 'A Team Leader')).filter(

@@ -19,6 +19,12 @@ export const RADAR_RULES_VERSION = 6;
  */
 export const RADAR_PANEL_STALE_DAYS = 8;
 
+/**
+ * A debarment list confirmed longer ago than this vouches for nobody: the
+ * sanction checks stop screening against it, and the page marks its date stale.
+ */
+export const RADAR_SANCTIONS_STALE_DAYS = 14;
+
 /** What a radar judges: this notice, its award, the buyer's history, the project. */
 export const RADAR_SCOPES = ['notice', 'award', 'buyer', 'project'] as const;
 export const radarScopeSchema = z.enum(RADAR_SCOPES);

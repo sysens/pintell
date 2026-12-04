@@ -1,6 +1,12 @@
-import type { RadarBasis, RadarCode, RadarScope } from '@pintell/contracts';
+import type { RadarBasis, RadarCode, RadarRule, RadarScope } from '@pintell/contracts';
 
-import { REGULATION_RULES, type RegulationRule } from './regulations.js';
+import {
+  REGULATION_RULES,
+  REGULATIONS_EDITION,
+  REGULATIONS_TITLE,
+  REGULATIONS_URL,
+  type RegulationRule,
+} from './regulations.js';
 
 /** Kept in the contracts: the database's list queries read it too (docs/RADAR.md). */
 export { RADAR_RULES_VERSION } from '@pintell/contracts';
@@ -55,3 +61,22 @@ export const RADAR_CATALOG: Readonly<Record<RadarCode, RadarCatalogEntry>> = {
   team_lead_change: entry('project', 'fact'),
   inspection_panel: entry('project', 'fact'),
 };
+
+/**
+ * The Bank rule beside a result, as the API serves it; undefined for a check
+ * that compares facts or peers. Read at serve time, so stored results need
+ * no recompute when a quote is corrected.
+ */
+export function radarRule(code: RadarCode): RadarRule | undefined {
+  const rule = RADAR_CATALOG[code].rule;
+  return rule === null
+    ? undefined
+    : {
+        paragraph: rule.paragraph,
+        quote: rule.quote,
+        highlights: [...rule.highlights],
+        title: REGULATIONS_TITLE,
+        url: REGULATIONS_URL,
+        edition: REGULATIONS_EDITION,
+      };
+}

@@ -88,7 +88,7 @@ export default async function ProjectPage({ params }: Props) {
     );
   }
   const project = result.data.project;
-  const radar = radarView(await loadProjectRadar(id));
+  const radar = radarView(await loadProjectRadar(id), new Date().toISOString().slice(0, 10));
   const date = (value: string | null) =>
     value === null ? null : formatCalendarDate(value, locale);
   const money = project.totalAmount === null ? null : formatMoney(project.totalAmount, locale);
@@ -208,7 +208,7 @@ export default async function ProjectPage({ params }: Props) {
                 </>
               )}
             </PanelFrame>
-            {radar === null ? null : <ProjectRadarPanel view={radar} />}
+            {radar === null ? null : <ProjectRadarPanel view={radar} projectId={project.id} />}
             <PanelFrame
               id="project-documents"
               title={t('documentsTitle')}

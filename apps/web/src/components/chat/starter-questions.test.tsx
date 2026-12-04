@@ -29,5 +29,9 @@ describe('StarterQuestions', () => {
       screen.getByRole('button', { name: 'Which documents must be submitted with the bid?' }),
     );
     expect(onAsk).toHaveBeenCalledWith('Which documents must be submitted with the bid?');
+    const radar =
+      'Which risk signals did the radar raise on this tender, and what are they based on?';
+    fireEvent.click(screen.getByRole('button', { name: radar }));
+    expect(onAsk).toHaveBeenLastCalledWith(radar);
   });
 });

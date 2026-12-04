@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { READY_RADAR } from '@/testing/radar-response';
+import { READY_RADAR, TODAY } from '@/testing/radar-response';
 
 import { highlightParts, radarView } from './radar-view';
 
 describe('radarView', () => {
   it('leaves the block out where the radar does not cover the notice', () => {
-    expect(radarView(null)).toBeNull();
-    expect(radarView({ state: 'unsupported' })).toBeNull();
-    expect(radarView({ state: 'pending' })).toEqual({ state: 'pending' });
+    expect(radarView(null, TODAY)).toBeNull();
+    expect(radarView({ state: 'unsupported' }, TODAY)).toBeNull();
+    expect(radarView({ state: 'pending' }, TODAY)).toEqual({ state: 'pending' });
   });
 
   it('groups by scope, worst first, and keeps a check that could not run apart from a clean one', () => {
-    const view = radarView(READY_RADAR);
+    const view = radarView(READY_RADAR, TODAY);
     if (view?.state !== 'ready') {
       throw new Error('expected a ready radar');
     }
@@ -28,7 +28,7 @@ describe('radarView', () => {
   });
 
   it('drops checks that do not apply: no award yet is not a gap in coverage', () => {
-    const view = radarView(READY_RADAR);
+    const view = radarView(READY_RADAR, TODAY);
     expect(view?.state === 'ready' && view.groups.some((group) => group.scope === 'award')).toBe(
       false,
     );

@@ -1,4 +1,9 @@
-export { RADAR_CATALOG, RADAR_RULES_VERSION, type RadarCatalogEntry } from './catalog.js';
+export {
+  RADAR_CATALOG,
+  RADAR_RULES_VERSION,
+  type RadarCatalogEntry,
+  radarRule,
+} from './catalog.js';
 export { businessDaysBetween, daysBetween, epochDay, monthsBetween, shiftYears } from './dates.js';
 export { clockIn, textDeadline, type TextDeadline } from './deadline-text.js';
 export { awardCurrencies } from './award-link.js';
@@ -24,6 +29,7 @@ export { amendmentMarker, emailsIn, isWebmail, referenceKey } from './notice-tex
 export {
   BUSINESS_DAY_DEFINITION,
   REGULATION_RULES,
+  REGULATIONS_EDITION,
   REGULATIONS_TITLE,
   REGULATIONS_URL,
   type RegulationRule,
@@ -45,4 +51,4 @@ export {
   type ListingRow,
   newestPerListing,
 } from './sanctions-list.js';
-export { barsBankTenders } from './sanction-radars.js';
+export { barsBankTenders, debarmentListUrl } from './sanction-radars.js';

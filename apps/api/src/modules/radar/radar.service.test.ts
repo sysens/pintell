@@ -1,5 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
-import { type RadarResult, tenderRadarResponseSchema } from '@pintell/contracts';
+import {
+  type RadarNoticeLevels,
+  type RadarResult,
+  tenderRadarResponseSchema,
+} from '@pintell/contracts';
 import { RADAR_RULES_VERSION } from '@pintell/domain/radar';
 import { describe, expect, it } from 'vitest';
 
@@ -33,6 +37,12 @@ const SOURCES = {
   panelFetchedAt: null,
 };
 
+const LEVELS: RadarNoticeLevels = {
+  checked: 12,
+  counts: { high: 1, medium: 2, low: 3, info: 0 },
+  high: [{ id: 'OP00463901', title: 'Consulting services for the PIU' }],
+};
+
 class FakeRadar extends RadarRepository {
   constructor(
     private readonly stored: StoredNoticeRadar | null,
@@ -52,6 +62,10 @@ class FakeRadar extends RadarRepository {
 
   override project(): Promise<StoredProjectRadar | null> {
     return Promise.resolve(this.projectRow);
+  }
+
+  override noticeLevels(): Promise<RadarNoticeLevels> {
+    return Promise.resolve(LEVELS);
   }
 }
 
@@ -112,6 +126,19 @@ describe('RadarService', () => {
     ]);
   });
 
+  it('adds the Bank rule beside a rule-based check, and none beside one that compares facts', async () => {
+    const response = await new RadarService(new FakeRadar(worldBank, project)).forNotice('OP1');
+    const [period, rating] = response.state === 'ready' ? response.results : [];
+    expect(period?.rule).toMatchObject({
+      paragraph: 'Annex XII, para 7.1 e.',
+      highlights: ['normally no less than 10 Business Days'],
+      edition: 7,
+    });
+    expect(period?.rule?.url).toContain('Procurement-Regulations');
+    expect(period?.rule?.quote).toContain(period?.rule?.highlights[0]);
+    expect(rating?.rule).toBeUndefined();
+  });
+
   it('leaves out a project radar computed under older rules, and says it is pending', async () => {
     const stale = { ...project, rulesVersion: RADAR_RULES_VERSION - 1 };
     const response = await new RadarService(new FakeRadar(worldBank, stale)).forNotice(
@@ -140,6 +167,11 @@ describe('RadarService', () => {
     });
     const response = await new RadarService(new FakeRadar(null, project)).forProject('P178286');
     expect(tenderRadarResponseSchema.parse(response)).toEqual(response);
-    expect(response).toMatchObject({ state: 'ready', projectId: 'P178286', sources: SOURCES });
+    expect(response).toMatchObject({
+      state: 'ready',
+      projectId: 'P178286',
+      sources: SOURCES,
+      noticeLevels: LEVELS,
+    });
   });
 });

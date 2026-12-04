@@ -28,6 +28,20 @@ export function barsBankTenders(sanctionedBy: string | null): boolean | null {
   return /cross[-\s]?debarment|\bWBG\b|World Bank/iu.test(sanctionedBy ?? '') ? true : null;
 }
 
+const WORLD_BANK_LIST =
+  'https://www.worldbank.org/en/projects-operations/procurement/debarred-firms';
+const IDB_LIST =
+  'https://www.iadb.org/en/who-we-are/transparency/sanctions-system/sanctioned-firms-and-individuals';
+
+/**
+ * The published list a reader can confirm a listing on: the Bank's own for
+ * its debarments, else the IDB's, the list the radar reads (it carries the
+ * ADB, AfDB and EBRD cross-debarments too).
+ */
+export function debarmentListUrl(sanctionedBy: string | null): string {
+  return /\bWBG\b|World Bank/iu.test(sanctionedBy ?? '') ? WORLD_BANK_LIST : IDB_LIST;
+}
+
 /**
  * How serious a listed name is, by what the firm did in the tender. A firm
  * the buyer rejected was kept out (the debarment may be why); one that won
@@ -127,7 +141,11 @@ function screen(awards: readonly RadarAward[], input: RadarInput): RadarFinding[
       .filter((part): part is string => part !== null && part !== '')
       .join(' · ');
     const proof = [
-      evidence('sanctions_list', listQuote, { highlights: [entry.name], locator: entry.source }),
+      evidence('sanctions_list', listQuote, {
+        highlights: [entry.name],
+        url: debarmentListUrl(entry.sanctionedBy),
+        locator: entry.source,
+      }),
       awardQuote(participant.award, [participant.name]),
     ];
     findings.push(

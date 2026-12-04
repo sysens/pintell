@@ -45,6 +45,7 @@ export const webChatEn = {
       first: 'What financial requirements does this tender set?',
       second: 'Is a joint venture allowed, and on what terms?',
       third: 'Which documents must be submitted with the bid?',
+      radar: 'Which risk signals did the radar raise on this tender, and what are they based on?',
     },
   },
   answer: {

@@ -187,7 +187,12 @@ run, else the notice's results followed by its project's, with the sources' fres
 the project's row was computed under older rules (or not at all), its checks are left out and
 `projectPending` is true; the tender page, the decision card and the chat record each say
 the buyer's and project's checks are missing, never that they are clean.
-`GET /v1/projects/:id/radar` (members): the project's own results, same shape.
+`GET /v1/projects/:id/radar` (members): the project's own results, same shape, plus
+`noticeLevels`: the project's notices by the top level of their current radar and the
+newest five flagged high. Every result of a rule-based check carries `rule` (paragraph,
+verbatim quote, highlights, the Regulations' title, edition and PDF link), which the API
+adds from `RADAR_CATALOG` (`radarRule`) when it serves the row, so stored rows need no
+recompute when a quote changes.
 `GET /v1/companies/:slug/radar` (members): every spelling of the company
 (`company_aliases`, ARCHITECTURE.md) against the list, each listing once as its closest
 spelling matched it (exact or similar, active or ended, whether it bars Bank tenders), and
@@ -202,11 +207,21 @@ searches and their digests included).
 The tender page shows a **Risk signals** block after the award: signals by level, then
 one section per scope with ledger rows (level, check, what was found, basis), each
 finding as a sentence filled from its facts and its source texts one click away with the
-decisive words marked. Checks that found nothing and checks that could not run are
-folded under one line each, with the reason. List rows mark a high, medium or low
-level ("Risk: High") linking to that block; the project page shows the project's radar
-and the company page the company's. Messages are in
-`packages/i18n/src/messages/enums/radar*.ts` and `web-tenders/radar.*.ts`.
+decisive words marked. Each row also says what to do (the reader's own step where one is
+known, then the question for the buyer the decision card asks), why the check has its
+level (its thresholds, `web-tenders/radar-levels.*`), and, for a rule-based check, the
+Bank rule folded under its paragraph; a check whose `checked` facts name an older cited
+`edition` says its paragraph numbers may differ. A debarment-list quote links the
+Bank's debarred-firms page for a WBG listing, the IDB's list otherwise. Checks that found
+nothing are folded with what they read (`web-tenders/radar-clear.*`), checks that could
+not run with the reason. The footer dates the sources, the Inspection Panel register
+included, and marks the debarment list after 14 days (`RADAR_SANCTIONS_STALE_DAYS`, the
+day the sanction checks stop) and the register after 8 (`RADAR_PANEL_STALE_DAYS`). Under
+the checks, "What the radar does not check" lists the manual checks (Limits) with where
+to do them. List rows mark a high, medium or low level ("Risk: High") linking to that
+block; the project page shows the project's notices by level, its high ones linked, and
+the project's radar, and the company page the company's. Messages are in
+`packages/i18n/src/messages/enums/radar*.ts` and `web-tenders/radar*.ts`.
 
 The decision card of the compliance check (`POST /v1/tenders/:id/assessment`,
 `decision.radar`) reads the same view: high and medium signals are listed as questions to
@@ -214,9 +229,10 @@ put to the buyer, each with its worst finding and a link to this block, and they
 "submit" into "ask the client before you submit" — never anything stronger, and advice
 that already asks something of the firm stands. `pending`, `unsupported` and a radar that
 could not be read are said as such, never as "no risk". The tender chat gets the radar as
-a citable record (`packages/ai/src/chat/radar-record.ts`: every signal with its facts, a
-quote and its link, the clear and unchecked checks by name, or the pending/unsupported
-state); its citation leads to this block, and the prompt (v8) keeps the model to the
+a citable record (`packages/ai/src/chat/radar-record.ts`: every signal with its facts,
+its Bank rule's governing words and link, a quote and its link, the clear and unchecked
+checks by name, or the pending/unsupported state), and a tender thread offers a starter
+question about its risk signals; its citation leads to this block, and the prompt (v8) keeps the model to the
 signals the record lists and to the radar's framing. The record names checks, reasons and
 facts in plain words with their units (`radar-facts.ts`: "revised US$ 177 m", never
 `revised=177` or `disbursement_lag`), because an identifier in a record came back as an

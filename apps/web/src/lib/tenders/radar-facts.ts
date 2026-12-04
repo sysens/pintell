@@ -100,10 +100,11 @@ function formatFact(
  * The values a finding's message is filled with: money with its currency,
  * shares as percentages, dates as published, roles in the reader's
  * language. Deadlines are joined into one "date time zone" value per side,
- * a sanction's dates into one period.
+ * a sanction's dates into one period. Without a `kind` (a check's `checked`
+ * facts), the values only.
  */
 export function radarFactValues(
-  finding: Pick<RadarFinding, 'kind' | 'facts'>,
+  finding: Pick<RadarFinding, 'facts'> & Partial<Pick<RadarFinding, 'kind'>>,
   locale: Locale,
   labels: FactLabels,
 ): Record<string, string | number> {

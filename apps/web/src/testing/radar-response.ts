@@ -1,9 +1,24 @@
 import type { RadarResult, TenderRadarResponse } from '@pintell/contracts';
 
+import { SAMPLE_CHECKED } from './radar-checked';
 import { SAMPLE_FACTS } from './radar-fixtures';
 
 const NOTICE_URL =
   'https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00463901';
+
+/** The day the radar tests read the sources' age on: two days after the list was fetched. */
+export const TODAY = '2026-12-02';
+
+/** The EOI rule as the API serves it beside `submission_period`. */
+export const EOI_RULE = {
+  paragraph: 'Annex XII, para 7.1 e.',
+  quote:
+    'e. Submission of Expressions of Interests: give firms sufficient time to respond to the REoI, normally no less than 10 Business Days.',
+  highlights: ['normally no less than 10 Business Days'],
+  title: 'Procurement Regulations for IPF Borrowers, 7th edition (September 2025)',
+  url: 'https://thedocs.worldbank.org/en/doc/regulations.pdf',
+  edition: 7,
+};
 
 /** A ready radar of OP00463901 (P178286): a short EOI period, a clear deadline, an unread project report. */
 export const READY_RADAR: Extract<TenderRadarResponse, { state: 'ready' }> = {
@@ -56,6 +71,7 @@ export const READY_RADAR: Extract<TenderRadarResponse, { state: 'ready' }> = {
       severity: 'high',
       reason: null,
       checked: {},
+      rule: EOI_RULE,
       findings: [
         {
           kind: 'submission_period_short',
@@ -83,7 +99,7 @@ export const READY_RADAR: Extract<TenderRadarResponse, { state: 'ready' }> = {
       outcome: 'clear',
       severity: null,
       reason: null,
-      checked: {},
+      checked: SAMPLE_CHECKED.deadline_text,
       findings: [],
     },
     {

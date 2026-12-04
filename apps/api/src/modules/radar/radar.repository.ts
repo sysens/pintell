@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
+  RADAR_RULES_VERSION,
+  type RadarNoticeLevels,
   radarResultSchema,
   radarSourcesSchema,
   type RadarResult,
@@ -7,7 +9,7 @@ import {
 } from '@pintell/contracts';
 import type { DatabaseHandle } from '@pintell/db';
 import { noticeRadars, notices, projectRadars, projects } from '@pintell/db/schema';
-import { eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 
 import { InjectDatabase } from '../../infrastructure/database/database.module.js';
 
@@ -27,6 +29,9 @@ export interface StoredProjectRadar {
 }
 
 const results = radarResultSchema.array();
+
+/** High notices a project page links to; the tender list filters for the rest. */
+const HIGH_SHOWN = 5;
 
 /** Reads the radar rows the worker stores (docs/RADAR.md); validates the JSONB it serves. */
 @Injectable()
@@ -74,6 +79,39 @@ export class RadarRepository {
       sources: radarSourcesSchema.parse(row.sources),
       rulesVersion: row.rulesVersion,
       computedAt: row.computedAt,
+    };
+  }
+
+  /** The project's notices by the top level of their current radar, and the newest high ones. */
+  async noticeLevels(projectId: string): Promise<RadarNoticeLevels> {
+    const current = and(
+      eq(noticeRadars.projectId, projectId),
+      eq(noticeRadars.rulesVersion, RADAR_RULES_VERSION),
+    );
+    const [levels, high] = await Promise.all([
+      this.database.db
+        .select({ level: noticeRadars.topSeverity, count: sql<number>`count(*)::int` })
+        .from(noticeRadars)
+        .where(current)
+        .groupBy(noticeRadars.topSeverity),
+      this.database.db
+        .select({ id: notices.id, title: notices.title })
+        .from(noticeRadars)
+        .innerJoin(notices, eq(notices.id, noticeRadars.noticeId))
+        .where(and(current, eq(noticeRadars.topSeverity, 'high')))
+        .orderBy(sql`${notices.noticeDate} desc nulls last`, desc(notices.id))
+        .limit(HIGH_SHOWN),
+    ]);
+    const counts = { high: 0, medium: 0, low: 0, info: 0 };
+    for (const row of levels) {
+      if (row.level !== null) {
+        counts[row.level] = row.count;
+      }
+    }
+    return {
+      checked: levels.reduce((sum, row) => sum + row.count, 0),
+      counts,
+      high,
     };
   }
 }

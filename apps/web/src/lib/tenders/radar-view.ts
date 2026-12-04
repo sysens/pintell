@@ -1,5 +1,8 @@
 import {
+  RADAR_PANEL_STALE_DAYS,
+  RADAR_SANCTIONS_STALE_DAYS,
   RADAR_SCOPES,
+  type RadarNoticeLevels,
   type RadarResult,
   type RadarScope,
   type RadarSeverity,
@@ -28,11 +31,20 @@ export type RadarView =
       computedAt: string;
       rulesVersion: number;
       sources: RadarSources;
+      /** Sources older today than the radar's own staleness rules allow. */
+      stale: { sanctions: boolean; panel: boolean };
       /** The buyer's and project's checks are not computed under the current rules yet: missing, not clean. */
       projectPending: boolean;
+      /** A project's radar only: its notices by top level. */
+      noticeLevels: RadarNoticeLevels | null;
     };
 
 const RANK: Readonly<Record<RadarSeverity, number>> = { high: 0, medium: 1, low: 2, info: 3 };
+
+/** Whether a timestamp's UTC day is more than `days` calendar days before `today` (`YYYY-MM-DD`). */
+function olderThan(at: string | null, days: number, today: string): boolean {
+  return at !== null && Date.parse(today) - Date.parse(at.slice(0, 10)) > days * 86_400_000;
+}
 
 function bySeverity(left: RadarResult, right: RadarResult): number {
   return RANK[left.severity ?? 'info'] - RANK[right.severity ?? 'info'];
@@ -43,9 +55,9 @@ function bySeverity(left: RadarResult, right: RadarResult): number {
  * (another bank): the block is then absent, not drawn empty. A check that
  * does not apply to this notice is left out; one that could not run is
  * listed with its reason, so a missing signal is never mistaken for a clean
- * one.
+ * one. `today` (`YYYY-MM-DD`) dates the sources' staleness.
  */
-export function radarView(response: TenderRadarResponse | null): RadarView | null {
+export function radarView(response: TenderRadarResponse | null, today: string): RadarView | null {
   if (response === null || response.state === 'unsupported') {
     return null;
   }
@@ -74,7 +86,12 @@ export function radarView(response: TenderRadarResponse | null): RadarView | nul
     computedAt: response.computedAt,
     rulesVersion: response.rulesVersion,
     sources: response.sources,
+    stale: {
+      sanctions: olderThan(response.sources.sanctionsFetchedAt, RADAR_SANCTIONS_STALE_DAYS, today),
+      panel: olderThan(response.sources.panelFetchedAt, RADAR_PANEL_STALE_DAYS, today),
+    },
     projectPending: response.projectPending === true,
+    noticeLevels: response.noticeLevels ?? null,
   };
 }
 

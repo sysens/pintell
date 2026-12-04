@@ -16,6 +16,8 @@ export interface RegulationRule {
 
 export const REGULATIONS_TITLE =
   'Procurement Regulations for IPF Borrowers, 7th edition (September 2025)';
+/** The edition the paragraph numbers below are from. */
+export const REGULATIONS_EDITION = 7;
 export const REGULATIONS_URL =
   'https://thedocs.worldbank.org/en/doc/c84273d1b230aeb2b0b8134de5dc8cd7-0290012025/original/Procurement-Regulations-7th-Edition-Sep-2025.pdf';
 

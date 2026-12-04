@@ -2,14 +2,14 @@
 export const tenderFeedEn = {
   modes: {
     focus: {
-      title: 'Open opportunities',
-      lead: 'Tenders still open for bids in the focus region, from the World Bank, ADB and EBRD. The page address keeps every filter, so a search can be bookmarked or shared.',
+      title: 'Tenders',
+      lead: 'Tenders of the international banks and donors in every country. The list opens on those still open for bids; tick “Closed” under Status to see the others. The page address keeps every filter, so a search can be bookmarked or shared.',
       metaTitle: 'Tenders',
       metaDescription:
         'Search open and archived procurement notices from the World Bank, ADB and EBRD by country, sector, bank and deadline.',
     },
     archive: {
-      title: 'Tender archive',
+      title: 'Tenders',
       lead: 'Every mirrored notice, open or closed, from every country the banks publish. The page address keeps every filter.',
       metaTitle: 'Tender archive',
       metaDescription:
@@ -40,8 +40,8 @@ export const tenderFeedEn = {
     flagsLabel: 'Focus countries',
     flagCount: '{country}: {count, plural, one {# open tender} other {# open tenders}}',
     emptyFocus:
-      'No open opportunity in the focus region matches. The whole archive also holds closed notices and other countries.',
-    showArchive: 'Search the whole archive',
+      'No open tender matches. Tick “Closed” under Status to search the closed ones as well.',
+    showArchive: 'Search the closed ones too',
   },
   stats: {
     label: 'Figures',

@@ -195,10 +195,24 @@ export function hasActiveFilters(query: TenderQuery): boolean {
 /** `GET /v1/tenders` parameters for a list state. */
 export function toListParams(query: TenderQuery): TenderListParams {
   return {
-    ...toFacetParams(query),
+    ...apiFilters(query),
     sort: query.sort,
     page: query.page,
     pageSize: DEFAULT_PAGE_SIZE,
+  };
+}
+
+/**
+ * The filters as the API and a saved search take them. There is no focus
+ * region any more (user, 2026-12-04): the list is every country's, and the
+ * state the page opens in (`focus`) asks for open tenders only, until the
+ * status filter says otherwise.
+ */
+export function apiFilters(query: TenderQuery): TenderFacetsParams {
+  return {
+    ...toFacetParams(query),
+    focus: undefined,
+    stage: query.focus && query.stage.length === 0 ? ['open'] : query.stage,
   };
 }
 

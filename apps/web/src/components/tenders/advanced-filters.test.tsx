@@ -177,11 +177,12 @@ describe('AdvancedFilters', { timeout: 30_000 }, () => {
     });
   });
 
-  it('leaves out the fields the feed decides itself', () => {
+  // There is no focus region any more (2026-12-04): the list the page opens in fixes nothing.
+  it('offers every field in the list the page opens in', () => {
     renderPanel(EMPTY_TENDER_QUERY);
-    expect(screen.queryByRole('button', { name: /^Statuses/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Statuses/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Locations/ }));
-    expect(screen.queryByText('Regions')).toBeNull();
+    expect(screen.getByText('Regions')).toBeTruthy();
     expect(screen.getByRole('option', { name: /Uzbekistan/ })).toBeTruthy();
   });
 

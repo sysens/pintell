@@ -59,17 +59,15 @@ function bucketsFor(facets: TenderFacets | null, key: FacetKey): readonly FacetB
 }
 
 /**
- * Groups the feed already fixes: it lists open opportunities in its own region
- * only. Its status shows (`feedStatus`): ticking another one opens the archive.
+ * The state the page opens in shows its status (`feedStatus`): open ticked,
+ * closed one click away, which opens every status.
  */
-const FIXED_BY_FOCUS: ReadonlySet<FacetKey> = new Set(['noticeType', 'countryGroup']);
-
-/** The feed's status group: open, ticked, and closed, which the archive lists. */
 function feedStatus(options: FacetOption[], closedLabel: string): FacetOption[] {
   return options.some((option) => option.value === 'closed')
     ? options
     : [...options, { value: 'closed', label: closedLabel }];
 }
+
 /** The job board lists open calls for individual consultants only. */
 const FIXED_BY_JOB_BOARD: ReadonlySet<FacetKey> = new Set(['stage', 'audience']);
 const NONE_FIXED: ReadonlySet<FacetKey> = new Set();
@@ -78,7 +76,7 @@ function fixedGroups(query: TenderQuery): ReadonlySet<FacetKey> {
   if (query.view === 'job_board') {
     return FIXED_BY_JOB_BOARD;
   }
-  return query.focus ? FIXED_BY_FOCUS : NONE_FIXED;
+  return NONE_FIXED;
 }
 
 /**

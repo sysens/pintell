@@ -40,8 +40,9 @@ describe('the Locations field', () => {
 });
 
 describe('fixedByMode', () => {
-  it('hides what the feed and the job board decide themselves', () => {
-    expect([...fixedByMode(EMPTY_TENDER_QUERY)]).toEqual(['regions', 'status']);
+  // There is no focus region any more (2026-12-04): the list the page opens in fixes nothing.
+  it('hides only what the job board decides itself', () => {
+    expect(fixedByMode(EMPTY_TENDER_QUERY).size).toBe(0);
     expect([...fixedByMode({ ...EMPTY_TENDER_QUERY, focus: false, view: 'job_board' })]).toEqual([
       'status',
       'eligibility',

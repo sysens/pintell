@@ -74,8 +74,6 @@ export function withLocations(picks: AdvancedPicks, values: readonly string[]): 
 /** Panel fields a list mode decides by itself. */
 export type ModeFixedField = 'regions' | 'status' | 'eligibility';
 
-/** The feed lists open opportunities in its own region only. */
-const FIXED_BY_FOCUS: ReadonlySet<ModeFixedField> = new Set(['regions', 'status']);
 /** The job board lists open calls for individual consultants only. */
 const FIXED_BY_JOB_BOARD: ReadonlySet<ModeFixedField> = new Set(['status', 'eligibility']);
 const NONE_FIXED: ReadonlySet<ModeFixedField> = new Set();
@@ -85,5 +83,5 @@ export function fixedByMode(query: TenderQuery): ReadonlySet<ModeFixedField> {
   if (query.view === 'job_board') {
     return FIXED_BY_JOB_BOARD;
   }
-  return query.focus ? FIXED_BY_FOCUS : NONE_FIXED;
+  return NONE_FIXED;
 }

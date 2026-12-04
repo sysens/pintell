@@ -252,6 +252,40 @@ spelling matched it (exact or similar, active or ended, whether it bars Bank ten
 its awards under any spelling whose award checks raised something, worst first
 (`awardsChecked` counts what the radar read).
 
+`GET /v1/organization/partners/screening` (members of a confirmed organization) screens
+the organization's saved JV partners (`jv_partners`, name and country), and
+`POST /v1/organization/partners/screening` `{ names }` up to 20 typed names (a partner, a
+subcontractor, a competitor: TenderRadar's `--partners`; 2–200 characters, letters of any
+script, digits and the punctuation firm names print, checked at the boundary). Each name goes
+through the radar's own matching (`matchParticipant` over `newestPerListing`, `looseFirmKey`
+included) against both lists, `idb` and `worldbank`; each listing it matched is returned once
+with its kind (`exact`, or `similar`: a person must confirm), the list (`source`) and that
+list's page (`debarmentListUrl`), active or ended. A name too short to compare is
+`screened: false`, never clear, and a missing or stale list answers `not_checked` with the
+radar's reason (`sanctionsListState`, the same 14 days). Each call reads the whole lists, so
+the routes have their own rate limit (`screening`, 20 a minute per user). The profile page
+shows both under the JV partners in ledger rows: name, match, listed firm, list, since or
+until, a link.
+
+The tender page's risk block and the project page's radar offer **Download the report
+(Excel)**: `/<locale>/tenders/:id/radar-report` and `/<locale>/projects/:id/radar-report`, web
+route handlers that read the radar from the API with the member's token (so the API's member
+guard and rate limit apply; anyone else is sent to sign in first) and answer
+`private, no-store`. The workbook follows TenderRadar's: **Summary** (the notice or project,
+signals by level, what was read and when, the stale marks, how to read the confidence),
+**Signals** (one finding a row: scope, level, check, basis, the finding as the page writes
+it, its confidence, what to do, up to five source texts verbatim with their marked words and
+links, the Bank rule's paragraph, verbatim text and link, an empty reviewer-notes column),
+**Coverage** (every check: signal, found nothing with what it read, could not run or does not
+apply with why), **Awards** (the project's newest 200 awards from
+`GET /v1/awards?projectId=`, one row per bidder: role, prices, the reason given for a
+rejection, the notice link), **Manual checks** (the Limits below, with a notes column) and
+**Sources** (each source link once, the Regulations included). It is built in the web app
+because the radar's words live in its message catalogues (uz, en, ru), with the SheetJS
+`xlsx` package the expert search export already uses; every cell is written as text, so a
+quoted "=" is never a formula, and a cell is cut at Excel's 32,767 characters. The API keeps
+serving JSON only.
+
 Every tender list (`GET /v1/tenders`, recommendations, a project's and a team lead's
 notices) carries `radarLevel`, the notice's top level under the current rules, and the
 list filter `radar=high|medium` keeps tenders flagged at least that seriously (saved
@@ -362,3 +396,5 @@ award texts, the ISRs and the lists. `verification-cases.test.ts` pins the cases
   list does for those it cross-debarred ("IDB cross debarment"), and that row is the one
   reported. The Bank's temporary suspensions are not published.
 - Address, phone and beneficial-owner links between bidders are not checked.
+- Partner screening compares names only: a typed name carries no country, so a namesake
+  abroad reads as a match until a person compares the address and registration number.

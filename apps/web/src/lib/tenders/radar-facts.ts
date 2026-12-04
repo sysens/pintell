@@ -1,5 +1,6 @@
-import type { RadarFact, RadarFinding } from '@pintell/contracts';
+import { bidderRoleSchema, type RadarFact, type RadarFinding } from '@pintell/contracts';
 import { INTL_LOCALE_TAGS, type Locale } from '@pintell/i18n';
+import type { getTranslations } from 'next-intl/server';
 
 import { formatCalendarDate } from '@/lib/format/dates';
 import { formatMoney, formatNumber, formatPercent, formatQuantity } from '@/lib/format/numbers';
@@ -29,6 +30,24 @@ export interface FactLabels {
   none: string;
   /** A sanction's period from its formatted dates; `until` null when it has no end. */
   period: (from: string, until: string | null) => string;
+}
+
+/** The radar block's messages and the enums, as a hook or `getTranslations` gives them. */
+export type RadarMessages = Awaited<ReturnType<typeof getTranslations<'webTenders.radar'>>>;
+export type EnumMessages = Awaited<ReturnType<typeof getTranslations<'enums'>>>;
+
+/** The labels facts are written with, from the radar block's own messages: the page and the report share them. */
+export function factLabels(radar: RadarMessages, enums: EnumMessages): FactLabels {
+  return {
+    role: (role) => {
+      const parsed = bidderRoleSchema.safeParse(role);
+      return parsed.success ? enums(`bidderRole.${parsed.data}`) : role;
+    },
+    millions: (amount, currency) => radar('millions', { amount, currency }),
+    none: radar('noValue'),
+    period: (from, until) =>
+      until === null ? radar('periodOpen', { from }) : radar('period', { from, until }),
+  };
 }
 
 /** A share of one that keeps a decimal below 10% (0.8%), whole above it. */

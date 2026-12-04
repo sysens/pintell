@@ -1,14 +1,8 @@
-import {
-  bidderRoleSchema,
-  type RadarEvidence,
-  type RadarFinding,
-  type RadarResult,
-  type RadarSeverity,
-} from '@pintell/contracts';
+import type { RadarEvidence, RadarFinding, RadarResult, RadarSeverity } from '@pintell/contracts';
 import { cn } from '@pintell/ui';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { radarFactValues } from '@/lib/tenders/radar-facts';
+import { factLabels, radarFactValues } from '@/lib/tenders/radar-facts';
 
 import { RadarEvidenceList } from './radar-evidence';
 import { BankRule, LevelWhy, RadarFold, WhatToDo } from './radar-signal-notes';
@@ -87,17 +81,7 @@ function useFactValues(): (
   const locale = useLocale();
   const t = useTranslations('webTenders.radar');
   const enums = useTranslations('enums');
-  return (finding) =>
-    radarFactValues(finding, locale, {
-      role: (role) => {
-        const parsed = bidderRoleSchema.safeParse(role);
-        return parsed.success ? enums(`bidderRole.${parsed.data}`) : role;
-      },
-      millions: (amount, currency) => t('millions', { amount, currency }),
-      none: t('noValue'),
-      period: (from, until) =>
-        until === null ? t('periodOpen', { from }) : t('period', { from, until }),
-    });
+  return (finding) => radarFactValues(finding, locale, factLabels(t, enums));
 }
 
 /** A finding as one sentence filled from its facts; the decision card reuses it. */

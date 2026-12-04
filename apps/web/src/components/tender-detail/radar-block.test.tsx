@@ -23,7 +23,7 @@ function ready() {
 
 describe('RadarBlock', () => {
   it('lists each signal as a row with its level, its check and the published facts', () => {
-    renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
+    renderWithIntl(<RadarBlock tenderId="OP00438519" view={ready()} viewer="member" />);
     const row = screen.getByRole('heading', { name: 'Submission period' }).closest('li');
     expect(row).not.toBeNull();
     const cells = within(row as HTMLElement);
@@ -33,7 +33,9 @@ describe('RadarBlock', () => {
   });
 
   it('quotes the source with the decisive words marked and a link to the notice', () => {
-    const { container } = renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
+    const { container } = renderWithIntl(
+      <RadarBlock tenderId="OP00438519" view={ready()} viewer="member" />,
+    );
     const marks = [...container.querySelectorAll('mark')].map((mark) => mark.textContent);
     expect(marks).toContain('kred.piu@gmail.com');
     const links = screen.getAllByRole('link', { name: 'Open the source' });
@@ -41,8 +43,15 @@ describe('RadarBlock', () => {
     expect(links[0]?.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
+  it('offers the radar as an Excel download beside its levels', () => {
+    renderWithIntl(<RadarBlock tenderId="OP00438519" view={ready()} viewer="member" />);
+    const link = screen.getByRole('link', { name: 'Download the report (Excel)' });
+    expect(link.getAttribute('href')).toBe('/en/tenders/OP00438519/radar-report');
+    expect(link.hasAttribute('download')).toBe(true);
+  });
+
   it('folds clear checks and checks that could not run, each with why', () => {
-    renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
+    renderWithIntl(<RadarBlock tenderId="OP00438519" view={ready()} viewer="member" />);
     expect(screen.getByText('1 check found nothing')).toBeTruthy();
     expect(screen.getByText('1 check could not run')).toBeTruthy();
     expect(screen.getByText(/Too few reports to compare team leaders/)).toBeTruthy();
@@ -52,7 +61,9 @@ describe('RadarBlock', () => {
   });
 
   it('gives each signal what to do, why it has its level and the Bank rule it measures against', () => {
-    const { container } = renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
+    const { container } = renderWithIntl(
+      <RadarBlock tenderId="OP00438519" view={ready()} viewer="member" />,
+    );
     const rowOf = (code: string) => {
       const element = container.querySelector<HTMLElement>(`[data-radar="${code}"]`);
       if (element === null) {
@@ -98,14 +109,14 @@ describe('RadarBlock', () => {
     if (view?.state !== 'ready') {
       throw new Error('expected a radar');
     }
-    renderWithIntl(<RadarBlock view={view} viewer="member" />);
+    renderWithIntl(<RadarBlock tenderId="OP00438519" view={view} viewer="member" />);
     const stale = screen.getByText(/Debarment lists \(IDB and World Bank\) of 30 November 2026/);
     expect(stale.textContent).toContain('the older list’s date: out of date');
     expect(stale.textContent).toContain('older than 14 days');
     expect(
       screen.getByText(/Inspection Panel register of 30 November 2026: out of date/),
     ).toBeTruthy();
-    renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
+    renderWithIntl(<RadarBlock tenderId="OP00438519" view={ready()} viewer="member" />);
     expect(screen.getAllByText(/out of date/)).toHaveLength(2);
   });
 
@@ -130,7 +141,7 @@ describe('RadarBlock', () => {
     if (view === null) {
       throw new Error('expected a radar');
     }
-    renderWithIntl(<RadarBlock view={view} viewer="member" />);
+    renderWithIntl(<RadarBlock tenderId="OP00438519" view={view} viewer="member" />);
     expect(
       screen.getByText(/no name matched\. Listings from the notice’s country: 23\./),
     ).toBeTruthy();
@@ -138,7 +149,7 @@ describe('RadarBlock', () => {
   });
 
   it('lists what the radar does not check, with where to check it', () => {
-    renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
+    renderWithIntl(<RadarBlock tenderId="OP00438519" view={ready()} viewer="member" />);
     expect(screen.getByText('What the radar does not check')).toBeTruthy();
     expect(screen.getByText('Contract amendments')).toBeTruthy();
     expect(screen.getByText(/EBRD’s ineligible entities page/)).toBeTruthy();
@@ -149,19 +160,25 @@ describe('RadarBlock', () => {
     if (view === null) {
       throw new Error('expected a radar');
     }
-    renderWithIntl(<RadarBlock view={view} viewer="member" />);
+    renderWithIntl(<RadarBlock tenderId="OP00438519" view={view} viewer="member" />);
     expect(
       screen.getByText(/project’s health are not checked under the current rules/),
     ).toBeTruthy();
-    const { unmount } = renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
+    const { unmount } = renderWithIntl(
+      <RadarBlock tenderId="OP00438519" view={ready()} viewer="member" />,
+    );
     expect(screen.getAllByText(/project’s health are not checked/)).toHaveLength(1);
     unmount();
   });
 
   it('says when the radar has not run yet, and shows nothing to a visitor', () => {
-    renderWithIntl(<RadarBlock view={{ state: 'pending' }} viewer="member" />);
+    renderWithIntl(
+      <RadarBlock tenderId="OP00438519" view={{ state: 'pending' }} viewer="member" />,
+    );
     expect(screen.getByText(/has not run on this notice yet/)).toBeTruthy();
-    const { container } = renderWithIntl(<RadarBlock view={ready()} viewer="visitor" />);
+    const { container } = renderWithIntl(
+      <RadarBlock tenderId="OP00438519" view={ready()} viewer="visitor" />,
+    );
     expect(container.innerHTML).toBe('');
   });
 });
@@ -226,7 +243,7 @@ describe('finding messages', () => {
           timeZone="UTC"
           onError={(error) => errors.push(error.message)}
         >
-          {view === null ? null : <RadarBlock view={view} viewer="member" />}
+          {view === null ? null : <RadarBlock tenderId="OP00438519" view={view} viewer="member" />}
           <ul>
             {signals.map((signal) => (
               <RadarSignalRow key={signal.code} result={signal} />

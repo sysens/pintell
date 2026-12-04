@@ -82,6 +82,8 @@ export const PRODUCT_ROUTES = {
     evidenceFile: (id: string): string =>
       `${API_PREFIX}/organization/evidence/${pathSegment(id)}/file`,
     partners: `${API_PREFIX}/organization/partners`,
+    /** GET: the saved partners against the debarment lists; POST: typed names. */
+    partnerScreening: `${API_PREFIX}/organization/partners/screening`,
     expertSearches: `${API_PREFIX}/organization/expert-searches`,
     expertSearch: (id: string): string =>
       `${API_PREFIX}/organization/expert-searches/${pathSegment(id)}`,

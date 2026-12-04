@@ -51,6 +51,7 @@ export function resolveAwardFilters(
     category: query.category,
     subcategory: query.subcategory,
     role: query.role,
+    projectId: query.projectId,
   };
 }
 

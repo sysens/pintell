@@ -78,6 +78,11 @@ export function entrySpellings(entry: Pick<RadarSanction, 'name' | 'aliases'>): 
   return [...new Set([entry.name, bare, ...aliases])];
 }
 
+/** Whether a name is long enough to screen: a shorter key ("AO", "UZ") names nobody, so it is not checked. */
+export function screenable(name: string): boolean {
+  return spelling(name) !== null;
+}
+
 export function prepareRadarSanctions(entries: readonly RadarSanction[]): PreparedSanction[] {
   return entries.map((entry) => ({
     entry,

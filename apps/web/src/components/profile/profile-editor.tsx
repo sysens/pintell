@@ -25,6 +25,7 @@ import { useUnsavedGuard } from '@/lib/profile/use-unsaved-guard';
 import { CollectionEditor } from './collection-editor';
 import { EvidenceDocumentsProvider } from './evidence-context';
 import { EvidencePanel } from './evidence-panel';
+import { PartnerScreening } from './partner-screening';
 import { PartnersSection } from './partners-section';
 import { ProfileBasics } from './profile-basics';
 import { ConsentDialog, LeaveDialog } from './profile-dialogs';
@@ -182,7 +183,14 @@ export function ProfileEditor({
               ) : null}
             </form>
             {expert ? null : (
-              <PartnersSection canEdit={canEdit} countries={countries} currentYear={currentYear} />
+              <>
+                <PartnersSection
+                  canEdit={canEdit}
+                  countries={countries}
+                  currentYear={currentYear}
+                />
+                <PartnerScreening />
+              </>
             )}
             <EvidencePanel
               documents={documents}

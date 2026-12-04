@@ -13,12 +13,24 @@ import {
 import { listFreshness } from './sanctions-list.js';
 import { clear, finding, notApplicable, notChecked, signal } from './types.js';
 
-function listState(input: RadarInput): 'no_sanctions_list' | 'stale_sanctions_list' | null {
-  const fetched = input.sanctions.fetchedAt;
-  if (fetched === null || input.sanctions.entries.length === 0) {
+/**
+ * Why the lists screen nobody on `today`, or null when they can: none held,
+ * or last confirmed longer ago than the radar allows. Partner screening
+ * applies the same rule.
+ */
+export function sanctionsListState(
+  fetchedAt: string | null,
+  entries: number,
+  today: string,
+): 'no_sanctions_list' | 'stale_sanctions_list' | null {
+  if (fetchedAt === null || entries === 0) {
     return 'no_sanctions_list';
   }
-  return listFreshness(fetched, input.today)?.stale === true ? 'stale_sanctions_list' : null;
+  return listFreshness(fetchedAt, today)?.stale === true ? 'stale_sanctions_list' : null;
+}
+
+function listState(input: RadarInput): 'no_sanctions_list' | 'stale_sanctions_list' | null {
+  return sanctionsListState(input.sanctions.fetchedAt, input.sanctions.entries.length, input.today);
 }
 
 /**

@@ -127,7 +127,9 @@ export function OpportunityBody({
             />
           )}
           {award === null ? null : <AwardCard award={award} viewer={viewer} />}
-          {view.radar === null ? null : <RadarBlock view={view.radar} viewer={viewer} />}
+          {view.radar === null ? null : (
+            <RadarBlock view={view.radar} viewer={viewer} tenderId={tender.id} />
+          )}
           {full === null || !has('documents') ? null : (
             <DocumentsBlock
               groups={view.documents}

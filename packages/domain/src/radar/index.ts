@@ -40,6 +40,7 @@ export { looseFirmKey } from './firm-key.js';
 export {
   matchParticipant,
   prepareRadarSanctions,
+  screenable,
   SIMILAR_NAME_SCORE,
   WORLD_BANK_SANCTIONS,
   type ParticipantMatch,
@@ -54,4 +55,4 @@ export {
   type ListingRow,
   newestPerListing,
 } from './sanctions-list.js';
-export { barsBankTenders, debarmentListUrl } from './sanction-radars.js';
+export { barsBankTenders, debarmentListUrl, sanctionsListState } from './sanction-radars.js';

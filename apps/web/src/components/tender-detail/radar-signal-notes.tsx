@@ -34,7 +34,8 @@ const ACTIONS: ReadonlySet<RadarCode> = new Set<ActionCode>([
   'inspection_panel',
 ]);
 
-function hasAction(code: RadarCode): code is ActionCode {
+/** Whether the check has a step of the reader's own (the report says it too). */
+export function hasAction(code: RadarCode): code is ActionCode {
   return ACTIONS.has(code);
 }
 

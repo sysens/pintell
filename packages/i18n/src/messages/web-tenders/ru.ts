@@ -8,6 +8,7 @@ import { tenderPanelsRu } from './panels.ru.js';
 import { tenderRadarClearRu } from './radar-clear.ru.js';
 import { tenderRadarGuideRu } from './radar-guide.ru.js';
 import { tenderRadarLevelsRu } from './radar-levels.ru.js';
+import { tenderRadarReportRu } from './radar-report.ru.js';
 import { tenderRadarRu } from './radar.ru.js';
 
 export const webTendersRu = {
@@ -21,4 +22,5 @@ export const webTendersRu = {
   ...tenderRadarGuideRu,
   ...tenderRadarLevelsRu,
   ...tenderRadarClearRu,
+  ...tenderRadarReportRu,
 } as const satisfies Messages<'webTenders'>;

@@ -5,7 +5,7 @@ import { DownloadIcon, LoaderCircleIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import type { Sheet } from '@/lib/experts/search-export';
+import type { Sheet } from '@/lib/export/sheet';
 
 /**
  * Downloads the search as an Excel workbook. The rows are built on the server

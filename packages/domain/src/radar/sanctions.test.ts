@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { sanction } from './__fixtures__/inputs.js';
-import { listedFrom, matchParticipant, prepareRadarSanctions } from './sanctions.js';
+import { sanctionsListState } from './sanction-radars.js';
+import { listedFrom, matchParticipant, prepareRadarSanctions, screenable } from './sanctions.js';
 
 const DATES = { on: null, today: '2026-12-01' };
 
@@ -90,5 +91,25 @@ describe('matchParticipant names', () => {
     });
     const other = sanction('OOO FIDES SOLUTIONS', { country: 'Uzbekistan', source: 'worldbank' });
     expect(listedFrom(prepareRadarSanctions([idb, bank, other]), 'Uzbekistan')).toBe(2);
+  });
+});
+
+describe('partner screening', () => {
+  it('screens a name only when enough of it is left to compare', () => {
+    expect(screenable('AO')).toBe(false);
+    expect(screenable('UZ LLC')).toBe(false);
+    expect(screenable('Royal Dizayn')).toBe(true);
+    expect(screenable('ООО «Навои»')).toBe(true);
+  });
+
+  it('screens nobody against a missing or a stale list, as the radar', () => {
+    expect(sanctionsListState(null, 0, '2026-12-04')).toBe('no_sanctions_list');
+    expect(sanctionsListState('2026-12-01T06:00:00.000Z', 0, '2026-12-04')).toBe(
+      'no_sanctions_list',
+    );
+    expect(sanctionsListState('2026-11-19T06:00:00.000Z', 2400, '2026-12-04')).toBe(
+      'stale_sanctions_list',
+    );
+    expect(sanctionsListState('2026-11-20T06:00:00.000Z', 2400, '2026-12-04')).toBeNull();
   });
 });

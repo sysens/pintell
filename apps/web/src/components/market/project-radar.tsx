@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { PanelFrame } from '@/components/tender-detail/panel-frame';
 import { RadarContent, RadarProvenance } from '@/components/tender-detail/radar-block';
 import { SeverityMark } from '@/components/tender-detail/radar-signal-row';
+import { withLocale } from '@/i18n/locale-path';
 import { Link } from '@/i18n/navigation';
 import { formatNumber } from '@/lib/format/numbers';
 import { routes } from '@/lib/routes';
@@ -76,6 +77,7 @@ function NoticeLevels({ levels, projectId }: { levels: RadarNoticeLevels; projec
  */
 export function ProjectRadarPanel({ view, projectId }: { view: RadarView; projectId: string }) {
   const t = useTranslations('webTenders.radar');
+  const locale = useLocale();
   return (
     <PanelFrame
       id="project-radar"
@@ -88,7 +90,11 @@ export function ProjectRadarPanel({ view, projectId }: { view: RadarView; projec
       {view.state === 'ready' && view.noticeLevels !== null ? (
         <NoticeLevels levels={view.noticeLevels} projectId={projectId} />
       ) : null}
-      <RadarContent view={view} pending={t('projectPending')} />
+      <RadarContent
+        view={view}
+        pending={t('projectPending')}
+        report={withLocale(routes.projectRadarReport(projectId), locale)}
+      />
     </PanelFrame>
   );
 }

@@ -39,6 +39,22 @@ function flagged(signals: AwardSignals): { severity: RadarSeverity; codes: Radar
     : { severity: worst.severity, codes: sorted.map((signal) => signal.code) };
 }
 
+/** A listing a name matched, as the company page and the partner screening show it. */
+export function toCompanySanction(match: ParticipantMatch): CompanySanction {
+  return {
+    listed: match.entry.name,
+    sanctionedBy: match.entry.sanctionedBy,
+    country: match.entry.country ?? match.entry.nationality,
+    practice: match.entry.practice,
+    from: match.entry.from,
+    until: match.entry.until,
+    activeToday: match.debarredToday,
+    barsBankTenders: barsBankTenders(match.entry.sanctionedBy),
+    match: match.score === 1 ? 'exact' : 'similar',
+    sameCountry: match.sameCountry,
+  };
+}
+
 /**
  * Each listing once, as the closest of the company's spellings matched it
  * (an exact name over a similar one, then a match in the listing's country).
@@ -89,18 +105,7 @@ export class CompanyRadarService {
       matchParticipant(spelling, prepared, { on: null, today }),
     )
       .slice(0, SANCTIONS_SHOWN)
-      .map((match): CompanySanction => ({
-        listed: match.entry.name,
-        sanctionedBy: match.entry.sanctionedBy,
-        country: match.entry.country ?? match.entry.nationality,
-        practice: match.entry.practice,
-        from: match.entry.from,
-        until: match.entry.until,
-        activeToday: match.debarredToday,
-        barsBankTenders: barsBankTenders(match.entry.sanctionedBy),
-        match: match.score === 1 ? 'exact' : 'similar',
-        sameCountry: match.sameCountry,
-      }));
+      .map(toCompanySanction);
     const flags = awards
       .flatMap((award): CompanyRadarAward[] => {
         const flag = flagged(award.signals);

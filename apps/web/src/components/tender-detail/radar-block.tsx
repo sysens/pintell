@@ -4,13 +4,15 @@ import {
   RADAR_SEVERITIES,
   type RadarResult,
 } from '@pintell/contracts';
-import { RadarIcon } from 'lucide-react';
+import { DownloadIcon, RadarIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 
+import { withLocale } from '@/i18n/locale-path';
 import { formatCalendarDate } from '@/lib/format/dates';
 import { formatNumber } from '@/lib/format/numbers';
 import type { DetailViewer } from '@/lib/tenders/opportunity-blocks';
+import { routes } from '@/lib/routes';
 import type { RadarGroup, RadarView } from '@/lib/tenders/radar-view';
 
 import { OpportunityBlock } from './opportunity-block';
@@ -91,25 +93,50 @@ function ScopeSection({ group }: { group: RadarGroup }) {
   );
 }
 
-/** The signals per level, as marks with their counts; levels with none are left out. */
-function Summary({ counts }: { counts: Extract<RadarView, { state: 'ready' }>['counts'] }) {
+/** The download of the radar as an Excel workbook, a plain link to its route handler. */
+function ReportLink({ href }: { href: string }) {
+  const t = useTranslations('webTenders.radarReport');
+  return (
+    <a
+      href={href}
+      download
+      className="label-mono text-foreground focus-visible:ring-ring ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 sm:min-h-0"
+    >
+      <DownloadIcon aria-hidden="true" className="size-3.5" />
+      {t('download')}
+    </a>
+  );
+}
+
+/** The signals per level, as marks with their counts (levels with none left out), and the report. */
+function Summary({
+  counts,
+  report,
+}: {
+  counts: Extract<RadarView, { state: 'ready' }>['counts'];
+  report: string | undefined;
+}) {
   const t = useTranslations('webTenders.radar');
   const locale = useLocale();
   const present = RADAR_SEVERITIES.filter((severity) => counts[severity] > 0);
-  if (present.length === 0) {
-    return <p className="px-4 py-3 text-sm">{t('none')}</p>;
-  }
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-3">
-      <span className="sr-only">{t('summary')}:</span>
-      {present.map((severity) => (
-        <span key={severity} className="inline-flex items-center gap-2">
-          <SeverityMark severity={severity} />
-          <span className="text-heading text-sm font-semibold tabular-nums">
-            {formatNumber(counts[severity], locale)}
-          </span>
-        </span>
-      ))}
+      {present.length === 0 ? (
+        <p className="text-sm">{t('none')}</p>
+      ) : (
+        <>
+          <span className="sr-only">{t('summary')}:</span>
+          {present.map((severity) => (
+            <span key={severity} className="inline-flex items-center gap-2">
+              <SeverityMark severity={severity} />
+              <span className="text-heading text-sm font-semibold tabular-nums">
+                {formatNumber(counts[severity], locale)}
+              </span>
+            </span>
+          ))}
+        </>
+      )}
+      {report === undefined ? null : <ReportLink href={report} />}
     </div>
   );
 }
@@ -171,14 +198,23 @@ export function RadarProvenance({ view }: { view: Extract<RadarView, { state: 'r
 }
 
 /** The radar's checks inside a block: the levels, then one section per scope; or why there are none yet. */
-export function RadarContent({ view, pending }: { view: RadarView; pending?: string }) {
+export function RadarContent({
+  view,
+  pending,
+  report,
+}: {
+  view: RadarView;
+  pending?: string;
+  /** The path of the radar's Excel download, locale included. */
+  report?: string;
+}) {
   const t = useTranslations('webTenders.radar');
   if (view.state === 'pending') {
     return <p className="text-muted-foreground px-4 py-3.5 text-sm">{pending ?? t('pending')}</p>;
   }
   return (
     <>
-      <Summary counts={view.counts} />
+      <Summary counts={view.counts} report={report} />
       {view.projectPending ? (
         <p className="text-warning-foreground border-b px-4 py-3 text-sm font-medium">
           {t('projectChecksPending')}
@@ -198,8 +234,17 @@ export function RadarContent({ view, pending }: { view: RadarView; pending?: str
  * says why instead of passing as clean; what it does not check is listed
  * under it. Members only, like the other panels.
  */
-export function RadarBlock({ view, viewer }: { view: RadarView; viewer: DetailViewer }) {
+export function RadarBlock({
+  view,
+  viewer,
+  tenderId,
+}: {
+  view: RadarView;
+  viewer: DetailViewer;
+  tenderId: string;
+}) {
   const t = useTranslations('webTenders.radar');
+  const locale = useLocale();
   return (
     <OpportunityBlock
       id="radar"
@@ -210,7 +255,7 @@ export function RadarBlock({ view, viewer }: { view: RadarView; viewer: DetailVi
       flush
       footer={view.state === 'ready' ? <RadarProvenance view={view} /> : undefined}
     >
-      <RadarContent view={view} />
+      <RadarContent view={view} report={withLocale(routes.tenderRadarReport(tenderId), locale)} />
       <RadarManualChecks />
     </OpportunityBlock>
   );

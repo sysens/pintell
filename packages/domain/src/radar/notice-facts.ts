@@ -117,6 +117,8 @@ interface WebmailUse {
   readonly notice: RadarNotice;
   readonly emails: readonly string[];
   readonly proof: RadarEvidence;
+  /** Bids or expressions of interest are to be sent there, as `webmailContact`'s medium. */
+  readonly submit: boolean;
 }
 
 const webmailCache = new WeakMap<readonly RadarNotice[], WebmailUse[]>();
@@ -143,6 +145,7 @@ function webmailUses(notices: readonly RadarNotice[]): WebmailUse[] {
                 first === undefined
                   ? noticeFields(notice, { 'Contact e-mail': field }, [field])
                   : noticeText(notice, first.quote, [first.value]),
+              submit: printed.some((item) => SUBMIT.test(item.quote)),
             },
           ];
     });
@@ -155,6 +158,9 @@ function webmailUses(notices: readonly RadarNotice[]): WebmailUse[] {
  * The buyer's other notices that gave a free webmail address (TenderRadar's
  * R20 read every pre-award notice of the project): ask which address is
  * official before sending anything, even where this notice's own is clean.
+ * Medium only where one of them asked for submissions there, as for the
+ * notice's own address: at a flat medium it held Submit on 342 of 577 open
+ * World Bank tenders (2026-12-04), most of them over a contact field.
  */
 function buyerWebmail(notice: RadarNotice, projectNotices: readonly RadarNotice[]): RadarFinding[] {
   const others = webmailUses(projectNotices)
@@ -170,7 +176,7 @@ function buyerWebmail(notice: RadarNotice, projectNotices: readonly RadarNotice[
   return [
     finding(
       'webmail_contact_buyer',
-      'medium',
+      others.some((use) => use.submit) ? 'medium' : 'low',
       'verified',
       { emails: emails.slice(0, 5).join(', '), notices: others.length, latest: latest.notice.id },
       others.slice(0, 3).map((use) => use.proof),

@@ -226,7 +226,7 @@ describe('notice facts', () => {
     const result = webmailContact(clean, [earlier, award, clean]);
     expect(result).toMatchObject({
       outcome: 'signal',
-      severity: 'medium',
+      severity: 'low',
       findings: [
         {
           kind: 'webmail_contact_buyer',
@@ -236,6 +236,16 @@ describe('notice facts', () => {
       ],
     });
     expect(webmailContact(clean, [award, clean])).toMatchObject({ outcome: 'clear' });
+    const submitTo = notice({
+      id: 'OP4',
+      noticeDate: '2026-04-01',
+      contactEmail: null,
+      bodyText: 'Expressions of interest must be delivered to kred.pmo@gmail.com by May 1.',
+    });
+    expect(webmailContact(clean, [earlier, submitTo, clean])).toMatchObject({
+      severity: 'medium',
+      findings: [{ kind: 'webmail_contact_buyer', facts: { notices: 2, latest: 'OP4' } }],
+    });
   });
 
   it('finds amendment markers at the top only', () => {

@@ -67,6 +67,49 @@ describe('project health from the ISR (P162263, Seq 13, as of 22 Nov 2026)', () 
   it('says "no ISR" rather than "clear" for a project without one', () => {
     expect(isrRating(input())).toMatchObject({ outcome: 'not_checked', reason: 'no_isr' });
   });
+
+  it('never calls a line whose key dates did not read clean', () => {
+    const report = isr('isr-p162263-seq13.txt');
+    const without = (id: string) =>
+      input({
+        isrReports: [{ ...report, loanDates: report.loanDates.filter((item) => item.id !== id) }],
+      });
+    // IDA-65550 lags; without its dates the rest is on pace, which proves nothing about it.
+    expect(disbursementLag(without('IDA-65550'))).toMatchObject({
+      outcome: 'not_checked',
+      reason: 'no_key_dates',
+      checked: { lines: 3, undated: 1 },
+    });
+    expect(disbursementLag(without('IDA-65540'))).toMatchObject({
+      outcome: 'signal',
+      severity: 'high',
+      checked: { lines: 3, undated: 1 },
+    });
+    expect(closingExtension(without('TF-B2646'))).toMatchObject({
+      outcome: 'not_checked',
+      reason: 'no_key_dates',
+      checked: { lines: 2, undated: 1 },
+    });
+  });
+
+  it('rates a closing moved twice across the ISRs high, and any extension at least medium', () => {
+    const report = isr('isr-p162263-seq13.txt');
+    const moved = (revisedClosing: string) => ({
+      ...report,
+      loanDates: report.loanDates.map((item) =>
+        item.id === 'TF-B2646' ? { ...item, revisedClosing } : item,
+      ),
+    });
+    // The older report had TF-B2646 closing 30 June 2026; this one 30 April 2027.
+    const twice = closingExtension(input({ isrReports: [report, moved('2026-06-30')] }));
+    expect(twice.findings.map((item) => [item.facts.extensions, item.severity])).toEqual([
+      [2, 'high'],
+    ]);
+    const short = closingExtension(input({ isrReports: [moved('2025-09-30')] }));
+    expect(short.findings.map((item) => [item.facts.months, item.severity])).toEqual([
+      [3, 'medium'],
+    ]);
+  });
 });
 
 describe('cancellation (P158372)', () => {

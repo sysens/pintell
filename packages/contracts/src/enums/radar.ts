@@ -11,7 +11,7 @@ import { z } from 'zod';
  * stored result computed under older rules is recomputed rather than shown,
  * and lists and filters read only results computed under these rules.
  */
-export const RADAR_RULES_VERSION = 7;
+export const RADAR_RULES_VERSION = 8;
 
 /**
  * The Inspection Panel register is refreshed weekly; older than this, the
@@ -111,6 +111,7 @@ export const RADAR_REASONS = [
   'no_deadline',
   'amended_publication_date',
   'individual_consultant',
+  'no_reoi',
   'no_rule_for_method',
   'no_body_text',
   'no_contact_email',
@@ -147,9 +148,11 @@ export const RADAR_FINDING_KINDS = [
   'submission_period_typo',
   'deadline_date_differs',
   'deadline_time_differs',
+  'deadline_time_not_stated',
   'reference_differs',
   'contact_email_differs',
   'webmail_contact',
+  'webmail_contact_buyer',
   'amended_in_place',
   'retender_method_change',
   'retender_same_method',
@@ -158,7 +161,9 @@ export const RADAR_FINDING_KINDS = [
   'criteria_country_experience',
   'criteria_local_licence',
   'criteria_turnover',
+  'criteria_buyer_reoi',
   'regulations_older_edition',
+  'regulations_superseded_edition',
   'single_bid',
   'lowest_bid_not_awarded',
   'price_above_evaluated',

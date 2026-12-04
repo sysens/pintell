@@ -66,15 +66,15 @@ export const radarEnumsEn = {
     reference_text: 'The reference printed in the notice against the Bank’s reference field.',
     contact_email_text: 'The e-mail printed in the notice against the Bank’s contact field.',
     webmail_contact:
-      'Questions or submissions sent to a free webmail account instead of the agency’s own domain.',
+      'Questions or submissions sent to a free webmail account instead of the agency’s own domain, in this notice or the buyer’s others.',
     amendment:
       'The notice says it was amended or its deadline extended. The Bank republishes an amendment in place.',
     retender:
       'The buyer’s same package number advertised again without an award in between, and whether the method was reduced.',
     restrictive_criteria:
-      'Shortlisting criteria that can narrow competition: long experience, one country only, a local licence, a floor on turnover or assets. A person judges them.',
+      'Shortlisting criteria that can narrow competition: long experience, one country only, a local licence, a floor on turnover or assets. A person judges them. On a bid invitation or an award, the buyer’s last five requests for expressions of interest are read.',
     regulations_edition:
-      'The notice cites an older edition of the Procurement Regulations than the buyer cited before.',
+      'The notice cites an older edition of the Procurement Regulations than the buyer cited before, or than the 7th (September 2025) once it was out.',
     single_bid: 'One bid or proposal in a competitive method, graded by contract size.',
     lowest_bid_not_awarded:
       'A lower evaluated bid than the winner’s, printed without a rejection reason (Regulations 5.59–5.61).',
@@ -120,6 +120,7 @@ export const radarEnumsEn = {
     amended_publication_date:
       'The notice was amended without restating its first publication date.',
     individual_consultant: 'Individual consultants have no minimum period.',
+    no_reoi: 'The buyer has published no request for expressions of interest to read.',
     no_rule_for_method: 'The Regulations set no minimum for this method.',
     no_body_text: 'The notice has no text to read.',
     no_contact_email: 'No contact e-mail is published.',
@@ -140,7 +141,7 @@ export const radarEnumsEn = {
     no_isr: 'No Implementation Status and Results Report found.',
     isr_unparsed: 'The report could not be read.',
     no_disbursement_table: 'The report has no disbursement table.',
-    no_key_dates: 'The report has no key dates.',
+    no_key_dates: 'The report gives no key dates for some or all of its financing lines.',
     no_ratings: 'The report has no ratings.',
     no_team_lead_history: 'Too few reports to compare team leaders.',
     no_panel_data: 'Inspection Panel data is not loaded.',

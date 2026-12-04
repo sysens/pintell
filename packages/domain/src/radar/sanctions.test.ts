@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { sanction } from './__fixtures__/inputs.js';
-import { matchParticipant, prepareRadarSanctions } from './sanctions.js';
+import { listedFrom, matchParticipant, prepareRadarSanctions } from './sanctions.js';
 
 const DATES = { on: null, today: '2026-12-01' };
 
@@ -79,5 +79,16 @@ describe('matchParticipant names', () => {
       DATES,
     );
     expect(match?.entry.id).toBe('wb-caucasia');
+  });
+
+  it('counts a firm both lists name once among the country`s listed firms', () => {
+    const idb = sanction('ROYAL DIZAYN LOYIHA', { country: 'Uzbekistan', source: 'idb' });
+    const bank = sanction('Royal Dizayn Loyiha LLC', {
+      id: 'wb-royal',
+      country: 'Uzbekistan',
+      source: 'worldbank',
+    });
+    const other = sanction('OOO FIDES SOLUTIONS', { country: 'Uzbekistan', source: 'worldbank' });
+    expect(listedFrom(prepareRadarSanctions([idb, bank, other]), 'Uzbekistan')).toBe(2);
   });
 });

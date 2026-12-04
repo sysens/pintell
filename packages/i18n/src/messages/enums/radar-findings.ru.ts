@@ -11,7 +11,11 @@ export const radarFindingEnumsRu = {
     deadline_time_differs: 'Время расходится: в тексте объявления {text}; в поле Банка {field}.',
     reference_differs: 'В тексте объявления: {text}; в поле номера Банка: {field}.',
     contact_email_differs: 'В тексте объявления: {text}; в контактном поле Банка: {field}.',
+    deadline_time_not_stated:
+      'В поле Банка: {field}; в тексте объявления: {text}, время не указано.',
     webmail_contact: '{email} — адрес бесплатной почты, а не домен самой организации.',
+    webmail_contact_buyer:
+      'В других объявлениях этого заказчика указан адрес бесплатной почты: {emails} (объявлений: {notices}, последнее: {latest}). Уточните адрес у агентства и ничего не отправляйте на адрес, которого нет в этом объявлении.',
     amended_in_place: 'В тексте: «{marker}». Срок в тексте: {deadline}.',
     retender_method_change:
       'Объявлялось раз: {rounds} ({first} – {last}), методы: {methods}. По ходу конкуренция понижена.',
@@ -21,8 +25,12 @@ export const radarFindingEnumsRu = {
     criteria_country_experience: 'Требуется опыт только в одной стране: «{criterion}».',
     criteria_local_licence: 'Требуется местная лицензия или регистрация: «{criterion}».',
     criteria_turnover: 'Задан финансовый порог: «{criterion}».',
+    criteria_buyer_reoi:
+      'Запрос выражений заинтересованности этого заказчика ({notice}, {noticeDate}): «{criterion}».',
     regulations_older_edition:
       '{cited, select, Guidelines {Ссылается на Руководство по закупкам, действовавшее до Правил 2016 года.} other {Ссылается на редакцию Правил № {cited}; заказчик ранее указывал редакцию № {newer} ({newerDate}, {newerNotice}).}}',
+    regulations_superseded_edition:
+      'Объявление от {published} ссылается на редакцию Правил № {cited}; действующая — 7-я (сентябрь 2025). Это верно, если Соглашение о финансировании закрепляет старую редакцию: номера пунктов в ней могут отличаться от 7-й.',
     single_bid: 'Одно предложение: {winner} ({method}), {usd}.',
     lowest_bid_not_awarded:
       '{lowest} оценён в {lowestPrice}; победитель {winner} — {winnerPrice}, на {gap} дороже. {lowest} не значится отклонённым.',
@@ -61,7 +69,7 @@ export const radarFindingEnumsRu = {
     disbursement_lag:
       '{loan}: освоено {percent} из {revised}, прошло {elapsed} срока; закрытие {closing}, {monthsLeft, plural, one {остался # месяц} few {осталось # месяца} many {осталось # месяцев} other {осталось # месяца}}.',
     closing_extension:
-      '{loan}: закрытие перенесено с {original} на {revised}, на {months, plural, one {# месяц} few {# месяца} many {# месяцев} other {# месяца}} (реструктуризаций: {restructurings}).',
+      '{loan}: закрытие перенесено с {original} на {revised}, на {months, plural, one {# месяц} few {# месяца} many {# месяцев} other {# месяца}} (реструктуризаций: {restructurings}; новых дат закрытия в прочитанных отчётах: {extensions}).',
     cancellation: '{loan}: отменено {cancelled} из {original} ({share}).',
     idle_financing:
       '{loan}: освоено {percent} из {revised} ({share} финансирования проекта), действует с {effective}.',

@@ -1,4 +1,4 @@
-import type { RadarFinding, RadarResult } from '@pintell/contracts';
+import type { RadarEvidence, RadarFinding, RadarResult } from '@pintell/contracts';
 
 import { clockIn, textDeadline } from './deadline-text.js';
 import { noticeFields, noticeText } from './evidence.js';
@@ -48,6 +48,9 @@ export function deadlineText(notice: RadarNotice): RadarResult {
   }
   if (stated.time !== null && fieldTime !== null && stated.time !== fieldTime) {
     return signal(code, [finding('deadline_time_differs', 'low', 'verified', facts, proof)]);
+  }
+  if (stated.time === null && fieldTime !== null) {
+    return signal(code, [finding('deadline_time_not_stated', 'low', 'verified', facts, proof)]);
   }
   return clear(code, facts);
 }
@@ -109,19 +112,94 @@ export function contactEmailText(notice: RadarNotice): RadarResult {
 const SUBMIT =
   /submi|deliver|send|sent to|address|soumi|envoy|presentar|enviar|направ|подат|представ/iu;
 
+/** A pre-award notice's free webmail addresses, from its text and its contact field. */
+interface WebmailUse {
+  readonly notice: RadarNotice;
+  readonly emails: readonly string[];
+  readonly proof: RadarEvidence;
+  /** Bids or expressions of interest are to be sent there, as `webmailContact`'s medium. */
+  readonly submit: boolean;
+}
+
+const webmailCache = new WeakMap<readonly RadarNotice[], WebmailUse[]>();
+
+/** Worked out once per project: every notice of it is checked against the same list. */
+function webmailUses(notices: readonly RadarNotice[]): WebmailUse[] {
+  let uses = webmailCache.get(notices);
+  if (uses === undefined) {
+    uses = notices.flatMap((notice): WebmailUse[] => {
+      if (notice.noticeType === 'Contract Award') {
+        return [];
+      }
+      const printed = emailsIn(notice.bodyText).filter((item) => isWebmail(item.value));
+      const field = (notice.contactEmail ?? '').trim();
+      const emails = [...printed.map((item) => item.value), ...(isWebmail(field) ? [field] : [])];
+      const first = printed[0];
+      return emails.length === 0
+        ? []
+        : [
+            {
+              notice,
+              emails: [...new Set(emails.map((email) => email.toLowerCase()))],
+              proof:
+                first === undefined
+                  ? noticeFields(notice, { 'Contact e-mail': field }, [field])
+                  : noticeText(notice, first.quote, [first.value]),
+              submit: printed.some((item) => SUBMIT.test(item.quote)),
+            },
+          ];
+    });
+    webmailCache.set(notices, uses);
+  }
+  return uses;
+}
+
+/**
+ * The buyer's other notices that gave a free webmail address (TenderRadar's
+ * R20 read every pre-award notice of the project): ask which address is
+ * official before sending anything, even where this notice's own is clean.
+ * Medium only where one of them asked for submissions there, as for the
+ * notice's own address: at a flat medium it held Submit on 342 of 577 open
+ * World Bank tenders (2026-12-04), most of them over a contact field.
+ */
+function buyerWebmail(notice: RadarNotice, projectNotices: readonly RadarNotice[]): RadarFinding[] {
+  const others = webmailUses(projectNotices)
+    .filter((use) => use.notice.id !== notice.id)
+    .sort((left, right) =>
+      (right.notice.noticeDate ?? '').localeCompare(left.notice.noticeDate ?? ''),
+    );
+  const latest = others[0];
+  if (latest === undefined) {
+    return [];
+  }
+  const emails = [...new Set(others.flatMap((use) => use.emails))];
+  return [
+    finding(
+      'webmail_contact_buyer',
+      others.some((use) => use.submit) ? 'medium' : 'low',
+      'verified',
+      { emails: emails.slice(0, 5).join(', '), notices: others.length, latest: latest.notice.id },
+      others.slice(0, 3).map((use) => use.proof),
+    ),
+  ];
+}
+
 /**
  * A free webmail address among the notice's contacts. Many implementing
  * units do use one; it matters most where bids or expressions of interest are
  * to be sent there, which is when the finding is medium.
  */
-export function webmailContact(notice: RadarNotice): RadarResult {
+export function webmailContact(
+  notice: RadarNotice,
+  projectNotices: readonly RadarNotice[] = [],
+): RadarResult {
   const code = 'webmail_contact';
   const field = (notice.contactEmail ?? '').trim();
   const printed = emailsIn(notice.bodyText);
-  if (field === '' && printed.length === 0) {
+  const findings: RadarFinding[] = buyerWebmail(notice, projectNotices);
+  if (field === '' && printed.length === 0 && findings.length === 0) {
     return notChecked(code, 'no_contact_email');
   }
-  const findings: RadarFinding[] = [];
   for (const located of printed.filter((item) => isWebmail(item.value))) {
     const severity = SUBMIT.test(located.quote) ? 'medium' : 'low';
     findings.push(

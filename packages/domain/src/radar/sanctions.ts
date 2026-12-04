@@ -110,6 +110,24 @@ function sameCountry(participant: string | null, entry: RadarSanction): boolean 
   return mine === '' || theirs.length === 0 ? null : theirs.includes(mine);
 }
 
+/**
+ * How many listed firms give `country` as address or nationality: context on
+ * the country's record (TenderRadar's R17), never a signal. A firm on both
+ * lists (the IDB's and the Bank's own) counts once. Null without a country.
+ */
+export function listedFrom(
+  entries: readonly PreparedSanction[],
+  country: string | null,
+): number | null {
+  if (countryKey(country) === '') {
+    return null;
+  }
+  const firms = entries
+    .filter(({ entry }) => sameCountry(country, entry) === true)
+    .map(({ entry, spellings }) => spellings[0]?.key ?? entry.id);
+  return new Set(firms).size;
+}
+
 function covers(entry: RadarSanction, date: string): boolean {
   return (
     (entry.from === null || entry.from <= date) && (entry.until === null || entry.until >= date)

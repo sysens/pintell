@@ -166,6 +166,22 @@ describe('notice facts', () => {
     ).toMatchObject({ outcome: 'clear' });
   });
 
+  it('notes a field clock the text does not state', () => {
+    const bodyText = 'Expressions of interest must be delivered by November 12, 2026 to the PIU.';
+    expect(
+      deadlineText(notice({ deadlineDate: '2026-11-12', deadlineTime: '16:00', bodyText })),
+    ).toMatchObject({
+      outcome: 'signal',
+      severity: 'low',
+      findings: [
+        { kind: 'deadline_time_not_stated', facts: { fieldTime: '16:00', textTime: null } },
+      ],
+    });
+    expect(
+      deadlineText(notice({ deadlineDate: '2026-11-12', deadlineTime: null, bodyText })),
+    ).toMatchObject({ outcome: 'clear' });
+  });
+
   it('compares references and e-mails between fields and text', () => {
     const body = 'Reference No.: KSP-QS-02/2. Send to wasis@uzsuv.uz';
     expect(referenceText(notice({ bidReference: 'KSP-CQS-02/2', bodyText: body }))).toMatchObject({
@@ -192,6 +208,44 @@ describe('notice facts', () => {
       }),
     );
     expect(result).toMatchObject({ outcome: 'signal', severity: 'medium' });
+  });
+
+  it('flags a clean notice whose buyer used webmail in its other notices', () => {
+    const clean = notice({
+      id: 'OP3',
+      contactEmail: 'piu@agency.uz',
+      bodyText: 'Send to piu@agency.uz',
+    });
+    const earlier = notice({
+      id: 'OP1',
+      noticeDate: '2026-03-01',
+      contactEmail: 'kred.pmo@gmail.com',
+      bodyText: 'Questions to kred.pmo@gmail.com.',
+    });
+    const award = notice({ id: 'OP2', noticeType: 'Contract Award', contactEmail: 'x@mail.ru' });
+    const result = webmailContact(clean, [earlier, award, clean]);
+    expect(result).toMatchObject({
+      outcome: 'signal',
+      severity: 'low',
+      findings: [
+        {
+          kind: 'webmail_contact_buyer',
+          facts: { emails: 'kred.pmo@gmail.com', notices: 1, latest: 'OP1' },
+          evidence: [{ noticeId: 'OP1' }],
+        },
+      ],
+    });
+    expect(webmailContact(clean, [award, clean])).toMatchObject({ outcome: 'clear' });
+    const submitTo = notice({
+      id: 'OP4',
+      noticeDate: '2026-04-01',
+      contactEmail: null,
+      bodyText: 'Expressions of interest must be delivered to kred.pmo@gmail.com by May 1.',
+    });
+    expect(webmailContact(clean, [earlier, submitTo, clean])).toMatchObject({
+      severity: 'medium',
+      findings: [{ kind: 'webmail_contact_buyer', facts: { notices: 2, latest: 'OP4' } }],
+    });
   });
 
   it('finds amendment markers at the top only', () => {

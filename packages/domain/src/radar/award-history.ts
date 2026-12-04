@@ -1,5 +1,6 @@
 import type { RadarFinding, RadarFindingKind, RadarResult } from '@pintell/contracts';
 
+import { distinctAwards } from './award-link.js';
 import { priceAboveEstimate, priceAboveEvaluated } from './award-prices.js';
 import { directSelection, lowestBidNotAwarded, singleBid } from './award-radars.js';
 import type { RadarInput } from './inputs.js';
@@ -31,10 +32,11 @@ export function awardAnomalies(input: RadarInput): RadarResult {
   if (input.project === null) {
     return notApplicable(code, 'no_project');
   }
-  if (input.projectAwards.length === 0) {
+  const awards = distinctAwards(input.projectAwards);
+  if (awards.length === 0) {
     return notChecked(code, 'too_few_awards', { awards: 0 });
   }
-  const findings: RadarFinding[] = input.projectAwards.flatMap((award) => {
+  const findings: RadarFinding[] = awards.flatMap((award) => {
     const own = { ...input, notice: award.notice, ownAward: award };
     const results = [
       singleBid(award, input),
@@ -55,7 +57,7 @@ export function awardAnomalies(input: RadarInput): RadarResult {
       }));
   });
   const checked = {
-    awards: input.projectAwards.length,
+    awards: awards.length,
     flagged: new Set(findings.map((item) => item.facts.notice)).size,
   };
   if (findings.length === 0) {

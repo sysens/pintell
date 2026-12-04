@@ -1,6 +1,6 @@
 import type { RadarFinding, RadarResult } from '@pintell/contracts';
 
-import { awardUsd, distinctBids, winners } from './award-link.js';
+import { awardUsd, distinctAwards, distinctBids, winners } from './award-link.js';
 import { evidence } from './evidence.js';
 import { looseFirmKey } from './firm-key.js';
 import type { RadarAward, RadarInput } from './inputs.js';
@@ -31,7 +31,7 @@ export function supplierConcentration(input: RadarInput): RadarResult {
   if (input.project === null) {
     return notApplicable(code, 'no_project');
   }
-  const priced = input.projectAwards.flatMap((award) => {
+  const priced = distinctAwards(input.projectAwards).flatMap((award) => {
     const usd = awardUsd(award, input);
     return usd === null ? [] : [{ award, usd }];
   });
@@ -89,7 +89,7 @@ export function directSelectionShare(input: RadarInput): RadarResult {
   if (input.project === null) {
     return notApplicable(code, 'no_project');
   }
-  const awards = input.projectAwards.filter(
+  const awards = distinctAwards(input.projectAwards).filter(
     (award) => methodKind(award.notice.methodCode) !== 'individual',
   );
   if (awards.length < MIN_AWARDS) {
@@ -127,7 +127,7 @@ export function singleBidShare(input: RadarInput): RadarResult {
   if (input.project === null) {
     return notApplicable(code, 'no_project');
   }
-  const competitive = input.projectAwards.filter(
+  const competitive = distinctAwards(input.projectAwards).filter(
     (award) =>
       isCompetitive(methodKind(award.notice.methodCode)) && distinctBids(award.bidders).length > 0,
   );
@@ -215,7 +215,7 @@ export function massRejectionShare(input: RadarInput): RadarResult {
   if (input.project === null) {
     return notApplicable(code, 'no_project');
   }
-  const priced = input.projectAwards.filter(
+  const priced = distinctAwards(input.projectAwards).filter(
     (award) => methodKind(award.notice.methodCode) === 'price_competition',
   );
   if (priced.length < MIN_AWARDS) {

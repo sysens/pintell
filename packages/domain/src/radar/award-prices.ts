@@ -1,6 +1,14 @@
 import type { RadarReason, RadarResult, RadarSeverity } from '@pintell/contracts';
 
-import { awardDay, onePrice, plausible, printedPrices, type PrintedPrice } from './award-link.js';
+import {
+  awardDay,
+  awardKey,
+  distinctAwards,
+  onePrice,
+  plausible,
+  printedPrices,
+  type PrintedPrice,
+} from './award-link.js';
 import { awardQuote } from './award-radars.js';
 import { currencyCode, inUsd, NEAR_RATE_DAYS, printedMoney, type MoneyAmount } from './fx.js';
 import type { RadarAward, RadarInput } from './inputs.js';
@@ -168,8 +176,11 @@ export function priceAboveEvaluated(
   if (uplift <= 0.05) {
     return clear(code, facts);
   }
-  const sameUplift = input.projectAwards.filter((other) => {
-    const otherPair = other.notice.id === award.notice.id ? null : pricePair(other, input);
+  // Another award, not this one published again.
+  const key = awardKey(award);
+  const sameUplift = distinctAwards(input.projectAwards).filter((other) => {
+    const twin = other.notice.id === award.notice.id || (key !== null && awardKey(other) === key);
+    const otherPair = twin ? null : pricePair(other, input);
     return (
       otherPair !== null &&
       typeof otherPair !== 'string' &&

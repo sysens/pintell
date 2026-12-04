@@ -46,9 +46,21 @@ export const SAMPLE_FACTS: Readonly<Record<RadarFindingKind, Facts>> = {
     fieldDate: '2025-10-15',
     fieldTime: '15:00',
   },
+  deadline_time_not_stated: {
+    textDate: '2026-11-12',
+    textTime: null,
+    textZone: null,
+    fieldDate: '2026-11-12',
+    fieldTime: '16:00',
+  },
   reference_differs: { text: 'UZ-CTSIP-10001-CS-QCBS', field: 'UZ-CTSIP-1001-CS-QCBS' },
   contact_email_differs: { text: 'qajchief.engineer@gmail.com', field: 'sagi.sadykuly@qaj.kz' },
   webmail_contact: { email: 'qajchief.engineer@gmail.com' },
+  webmail_contact_buyer: {
+    emails: 'qajchief.engineer@gmail.com',
+    notices: 3,
+    latest: 'OP00421365',
+  },
   amended_in_place: {
     marker: 'deadline for submitting EoIs is extended',
     deadline: '2026-12-15',
@@ -75,12 +87,18 @@ export const SAMPLE_FACTS: Readonly<Record<RadarFindingKind, Facts>> = {
   },
   criteria_local_licence: { criterion: 'a valid licence issued in Uzbekistan' },
   criteria_turnover: { criterion: 'Minimum average annual turnover of US$ 500,000' },
+  criteria_buyer_reoi: {
+    criterion: 'At least 10 years’ experience in resettlement programs',
+    notice: 'OP00438519',
+    noticeDate: '2026-10-02',
+  },
   regulations_older_edition: {
     cited: 4,
     newer: 5,
     newerDate: '2025-02-28',
     newerNotice: 'OP00342623',
   },
+  regulations_superseded_edition: { cited: 5, published: '2026-10-29' },
   single_bid: {
     usd: 1_571_092,
     method: 'RFB',
@@ -199,6 +217,7 @@ export const SAMPLE_FACTS: Readonly<Record<RadarFindingKind, Facts>> = {
     months: 20,
     revised: '2030-02-28',
     original: '2028-06-30',
+    extensions: 1,
     restructurings: 1,
   },
   cancellation: { loan: 'IDA-65500', share: 0.15, original: 100, cancelled: 15.3 },

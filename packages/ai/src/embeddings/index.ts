@@ -17,4 +17,5 @@ export {
   type GeminiEmbedderOptions,
 } from './gemini-embedder.js';
 export { type CreateGeminiEmbedderInput, createGeminiEmbedder } from './create-gemini-embedder.js';
+export { KEYWORD_ONLY_MODEL, keywordOnlyEmbedder } from './keyword-only.js';
 export { realSleep, type Sleep, TextRateLimiter } from './rate-limiter.js';

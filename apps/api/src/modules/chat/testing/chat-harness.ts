@@ -4,7 +4,7 @@ import type { EnvSource } from '@pintell/server-kit';
 
 import { silentLog } from '../../../common/logging/log-sink.js';
 import { loadModelConfig } from '../../models/model-config.js';
-import { ModelRuntime } from '../../models/model-runtime.js';
+import { ModelRuntime, type SearchTermsFn } from '../../models/model-runtime.js';
 import { QuotaLedger, type ScriptedClaude } from '../../models/testing/claude-fakes.js';
 import { FixedRadar } from '../../radar/testing/radar-fakes.js';
 import { ChatMemory } from '../chat-memory.service.js';
@@ -65,7 +65,7 @@ export interface ChatHarness {
   readonly ledger: QuotaLedger;
   orchestrator(
     claude: ScriptedClaude | null,
-    options?: { reranker?: Reranker; env?: EnvSource },
+    options?: { reranker?: Reranker; env?: EnvSource; searchTerms?: SearchTermsFn },
   ): ChatOrchestrator;
   /** A first question scoped to OP00001; a null client is a deployment without a model. */
   turn(claude: ScriptedClaude | null, overrides?: Partial<PreparedTurn>): PreparedTurn;
@@ -96,6 +96,7 @@ export function chatHarness(): ChatHarness {
         claude,
         null,
         options.reranker ?? null,
+        options.searchTerms ?? null,
       );
       const memory = new ChatMemory(cache, conversations, silentLog);
       return new ChatOrchestrator(

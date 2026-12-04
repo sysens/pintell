@@ -46,8 +46,8 @@ describe('IndexActionsService', () => {
     });
 
     const keyless = setup({ embeddingsAvailable: false });
-    await expect(keyless.service.reindex(REINDEX, actor)).rejects.toMatchObject({ status: 409 });
-    expect(keyless.jobs.queued).toEqual([]);
+    await keyless.service.reindex(REINDEX, actor);
+    expect(keyless.jobs.queued).toHaveLength(1);
   });
 
   it('recomputes neighbours everywhere without any paid switch', async () => {

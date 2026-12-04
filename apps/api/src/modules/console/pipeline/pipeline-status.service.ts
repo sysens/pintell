@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DEFAULT_CLAUDE_MODEL } from '@pintell/ai';
 import { PROMPT_VERSION } from '@pintell/ai/extraction';
-import { GEMINI_EMBEDDING_MODEL } from '@pintell/ai/embeddings';
+import { GEMINI_EMBEDDING_MODEL, KEYWORD_ONLY_MODEL } from '@pintell/ai/embeddings';
 import {
   type ComplianceStatus,
   type ConsoleIndexStatus,
@@ -173,8 +173,8 @@ export class PipelineStatusService {
   async index(): Promise<ConsoleIndexStatus> {
     const [report, neighbours] = await Promise.all([
       this.coverage.indexReport({
-        enabled: this.settings.indexingEnabled && this.settings.embeddingsAvailable,
-        embedModel: GEMINI_EMBEDDING_MODEL,
+        enabled: this.settings.indexingEnabled,
+        embedModel: this.settings.embeddingsAvailable ? GEMINI_EMBEDDING_MODEL : KEYWORD_ONLY_MODEL,
       }),
       this.coverage.neighbourCoverage(
         SIMILAR_AWARDS_ALGO_VERSION,

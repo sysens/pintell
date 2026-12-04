@@ -51,6 +51,9 @@ x-server-env: &server-env
   # ("Check compliance"), the read is shared, and the free rules read every tender. The caps
   # stop paid layers for the day or the month.
   EXTRACTION_ENABLED: ${EXTRACTION_ENABLED:-false}
+  # The passage index that search and chat read. Free without GEMINI_API_KEY (keyword-only:
+  # no vectors); with a key every passage is embedded, which is paid.
+  INDEXING_ENABLED: ${INDEXING_ENABLED:-true}
   # New tenders one company may send for analysis per UTC day; already-read tenders are free.
   ANALYSIS_DAILY_LIMIT: ${ANALYSIS_DAILY_LIMIT:-20}
   EXTRACTION_DAILY_CAP_USD: ${EXTRACTION_DAILY_CAP_USD:-5}

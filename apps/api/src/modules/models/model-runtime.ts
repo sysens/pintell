@@ -4,18 +4,23 @@ import {
   createConfiguredClaudeClient,
   withCallRecorder,
 } from '@pintell/ai';
+import { searchTerms } from '@pintell/ai/chat';
 import { createGeminiEmbedder, type Embedder } from '@pintell/ai/embeddings';
 import { createReranker, type Reranker } from '@pintell/ai/rerank';
 
 import { AppError } from '../../common/errors/app-error.js';
 import type { ModelConfig } from './model-config.js';
 
+/** English keyword queries for a question that has no embedding (`searchTerms`). */
+export type SearchTermsFn = (question: string, signal?: AbortSignal) => Promise<string[]>;
+
 /**
  * The model clients of the API's interactive paths. Built once at boot; a
  * deployment without a key has no Claude client (letters answer 503
  * `feature_disabled`, the chat returns its passages unwritten), an embedder
  * that reports `not_configured`, so search runs lexical-only and says so, and
- * no reranker unless one was chosen.
+ * no reranker unless one was chosen. With a Claude client and no embedding,
+ * `searchTerms` words each question as the English keyword index would.
  */
 export class ModelRuntime {
   constructor(
@@ -23,6 +28,7 @@ export class ModelRuntime {
     readonly claude: ClaudeClient | null,
     readonly embedder: Embedder | null,
     readonly reranker: Reranker | null = null,
+    readonly searchTerms: SearchTermsFn | null = null,
   ) {}
 
   /** `calls`: where every model call is logged (ai_calls), when the deployment keeps the log. */
@@ -45,7 +51,12 @@ export class ModelRuntime {
       model: config.rerank.model,
       timeoutMs: config.rerank.timeoutMs,
     });
-    return new ModelRuntime(config, claude, embedder, reranker);
+    const terms: SearchTermsFn | null =
+      claude === null
+        ? null
+        : (question, signal) =>
+            searchTerms(claude, question, signal === undefined ? {} : { signal });
+    return new ModelRuntime(config, claude, embedder, reranker, terms);
   }
 
   /** The Claude client, or 503 `feature_disabled` before any quota is held. */

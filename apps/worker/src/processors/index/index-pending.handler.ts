@@ -35,10 +35,8 @@ export const OPEN_REFRESH_MS = 24 * 60 * 60 * 1000;
  * The indexing sweep: queue `index-notice` / `index-document` for every
  * source whose index entry is missing or stale (new, failed, changed, another
  * model or pipeline), then neighbours for indexed notices without a current
- * list and for open tenders whose list has aged.
- *
- * Without an embedding key every source would fail `not_configured`, so the
- * sweep stops before queueing any of them.
+ * list and for open tenders whose list has aged. Without an embedding key the
+ * sources are indexed for keyword search only (`keywordOnlyEmbedder`).
  */
 @Injectable()
 export class IndexPendingHandler {
@@ -56,35 +54,25 @@ export class IndexPendingHandler {
       return { enabled: false };
     }
     const options = { requestId: context.requestId };
-    let notices = 0;
-    let documents = 0;
-    let stoppedEarly: string | null = null;
-    if (this.embedding.configured) {
-      const pending = await this.store.pendingSources({
-        embedModel: this.embedding.embedder.model,
-        limit: payload.limit,
-      });
-      if (pending.noticeIds.length > 0) {
-        await this.jobs.enqueueMany(
-          'index',
-          'index-notice',
-          pending.noticeIds.map((noticeId) => ({ noticeId })),
-          options,
-        );
-      }
-      if (pending.documentIds.length > 0) {
-        await this.jobs.enqueueMany(
-          'index',
-          'index-document',
-          pending.documentIds.map((documentId) => ({ documentId })),
-          options,
-        );
-      }
-      notices = pending.noticeIds.length;
-      documents = pending.documentIds.length;
-    } else {
-      stoppedEarly = 'not_configured';
-      context.log.info('no embedding key; indexing sweep queues nothing');
+    const pending = await this.store.pendingSources({
+      embedModel: this.embedding.embedder.model,
+      limit: payload.limit,
+    });
+    if (pending.noticeIds.length > 0) {
+      await this.jobs.enqueueMany(
+        'index',
+        'index-notice',
+        pending.noticeIds.map((noticeId) => ({ noticeId })),
+        options,
+      );
+    }
+    if (pending.documentIds.length > 0) {
+      await this.jobs.enqueueMany(
+        'index',
+        'index-document',
+        pending.documentIds.map((documentId) => ({ documentId })),
+        options,
+      );
     }
     const neighbourIds = await this.#neighbourCandidates();
     if (neighbourIds.length > 0) {
@@ -95,7 +83,12 @@ export class IndexPendingHandler {
         options,
       );
     }
-    return { enabled: true, notices, documents, neighbours: neighbourIds.length, stoppedEarly };
+    return {
+      enabled: true,
+      notices: pending.noticeIds.length,
+      documents: pending.documentIds.length,
+      neighbours: neighbourIds.length,
+    };
   }
 
   /** Notices with no current list first, then open tenders whose list has aged. */

@@ -3,6 +3,7 @@ import {
   type Embedder,
   type EmbeddingFailure,
   EmbeddingUnavailable,
+  KEYWORD_ONLY_MODEL,
 } from '@pintell/ai/embeddings';
 import { ensureError } from '@pintell/contracts';
 import { EMBEDDING_DIMENSIONS, type Executor } from '@pintell/db';
@@ -80,7 +81,8 @@ export type IndexSourceResult =
 
 /**
  * The write side of the index, one source at a time: skip what is current,
- * embed every passage in as few requests as the embedder allows, then write
+ * embed every passage in as few requests as the embedder allows (none for a
+ * keyword-only embedder), then write
  * rows, remove the stale tail and record the outcome in one transaction, so a
  * reader never sees a source half-replaced.
  */
@@ -168,11 +170,15 @@ export class ChunkIndexer {
       return { status: 'empty', reason: decision.reason, removed };
     }
 
-    let vectors: number[][];
+    // A keyword-only source is written without vectors rather than failed:
+    // keyword search needs only the passages.
+    let vectors: number[][] | null = null;
     try {
-      vectors = await input.embedder.embedDocuments(embeddingInputs(input.chunks), {
-        signal: input.signal,
-      });
+      if (input.embedder.model !== KEYWORD_ONLY_MODEL) {
+        vectors = await input.embedder.embedDocuments(embeddingInputs(input.chunks), {
+          signal: input.signal,
+        });
+      }
     } catch (caught) {
       const error = ensureError(caught);
       if (!(error instanceof EmbeddingUnavailable)) {

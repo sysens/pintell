@@ -97,7 +97,8 @@ export interface ChunkRowsInput {
   scope: SourceScope;
   ownerOrganizationId: string | null;
   chunks: readonly IndexableChunk[];
-  vectors: readonly (readonly number[])[];
+  /** Null for a keyword-only source: its passages are stored without vectors. */
+  vectors: readonly (readonly number[])[] | null;
   payload: ChunkPayload;
   chunkId: ChunkIdFunction;
 }
@@ -110,7 +111,10 @@ export interface ChunkRowsInput {
  */
 export function chunkRows(input: ChunkRowsInput): ChunkInsert[] {
   validateChunks(input.chunks);
-  checkVectors(input.vectors, input.chunks.length);
+  if (input.vectors !== null) {
+    checkVectors(input.vectors, input.chunks.length);
+  }
+  const vectors = input.vectors;
   const noticeId = input.scope.noticeId;
   const documentId = input.scope.kind === 'document' ? input.scope.documentId : null;
   return input.chunks.map((chunk, position) => {
@@ -127,7 +131,7 @@ export function chunkRows(input: ChunkRowsInput): ChunkInsert[] {
       charEnd: chunk.charEnd ?? 0,
       headingPath: path.length > 0 ? path.join(HEADING_SEPARATOR) : null,
       text: chunk.text,
-      embedding: [...(input.vectors[position] ?? [])],
+      embedding: vectors === null ? null : [...(vectors[position] ?? [])],
       isAward: input.payload.isAward,
       category: input.payload.category,
       subcategory: input.payload.subcategory,

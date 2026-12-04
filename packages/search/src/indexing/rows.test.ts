@@ -90,6 +90,10 @@ describe('chunkRows', () => {
     expect(rows[1]?.headingPath).toBeNull();
   });
 
+  it('stores a keyword-only source without vectors', () => {
+    expect(chunkRows(input({ vectors: null })).map((row) => row.embedding)).toEqual([null, null]);
+  });
+
   it('refuses vectors that do not line up with the chunks', () => {
     expect(() => chunkRows(input({ vectors: [testVector()] }))).toThrow(RangeError);
     expect(() => chunkRows(input({ vectors: [testVector(), [0.1, 0.2]] }))).toThrow(RangeError);

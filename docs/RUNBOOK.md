@@ -305,7 +305,8 @@ follows (`GET /v1/console/jobs/<queue>/<id>`; finished jobs are kept a day).
   the job id). It is refused while `INGEST_FOCUS_ONLY` is off or the group is unknown.
   Afterwards run `VACUUM ANALYZE` (`psql_`) to return the space. There is no undo.
 - **Re-index**: count with a dry run before a real run; a real run needs
-  `INDEXING_ENABLED` and a Gemini key. "Keep going" chains bounded batches; to stop a
+  `INDEXING_ENABLED` (without a Gemini key it indexes for keyword search only, with no
+  vectors). "Keep going" chains bounded batches; to stop a
   chain, remove the waiting `reindex-scope` job from the `index` queue.
 - **Reclassify** is rules only and never touches `manual`, `ai` or `agent` labels; the model
   is only ever asked about open notices of the focus group.

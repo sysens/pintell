@@ -49,6 +49,23 @@ describe('denseQuery', () => {
   });
 });
 
+describe('lexicalQuery with alternatives', () => {
+  it('matches a passage that has any one of the queries', () => {
+    const query = lexicalQuery(mockDb, {
+      query: 'tajriba talab',
+      alternatives: ['minimum qualifications', 'years experience'],
+      filters: scoped,
+      candidates: 20,
+    }).toSQL();
+    expect(flat(query.sql)).toMatch(
+      /"search_vector" @@ \(websearch_to_tsquery\(\$\d+::regconfig, \$\d+\) \|\| websearch_to_tsquery\(\$\d+::regconfig, \$\d+\) \|\| websearch_to_tsquery\(\$\d+::regconfig, \$\d+\)\)/u,
+    );
+    expect(query.params).toEqual(
+      expect.arrayContaining(['tajriba talab', 'minimum qualifications', 'years experience']),
+    );
+  });
+});
+
 describe('lexicalQuery', () => {
   const query = lexicalQuery(mockDb, {
     query: 'annual turnover',

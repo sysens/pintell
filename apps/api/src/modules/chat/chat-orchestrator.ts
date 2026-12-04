@@ -132,9 +132,13 @@ export class ChatOrchestrator {
       }
     }
 
+    // Without a question vector, Claude words the question as the English index would.
+    const terms = this.runtime.searchTerms;
+    const alternatives = embedding.ok || terms === null ? [] : await terms(query, signal);
     const retrieved = await this.retriever.search({
       query,
       queryEmbedding: embedding,
+      alternatives,
       filters: {
         organizationId: turn.organizationId,
         ...(turn.noticeId === null ? {} : { noticeId: turn.noticeId }),

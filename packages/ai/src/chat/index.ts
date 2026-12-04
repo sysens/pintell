@@ -48,6 +48,14 @@ export {
   type TierSettings,
 } from './routing.js';
 export {
+  MAX_SEARCH_TERMS,
+  parseSearchTerms,
+  SEARCH_TERMS_PROMPT_VERSION,
+  SEARCH_TERMS_SETTINGS,
+  searchTerms,
+  searchTermsRequest,
+} from './search-terms.js';
+export {
   DUPLICATE_OVERLAP,
   MAX_PER_NOTICE,
   MIN_WORDS_FOR_DUPLICATE,

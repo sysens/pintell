@@ -29,8 +29,8 @@ export const fakeEmbedder: Embedder = {
   embedQuery: () => Promise.resolve(new Array<number>(768).fill(0)),
 };
 
-export function embedding(configured = true): EmbeddingSetup {
-  return { embedder: fakeEmbedder, configured };
+export function embedding(embedder: Embedder = fakeEmbedder): EmbeddingSetup {
+  return { embedder };
 }
 
 /** Records every call; answers `decide` and `indexSource` from what the test sets. */

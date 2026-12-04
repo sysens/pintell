@@ -151,6 +151,31 @@ describe('reading a position profile', () => {
     });
   });
 
+  // Sample 03 (the Russian copy of 02) filed "не менее 5 лет" as specific; the English copy as general.
+  it('files a lone figure as general experience, whichever field the model put it in', () => {
+    const output = read([
+      expertRow('Public Consultation Specialist', null, 'Public Consultation Specialist', {
+        generalExperienceYears: 0,
+        specificExperienceYears: 5,
+        specificExperience: 'public consultations, surveys and focus groups',
+      }),
+      expertRow('GIS Specialist', null, 'GIS Specialist', {
+        generalExperienceYears: 5,
+        specificExperienceYears: 3,
+      }),
+    ]);
+    expect(
+      output.expertPositions.map((position) => [
+        position.generalExperienceYears,
+        position.specificExperienceYears,
+        position.specificExperience,
+      ]),
+    ).toEqual([
+      [5, null, 'public consultations, surveys and focus groups'],
+      [5, 3, null],
+    ]);
+  });
+
   it('still reads an answer written before the profile existed', () => {
     const before = Object.fromEntries(
       Object.entries(expertRow('Team Leader', 'team-leader', 'A Team Leader')).filter(

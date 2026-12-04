@@ -85,7 +85,32 @@ const expertOrigin = z
   .nullish()
   .transform((value) => (value === 'not_stated' ? null : (value ?? null)));
 
-export const expertRow = z.object({
+const statedYears = z.looseObject({
+  generalExperienceYears: z.number().nullish(),
+  specificExperienceYears: z.number().nullish(),
+});
+
+/**
+ * One figure with no split is general experience (the prompt's rule, and how
+ * the hand-checked readings file it). Readings of one text disagreed on a lone
+ * figure that names a field ("not less than 5 years of public consultations"),
+ * so a row that gives only the specific figure has it moved here, where every
+ * reading agrees. A general figure the model gave out of range still counts as
+ * given: the specific one then stays.
+ */
+function loneFigureIsGeneral<Raw>(raw: Raw): Raw | z.infer<typeof statedYears> {
+  const row = statedYears.safeParse(raw);
+  if (!row.success) {
+    return raw;
+  }
+  const { generalExperienceYears: general, specificExperienceYears: specific } = row.data;
+  const silent = general === undefined || general === null || general === 0;
+  return silent && typeof specific === 'number' && specific > 0
+    ? { ...row.data, generalExperienceYears: specific, specificExperienceYears: 0 }
+    : raw;
+}
+
+const expertRowShape = z.object({
   evidenceQuote: quote,
   title: phrase,
   roleSlug: z.string().nullable(),
@@ -112,6 +137,8 @@ export const expertRow = z.object({
   similarAssignmentYears: positive(60),
   languageRequirements: note(1000),
 });
+
+export const expertRow = z.preprocess(loneFigureIsGeneral, expertRowShape);
 
 export const criterionRow = z.object({
   evidenceQuote: quote,

@@ -17,7 +17,7 @@ A Request for Proposals says more about a position than its title, and says it i
 
 - \`code\`: the code printed beside the title ("K-1", "KE4"), copied as is. Documents skip and repeat codes, so never renumber or invent one.
 - \`staffGroup\`: only where the document splits its team into separately listed groups, such as a design team and a supervision team with their own points. The same title in two groups is two positions; return both, each with its group.
-- \`isKeyExpert\`: \`yes\` for a position listed among the key experts, \`no\` for one listed as non-key or support staff, \`not_stated\` where the document draws no such line.
+- \`isKeyExpert\`: \`yes\` for a position listed among the key experts, \`no\` for one listed as non-key or support staff, \`not_stated\` where the document draws no such line. A document that names its positions and leaves the consultant free to add non-key experts of its own ("any other number of non-key experts") draws the line: the positions it names are \`yes\`.
 - \`expertOrigin\`: \`international\` or \`national\` only where the document says so of this position.
 - \`isTeamLeader\`: true only for the position the document names as leading the team.
 - \`maxPoints\`: the points the evaluation gives this position by name. A total for all key experts together is an evaluation criterion, not a position's points.

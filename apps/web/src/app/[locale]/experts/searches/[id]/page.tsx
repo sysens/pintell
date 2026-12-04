@@ -1,5 +1,12 @@
 import { isApiRequestError } from '@pintell/api-client';
-import { ensureError, type ExpertSearchDetail, idSchema } from '@pintell/contracts';
+import {
+  EVIDENCE_REQUIREMENTS,
+  ensureError,
+  type ExpertSearchDetail,
+  idSchema,
+  MATCH_FACTORS,
+  MATCH_OUTCOMES,
+} from '@pintell/contracts';
 import { Badge, EmptyState, PageHeader } from '@pintell/ui';
 import { ArrowLeftIcon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -7,6 +14,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { SEARCH_STATE_VARIANT } from '@/components/experts/search/search-list';
+import { SearchExport } from '@/components/experts/search/search-export';
 import { SearchPosition } from '@/components/experts/search/search-position';
 import { SearchRefresh } from '@/components/experts/search/search-refresh';
 import { Container } from '@/components/layout/container';
@@ -14,6 +22,13 @@ import { ClientMessages } from '@/components/member/client-messages';
 import { Link } from '@/i18n/navigation';
 import { resolveLocale } from '@/i18n/params';
 import { requireMember } from '@/lib/auth/require-member';
+import {
+  CANDIDATE_COLUMNS,
+  type ExportLabels,
+  exportFilename,
+  POSITION_COLUMNS,
+  searchSheets,
+} from '@/lib/experts/search-export';
 import { routes } from '@/lib/routes';
 import { pageMetadata } from '@/lib/seo/metadata';
 
@@ -67,6 +82,28 @@ export default async function ExpertSearchPage({ params }: Props) {
   const t = await getTranslations({ locale, namespace: 'webExperts.search' });
   const pending =
     search.state === 'uploading' || search.state === 'processing' || search.state === 'reading';
+  const exportable = search.state === 'ready' && search.positions.length > 0;
+  const labels: ExportLabels = {
+    positionsSheet: t('export.positionsSheet'),
+    candidatesSheet: t('export.candidatesSheet'),
+    column: Object.fromEntries(
+      [...POSITION_COLUMNS, ...CANDIDATE_COLUMNS].map((key) => [key, t(`export.column.${key}`)]),
+    ) as ExportLabels['column'],
+    factor: Object.fromEntries(
+      MATCH_FACTORS.map((factor) => [factor, t(`match.factor.${factor}`)]),
+    ) as ExportLabels['factor'],
+    requirement: Object.fromEntries(
+      EVIDENCE_REQUIREMENTS.map((requirement) => [
+        requirement,
+        t('export.requirement', { requirement: t(`evidence.requirement.${requirement}`) }),
+      ]),
+    ) as ExportLabels['requirement'],
+    outcome: Object.fromEntries(
+      MATCH_OUTCOMES.map((outcome) => [outcome, t(`evidence.outcome.${outcome}`)]),
+    ) as ExportLabels['outcome'],
+    yes: t('export.yes'),
+    no: t('export.no'),
+  };
   const failure =
     EXPLAINED_FAILURES.find((code) => code === search.failureCode) ?? ('other' as const);
   return (
@@ -88,9 +125,17 @@ export default async function ExpertSearchPage({ params }: Props) {
                 : undefined
             }
             actions={
-              <Badge variant={SEARCH_STATE_VARIANT[search.state]} size="lg">
-                {t(`state.${search.state}`)}
-              </Badge>
+              <div className="flex flex-wrap items-start gap-3">
+                {exportable ? (
+                  <SearchExport
+                    filename={exportFilename(search.title)}
+                    sheets={searchSheets(search, labels, locale)}
+                  />
+                ) : null}
+                <Badge variant={SEARCH_STATE_VARIANT[search.state]} size="lg">
+                  {t(`state.${search.state}`)}
+                </Badge>
+              </div>
             }
             className="pb-0"
           />

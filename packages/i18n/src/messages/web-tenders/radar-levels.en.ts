@@ -9,18 +9,18 @@ const levelsEn = {
   submission_period:
     'Expression of interest: high at 5 business days or fewer, medium at 6–7, low at 8–9. International RFB: high under 15, medium at 15–24, low at 25–29.',
   deadline_text:
-    'High when the text gives an earlier date than the field, medium when a later one, low when only the time differs.',
+    'High when the text gives an earlier date than the field, medium when a later one; low when only the time differs, or when the field gives a time and the text none.',
   reference_text: 'Low whenever the two references differ.',
   contact_email_text: 'Medium whenever the two addresses differ.',
   webmail_contact:
-    'Medium when the notice sends submissions or documents to that address, low otherwise.',
+    'In this notice: medium when it sends submissions or documents to that address, low otherwise. In the buyer’s other notices: low, medium when one of them asks for submissions there.',
   amendment: 'Always context: it says the notice changed, not that anything is wrong.',
   retender:
     'Medium when the new round uses a less competitive method (QCBS to CQS, say), low when the method changed otherwise, context when it is the same.',
   restrictive_criteria:
-    'Low for one kind of narrowing criterion, medium for two kinds or more. A person judges them.',
+    'Low for one kind of narrowing criterion, medium for two kinds or more in the same request for expressions of interest. On a bid invitation or an award, the buyer’s last five requests are read, each graded on its own. A person judges them.',
   regulations_edition:
-    'Low when the notice cites the pre-2016 Guidelines on a project approved under the Regulations; context when it cites an older edition than the buyer cited before.',
+    'Low when the notice cites the pre-2016 Guidelines on a project approved under the Regulations; context when it cites an older edition than the buyer cited before or, published from September 2025, one older than the 7th.',
   single_bid:
     'Medium from US$ 1 million, low from US$ 100,000, context below that; low when the amount cannot be converted to dollars.',
   lowest_bid_not_awarded:
@@ -52,7 +52,8 @@ const levelsEn = {
     'High when a rating fell to Moderately Unsatisfactory or worse; medium when it fell but stayed above, or was already that low.',
   disbursement_lag:
     'For a line under 60% of the pace its time implies: high below 50% disbursed with 18 months or less to closing, medium below 60% with 24 months or less.',
-  closing_extension: 'High for an extension of 24 months or more, medium from 6 months, low below.',
+  closing_extension:
+    'High when a line’s closing date moved twice or by 24 months or more; medium for any other extension.',
   cancellation: 'High when 20% or more of a line is cancelled, medium from 5%, low below.',
   idle_financing:
     'For a line effective 12 months or more with under 5% disbursed: high when it is 25% or more of the financing, medium below.',

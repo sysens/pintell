@@ -12,10 +12,11 @@ export const tenderRadarClearRu = {
     reference_text: 'В тексте нет номера, отличного от {reference}.',
     contact_email_text: 'В тексте нет адреса, противоречащего {email}.',
     webmail_contact:
-      '{emails, plural, one {Прочитан # контактный адрес} few {Прочитано # контактных адреса} many {Прочитано # контактных адресов} other {Прочитано # контактного адреса}}; ни одного на бесплатной почте.',
+      '{emails, plural, one {Прочитан # контактный адрес} few {Прочитано # контактных адреса} many {Прочитано # контактных адресов} other {Прочитано # контактного адреса}}; ни одного на бесплатной почте, в других объявлениях заказчика тоже.',
     amendment: 'Текст объявления не называет изменений или продления.',
     retender: 'Нет более раннего объявления этого пакета без контракта между ними.',
-    restrictive_criteria: 'В тексте объявления не найдено сужающих требований.',
+    restrictive_criteria:
+      'В прочитанных запросах выражений заинтересованности сужающих требований не найдено.',
     regulations_edition:
       'Указанная редакция: {edition}; не старше той, что заказчик указывал раньше.',
     single_bid:
@@ -26,7 +27,7 @@ export const tenderRadarClearRu = {
     price_above_estimate: '{price} при смете {estimate}: в пределах 20%.',
     mass_rejection: 'Отклонено {rejected} из {bids} предложений.',
     sanctioned_participant:
-      '{participants, plural, one {# участник или член} few {# участника и члена} many {# участников и членов} other {# участника и члена}} сверено с {listEntries} записями списка; совпадений нет.',
+      '{participants, plural, one {# участник или член} few {# участника и члена} many {# участников и членов} other {# участника и члена}} сверено с {listEntries} записями списка; совпадений нет.{listedFromCountry, select, null {} other { Записей из страны объявления: {listedFromCountry}.}}',
     direct_selection: '{usd}: ниже порога 100 000 долл. США.',
     supplier_concentration:
       '{awards, plural, one {# контракт с ценой} few {# контракта с ценой} many {# контрактов с ценой} other {# контракта с ценой}} у {firms} фирм; ни одна не выигрывала дважды.',
@@ -38,7 +39,7 @@ export const tenderRadarClearRu = {
       'Большинство предложений отклонено в {mass} из {awards} ценовых контрактов ({share}).',
     retender_frequency: 'С {since} ни один пакет не объявлялся повторно; объявлений: {advertised}.',
     sanctioned_participants:
-      'Проверены участники и члены {awards} прошлых контрактов ({participants}); совпадений нет.',
+      'Проверены участники и члены {awards} прошлых контрактов ({participants}); совпадений нет.{listedFromCountry, select, null {} other { Записей из страны проекта: {listedFromCountry}.}}',
     award_anomalies: 'Проверки контрактов прошли по {awards} прошлым контрактам; отмеченных нет.',
     isr_rating:
       'Отчёт № {sequence} от {archivedOn}: ни одна оценка не упала, ни одна не ниже Moderately Unsatisfactory.',

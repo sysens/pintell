@@ -42,15 +42,15 @@ export const radarEnumsUz = {
     reference_text: 'Eʼlon matnida yozilgan raqam va Bankning raqam maydoni.',
     contact_email_text: 'Eʼlon matnida yozilgan e-pochta va Bankning aloqa maydoni.',
     webmail_contact:
-      'Savol yoki hujjatlar tashkilotning oʻz domeni oʻrniga bepul pochta xizmatiga yuboriladi.',
+      'Savol yoki hujjatlar tashkilotning oʻz domeni oʻrniga bepul pochta xizmatiga yuboriladi: shu eʼlonda yoki buyurtmachining boshqa eʼlonlarida.',
     amendment:
       'Eʼlon oʻzgartirilgani yoki muddati uzaytirilgani aytilgan. Bank oʻzgartirishni oʻsha eʼlon oʻrnida chop etadi.',
     retender:
       'Buyurtmachining aynan shu paket raqami oraliqda gʻolib eʼlon qilinmay turib qayta eʼlon qilingan; usul pasaytirilganmi.',
     restrictive_criteria:
-      'Raqobatni toraytirishi mumkin boʻlgan saralash talablari: uzoq tajriba, faqat bitta davlat, mahalliy litsenziya, aylanma yoki aktivlar chegarasi. Ularni inson baholaydi.',
+      'Raqobatni toraytirishi mumkin boʻlgan saralash talablari: uzoq tajriba, faqat bitta davlat, mahalliy litsenziya, aylanma yoki aktivlar chegarasi. Ularni inson baholaydi. Tender taklifnomasi yoki gʻolib eʼlonida buyurtmachining oxirgi beshta qiziqish bildirish soʻrovi oʻqiladi.',
     regulations_edition:
-      'Eʼlon buyurtmachi avval keltirgan tahrirdan eskiroq Xarid qoidalari tahririni keltiradi.',
+      'Eʼlon buyurtmachi avval keltirgan tahrirdan yoki chiqqanidan keyin 7-tahrirdan (2025-yil sentabr) eskiroq Xarid qoidalari tahririni keltiradi.',
     single_bid: 'Raqobatli usulda bitta taklif; shartnoma hajmiga qarab baholanadi.',
     lowest_bid_not_awarded:
       'Gʻolibnikidan arzonroq baholangan taklif rad etish sababisiz chop etilgan (Qoidalar 5.59–5.61).',
@@ -97,6 +97,7 @@ export const radarEnumsUz = {
     no_deadline: 'Eʼlonda muddat yoʻq.',
     amended_publication_date: 'Eʼlon dastlabki chop etilgan sanasi koʻrsatilmay oʻzgartirilgan.',
     individual_consultant: 'Yakka maslahatchilar uchun eng kam muddat yoʻq.',
+    no_reoi: 'Buyurtmachi oʻqish uchun birorta qiziqish bildirish soʻrovini eʼlon qilmagan.',
     no_rule_for_method: 'Qoidalar bu usul uchun eng kam muddat belgilamagan.',
     no_body_text: 'Eʼlonda oʻqiladigan matn yoʻq.',
     no_contact_email: 'Aloqa e-pochtasi eʼlon qilinmagan.',
@@ -117,7 +118,7 @@ export const radarEnumsUz = {
     no_isr: 'Amalga oshirish holati hisoboti topilmadi.',
     isr_unparsed: 'Hisobotni oʻqib boʻlmadi.',
     no_disbursement_table: 'Hisobotda oʻzlashtirish jadvali yoʻq.',
-    no_key_dates: 'Hisobotda asosiy sanalar yoʻq.',
+    no_key_dates: 'Hisobotda baʼzi yoki barcha moliyalash qatorlari uchun asosiy sanalar yoʻq.',
     no_ratings: 'Hisobotda baholar yoʻq.',
     no_team_lead_history: 'Guruh rahbarlarini solishtirish uchun hisobotlar juda kam.',
     no_panel_data: 'Tekshiruv paneli maʼlumotlari yuklanmagan.',

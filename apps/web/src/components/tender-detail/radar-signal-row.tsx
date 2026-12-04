@@ -177,7 +177,7 @@ export function RadarSignalRow({ result }: { result: RadarResult }) {
               </RadarFold>
             )}
             {result.rule === undefined ? null : (
-              <BankRule rule={result.rule} edition={result.checked.edition} />
+              <BankRule rule={result.rule} citedEdition={result.checked.citedEdition} />
             )}
             <LevelWhy code={result.code} severity={severity} />
           </div>

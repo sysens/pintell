@@ -62,7 +62,14 @@ export function RadarFold({ label, children }: { label: ReactNode; children: Rea
  * translated), with its governing words marked and the Regulations one click
  * away. A notice citing an older edition is told its paragraphs may differ.
  */
-export function BankRule({ rule, edition }: { rule: RadarRule; edition: RadarFact | undefined }) {
+export function BankRule({
+  rule,
+  citedEdition,
+}: {
+  rule: RadarRule;
+  /** `checked.citedEdition`: set on a notice citing an edition older than the rule's. */
+  citedEdition: RadarFact | undefined;
+}) {
   const t = useTranslations('webTenders.radarGuide.rule');
   return (
     <RadarFold label={t('title', { paragraph: rule.paragraph })}>
@@ -75,9 +82,9 @@ export function BankRule({ rule, edition }: { rule: RadarRule; edition: RadarFac
             <ExternalLinkIcon aria-hidden="true" className="size-3" />
           </a>
         </figcaption>
-        {typeof edition === 'number' && edition < rule.edition ? (
+        {typeof citedEdition === 'number' && citedEdition < rule.edition ? (
           <p className="text-warning-foreground text-xs font-medium">
-            {t('olderEdition', { edition })}
+            {t('olderEdition', { edition: citedEdition })}
           </p>
         ) : null}
       </figure>

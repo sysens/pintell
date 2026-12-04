@@ -10,8 +10,14 @@ const FRACTIONS = new Set(['share', 'peerShare', 'gap', 'uplift', 'over', 'elaps
 const AMOUNTS = new Set(['price', 'signed', 'evaluated', 'estimate', 'lowestPrice', 'winnerPrice']);
 /** ISR figures, in millions of US$, or of the `currency` an older report prints. */
 const MILLIONS = new Set(['revised', 'original', 'cancelled']);
-/** Yes/no facts an ICU `select` reads as `true`, `false` or `null`. */
-const SWITCHES = new Set(['debarredOnDate', 'debarredToday', 'barsBankTenders', 'sameCountry']);
+/** Facts an ICU `select` reads, `null` when unknown: yes/no, or a count that may be missing. */
+const SWITCHES = new Set([
+  'debarredOnDate',
+  'debarredToday',
+  'barsBankTenders',
+  'sameCountry',
+  'listedFromCountry',
+]);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface FactLabels {
@@ -112,7 +118,11 @@ export function radarFactValues(
   for (const [key, value] of Object.entries(finding.facts)) {
     values[key] = formatFact(key, value, finding.facts, locale, labels);
   }
-  if (finding.kind === 'deadline_date_differs' || finding.kind === 'deadline_time_differs') {
+  if (
+    finding.kind === 'deadline_date_differs' ||
+    finding.kind === 'deadline_time_differs' ||
+    finding.kind === 'deadline_time_not_stated'
+  ) {
     values.text = deadline(finding.facts, 'text', locale, labels.none);
     values.field = deadline(finding.facts, 'field', locale, labels.none);
   }

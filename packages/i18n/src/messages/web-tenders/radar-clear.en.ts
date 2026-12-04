@@ -11,10 +11,11 @@ const clearEn = {
   reference_text: 'The text prints no reference that differs from {reference}.',
   contact_email_text: 'The text gives no address that contradicts {email}.',
   webmail_contact:
-    '{emails, plural, one {# contact address read} other {# contact addresses read}}; none on free webmail.',
+    '{emails, plural, one {# contact address read} other {# contact addresses read}}; none on free webmail, nor in the buyer’s other notices.',
   amendment: 'The notice text names no amendment or extension.',
   retender: 'No earlier notice of this package without an award in between.',
-  restrictive_criteria: 'No narrowing criterion found in the notice text.',
+  restrictive_criteria:
+    'No narrowing criterion found in the requests for expressions of interest read.',
   regulations_edition: 'Edition cited: {edition}; not older than the buyer cited before.',
   single_bid: '{bids, plural, one {# bid} other {# distinct bids}} in a competitive method.',
   lowest_bid_not_awarded:
@@ -23,7 +24,7 @@ const clearEn = {
   price_above_estimate: '{price} against an estimate of {estimate}: within 20%.',
   mass_rejection: '{rejected} of {bids} bids rejected.',
   sanctioned_participant:
-    '{participants, plural, one {# bidder or member} other {# bidders and members}} checked against {listEntries} listings; no name matched.',
+    '{participants, plural, one {# bidder or member} other {# bidders and members}} checked against {listEntries} listings; no name matched.{listedFromCountry, select, null {} other { Listings from the notice’s country: {listedFromCountry}.}}',
   direct_selection: '{usd}: under the US$ 100,000 threshold.',
   supplier_concentration:
     '{awards, plural, one {# priced award} other {# priced awards}} to {firms} firms; no firm won twice.',
@@ -35,7 +36,7 @@ const clearEn = {
   mass_rejection_share: '{mass} of {awards} price-based awards rejected most bids ({share}).',
   retender_frequency: 'No package advertised again since {since}, among {advertised} notices.',
   sanctioned_participants:
-    'Bidders and members of {awards} past awards checked ({participants}); no name matched.',
+    'Bidders and members of {awards} past awards checked ({participants}); no name matched.{listedFromCountry, select, null {} other { Listings from the project’s country: {listedFromCountry}.}}',
   award_anomalies: 'The award checks ran over {awards} past awards; none was flagged.',
   isr_rating:
     'Report no. {sequence} of {archivedOn}: no rating fell, none Moderately Unsatisfactory or worse.',

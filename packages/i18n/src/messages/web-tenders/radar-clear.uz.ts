@@ -9,10 +9,10 @@ export const tenderRadarClearUz = {
     reference_text: 'Matnda {reference} dan farq qiladigan raqam yoʻq.',
     contact_email_text: 'Matnda {email} ga zid manzil yoʻq.',
     webmail_contact:
-      '{emails, plural, other {# ta aloqa manzili oʻqildi}}; hech biri bepul pochtada emas.',
+      '{emails, plural, other {# ta aloqa manzili oʻqildi}}; hech biri bepul pochtada emas, buyurtmachining boshqa eʼlonlarida ham.',
     amendment: 'Eʼlon matnida oʻzgartirish yoki muddat uzaytirilgani aytilmagan.',
     retender: 'Bu paketning oraliqda gʻolib eʼlonisiz oldingi eʼloni yoʻq.',
-    restrictive_criteria: 'Eʼlon matnida toraytiruvchi talab topilmadi.',
+    restrictive_criteria: 'Oʻqilgan qiziqish bildirish soʻrovlarida toraytiruvchi talab topilmadi.',
     regulations_edition: 'Keltirilgan tahrir: {edition}; buyurtmachi avval keltirgandan eski emas.',
     single_bid: 'Raqobatli usulda {bids, plural, other {# ta alohida taklif}}.',
     lowest_bid_not_awarded:
@@ -22,7 +22,7 @@ export const tenderRadarClearUz = {
     price_above_estimate: '{price}, smeta {estimate}: farq 20% dan oshmaydi.',
     mass_rejection: '{bids} ta taklifdan {rejected} tasi rad etilgan.',
     sanctioned_participant:
-      '{participants, plural, other {# ta ishtirokchi va aʼzo}} {listEntries} ta yozuv bilan solishtirildi; hech bir nom mos kelmadi.',
+      '{participants, plural, other {# ta ishtirokchi va aʼzo}} {listEntries} ta yozuv bilan solishtirildi; hech bir nom mos kelmadi.{listedFromCountry, select, null {} other { Eʼlon davlatidan yozuvlar: {listedFromCountry}.}}',
     direct_selection: '{usd}: 100 000 AQSh dollari chegarasidan past.',
     supplier_concentration:
       '{awards, plural, other {# ta narxli shartnoma}} {firms} ta firmaga berilgan; hech bir firma ikki marta yutmagan.',
@@ -35,7 +35,7 @@ export const tenderRadarClearUz = {
     retender_frequency:
       '{since} dan beri {advertised} ta eʼlon orasida qayta eʼlon qilingan paket yoʻq.',
     sanctioned_participants:
-      'Oʻtgan {awards} ta shartnoma ishtirokchilari va aʼzolari tekshirildi ({participants}); hech bir nom mos kelmadi.',
+      'Oʻtgan {awards} ta shartnoma ishtirokchilari va aʼzolari tekshirildi ({participants}); hech bir nom mos kelmadi.{listedFromCountry, select, null {} other { Loyiha davlatidan yozuvlar: {listedFromCountry}.}}',
     award_anomalies:
       'Gʻolib eʼlonlari tekshiruvlari oʻtgan {awards} ta shartnoma boʻyicha ishladi; hech biri belgilanmadi.',
     isr_rating:

@@ -6,19 +6,19 @@ export const tenderRadarLevelsUz = {
     submission_period:
       'EOI: 5 ish kuni yoki kamroq boʻlsa yuqori, 6–7 boʻlsa oʻrta, 8–9 boʻlsa past. Xalqaro RFB: 15 dan kam boʻlsa yuqori, 15–24 boʻlsa oʻrta, 25–29 boʻlsa past.',
     deadline_text:
-      'Matndagi sana maydondagidan oldin boʻlsa yuqori, keyin boʻlsa oʻrta, faqat vaqt farq qilsa past.',
+      'Matndagi sana maydondagidan oldin boʻlsa yuqori, keyin boʻlsa oʻrta; faqat vaqt farq qilsa yoki maydonda vaqt boʻlib, matnda boʻlmasa past.',
     reference_text: 'Ikki raqam farq qilsa, har doim past.',
     contact_email_text: 'Ikki manzil farq qilsa, har doim oʻrta.',
     webmail_contact:
-      'Eʼlon taklif yoki hujjatlarni shu manzilga yuborishni soʻrasa oʻrta, aks holda past.',
+      'Shu eʼlonda: taklif yoki hujjatlarni shu manzilga yuborishni soʻrasa oʻrta, aks holda past. Buyurtmachining boshqa eʼlonlarida: past, ulardan biri takliflarni shu manzilga yuborishni soʻrasa oʻrta.',
     amendment:
       'Har doim maʼlumot uchun: eʼlon oʻzgargani aytiladi, biror narsa notoʻgʻri ekani emas.',
     retender:
       'Yangi bosqich raqobati kamroq usulga oʻtsa (masalan, QCBS dan CQS ga) oʻrta, usul boshqacha oʻzgarsa past, usul oʻsha boʻlsa maʼlumot uchun.',
     restrictive_criteria:
-      'Toraytiruvchi talabning bir turi boʻlsa past, ikki va undan koʻp turi boʻlsa oʻrta. Ularni inson baholaydi.',
+      'Bitta qiziqish bildirish soʻrovida toraytiruvchi talabning bir turi boʻlsa past, ikki va undan koʻp turi boʻlsa oʻrta. Tender taklifnomasi yoki gʻolib eʼlonida buyurtmachining oxirgi beshta soʻrovi oʻqiladi, har biri alohida baholanadi. Ularni inson baholaydi.',
     regulations_edition:
-      'Qoidalar asosida tasdiqlangan loyihada eʼlon 2016-yilgacha amalda boʻlgan Yoʻriqnomalarni keltirsa past; buyurtmachi avval keltirgandan eskiroq tahrirni keltirsa maʼlumot uchun.',
+      'Qoidalar asosida tasdiqlangan loyihada eʼlon 2016-yilgacha amalda boʻlgan Yoʻriqnomalarni keltirsa past; buyurtmachi avval keltirgandan eskiroq tahrirni yoki 2025-yil sentabrdan boshlab chiqqan eʼlon 7-tahrirdan eskisini keltirsa maʼlumot uchun.',
     single_bid:
       '1 mln AQSh dollaridan boshlab oʻrta, 100 000 dollardan boshlab past, undan kam boʻlsa maʼlumot uchun; summani dollarga oʻtkazib boʻlmasa past.',
     lowest_bid_not_awarded:
@@ -53,7 +53,7 @@ export const tenderRadarLevelsUz = {
     disbursement_lag:
       'Vaqtiga koʻra kutilgan surʼatning 60% idan orqada qolgan liniya: yopilishga 18 oy yoki kamroq qolib, 50% dan kam oʻzlashtirilgan boʻlsa yuqori; 24 oy yoki kamroq qolib, 60% dan kam boʻlsa oʻrta.',
     closing_extension:
-      '24 oy yoki koʻproqqa uzaytirilsa yuqori, 6 oydan boshlab oʻrta, kamroq boʻlsa past.',
+      'Liniyaning yopilish sanasi ikki marta yoki 24 oy va undan koʻproqqa surilsa yuqori; boshqa har qanday uzaytirish oʻrta.',
     cancellation:
       'Liniyaning 20% yoki koʻprogʻi bekor qilinsa yuqori, 5% dan boshlab oʻrta, kamroq boʻlsa past.',
     idle_financing:

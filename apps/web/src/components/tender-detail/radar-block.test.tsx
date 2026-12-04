@@ -81,7 +81,7 @@ describe('RadarBlock', () => {
     }
     renderWithIntl(
       <ul>
-        <RadarSignalRow result={{ ...period, checked: { edition: 6 } }} />
+        <RadarSignalRow result={{ ...period, checked: { citedEdition: 6 } }} />
       </ul>,
     );
     expect(screen.getByText(/cites edition 6 of the Regulations/)).toBeTruthy();
@@ -106,6 +106,34 @@ describe('RadarBlock', () => {
     ).toBeTruthy();
     renderWithIntl(<RadarBlock view={ready()} viewer="member" />);
     expect(screen.getAllByText(/out of date/)).toHaveLength(2);
+  });
+
+  it('gives a clear sanction check the country’s listings only when the country is known', () => {
+    const clear = (code: 'sanctioned_participant' | 'sanctioned_participants'): RadarResult => ({
+      code,
+      scope: code === 'sanctioned_participant' ? 'award' : 'buyer',
+      basis: 'rule',
+      outcome: 'clear',
+      severity: null,
+      reason: null,
+      checked: SAMPLE_CHECKED[code],
+      findings: [],
+    });
+    const view = radarView(
+      {
+        ...READY_RADAR,
+        results: [clear('sanctioned_participant'), clear('sanctioned_participants')],
+      },
+      TODAY,
+    );
+    if (view === null) {
+      throw new Error('expected a radar');
+    }
+    renderWithIntl(<RadarBlock view={view} viewer="member" />);
+    expect(
+      screen.getByText(/no name matched\. Listings from the notice’s country: 23\./),
+    ).toBeTruthy();
+    expect(screen.getByText(/past awards checked \(31\); no name matched\.$/)).toBeTruthy();
   });
 
   it('lists what the radar does not check, with where to check it', () => {

@@ -205,9 +205,9 @@ describe('PipelineStatusService.index', () => {
     expect(reportCalls[0]?.enabled).toBe(false);
   });
 
-  it('reports indexing enabled only with the switch and a key', async () => {
-    const { service, reportCalls } = setup({ indexingEnabled: true, embeddingsAvailable: true });
+  it('reports indexing enabled with the switch, keyword-only without a key', async () => {
+    const { service, reportCalls } = setup({ indexingEnabled: true, embeddingsAvailable: false });
     await service.index();
-    expect(reportCalls[0]?.enabled).toBe(true);
+    expect(reportCalls[0]).toMatchObject({ enabled: true, embedModel: 'keyword-only' });
   });
 });

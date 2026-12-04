@@ -135,6 +135,22 @@ describe('what a turn retrieves', () => {
     expect(prompt).toContain('Question: And the deadline?');
   });
 
+  it('searches with English keyword queries when the question has no embedding', async () => {
+    const claude = new ScriptedClaude([message(ANSWER)]);
+    const asked: string[] = [];
+    const searchTerms = (question: string) => {
+      asked.push(question);
+      return Promise.resolve(['bid security', 'bid guarantee']);
+    };
+    const turn = h.turn(claude, { body: { question: 'Kafolat summasi qancha?', locale: 'uz' } });
+    await collect(h.orchestrator(claude, { searchTerms }).run(turn, new AbortController().signal));
+    expect(asked).toEqual(['Kafolat summasi qancha?']);
+    expect(h.retriever.inputs[0]).toMatchObject({
+      query: 'Kafolat summasi qancha?',
+      alternatives: ['bid security', 'bid guarantee'],
+    });
+  });
+
   it('scopes retrieval and the cache to the sector asked about', async () => {
     const claude = new ScriptedClaude([message(ANSWER)]);
     const scoped = h.turn(claude, {

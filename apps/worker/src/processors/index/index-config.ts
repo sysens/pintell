@@ -1,4 +1,4 @@
-import { createGeminiEmbedder, type Embedder } from '@pintell/ai/embeddings';
+import { createGeminiEmbedder, type Embedder, keywordOnlyEmbedder } from '@pintell/ai/embeddings';
 import type { ChunkIndexer, SimilarAwards } from '@pintell/search';
 import { type EnvSource, envInt, geminiEnv, parseEnv } from '@pintell/server-kit';
 import { z } from 'zod';
@@ -20,12 +20,8 @@ export type SourceIndexer = Pick<
 export type NeighbourFinder = Pick<SimilarAwards, 'compute' | 'pendingNotices'>;
 
 export interface EmbeddingSetup {
+  /** Without GEMINI_API_KEY, `keywordOnlyEmbedder`: passages are indexed for keyword search only. */
   readonly embedder: Embedder;
-  /**
-   * False without GEMINI_API_KEY: every source would fail `not_configured`,
-   * so the sweep queues nothing rather than a batch of certain failures.
-   */
-  readonly configured: boolean;
 }
 
 /**
@@ -42,10 +38,12 @@ export const indexEnvSchema = z.object({
 export function embeddingSetup(source?: EnvSource): EmbeddingSetup {
   const env = parseEnv(indexEnvSchema, source);
   return {
-    embedder: createGeminiEmbedder({
-      apiKey: env.GEMINI_API_KEY,
-      options: { textsPerMinute: env.EMBEDDING_TEXTS_PER_MINUTE },
-    }),
-    configured: env.GEMINI_API_KEY !== undefined,
+    embedder:
+      env.GEMINI_API_KEY === undefined
+        ? keywordOnlyEmbedder
+        : createGeminiEmbedder({
+            apiKey: env.GEMINI_API_KEY,
+            options: { textsPerMinute: env.EMBEDDING_TEXTS_PER_MINUTE },
+          }),
   };
 }

@@ -60,13 +60,9 @@ export class ReindexScopeHandler {
       continued: false,
       stoppedEarly: null,
     };
-    // Every index job would skip itself without the switch or fail without a
-    // key; a dry run spends nothing, so it still counts and names the reason.
-    const stoppedEarly = !this.settings.features.indexing
-      ? 'disabled'
-      : this.embedding.configured
-        ? null
-        : 'not_configured';
+    // Every index job would skip itself without the switch; a dry run spends
+    // nothing, so it still counts and names the reason.
+    const stoppedEarly = this.settings.features.indexing ? null : 'disabled';
     if (stoppedEarly !== null && !payload.dryRun) {
       return { ...base, stoppedEarly };
     }

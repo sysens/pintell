@@ -61,6 +61,8 @@ export function denseQuery(db: Executor, input: DenseQueryInput) {
 
 export interface LexicalQueryInput {
   query: string;
+  /** More keyword queries (`searchTerms`); a passage matching any one, or the query, matches. */
+  alternatives?: readonly string[];
   filters: ChunkFilters;
   candidates: number;
   rankCap?: number;
@@ -79,7 +81,9 @@ function tsQuery(query: string): SQL {
  * against 68 ms for 300 rows on the legacy corpus, D63).
  */
 export function lexicalQuery(db: Executor, input: LexicalQueryInput) {
-  const query = tsQuery(input.query);
+  const queries = [input.query, ...(input.alternatives ?? [])].map(tsQuery);
+  const query =
+    queries.length === 1 ? tsQuery(input.query) : sql`(${sql.join(queries, sql` || `)})`;
   const matched = db
     .select({ id: chunks.id })
     .from(chunks)

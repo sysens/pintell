@@ -69,13 +69,13 @@ function reindex(
   };
 }
 
-function setupReindex(options: { indexing?: boolean; configured?: boolean } = {}) {
+function setupReindex(options: { indexing?: boolean } = {}) {
   const store = new MemoryScope(['OP1', 'OP2'], ['doc-a', 'doc-b']);
   const jobs = new RecordingJobProducer();
   const handler = new ReindexScopeHandler(
     store,
     jobs,
-    embedding(options.configured ?? true),
+    embedding(),
     testSettings({ indexing: options.indexing ?? true }),
   );
   return { store, jobs, handler };
@@ -133,11 +133,7 @@ describe('ReindexScopeHandler', () => {
     expect(await off.handler.handle(reindex(), testContext())).toMatchObject({
       stoppedEarly: 'disabled',
     });
-    const keyless = setupReindex({ configured: false });
-    expect(await keyless.handler.handle(reindex(), testContext())).toMatchObject({
-      stoppedEarly: 'not_configured',
-    });
-    expect([...off.jobs.calls, ...keyless.jobs.calls]).toEqual([]);
+    expect(off.jobs.calls).toEqual([]);
   });
 
   it('still counts on a dry run with indexing off, naming why a real run would stop', async () => {

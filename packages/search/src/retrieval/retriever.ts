@@ -60,6 +60,11 @@ export interface SearchInput {
   query: string;
   /** Null when this deployment has no embedder: the search runs lexical-only and says so. */
   queryEmbedding: QueryEmbedding | null;
+  /**
+   * English keyword queries from the question (`searchTerms`), for a question
+   * without an embedding: the lexical arm also accepts a passage matching any.
+   */
+  alternatives?: readonly string[];
   filters: ChunkFilters;
   /** Passages returned, 1–50. */
   limit: number;
@@ -128,7 +133,7 @@ export class Retriever {
 
     const [dense, lexical] = await Promise.all([
       this.denseArm(input.queryEmbedding, input.filters, candidates),
-      this.lexicalArm(query, input.filters, candidates),
+      this.lexicalArm(query, input.alternatives ?? [], input.filters, candidates),
     ]);
     const failures = [
       ...failureOf(
@@ -204,6 +209,7 @@ export class Retriever {
    */
   private async lexicalArm(
     query: string,
+    alternatives: readonly string[],
     filters: ChunkFilters,
     candidates: number,
   ): Promise<ArmOutcome<ArmHit>> {
@@ -215,6 +221,7 @@ export class Retriever {
           : Promise.resolve([]),
         lexicalQuery(this.db, {
           query,
+          alternatives,
           filters,
           candidates,
           rankCap: this.options.lexicalRankCap,

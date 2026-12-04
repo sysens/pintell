@@ -268,8 +268,9 @@ schema under the measured limit, so a field added to one fails there and not in 
   `normalise`) with its owner; anything else, or a structure that cannot be read → sentences
   (the reason is logged and returned). Filed under the first notice that linked it. Mirrored
   documents wait for `INDEXING_ENABLED`; uploads do not.
-- **`index-pending`**: `pendingSources` → `index-notice`/`index-document`; none at all without
-  `GEMINI_API_KEY` (every one would fail `not_configured`); then up to 40 `compute-neighbours`:
+- **`index-pending`**: `pendingSources` → `index-notice`/`index-document`; without
+  `GEMINI_API_KEY` they are indexed for keyword search only (no vectors, recorded as
+  `keyword-only`, so a key added later re-embeds them); then up to 40 `compute-neighbours`:
   `SimilarAwards.pendingNotices`, then open focus tenders whose list is older than 24 h.
 - **`compute-neighbours`**: `SimilarAwards.compute`. **`warm-vector-indexes`** (every 5 min,
   `indexing` feature, not paid): `warmVectorIndexes` (legacy: 2.1 s cold vs 32 ms warm).

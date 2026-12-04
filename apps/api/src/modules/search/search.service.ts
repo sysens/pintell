@@ -47,9 +47,13 @@ export class SearchService {
         'query embedding failed; searching lexically',
       );
     }
+    // Without a query vector, Claude words the query as the English index would.
+    const terms = this.runtime.searchTerms;
+    const alternatives = queryEmbedding.ok || terms === null ? [] : await terms(body.query);
     const response = await this.retriever.search({
       query: body.query,
       queryEmbedding,
+      alternatives,
       filters: {
         organizationId,
         ...(body.noticeId === undefined ? {} : { noticeId: body.noticeId }),

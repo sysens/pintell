@@ -11,9 +11,10 @@ import { type ConsoleSettings, InjectConsoleSettings } from '../shared/console-s
 
 /**
  * Index operations (legacy `archive_to_qdrant`, `compute_similar_awards`).
- * A real re-index needs the indexing switch and an embedding key, or every
- * job it queues would skip or fail; its dry run spends nothing and always
- * runs. Neighbours read stored vectors only, so no switch applies.
+ * A real re-index needs the indexing switch, or every job it queues would
+ * skip; without an embedding key it indexes for keyword search only. Its dry
+ * run spends nothing and always runs. Neighbours read stored vectors only, so
+ * no switch applies.
  */
 @Injectable()
 export class IndexActionsService {
@@ -26,9 +27,6 @@ export class IndexActionsService {
   async reindex(body: ReindexActionBody, actor: ConsoleActor): Promise<JobAccepted> {
     if (!body.dryRun && !this.settings.indexingEnabled) {
       throw new AppError('feature_disabled', 409, 'Indexing is switched off (INDEXING_ENABLED).');
-    }
-    if (!body.dryRun && !this.settings.embeddingsAvailable) {
-      throw new AppError('feature_disabled', 409, 'Embeddings need a Gemini key.');
     }
     const job = await this.jobs.enqueue(
       'index',

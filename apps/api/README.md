@@ -121,7 +121,9 @@ Read once at boot by `src/modules/models` (invalid values stop the process). Wit
 `ANTHROPIC_API_KEY` ToR letters answer 503 `feature_disabled`, and chat still streams the
 retrieved passages as an unwritten answer (`unanswered: model_unavailable`) without touching
 the quota; without `GEMINI_API_KEY` search and chat run lexical-only and say so
-(`degradedReason`).
+(`degradedReason`), and Claude Sonnet 5.5 first turns each question into up to four English
+keyword queries (`searchTerms`, logged as `search`), so a question in Uzbek or Russian still
+finds the English passages.
 
 | Variable                | Default             | Used for                                                          |
 | ----------------------- | ------------------- | ----------------------------------------------------------------- |

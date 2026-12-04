@@ -1,3 +1,4 @@
+import { type Embedder, keywordOnlyEmbedder } from '@pintell/ai/embeddings';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -6,14 +7,19 @@ import {
   testContext,
   testSettings,
 } from '../../testing/fakes.js';
-import { embedding, MemoryIndexStore, RecordingNeighbours } from './__fixtures__/index-fakes.js';
+import {
+  embedding,
+  fakeEmbedder,
+  MemoryIndexStore,
+  RecordingNeighbours,
+} from './__fixtures__/index-fakes.js';
 import { IndexPendingHandler, NEIGHBOUR_BUDGET, OPEN_REFRESH_MS } from './index-pending.handler.js';
 import { ComputeNeighboursHandler, WarmVectorIndexesHandler } from './neighbours.handler.js';
 
 const now = new Date('2026-09-24T08:00:00.000Z');
 const context = testContext({ queue: 'index', name: 'index-pending' });
 
-function setup(indexing: boolean, configured = true) {
+function setup(indexing: boolean, embedder: Embedder = fakeEmbedder) {
   const store = new MemoryIndexStore();
   store.pending = { noticeIds: ['OP-1', 'OP-2'], documentIds: ['doc-1'] };
   const neighbours = new RecordingNeighbours();
@@ -22,7 +28,7 @@ function setup(indexing: boolean, configured = true) {
     store,
     jobs,
     new FixedClock(now),
-    embedding(configured),
+    embedding(embedder),
     neighbours,
     testSettings({ indexing }),
   );
@@ -59,16 +65,21 @@ describe('IndexPendingHandler', () => {
       notices: 2,
       documents: 1,
       neighbours: 2,
-      stoppedEarly: null,
     });
   });
 
-  it('stops before queueing any source without an embedding key', async () => {
-    const { handler, jobs } = setup(true, false);
+  it('still queues every source without an embedding key, for keyword search', async () => {
+    const { handler, jobs, store } = setup(true, keywordOnlyEmbedder);
+    const asked: string[] = [];
+    const pendingSources = store.pendingSources.bind(store);
+    store.pendingSources = (options) => {
+      asked.push(options.embedModel);
+      return pendingSources(options);
+    };
     const result = await handler.handle({ limit: 200 }, context);
-    expect(result).toMatchObject({ notices: 0, documents: 0, stoppedEarly: 'not_configured' });
-    expect(jobs.named('index-notice')).toEqual([]);
-    expect(jobs.named('index-document')).toEqual([]);
+    expect(result).toMatchObject({ notices: 2, documents: 1 });
+    expect(asked).toEqual(['keyword-only']);
+    expect(jobs.named('index-document')[0]?.inputs).toEqual([{ documentId: 'doc-1' }]);
   });
 
   it('keeps the neighbour work within its budget', async () => {

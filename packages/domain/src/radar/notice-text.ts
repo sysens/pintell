@@ -43,7 +43,29 @@ const REFERENCE = /\b[A-Z]{2,}[A-Z0-9]*(?:[-/.][A-Z0-9]+){2,9}\b/g;
 
 /** Letters and digits only, upper case: "KSP-CQS-02/2" and "KSP/CQS/02-2" compare equal. */
 export function referenceKey(reference: string | null | undefined): string {
-  return (reference ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return memo(referenceKeys, reference ?? '', (value) =>
+    value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+  );
+}
+
+/** Every notice of a project is matched against every award's reference: each key is worked out once. */
+const referenceKeys = new Map<string, string>();
+
+/** shortcut: cleared when full, not least-recently-used; enough while a sweep reads one project at a time. */
+export function memo(
+  map: Map<string, string>,
+  key: string,
+  compute: (key: string) => string,
+): string {
+  let value = map.get(key);
+  if (value === undefined) {
+    if (map.size >= 50_000) {
+      map.clear();
+    }
+    value = compute(key);
+    map.set(key, value);
+  }
+  return value;
 }
 
 export function referencesIn(text: string): Located[] {

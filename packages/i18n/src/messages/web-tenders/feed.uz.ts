@@ -4,14 +4,14 @@ import type { tenderFeedEn } from './feed.en.js';
 export const tenderFeedUz = {
   modes: {
     focus: {
-      title: 'Ochiq imkoniyatlar',
-      lead: 'Asosiy hududdagi Jahon banki, OTB va YeTTB tenderlari, ularga hali ariza topshirish mumkin. Sahifa manzili barcha filtrlarni saqlaydi, shuning uchun qidiruvni xatchoʻpga qoʻshish yoki ulashish mumkin.',
+      title: 'Tenderlar',
+      lead: 'Barcha mamlakatlardagi xalqaro banklar va donorlarning tenderlari. Roʻyxat ariza qabul qilinayotgan tenderlar bilan ochiladi; yopilganlarini koʻrish uchun «Holati» filtrida «Yopilgan»ni belgilang. Sahifa manzili barcha filtrlarni saqlaydi, shuning uchun qidiruvni xatchoʻpga qoʻshish yoki ulashish mumkin.',
       metaTitle: 'Tenderlar',
       metaDescription:
         'Jahon banki, OTB va YeTTBning ochiq va arxivdagi xarid eʼlonlarini mamlakat, soha, bank va muddat boʻyicha qidiring.',
     },
     archive: {
-      title: 'Tenderlar arxivi',
+      title: 'Tenderlar',
       lead: 'Banklar eʼlon qiladigan barcha mamlakatlardagi ochiq va yopilgan barcha eʼlonlar nusxasi. Sahifa manzili barcha filtrlarni saqlaydi.',
       metaTitle: 'Tenderlar arxivi',
       metaDescription:
@@ -34,6 +34,7 @@ export const tenderFeedUz = {
   },
   feed: {
     modeLabel: 'Qaysi tenderlar koʻrsatilsin',
+    tendersMode: 'Tenderlar',
     focusMode: 'Ochiq imkoniyatlar',
     archiveMode: 'Butun arxiv',
     forecastingMode: 'Prognoz',
@@ -41,8 +42,8 @@ export const tenderFeedUz = {
     flagsLabel: 'Asosiy hudud mamlakatlari',
     flagCount: '{country}: {count, plural, other {# ta ochiq tender}}',
     emptyFocus:
-      'Asosiy hududda mos ochiq imkoniyat yoʻq. Butun arxivda yopilgan eʼlonlar va boshqa mamlakatlar ham bor.',
-    showArchive: 'Butun arxivdan qidirish',
+      'Mos ochiq tender yoʻq. Yopilganlari orasidan ham qidirish uchun «Holati» filtrida «Yopilgan»ni belgilang.',
+    showArchive: 'Yopilganlari bilan qidirish',
   },
   stats: {
     label: 'Koʻrsatkichlar',

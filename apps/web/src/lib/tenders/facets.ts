@@ -56,8 +56,14 @@ export function facetPatch(
   values: readonly string[],
 ): Partial<TenderQuery> {
   switch (key) {
-    case 'stage':
-      return { stage: validValues(values, tenderStageSchema) };
+    case 'stage': {
+      const stage = validValues(values, tenderStageSchema);
+      // The feed is open opportunities: any other status choice is the archive's.
+      if (query.focus) {
+        return stage.length === 1 && stage[0] === 'open' ? {} : { focus: false, stage };
+      }
+      return { stage };
+    }
     case 'source':
       return { source: validValues(values, noticeSourceSchema) };
     case 'countryGroup':

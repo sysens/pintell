@@ -11,7 +11,6 @@ import { ClientMessages } from '@/components/member/client-messages';
 import { AdvancedFilters } from '@/components/tenders/advanced-filters';
 import { advancedFilterOptions } from '@/components/tenders/advanced-options';
 import { FeedModeSwitch } from '@/components/tenders/feed-mode-switch';
-import { FocusFlags } from '@/components/tenders/focus-flags';
 import { ArchiveProgress, ListStats } from '@/components/tenders/list-stats';
 import { TenderListNavigationProvider } from '@/components/tenders/list-navigation';
 import { TenderFacetsPanel } from '@/components/tenders/tender-facets';
@@ -30,10 +29,10 @@ import {
   hasActiveFilters,
   parseTenderQuery,
   tendersHref,
-  toFacetParams,
+  apiFilters,
   toListParams,
 } from '@/lib/tenders/filters';
-import { advancedFilterLabels, focusCountries } from '@/lib/tenders/list-labels';
+import { advancedFilterLabels } from '@/lib/tenders/list-labels';
 import { listModeHref, listModeOf } from '@/lib/tenders/list-modes';
 
 export async function generateMetadata({
@@ -77,7 +76,7 @@ export default async function TendersPage({
   // and figures are extras and degrade to a note.
   const [result, facets, stats] = await Promise.all([
     api.tenders.list(toListParams(query)),
-    settle('tenders.facets', api.tenders.facets(toFacetParams(query))),
+    settle('tenders.facets', api.tenders.facets(apiFilters(query))),
     settle('tenders.stats', api.tenders.stats()),
   ]);
   // A page past the end (a bookmarked page 3 after the list shrank, a typed
@@ -86,10 +85,7 @@ export default async function TendersPage({
   if (result.items.length === 0 && query.page > lastPage) {
     return redirect({ href: tendersHref({ ...query, page: lastPage }), locale });
   }
-  const [advancedLabels, flags] = await Promise.all([
-    advancedFilterLabels(locale),
-    query.focus ? focusCountries(facets, locale) : Promise.resolve([]),
-  ]);
+  const advancedLabels = await advancedFilterLabels(locale);
   const mode = listModeOf(query);
   // The headline figures describe the feed and the archive; a named view has its own lead instead.
   const figures = mode === 'focus' || mode === 'archive' ? stats : null;
@@ -107,7 +103,7 @@ export default async function TendersPage({
                   <Show when="signed-in" treatPendingAsSignedOut={false}>
                     <ClientMessages locale={locale} namespaces={['webAlerts', 'enums']}>
                       <SaveSearchButton
-                        filters={toFacetParams(query)}
+                        filters={apiFilters(query)}
                         suggestedName={query.q ?? t('list.title')}
                       />
                     </ClientMessages>
@@ -116,9 +112,7 @@ export default async function TendersPage({
               }
               className="pb-0"
             />
-            {figures === null ? null : (
-              <ListStats stats={figures} focus={query.focus} locale={locale} />
-            )}
+            {figures === null ? null : <ListStats stats={figures} focus={false} locale={locale} />}
             {figures === null ? null : (
               <ArchiveProgress archive={figures.archive} locale={locale} />
             )}
@@ -134,9 +128,6 @@ export default async function TendersPage({
                 submit: t('list.searchSubmit'),
               }}
             />
-            {flags.length === 0 ? null : (
-              <FocusFlags label={t('feed.flagsLabel')} countries={flags} />
-            )}
             <AdvancedFilters
               labels={advancedLabels}
               options={advancedFilterOptions(facets, query, locale)}

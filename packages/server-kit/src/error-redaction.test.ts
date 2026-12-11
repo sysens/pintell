@@ -163,8 +163,8 @@ describe('Sentry events', () => {
 
 describe('the upstream feed in Sentry', () => {
   const BASE = 'https://feed.example.com';
-  // As initSentry builds them, an address DNS gave the host included.
-  const upstream = [...upstreamTerms(BASE), '203.0.113.7'];
+  // As initSentry builds them: no resolved address, `redactUpstream` drops every IP.
+  const upstream = upstreamTerms(BASE);
 
   it('spells the origin, the host and the hostname, longest first, and only for http(s)', () => {
     expect(upstreamTerms(BASE)).toEqual([BASE, 'feed.example.com']);
@@ -195,7 +195,7 @@ describe('the upstream feed in Sentry', () => {
     expect(redacted.exception?.values?.map((value) => value.value)).toEqual([
       'upstream unreachable after 4 attempts',
       'getaddrinfo ENOTFOUND [upstream]',
-      'connect ECONNREFUSED [upstream]:443',
+      'connect ECONNREFUSED [ip]:443',
     ]);
     const http = redactSentryBreadcrumb(
       { category: 'http', data: { url: `${BASE}/v1/changes?after=7`, method: 'GET' } },
@@ -210,5 +210,29 @@ describe('the upstream feed in Sentry', () => {
       upstream,
     );
     expect(bank.data?.url).toBe('https://search.worldbank.org/api');
+  });
+
+  it('drops any address a DNS-named upstream was dialled at, whenever DNS changed it', () => {
+    const said = (value: string): string | undefined =>
+      redactSentryEvent(
+        { type: undefined, exception: { values: [{ value }] } },
+        undefined,
+        upstream,
+      ).exception?.values?.[0]?.value;
+    expect(said('connect ETIMEDOUT 198.51.100.24:443')).toBe('connect ETIMEDOUT [ip]:443');
+    expect(said('connect ECONNREFUSED 2001:db8::7:443')).toBe('connect ECONNREFUSED [ip]');
+    expect(said('connect ECONNREFUSED ::ffff:198.51.100.24:443')).toBe(
+      'connect ECONNREFUSED [ip]:443',
+    );
+    expect(said('fetch https://[2001:db8::7]/v1 failed, peer=198.51.100.24')).toBe(
+      'fetch https://[[ip]]/v1 failed, peer=[ip]',
+    );
+    expect(said('address:198.51.100.24')).toBe('address:[ip]');
+    const printed = redactSentryBreadcrumb({ message: 'socket hang up 198.51.100.24' }, upstream);
+    expect(printed.message).toBe('socket hang up [ip]');
+    // Times, versions with fewer parts, C++-style names and hashes are not addresses.
+    for (const kept of ['at 12:30:45', 'node v24.11.1', 'Foo::bar failed', 'sha deadbeef:cafe']) {
+      expect(said(kept)).toBe(kept);
+    }
   });
 });

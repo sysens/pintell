@@ -1,6 +1,3 @@
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
-
 import * as Sentry from '@sentry/node';
 
 import {
@@ -81,24 +78,6 @@ export function redactSentryBreadcrumb(
 }
 
 /**
- * The upstream feed's address as Sentry must not see it: `upstreamTerms`, plus
- * the addresses its host resolves to once DNS answers (a refused connection
- * names the address, not the host). Best effort: a failed lookup adds nothing.
- * shortcut: resolved once at start; restart after the upstream's address changes.
- */
-function upstreamOf(baseUrl: string | undefined): readonly string[] {
-  const terms = upstreamTerms(baseUrl);
-  const hostname = baseUrl === undefined || terms.length === 0 ? '' : new URL(baseUrl).hostname;
-  if (hostname !== '' && isIP(hostname) === 0 && !hostname.startsWith('[')) {
-    void lookup(hostname, { all: true }).then(
-      (found) => terms.push(...found.map(({ address }) => address)),
-      () => undefined,
-    );
-  }
-  return terms;
-}
-
-/**
  * Starts the Sentry Node SDK. Call it before the app imports anything it
  * should instrument (in ESM, from the module passed to `node --import`).
  *
@@ -116,7 +95,9 @@ export function initSentry(config: SentryConfig): SentryHandle {
   if (!Number.isFinite(rate) || rate < 0 || rate > 1) {
     throw new RangeError('Sentry tracesSampleRate must be between 0 and 1.');
   }
-  const upstream = upstreamOf(config.upstreamUrl);
+  // A refused connection names the address it dialled, not the host: `redactUpstream`
+  // drops every IP address, so a DNS-named upstream needs no lookup here.
+  const upstream = upstreamTerms(config.upstreamUrl);
   Sentry.init({
     dsn,
     environment: config.environment,

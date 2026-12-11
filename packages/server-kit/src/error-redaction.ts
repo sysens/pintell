@@ -13,6 +13,8 @@
  * what makes a failure diagnosable.
  */
 
+import { isIP } from 'node:net';
+
 export const REDACTED_PARAMS = '[redacted]';
 
 /** `\nparams: …` to the end of the message: Drizzle puts nothing after the values. */
@@ -131,7 +133,30 @@ export function upstreamTerms(baseUrl: string | undefined): string[] {
   return [...new Set([url.origin, url.host, url.hostname])];
 }
 
-/** `text` with every term (see `upstreamTerms`) replaced by `[upstream]`. */
+/** What stands in for any other IP address. */
+export const IP_ADDRESS = '[ip]';
+
+// Candidates only; `isIP` decides. Node spells `connect ECONNREFUSED ::1:443` without brackets.
+const IPV6_LIKE = /(?<![\w.:])[\da-f]*:[\da-f:.]*[\da-f](?![\w.:])/giu;
+const IPV4_LIKE = /(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.])/gu;
+
+function hideAddress(found: string): string {
+  if (isIP(found) !== 0) {
+    return IP_ADDRESS;
+  }
+  const port = /:\d{1,5}$/u.exec(found)?.[0] ?? '';
+  return port !== '' && isIP(found.slice(0, -port.length)) !== 0 ? IP_ADDRESS + port : found;
+}
+
+/**
+ * `text` with every term (see `upstreamTerms`) replaced by `[upstream]` and every
+ * remaining IP address by `[ip]`: a refused or timed-out connection names the
+ * address it dialled, and for a DNS-named upstream that address can change at
+ * any time, so no list of known addresses can cover it.
+ */
 export function redactUpstream(text: string, terms: readonly string[]): string {
-  return terms.reduce((out, term) => out.replaceAll(term, UPSTREAM), text);
+  return terms
+    .reduce((out, term) => out.replaceAll(term, UPSTREAM), text)
+    .replace(IPV6_LIKE, hideAddress)
+    .replace(IPV4_LIKE, hideAddress);
 }

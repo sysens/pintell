@@ -214,11 +214,16 @@ describe('the upstream feed in Sentry', () => {
 
   it('drops any address a DNS-named upstream was dialled at, whenever DNS changed it', () => {
     const said = (value: string): string | undefined =>
-      redactSentryEvent({ type: undefined, exception: { values: [{ value }] } }, undefined, upstream)
-        .exception?.values?.[0]?.value;
+      redactSentryEvent(
+        { type: undefined, exception: { values: [{ value }] } },
+        undefined,
+        upstream,
+      ).exception?.values?.[0]?.value;
     expect(said('connect ETIMEDOUT 198.51.100.24:443')).toBe('connect ETIMEDOUT [ip]:443');
     expect(said('connect ECONNREFUSED 2001:db8::7:443')).toBe('connect ECONNREFUSED [ip]');
-    expect(said('connect ECONNREFUSED ::ffff:198.51.100.24:443')).toBe('connect ECONNREFUSED [ip]:443');
+    expect(said('connect ECONNREFUSED ::ffff:198.51.100.24:443')).toBe(
+      'connect ECONNREFUSED [ip]:443',
+    );
     expect(said('fetch https://[2001:db8::7]/v1 failed, peer=198.51.100.24')).toBe(
       'fetch https://[[ip]]/v1 failed, peer=[ip]',
     );

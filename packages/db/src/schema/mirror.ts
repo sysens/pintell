@@ -9,7 +9,7 @@ function seq() {
 }
 
 /**
- * Where Pintell stands in the IFI Aggregator's change feed (docs/MIRROR.md),
+ * Where Pintell stands in the upstream change feed (docs/MIRROR.md),
  * one row per feed (`ifi`). In write mode the cursor is stored in the same
  * transaction as the batch it follows, so a crash replays at most one batch;
  * in shadow mode after the batch was compared. `cursor_mode` records which

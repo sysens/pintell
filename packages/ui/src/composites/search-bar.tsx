@@ -46,8 +46,8 @@ export type SearchBarProps = Omit<ComponentProps<'form'>, 'action' | 'onSubmit' 
   };
 
 /**
- * The large search field of list pages and the landing hero, after
- * developmentaid.org/tenders/search: a query input with a search icon, an
+ * The large search field of list pages and the landing hero, after a classic
+ * tender-portal search page: a query input with a search icon, an
  * optional "search in" select and the submit button. From `sm` the three sit in
  * one raised field that carries the focus ring; below it they stack.
  */

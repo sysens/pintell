@@ -1,4 +1,4 @@
-// Vendors the IFI Aggregator's consumer SDK (`@ifi/sdk`) and the two workspace
+// Vendors the upstream feed's consumer SDK (`@ifi/sdk`) and the two workspace
 // packages it imports (`@ifi/crypto`, `@ifi/contracts`) as tarballs under
 // vendor/ifi/. They are not published to any registry, and the `@ifi` scope on
 // the public registry is not ours: the root `overrides` pin every `@ifi/*`
@@ -10,7 +10,7 @@
 // whose output is byte-identical for identical input. The commit's short SHA
 // is part of every file name, so an update changes the paths the lockfile pins.
 //
-//   bun scripts/vendor-ifi-sdk.ts [--from ../ifi-aggregator] [--ref HEAD]
+//   bun scripts/vendor-ifi-sdk.ts [--from ../ifi] [--ref HEAD]
 //   bun install, then commit vendor/ifi with every manifest it changed and bun.lock
 import { spawnSync } from 'node:child_process';
 import {
@@ -46,7 +46,7 @@ interface Options {
 }
 
 function parseArgs(argv: readonly string[]): Options {
-  let from = join(ROOT, '..', 'ifi-aggregator');
+  let from = join(ROOT, '..', 'ifi');
   let ref = 'HEAD';
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];

@@ -233,7 +233,7 @@ SELECT calls, round(mean_exec_time) AS mean_ms, round(total_exec_time) AS total_
 FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 15;
 ```
 
-## IFI Aggregator mirror
+## Feed mirror
 
 Design and rollout: [MIRROR.md](MIRROR.md). The console card on **Ingestion → Sync runs**
 (`GET /v1/console/mirror`) shows the mode, the applied sequence, the lag (an upper bound),
@@ -256,9 +256,9 @@ imported Pintell's export>` to bound the first re-seed.
 - `integrity check failed (…)`: the keys in `IFI_CLIENT_KEYS` are not the ones the
   aggregator has registered, or the host clock is off by minutes (responses are fresh for
   five minutes). Check `timedatectl` on the host; compare the key ids with the operator.
-- `aggregator answered 401 invalid_client` / `403`: the client is suspended, a key was
+- `upstream answered 401 invalid_client` / `403`: the client is suspended, a key was
   revoked or a scope is missing (`ifi-admin client show pintell`).
-- `aggregator unreachable after 4 attempts`: the aggregator (Railway) is down. Nothing to
+- `upstream unreachable after 4 attempts`: the upstream feed is down. Nothing to
   do: the schedule retries every two minutes from the stored cursor, and the tables keep
   serving what they have.
 

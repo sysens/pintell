@@ -23,11 +23,11 @@ const EBRD_COM_LISTING =
   'https://www.ebrd.com/home/work-with-us/project-procurement/procurement-notices.html';
 
 /*
- * The mirror-only sources (IFI Aggregator, DevAid build): the page each notice
- * id is built from, the same templates its collectors read (DevAid
- * `pipeline/sources`). IsDB's page path is not in the id, so an IsDB notice
- * sends a reader to the tender listing, as ADB and AIIB do; IDB publishes no
- * notice page at all (its notice is the document the notice lists).
+ * The mirror-only sources (the upstream feed): the page each notice id is
+ * built from, the same templates its collectors read. IsDB's page path is not
+ * in the id, so an IsDB notice sends a reader to the tender listing, as ADB and
+ * AIIB do; IDB publishes no notice page at all (its notice is the document the
+ * notice lists).
  */
 const MIRRORED_NOTICE_PAGES = {
   ungm: { prefix: 'UNGM-', page: 'https://www.ungm.org/Public/Notice/' },

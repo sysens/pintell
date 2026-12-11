@@ -2,7 +2,7 @@ import { MIRROR_MODES, type MirrorMode } from '@pintell/contracts';
 import { z } from 'zod';
 
 /*
- * The IFI Aggregator client (docs/MIRROR.md), read by the API (webhook
+ * The upstream feed client (docs/MIRROR.md), read by the API (webhook
  * receiver, console status) and the worker (the change-feed mirror). Every
  * variable is optional while MIRROR_MODE is `off`, the default, so a deploy
  * that never configured the aggregator is unchanged; any other mode requires
@@ -65,7 +65,7 @@ const aggregatorOrigin = z
 
 export const mirrorEnv = z.object({
   MIRROR_MODE: z.enum(MIRROR_MODES).default('off'),
-  /** The aggregator's origin, e.g. https://api-production-9014a.up.railway.app. */
+  /** The aggregator's origin, e.g. https://feed.example.com. */
   IFI_BASE_URL: aggregatorOrigin.optional(),
   /** The client id the operator registered (`ifi-admin client create`). */
   IFI_CLIENT_ID: z.string().trim().min(1).max(200).optional(),

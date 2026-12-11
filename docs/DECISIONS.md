@@ -84,13 +84,13 @@ and Module 2 output (`match_score`, `hard_eligibility_pass`, `score_breakdown`,
 
 ## R11 — Page-number pagination with a depth cap
 
-DevelopmentAid-style numbered pages are kept for humans and SEO; offsets are capped
+Classic numbered pages are kept for humans and SEO; offsets are capped
 (`MAX_PAGE`) and counts are cached per filter hash, so deep-offset scans cannot be used
 to load the database.
 
 ## R12 — Design language
 
-Classic, dense, information-first layout modelled on developmentaid.org: Open Sans,
+Classic, dense, information-first layout modelled on established tender portals: Open Sans,
 navy `#184263` headings, blue `#3B9DD4` actions, green `#8CC63F` search/open states,
 dark `#07141E` footer, 4 px radii, white cards on a light grey list. No gradients,
 glassmorphism or decorative illustration. One brand name everywhere (`Pintell`),
@@ -145,9 +145,9 @@ fallback when no catalogue is given. Deactivating a key (`requirement_keys.activ
 stops offering it; requirements already filed under it keep it. The prompt is cached per
 catalogue, so an edit starts a new cached prefix (prompt version v6).
 
-## R18 — Pintell consumes the IFI Aggregator through a local mirror
+## R18 — Pintell consumes the upstream feed through a local mirror
 
-The bank aggregation moved to its own service, the IFI Aggregator (its DESIGN §2, §7).
+The bank aggregation moved to its own service, the upstream feed (its DESIGN §2, §7).
 Pintell's product tables (16 reference `notices`, 7 reference `documents`) and its
 search and compliance joins need those rows locally. **Decision:** keep the tables and
 feed them from the aggregator's change feed, applied in `seq` order with the cursor in the

@@ -1,15 +1,15 @@
-# The IFI Aggregator mirror
+# The feed mirror
 
 Pintell's bank aggregation (syncs, pipeline, archive backfill, project syncs, FX,
-sanctions, document discovery and fetching, award parsing) now lives in the
-[IFI Aggregator](https://github.com/sysens/ifi-aggregator), a private service that serves
-it to registered consumers: every response is a JWE sealed to the caller's key, clients
-authenticate with OAuth 2.0 client credentials and `private_key_jwt`, and `@ifi/sdk` does
-all of it. Pintell becomes a consumer (aggregator DESIGN §7). It keeps **local copies of
-the aggregate tables**, because 16 product tables reference `notices` and 7 reference
-`documents`, and search, compliance and the console join them locally. The copies are
-fed by the aggregator's **change feed** (`GET /v1/changes`, `GET /v1/changes/head`) and
-nudged by **signed, encrypted webhooks** (`changes.available`).
+sanctions, document discovery and fetching, award parsing) now lives in the upstream
+feed, a private service that serves it to registered consumers: every response is a JWE
+sealed to the caller's key, clients authenticate with OAuth 2.0 client credentials and
+`private_key_jwt`, and `@ifi/sdk` does all of it. Pintell becomes a consumer (aggregator
+DESIGN §7). It keeps **local copies of the aggregate tables**, because 16 product tables
+reference `notices` and 7 reference `documents`, and search, compliance and the console
+join them locally. The copies are fed by the aggregator's **change feed**
+(`GET /v1/changes`, `GET /v1/changes/head`) and nudged by **signed, encrypted webhooks**
+(`changes.available`).
 
 This document is the design, the data ownership rules, and the rollout. Code: the worker's
 `apps/worker/src/processors/mirror/`, the API's `apps/api/src/modules/mirror/`, the env
@@ -61,7 +61,7 @@ fallback), a verified webhook (debounced 2 s), and its own continuation.
 6. **Failures**: the SDK retries `429/502/503/504` and network errors with its backoff;
    anything else fails the job, is recorded on `mirror_state.last_run_*` in words an operator
    can act on (`integrity check failed (…): check the client keys and the host clock`,
-   `aggregator answered 403 …`), and the next tick retries from the stored cursor.
+   `upstream answered 403 …`), and the next tick retries from the stored cursor.
 
 **Re-seeding** (aggregator DESIGN §5.5): take the head cursor, read every list
 (`notices`, `projects`, `awards`, `fx-rates`, `sanctions`, with `updatedSince` when known),
@@ -83,7 +83,7 @@ Only aggregator-owned columns are ever written; every upsert names its columns.
 | `team_leads`            | Name, title, bio, Bank page, photo                                                                                                                                                                                                               | E-mail, summary, links, unit, duty station (paid enrichment)                                                                           |
 | `contract_awards`       | Award facts and bidders                                                                                                                                                                                                                          | `supplier_website*` (paid enrichment)                                                                                                  |
 | `fx_rates`, `sanctions` | Whole rows                                                                                                                                                                                                                                       | `fx_rates` before the feed's first day: `backfill-fx` adds rows, never changes one (RADAR.md)                                          |
-| `sync_runs`             | The aggregator's runs (`trigger = ifi:<trigger>`, `details.origin = ifi`), so sync health and freshness keep reading real syncs                                                                                                                  | Pintell's own runs before the switch                                                                                                   |
+| `sync_runs`             | The aggregator's runs (`trigger = feed:<trigger>`, `details.origin = feed`; `ifi` on older rows), so sync health and freshness keep reading real syncs                                                                                           | Pintell's own runs before the switch                                                                                                   |
 | `source_logos`          | Nothing: compared only. The bytes are not served by the aggregator, so Pintell's weekly refresh stays                                                                                                                                            | Everything                                                                                                                             |
 
 Notice bodies are sanitised again with Pintell's allow-list: the aggregator is an upstream.
@@ -171,7 +171,7 @@ differences, not a log.
 
 ## Webhooks
 
-`POST /v1/webhooks/ifi` (only while the mode is not `off`; 404 otherwise): public, under
+`POST /v1/webhooks/feed` (only while the mode is not `off`; 404 otherwise): public, under
 the anonymous per-address rate limit, `application/jose` bodies of at most 64 KiB only.
 The SDK's `webhooks.verify` checks the envelope (signed by the aggregator, sealed to
 Pintell's encryption key, a webhook and not a replayed response, at most five minutes old);
@@ -195,12 +195,12 @@ progress, and the open differences with samples. The job result of each pull (qu
    `ifi-admin client create pintell --scopes notices:read,projects:read,awards:read,documents:read,documents:content,reference:read,changes:read,webhooks:manage --sources all`
    with those public keys and returns the client id.
 2. **Dokploy variables** (api and worker-core, `infra/dokploy/stack.env.example`):
-   `IFI_BASE_URL=https://api-production-9014a.up.railway.app`, `IFI_CLIENT_ID`,
+   `IFI_BASE_URL` (the origin the operator gives), `IFI_CLIENT_ID`,
    `IFI_CLIENT_KEYS` = the whole JSON of `pintell.private.json` on one line (then delete the
    file). Keep `MIRROR_MODE=off`; deploy. Nothing changes.
 3. **Shadow**: set `MIRROR_MODE=shadow`, deploy. The API now accepts webhooks; register
    the endpoint once (from a shell with the keys):
-   `ifi.webhooks.create({ url: 'https://<API_HOST>/v1/webhooks/ifi' }, { idempotencyKey: 'pintell-v1' })`.
+   `ifi.webhooks.create({ url: 'https://<API_HOST>/v1/webhooks/feed' }, { idempotencyKey: 'pintell-v1' })`.
    Watch the console card: pulls `caught_up`, lag in minutes, differences.
 4. **Observe a week.** Expected differences while both sides ingest: timing (one side
    read a change first) and documents only one side discovered. Investigate anything
@@ -223,7 +223,7 @@ root `overrides` pin every `@ifi/*` name to them (the `@ifi` scope on the public
 not ours). To update:
 
 ```bash
-bun scripts/vendor-ifi-sdk.ts --from ../ifi-aggregator   # --ref <commit>, default HEAD
+bun scripts/vendor-ifi-sdk.ts --from ../ifi   # --ref <commit>, default HEAD
 bun install
 bunx turbo run build typecheck lint test --concurrency=2
 git add vendor/ifi package.json packages/server-kit/package.json apps/api/package.json apps/worker/package.json bun.lock
@@ -234,8 +234,8 @@ frozen lockfile, builds the three packages and packs them; identical input gives
 byte-identical tarballs. The API and worker images copy `vendor/` into their install stages
 (turbo prune copies only the tarballs a workspace names directly).
 
-From 0.1.1 the three packages are built from the DevAid repository's `sdk/` workspace (the
-TypeScript ifi-aggregator is retired): `bun sdk/scripts/pack.ts` there builds them from a
+From 0.1.1 the three packages are built from the upstream repository's `sdk/` workspace
+(the TypeScript one is retired): `bun sdk/scripts/pack.ts` there builds them from a
 commit and names them `ifi-<package>-<version>-<sha>.tgz` the same way; copy them into
 `vendor/ifi/`, replace the old file names in the root `overrides` and the three manifests
 above, then `bun install` and the checks. That build adds the mirror-only funders `ungm`,

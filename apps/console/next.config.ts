@@ -70,8 +70,12 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken,
-  // Source maps are uploaded only by the image build, which has the token.
-  sourcemaps: { disable: authToken === undefined || authToken === '' },
+  // Source maps are uploaded only by the image build, which has the token, and
+  // deleted afterwards so they are never served.
+  sourcemaps: {
+    disable: authToken === undefined || authToken === '',
+    deleteSourcemapsAfterUpload: true,
+  },
   widenClientFileUpload: true,
   silent: process.env.CI === undefined,
   telemetry: false,

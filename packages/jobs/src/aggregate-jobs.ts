@@ -1,7 +1,7 @@
 import type { JobName } from './types.js';
 
 /**
- * Pintell's own aggregation of public bank data: the work the IFI Aggregator
+ * Pintell's own aggregation of public bank data: the work the upstream feed
  * now does (its DESIGN §2, "Moves here from Pintell"). `INGEST_ENABLED=false`
  * stops their schedules and makes the worker skip them, which is what the
  * mirror's write mode requires (docs/MIRROR.md): two writers of the same rows

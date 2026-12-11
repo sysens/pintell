@@ -2,7 +2,7 @@
 
 The public site and the vendor product: Next.js 16 App Router, every page under
 `/[locale]` (`uz` default, `en`, `ru`), Clerk for sign-in, the Pintell API for data.
-Design follows docs/DECISIONS.md R12 (developmentaid.org style).
+Design follows docs/DECISIONS.md R12 (a classic, dense tender-portal style).
 
 ```sh
 cp .env.example .env.local   # fill in the Clerk keys

@@ -3,9 +3,9 @@ import type { ingestionMirrorEn } from './mirror.en.js';
 
 export const ingestionMirrorUz = {
   mirror: {
-    title: 'IFI Aggregator koʻzgusi',
+    title: 'Maʼlumotlar oqimi',
     description:
-      'Bank sinxronlashlari oʻrnini egallaydigan oʻzgarishlar oqimi: Pintell undagi oʻrni va soya rejimida oqim bilan saqlangan yozuvlar qayerda farq qilishi.',
+      'Pintellning maʼlumotlar oqimidagi oʻrni va soya rejimida oqim bilan saqlangan yozuvlar qayerda farq qilishi.',
     mode: {
       label: 'Rejim',
       off: 'Oʻchirilgan',

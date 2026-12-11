@@ -40,5 +40,5 @@ Webshare 10 proxies.txt
 HTMLS/
 __pycache__/
 
-# IFI Aggregator client keys (`ifi-sdk keygen`, docs/MIRROR.md): secrets, never committed
+# Upstream feed client keys (`ifi-sdk keygen`, docs/MIRROR.md): secrets, never committed
 *.private.json

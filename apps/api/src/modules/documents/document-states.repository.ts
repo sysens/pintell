@@ -33,7 +33,7 @@ export interface DocumentStateRecord {
   readonly format: DocumentFormat | null;
   readonly contentType: string | null;
   readonly storageKey: string | null;
-  /** The IFI Aggregator's id for a mirrored public document (docs/MIRROR.md). */
+  /** The upstream feed's id for a mirrored public document (docs/MIRROR.md). */
   readonly ifiId: string | null;
   readonly sizeBytes: number | null;
   readonly pageCount: number | null;

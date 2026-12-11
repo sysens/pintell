@@ -112,3 +112,26 @@ export function redactedMessages(error: Error): ReadonlyMap<string, string> {
   }
   return messages;
 }
+
+/** What stands in for the upstream feed's address in errors and reports. */
+export const UPSTREAM = '[upstream]';
+
+/**
+ * How a message can spell the upstream feed's address (IFI_BASE_URL), longest
+ * first: origin, host, hostname. None for an unset or non-http(s) URL.
+ */
+export function upstreamTerms(baseUrl: string | undefined): string[] {
+  if (baseUrl === undefined || !URL.canParse(baseUrl)) {
+    return [];
+  }
+  const url = new URL(baseUrl);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return [];
+  }
+  return [...new Set([url.origin, url.host, url.hostname])];
+}
+
+/** `text` with every term (see `upstreamTerms`) replaced by `[upstream]`. */
+export function redactUpstream(text: string, terms: readonly string[]): string {
+  return terms.reduce((out, term) => out.replaceAll(term, UPSTREAM), text);
+}

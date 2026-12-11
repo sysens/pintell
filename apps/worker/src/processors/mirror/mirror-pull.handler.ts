@@ -1,7 +1,7 @@
 import { IfiApiError, IfiIntegrityError, IfiNetworkError } from '@ifi/sdk';
 import { ensureError } from '@pintell/contracts';
 import type { JobPayload } from '@pintell/jobs';
-import type { IfiClient } from '@pintell/server-kit';
+import { type IfiClient, redactUpstream, UPSTREAM, upstreamTerms } from '@pintell/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { WorkerSettings } from '../../config/env.js';
@@ -21,18 +21,46 @@ import { MirrorStore } from './store.js';
  */
 export const PULL_LEASE = { key: 'mirror-pull', ttlMs: 2 * 60_000 } as const;
 
-/** What an operator can act on, never an upstream body. */
-export function describeFailure(error: Error): string {
+/** Any absolute URL: none is something an operator acts on. */
+const ANY_URL = /\b[a-z][\w+.-]*:\/\/[^\s"'<>]+/gi;
+
+/** `text` without the upstream's address (`baseUrl`, IFI_BASE_URL) or any URL. */
+export function hideUpstream(text: string, baseUrl: string | undefined): string {
+  return redactUpstream(text, upstreamTerms(baseUrl)).replace(ANY_URL, UPSTREAM);
+}
+
+/** What an operator can act on, never an upstream body or address. */
+export function describeFailure(error: Error, baseUrl?: string): string {
   if (error instanceof IfiIntegrityError) {
     return `integrity check failed (${error.code}): check the client keys and the host clock`;
   }
   if (error instanceof IfiApiError) {
-    return `aggregator answered ${String(error.status)} ${error.type}`;
+    // `type` is `<upstream origin>/problems/<kind>` (or an OAuth code): the kind is enough.
+    const kind = error.type.split('/').findLast((part) => part !== '') ?? '';
+    return hideUpstream(`upstream answered ${String(error.status)} ${kind}`, baseUrl);
   }
   if (error instanceof IfiNetworkError) {
-    return `aggregator unreachable after ${String(error.attempts)} attempts`;
+    return `upstream unreachable after ${String(error.attempts)} attempts`;
   }
-  return `${error.name}: ${error.message}`.slice(0, 500);
+  return hideUpstream(`${error.name}: ${error.message}`, baseUrl).slice(0, 500);
+}
+
+/**
+ * What a mirror job throws to BullMQ, whose failed reason the console shows:
+ * an SDK failure, or any error whose message names a URL or the upstream,
+ * becomes a plain Error worded by `describeFailure`, the original kept as its
+ * `cause` for the logs; anything else is returned as is. Retries do not change:
+ * BullMQ retries every error but an UnrecoverableError, and neither is one.
+ */
+export function withoutUpstream(error: Error, baseUrl: string | undefined): Error {
+  const fromSdk =
+    error instanceof IfiApiError ||
+    error instanceof IfiIntegrityError ||
+    error instanceof IfiNetworkError;
+  if (!fromSdk && hideUpstream(error.message, baseUrl) === error.message) {
+    return error;
+  }
+  return new Error(describeFailure(error, baseUrl), { cause: error });
 }
 
 /**
@@ -107,7 +135,8 @@ export class MirrorPullHandler {
       );
     } catch (caught) {
       const error = ensureError(caught);
-      await this.#record(started, 'failed', null, describeFailure(error), context);
+      const baseUrl = this.settings.mirror.connection?.baseUrl;
+      await this.#record(started, 'failed', null, describeFailure(error, baseUrl), context);
       throw error;
     }
     await this.#record(started, report.status, report, null, context);

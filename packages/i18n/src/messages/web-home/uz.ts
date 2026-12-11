@@ -160,7 +160,7 @@ export const webHomeUz = {
       'Pintell — XMI (xalqaro moliya institutlari) moliyalashtiradigan loyihalarga intilayotgan kompaniyalar uchun xaridlar tahlili platformasi: MDH mintaqasida ham, MDHdan xorijiy bozorlarga chiqishda ham.',
     solveTitle: 'Biz nimani hal qilamiz:',
     opportunitiesTitle: 'Koʻproq imkoniyatlar',
-    opportunitiesBody: 'DevelopmentAid va shunga oʻxshash agregatorlarga qaraganda kengroq qamrov',
+    opportunitiesBody: 'boshqa agregatorlarga qaraganda kengroq qamrov',
     bidsTitle: 'Puxtaroq takliflar',
     bidsBody: 'LOI yuborishdan oldin loyiha haqida chuqur tahliliy maʼlumot',
     peopleTitle: 'Kerakli mutaxassislar',

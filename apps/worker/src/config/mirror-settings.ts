@@ -10,7 +10,7 @@ import type { MirrorMode } from '@pintell/contracts';
 import { z } from 'zod';
 
 /**
- * The worker's part of the IFI Aggregator mirror (docs/MIRROR.md): the shared
+ * The worker's part of the feed mirror (docs/MIRROR.md): the shared
  * connection fragment plus the batch limits only the puller reads. The cadence
  * of the fallback pull is MIRROR_INTERVAL_MINUTES among the tunables.
  */

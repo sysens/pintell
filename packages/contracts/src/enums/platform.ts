@@ -55,7 +55,7 @@ export const syncRunStatusSchema = z.enum(SYNC_RUN_STATUSES);
 export type SyncRunStatus = z.infer<typeof syncRunStatusSchema>;
 
 /**
- * How Pintell consumes the IFI Aggregator's change feed (docs/MIRROR.md): `off`
+ * How Pintell consumes the upstream change feed (docs/MIRROR.md): `off`
  * does nothing, `shadow` compares the feed with the local rows without writing
  * them, `write` applies it in place of Pintell's own ingest.
  */

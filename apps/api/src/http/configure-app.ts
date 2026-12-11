@@ -115,7 +115,7 @@ export async function configureApp(app: NestFastifyApplication, config: ApiConfi
       });
     },
   );
-  // A sealed IFI Aggregator webhook (docs/MIRROR.md) is compact JWE text. Only a
+  // A sealed upstream feed webhook (docs/MIRROR.md) is compact JWE text. Only a
   // route that opts in (`@RouteConfig({ joseBody: true })`) takes it, and never
   // more than a webhook can be: anything larger is refused before it is read.
   app.useBodyParser<RawServerDefault>(

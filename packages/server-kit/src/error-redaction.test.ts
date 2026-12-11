@@ -4,7 +4,7 @@ import type { ErrorEvent } from '@sentry/node';
 import { stdSerializers } from 'pino';
 import { describe, expect, it } from 'vitest';
 
-import { redactError, redactQueryParams } from './error-redaction.js';
+import { redactError, redactQueryParams, upstreamTerms } from './error-redaction.js';
 import { createLogger } from './logger.js';
 import { redactSentryBreadcrumb, redactSentryEvent } from './sentry.js';
 
@@ -158,5 +158,57 @@ describe('Sentry events', () => {
     });
     expect(leaks(JSON.stringify(bare))).toBe(false);
     expect(leaks(redactSentryBreadcrumb({ message: error.message }).message ?? '')).toBe(false);
+  });
+});
+
+describe('the upstream feed in Sentry', () => {
+  const BASE = 'https://feed.example.com';
+  // As initSentry builds them, an address DNS gave the host included.
+  const upstream = [...upstreamTerms(BASE), '203.0.113.7'];
+
+  it('spells the origin, the host and the hostname, longest first, and only for http(s)', () => {
+    expect(upstreamTerms(BASE)).toEqual([BASE, 'feed.example.com']);
+    expect(upstreamTerms('http://localhost:8080')).toEqual([
+      'http://localhost:8080',
+      'localhost:8080',
+      'localhost',
+    ]);
+    expect(upstreamTerms(undefined)).toEqual([]);
+    expect(upstreamTerms('not a url')).toEqual([]);
+    expect(upstreamTerms('file:///etc/hosts')).toEqual([]);
+  });
+
+  it('replaces its address in messages, exception values and breadcrumbs', () => {
+    const event: ErrorEvent = {
+      type: undefined,
+      message: `GET ${BASE}/v1/changes failed`,
+      exception: {
+        values: [
+          { type: 'Error', value: 'upstream unreachable after 4 attempts' },
+          { type: 'Error', value: 'getaddrinfo ENOTFOUND feed.example.com' },
+          { type: 'Error', value: 'connect ECONNREFUSED 203.0.113.7:443' },
+        ],
+      },
+    };
+    const redacted = redactSentryEvent(event, undefined, upstream);
+    expect(redacted.message).toBe('GET [upstream]/v1/changes failed');
+    expect(redacted.exception?.values?.map((value) => value.value)).toEqual([
+      'upstream unreachable after 4 attempts',
+      'getaddrinfo ENOTFOUND [upstream]',
+      'connect ECONNREFUSED [upstream]:443',
+    ]);
+    const http = redactSentryBreadcrumb(
+      { category: 'http', data: { url: `${BASE}/v1/changes?after=7`, method: 'GET' } },
+      upstream,
+    );
+    expect(http.data).toEqual({ url: '[upstream]/v1/changes?after=7', method: 'GET' });
+    const printed = redactSentryBreadcrumb({ message: `retrying ${BASE}/oauth/token` }, upstream);
+    expect(printed.message).toBe('retrying [upstream]/oauth/token');
+    // Other hosts are untouched: they say which bank answered.
+    const bank = redactSentryBreadcrumb(
+      { data: { url: 'https://search.worldbank.org/api' } },
+      upstream,
+    );
+    expect(bank.data?.url).toBe('https://search.worldbank.org/api');
   });
 });

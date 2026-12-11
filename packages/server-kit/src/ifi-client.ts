@@ -16,7 +16,7 @@ export type { IfiClient } from '@ifi/sdk';
 const serviceKeysSchema = z.array(servicePublicJwkSchema).min(1);
 
 /**
- * The IFI Aggregator client both apps use (docs/MIRROR.md), built from the
+ * The upstream feed client both apps use (docs/MIRROR.md), built from the
  * validated connection. The private keys are parsed strictly by the SDK here,
  * at boot: a key that does not load stops the process instead of failing the
  * first pull or webhook. Nothing is fetched yet: an aggregator that is down

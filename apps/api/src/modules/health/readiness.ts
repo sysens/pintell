@@ -4,6 +4,7 @@ import {
   type HealthStatus,
   type ServiceCheck,
 } from '@pintell/contracts';
+import { QUEUE_NAMES } from '@pintell/jobs';
 import { withTimeout } from '@pintell/server-kit';
 import { z } from 'zod';
 
@@ -70,9 +71,14 @@ export async function scanHeartbeatKeys(redis: HeartbeatScanner): Promise<string
   return [...keys];
 }
 
-/** `GET /v1/health/ready`: the contracts shape plus the live workers. */
+/**
+ * `GET /v1/health/ready`: the contracts shape plus the live workers' releases and
+ * how many queues none of them consumes. The endpoint is public, so queue names
+ * stay internal (the console's system screen lists them per queue).
+ */
 export const readinessSchema = healthReadySchema.extend({
-  workers: z.array(workerHeartbeatSchema.pick({ release: true, queues: true })),
+  workers: z.array(workerHeartbeatSchema.pick({ release: true })),
+  queuesWithoutWorker: z.number().int().nonnegative(),
 });
 export type Readiness = z.infer<typeof readinessSchema>;
 
@@ -134,6 +140,9 @@ export function aggregateReadiness(
     status,
     version,
     checks: { database: checks.database, redis: checks.redis, permify: checks.permify },
-    workers: workers.map(({ release, queues }) => ({ release, queues: [...queues] })),
+    workers: workers.map(({ release }) => ({ release })),
+    queuesWithoutWorker: QUEUE_NAMES.filter(
+      (queue) => !workers.some((worker) => worker.queues.includes(queue)),
+    ).length,
   };
 }

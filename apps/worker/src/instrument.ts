@@ -19,6 +19,8 @@ const instrumentEnvSchema = z.object({
   NODE_ENV: coreEnv.shape.NODE_ENV,
   RELEASE: coreEnv.shape.RELEASE,
   APP_ENV: z.string().min(1).max(64).optional(),
+  // Only to keep the upstream feed's address out of reports; main.ts validates it.
+  IFI_BASE_URL: z.string().optional(),
 });
 
 function startSentry(): SentryHandle {
@@ -29,6 +31,7 @@ function startSentry(): SentryHandle {
       environment: env.SENTRY_ENVIRONMENT ?? env.APP_ENV ?? env.NODE_ENV,
       release: env.RELEASE,
       tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
+      upstreamUrl: env.IFI_BASE_URL,
     });
   } catch {
     return { enabled: false, flush: () => Promise.resolve(true) };

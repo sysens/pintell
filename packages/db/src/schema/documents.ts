@@ -58,7 +58,7 @@ export const documents = pgTable(
     sourceVersion: text(),
     // SHA-256 of the bytes, once fetched.
     sha256: text(),
-    // The IFI Aggregator's id for this public document (docs/MIRROR.md). Rows
+    // The upstream feed's id for this public document (docs/MIRROR.md). Rows
     // keep Pintell's own id; the mirror translates every feed reference
     // through this column. Null for uploads and for rows the feed never named.
     ifiId: uuid(),

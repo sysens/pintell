@@ -9,8 +9,8 @@ import { IfiWebhookService } from './ifi-webhook.service.js';
 import { MirrorStatusService } from './mirror-status.service.js';
 
 /**
- * `POST /v1/webhooks/ifi` — the IFI Aggregator's sealed `changes.available`
- * deliveries. Authenticated by the envelope (signed by the aggregator,
+ * `POST /v1/webhooks/feed` — the upstream feed's sealed `changes.available`
+ * deliveries. Authenticated by the envelope (signed by the upstream,
  * encrypted to Pintell's key), so the route is public; it stays under the
  * anonymous per-address rate limit, and takes `application/jose` bodies of at
  * most 64 KiB only (http/configure-app.ts).
@@ -20,7 +20,7 @@ import { MirrorStatusService } from './mirror-status.service.js';
 export class IfiWebhookController {
   constructor(private readonly webhooks: IfiWebhookService) {}
 
-  @Post('ifi')
+  @Post('feed')
   @HttpCode(204)
   @RouteConfig({ rawBody: true, joseBody: true })
   async ifi(@Req() request: FastifyRequest): Promise<void> {

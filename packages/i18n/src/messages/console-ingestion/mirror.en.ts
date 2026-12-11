@@ -1,9 +1,9 @@
-/** The IFI Aggregator mirror's status card on the sync runs screen (docs/MIRROR.md). */
+/** The data feed mirror's status card on the sync runs screen (docs/MIRROR.md). */
 export const ingestionMirrorEn = {
   mirror: {
-    title: 'IFI Aggregator mirror',
+    title: 'Data feed',
     description:
-      'The change feed that takes over from the bank syncs: where Pintell stands in it and, in shadow mode, where the feed and the stored rows disagree.',
+      'Where Pintell stands in the data feed and, in shadow mode, where the feed and the stored rows disagree.',
     mode: {
       label: 'Mode',
       off: 'Off',

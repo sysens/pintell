@@ -46,7 +46,7 @@ const LAYOUT = [
 const HEADER_COLUMNS = 'grid-cols-[minmax(0,1fr)_15rem_11rem] gap-x-6';
 
 /**
- * One result row of a list page, in the DevelopmentAid tender-list layout:
+ * One result row of a list page, in the classic tender-list layout:
  * identity (logo, title, meta), a facts column and a stage column. Every
  * region is a slot, so the same card serves tenders, awards and companies.
  * The title link is stretched over the card, so the whole row is one target;

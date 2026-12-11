@@ -181,15 +181,16 @@ export function sanctionColumns(sanction: Sanction): SanctionInsert {
 }
 
 /**
- * The aggregator's sync runs fill Pintell's `sync_runs`, so the console's
- * sync health and the public freshness figures keep reading the banks' real
- * syncs once Pintell's own are off. The trigger says where the run happened.
+ * The feed's sync runs fill Pintell's `sync_runs`, so the console's sync
+ * health and the public freshness figures keep reading the banks' real syncs
+ * once Pintell's own are off. The trigger says where the run happened (older
+ * rows say `ifi:` and `origin: 'ifi'`; nothing filters on either).
  */
 export function syncRunColumns(run: SyncRun): SyncRunInsert {
   return {
     id: run.id,
     source: run.source,
-    trigger: `ifi:${run.trigger}`.slice(0, 200),
+    trigger: `feed:${run.trigger}`.slice(0, 200),
     status: run.status,
     startedAt: new Date(run.startedAt),
     finishedAt: run.finishedAt === null ? null : new Date(run.finishedAt),
@@ -201,6 +202,6 @@ export function syncRunColumns(run: SyncRun): SyncRunInsert {
     unchangedCount: run.unchangedCount,
     failedCount: run.failedCount,
     outOfScopeCount: run.outOfScopeCount,
-    details: { origin: 'ifi' },
+    details: { origin: 'feed' },
   };
 }

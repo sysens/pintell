@@ -35,7 +35,7 @@ export const tunableEnvSchema = z.object({
   EXTRACTION_INTERVAL_MINUTES: interval,
   INDEX_INTERVAL_MINUTES: interval,
   INDEX_WARM_INTERVAL_MINUTES: interval,
-  /** The fallback pull of the IFI Aggregator's feed (webhooks trigger the rest); default 2. */
+  /** The fallback pull of the upstream feed (webhooks trigger the rest); default 2. */
   MIRROR_INTERVAL_MINUTES: interval,
 
   CLASSIFY_BATCH_SIZE: count(500),

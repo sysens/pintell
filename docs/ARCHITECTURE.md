@@ -9,7 +9,7 @@ This document is the map. Rules for writing code are in [CONVENTIONS.md](CONVENT
 the reasoning behind each choice is in [DECISIONS.md](DECISIONS.md).
 
 **The aggregation is moving out.** The bank syncs, backfill, document harvest and award
-parsing described below now also run in the separate IFI Aggregator service. Pintell
+parsing described below now also run in a separate upstream feed service. Pintell
 consumes its change feed into the same tables (`MIRROR_MODE`: `off` → `shadow` →
 `write`), and its own aggregation is switched off with `INGEST_ENABLED=false` once the
 mirror writes: see [MIRROR.md](MIRROR.md).
@@ -37,7 +37,7 @@ mirror writes: see [MIRROR.md](MIRROR.md).
                   ingest · harvest · extract · index · enrich · notify · maintenance · mirror
                                    │
           World Bank API · ADB CMS · EBRD ECEPP · borrower links · Anthropic · Gemini
-          IFI Aggregator (change feed, documents; webhooks → apps/api /v1/webhooks/ifi)
+          Upstream feed (change feed, documents; webhooks → apps/api /v1/webhooks/feed)
 ```
 
 **Rule of the request path:** the API never waits on an upstream website, a model
@@ -60,7 +60,7 @@ retryable is a job. The API answers from PostgreSQL/Redis and hands out job ids.
 | `packages/server-kit` | Typed env parsing, pino logger, Redis connection, Sentry and PostHog bootstrap for Node apps.                                                                                                                                           | contracts                            |
 | `packages/i18n`       | Message catalogues (uz/en/ru) split by namespace; en is canonical, uz/ru are type-checked against it.                                                                                                                                   | contracts                            |
 | `packages/api-client` | Fetch-based client used by both front ends; validates every response with contracts schemas; SSE parser for chat.                                                                                                                       | contracts                            |
-| `packages/ui`         | Tailwind v4 theme (DevelopmentAid-style palette), shadcn/ui primitives, composites (data table, facet filter, key-value list, empty/error states).                                                                                      | react, radix-ui                      |
+| `packages/ui`         | Tailwind v4 theme (classic tender-portal palette), shadcn/ui primitives, composites (data table, facet filter, key-value list, empty/error states).                                                                                     | react, radix-ui                      |
 | `apps/api`            | HTTP API `/v1/*`. Auth (Clerk), authorization (Permify), validation (Zod via Nest 12 Standard Schema), rate limiting, caching, job dispatch, SSE chat.                                                                                  | all server packages except `sources` |
 | `apps/worker`         | BullMQ processors and recurring schedulers. Owns every upstream request and every paid model call except the interactive chat stream.                                                                                                   | all server packages                  |
 | `apps/web`            | Next.js 16 App Router: public tender pages (SSR, SEO), vendor product, i18n routing (`/[locale]`).                                                                                                                                      | ui, i18n, api-client, contracts      |
@@ -101,7 +101,7 @@ Grouped by module under `packages/db/src/schema/`:
   `award_bidders` (one row per bidder × role, normalised `name_key` for company roll-ups),
   `company_aliases` (which name keys are one firm, below),
   `team_leads`, `sync_runs`, `backfill_partitions`, `fx_rates`; `mirror_state` and
-  `mirror_discrepancies` for the IFI Aggregator mirror (MIRROR.md), and
+  `mirror_discrepancies` for the feed mirror (MIRROR.md), and
   `notices.upstream_deleted_at` for a notice the feed deleted that the product still uses.
 - **documents** — `documents` (content-addressed by sha256; `ifi_id` maps a row to the aggregator's id; `origin` mirrored / uploaded /
   captured, `owner_organization_id` for uploads, `source_key` + `source_version` for

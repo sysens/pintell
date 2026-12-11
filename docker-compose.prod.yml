@@ -69,7 +69,7 @@ x-server-env: &server-env
   # The API offers the expert lookup button only when true; worker-ai then needs TREG_TOKEN.
   EXPERT_LOOKUP_ENABLED: ${EXPERT_LOOKUP_ENABLED:-false}
 
-# The IFI Aggregator client (docs/MIRROR.md), read by the API (webhook receiver, console
+# The upstream feed client (docs/MIRROR.md), read by the API (webhook receiver, console
 # status, document copies on first read) and worker-core (the change-feed puller). Off by
 # default: blank values are "unset", and only MIRROR_MODE=shadow|write requires the rest.
 x-ifi-env: &ifi-env
@@ -84,8 +84,8 @@ x-ifi-env: &ifi-env
 # Blank optional values are normalised to "unset" by the worker environment parser.
 x-ebrd-worker-env: &ebrd-worker-env
   # Only Pintell's own EBRD sync signs in to ECEPP, and it does not run while the mirror writes
-  # (INGEST_ENABLED=false). The section files of mirrored EBRD notices come from the IFI
-  # Aggregator (docs/ECEPP-OPPORTUNITY.md, "Mirrored notices"); leave these blank there.
+  # (INGEST_ENABLED=false). The section files of mirrored EBRD notices come from the
+  # upstream feed (docs/ECEPP-OPPORTUNITY.md, "Mirrored notices"); leave these blank there.
   EBRD_EMAIL: ${EBRD_EMAIL:-}
   EBRD_PASSWORD: ${EBRD_PASSWORD:-}
   EBRD_OTP_GMAIL_USER: ${EBRD_OTP_GMAIL_USER:-}

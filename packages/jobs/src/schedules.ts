@@ -274,7 +274,7 @@ export const RECURRING_SCHEDULES: readonly AnyRecurringSchedule[] = [
     feature: 'cache',
     paid: false,
   }),
-  // The fallback pull of the IFI Aggregator's change feed (webhooks trigger the
+  // The fallback pull of the upstream change feed (webhooks trigger the
   // rest); on whenever MIRROR_MODE is not off. MIRROR_INTERVAL_MINUTES retimes it.
   schedule({
     id: 'mirror-pull',

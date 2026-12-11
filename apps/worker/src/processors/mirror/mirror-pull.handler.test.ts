@@ -1,10 +1,11 @@
+import { IfiApiError, IfiNetworkError } from '@ifi/sdk';
 import { sampleProject } from '@ifi/sdk/testing';
 import { describe, expect, it } from 'vitest';
 
 import { testContext } from '../../testing/fakes.js';
 import { documentState, notice, NOTICE_ID, TOR_ID } from './__fixtures__/feed-samples.js';
 import { handlerSetup } from './__fixtures__/handler-setup.js';
-import { PULL_LEASE } from './mirror-pull.handler.js';
+import { PULL_LEASE, withoutUpstream } from './mirror-pull.handler.js';
 
 const context = testContext({ queue: 'mirror', name: 'mirror-pull' });
 const PULL = { trigger: 'schedule', reseed: false } as const;
@@ -52,7 +53,7 @@ describe('MirrorPullHandler', () => {
     expect(store.data.runs).toEqual([
       expect.objectContaining({
         status: 'failed',
-        error: expect.stringMatching(/^aggregator answered 403/) as string,
+        error: expect.stringMatching(/^upstream answered 403/) as string,
       }),
     ]);
   });
@@ -123,5 +124,32 @@ describe('MirrorPullHandler', () => {
     expect(jobs.named('merge-companies')).toEqual([
       expect.objectContaining({ queue: 'maintenance', inputs: [{}] }),
     ]);
+  });
+});
+
+describe('withoutUpstream', () => {
+  const BASE = 'https://feed.example.com';
+
+  it('keeps the upstream address and wording out of what BullMQ stores', () => {
+    const refused = new IfiApiError({
+      status: 403,
+      type: `${BASE}/problems/client-suspended`,
+      title: 'Forbidden',
+      detail: 'suspended by the operator of feed.example.com',
+    });
+    const wrapped = withoutUpstream(refused, BASE);
+    expect(wrapped.message).toBe('upstream answered 403 client-suspended');
+    expect(wrapped.cause).toBe(refused);
+    const down = new IfiNetworkError('GET /v1/changes failed after 4 attempt(s)', 4);
+    expect(withoutUpstream(down, BASE).message).toBe('upstream unreachable after 4 attempts');
+    const lookup = new Error('getaddrinfo ENOTFOUND feed.example.com');
+    expect(withoutUpstream(lookup, BASE).message).toBe('Error: getaddrinfo ENOTFOUND [upstream]');
+    const elsewhere = new TypeError('fetch http://10.0.0.5:8080/v1/changes failed');
+    expect(withoutUpstream(elsewhere, BASE).message).toBe('TypeError: fetch [upstream] failed');
+  });
+
+  it('leaves every other error, and so its retry, as it is', () => {
+    const local = new Error('commit failed');
+    expect(withoutUpstream(local, BASE)).toBe(local);
   });
 });

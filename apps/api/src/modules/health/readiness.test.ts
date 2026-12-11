@@ -1,4 +1,5 @@
 import { healthReadySchema, type ServiceCheck } from '@pintell/contracts';
+import { QUEUE_NAMES } from '@pintell/jobs';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -26,11 +27,20 @@ describe('aggregateReadiness', () => {
       status: 'ok',
       version: 'abc123',
       checks: { database: ok, redis: ok, permify: ok },
-      workers: [worker],
+      // Public: releases and a count, never the queue names.
+      workers: [{ release: 'abc123' }],
+      queuesWithoutWorker: QUEUE_NAMES.length - worker.queues.length,
     });
     // The contracts shape is a subset: clients that only know it still parse it.
     expect(healthReadySchema.parse(readiness).status).toBe('ok');
     expect(readinessSchema.parse(readiness)).toEqual(readiness);
+  });
+
+  it('counts the queues no live worker consumes', () => {
+    const everyQueue = { release: 'v', queues: [...QUEUE_NAMES] };
+    const checks = { database: ok, redis: ok, permify: ok };
+    expect(aggregateReadiness(checks, [worker, everyQueue], 'v').queuesWithoutWorker).toBe(0);
+    expect(aggregateReadiness(checks, [], 'v').queuesWithoutWorker).toBe(QUEUE_NAMES.length);
   });
 
   it('is degraded, not down, when no worker is alive', () => {

@@ -87,7 +87,7 @@ export interface AdvancedOptions {
 
 /**
  * The panel's fields in two columns (one on phones), in the order
- * developmentaid.org lists them. The pickers stage their choices in `picks`;
+ * established tender portals list them. The pickers stage their choices in `picks`;
  * the dates are native inputs the form reads on "Search". Fields the current
  * list mode fixes are left out.
  */

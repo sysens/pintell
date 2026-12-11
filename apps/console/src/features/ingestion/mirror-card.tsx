@@ -89,7 +89,7 @@ function Differences({ status, format }: { status: MirrorStatus; format: Formatt
 }
 
 /**
- * The IFI Aggregator mirror (docs/MIRROR.md): mode, how far the feed is
+ * The feed mirror (docs/MIRROR.md): mode, how far the feed is
  * applied, an upper bound of the lag, the last pull, and — in shadow mode —
  * the open differences between the feed and the rows Pintell's own ingest
  * stored. Nothing is shown while the mirror is off and has never run.

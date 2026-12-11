@@ -51,7 +51,7 @@ export const mirrorDiscrepancySampleSchema = z.object({
 export type MirrorDiscrepancySample = z.infer<typeof mirrorDiscrepancySampleSchema>;
 
 /**
- * `GET /v1/console/mirror`: the IFI Aggregator mirror at a glance
+ * `GET /v1/console/mirror`: the feed mirror at a glance
  * (docs/MIRROR.md). `lagSeconds` is an upper bound: everything up to the feed's
  * watermark at `caughtUpAt` is applied, so no unapplied change is older than that.
  */

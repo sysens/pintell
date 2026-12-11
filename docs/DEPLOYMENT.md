@@ -66,7 +66,9 @@ Why it is built this way, from the legacy incidents (legacy D62/D63):
 
 `workers` in `/v1/health/ready` comes from heartbeats: every worker process writes
 `{release, queues[]}` to a Redis key with a 30 s TTL (refreshed every 10 s) and the API lists
-the live ones. It is how the deploy verifies the workers, which have no public port.
+the live ones' releases, with `queuesWithoutWorker`, the number of queues none of them
+consumes (the names stay off the public endpoint; the console's System screen lists them).
+It is how the deploy verifies the workers, which have no public port.
 Processes must exit non-zero on unrecoverable errors: Docker restarts crashed containers,
 but plain Compose does not restart an _unhealthy_ one.
 
@@ -229,10 +231,10 @@ a standing way in.
 **Permify schema**: pushed by `migrate` on every deploy (see infra/README.md). To push by
 hand: `docker exec <api-container> node /app/packages/authz/dist/scripts/push-schema.js`.
 
-## IFI Aggregator (the change-feed mirror)
+## Upstream feed (the change-feed mirror)
 
-Pintell consumes the IFI Aggregator (`https://api-production-9014a.up.railway.app`,
-private) as described in [MIRROR.md](MIRROR.md). Off until configured:
+Pintell consumes a private upstream feed (its origin is `IFI_BASE_URL`, kept only in the
+Dokploy environment) as described in [MIRROR.md](MIRROR.md). Off until configured:
 
 1. Generate the client keys where only you can read them:
    `bunx ifi-sdk keygen --out pintell.private.json` (from `apps/worker`, which depends on
@@ -243,8 +245,8 @@ private) as described in [MIRROR.md](MIRROR.md). Off until configured:
    Delete the local file. Rotating keys: generate a new pair, have it registered beside the
    old one, then replace `IFI_CLIENT_KEYS` and redeploy.
 3. `MIRROR_MODE` (`off`, `shadow`, `write`) and `INGEST_ENABLED` move the rollout
-   (docs/RUNBOOK.md, "IFI Aggregator mirror"). worker-core consumes the `mirror` queue.
-4. Once in shadow mode, register the webhook `https://<API_HOST>/v1/webhooks/ifi` (MIRROR.md,
+   (docs/RUNBOOK.md, "Feed mirror"). worker-core consumes the `mirror` queue.
+4. Once in shadow mode, register the webhook `https://<API_HOST>/v1/webhooks/feed` (MIRROR.md,
    "Rollout"). Cloudflare must pass `POST` with `Content-Type: application/jose` to it
    (no WAF rule challenging non-browser clients on that path).
 

@@ -206,8 +206,8 @@ notifications, experts, search, chat, console`; `streamChat()` / `streamTorLette
 - API: listens on `PORT` (4000) with global prefix `/v1`; trusts one proxy hop; CORS from
   `CORS_ALLOWED_ORIGINS`; `GET /v1/health/live` → `{ status, release }` (no-store);
   `GET /v1/health/ready` → 503 when PostgreSQL, Redis or Permify is down, and lists
-  `workers: [{ release, queues }]` read from worker heartbeats; SSE streams send a comment
-  heartbeat at least every 30 s.
+  `workers: [{ release }]` and `queuesWithoutWorker` read from worker heartbeats (queue
+  names are never public); SSE streams send a comment heartbeat at least every 30 s.
 - Worker: consumes the queues in `WORKER_QUEUES`; serves `GET :WORKER_HEALTH_PORT/health/live`
   (default 9464); writes the heartbeat `pintell:worker:heartbeat:<instanceId>` =
   `{ release, queues, at }` with a 30 s TTL every 10 s; drains on SIGTERM; exits non-zero on

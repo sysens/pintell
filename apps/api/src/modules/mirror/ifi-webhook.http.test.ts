@@ -87,7 +87,7 @@ afterAll(async () => {
   await app.close();
 });
 
-describe('POST /v1/webhooks/ifi', () => {
+describe('POST /v1/webhooks/feed', () => {
   it('takes a sealed delivery without a session and answers 204', async () => {
     const delivery = await server.webhookDelivery(clientId, {
       eventId: 'evt-http',
@@ -96,7 +96,7 @@ describe('POST /v1/webhooks/ifi', () => {
     });
     const response = await app.inject({
       method: 'POST',
-      url: '/v1/webhooks/ifi',
+      url: '/v1/webhooks/feed',
       headers: delivery.headers,
       payload: delivery.body,
     });
@@ -107,7 +107,7 @@ describe('POST /v1/webhooks/ifi', () => {
   it('answers 401 in the error envelope to a forged body', async () => {
     const response = await app.inject({
       method: 'POST',
-      url: '/v1/webhooks/ifi',
+      url: '/v1/webhooks/feed',
       headers: { 'content-type': 'application/jose' },
       payload: 'eyJhbGciOiJub25lIn0.e30.',
     });
@@ -118,7 +118,7 @@ describe('POST /v1/webhooks/ifi', () => {
   it('refuses a body larger than a webhook can be, and jose bodies anywhere else', async () => {
     const tooLarge = await app.inject({
       method: 'POST',
-      url: '/v1/webhooks/ifi',
+      url: '/v1/webhooks/feed',
       headers: { 'content-type': 'application/jose' },
       payload: 'x'.repeat(70_000),
     });

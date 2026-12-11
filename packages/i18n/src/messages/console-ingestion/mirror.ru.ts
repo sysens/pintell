@@ -3,9 +3,9 @@ import type { ingestionMirrorEn } from './mirror.en.js';
 
 export const ingestionMirrorRu = {
   mirror: {
-    title: 'Зеркало IFI Aggregator',
+    title: 'Поток данных',
     description:
-      'Лента изменений, которая заменяет синхронизации банков: где Pintell в ней находится и, в теневом режиме, где лента и сохранённые записи расходятся.',
+      'Где Pintell находится в потоке данных и, в теневом режиме, где поток и сохранённые записи расходятся.',
     mode: {
       label: 'Режим',
       off: 'Выключено',

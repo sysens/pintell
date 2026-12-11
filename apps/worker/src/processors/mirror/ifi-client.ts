@@ -4,7 +4,7 @@ import type { Provider } from '@nestjs/common';
 import type { WorkerSettings } from '../../config/env.js';
 import { LOGGER, WORKER_SETTINGS } from '../../infra/tokens.js';
 
-/** `IfiClient | null`: the IFI Aggregator client, null while MIRROR_MODE is off. */
+/** `IfiClient | null`: the upstream feed client, null while MIRROR_MODE is off. */
 export const IFI_CLIENT = Symbol('IfiClient');
 
 /**

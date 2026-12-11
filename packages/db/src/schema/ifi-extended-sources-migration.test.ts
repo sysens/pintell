@@ -22,7 +22,7 @@ function statements(): string[] {
 
 const MIRROR_ONLY = ['ungm', 'isdb', 'afdb', 'ec', 'ted', 'iadb', 'grantsgov'];
 
-describe('migration 0026: the funders only the IFI Aggregator mirror brings', () => {
+describe('migration 0026: the funders only the feed mirror brings', () => {
   it('adds each value before `other`, safe to re-run, and nothing else', () => {
     // Values only, so nothing in the same transaction uses one before it commits;
     // IF NOT EXISTS lets a database that already holds a value apply it all the same.

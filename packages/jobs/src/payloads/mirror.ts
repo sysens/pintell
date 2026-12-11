@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { jobPayload } from './common.js';
 
 /**
- * What started a pull of the IFI Aggregator's change feed: the fallback
+ * What started a pull of the upstream change feed: the fallback
  * schedule, a verified `changes.available` webhook, the previous pull that ran
  * out of its time budget with the feed not yet read to its end, or an operator.
  */

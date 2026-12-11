@@ -12,7 +12,7 @@ import { MirrorStatusRepository } from './mirror-status.repository.js';
 import { MirrorStatusService } from './mirror-status.service.js';
 
 /**
- * The API's side of the IFI Aggregator mirror (docs/MIRROR.md): the webhook
+ * The API's side of the feed mirror (docs/MIRROR.md): the webhook
  * receiver and the console status. The aggregator client is built only when
  * MIRROR_MODE is not `off`; keys that do not load stop the boot.
  */

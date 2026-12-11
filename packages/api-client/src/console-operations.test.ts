@@ -39,7 +39,7 @@ describe('console operations', () => {
     );
   });
 
-  it('reads the IFI Aggregator mirror status, validating it', async () => {
+  it('reads the feed mirror status, validating it', async () => {
     const status = {
       mode: 'shadow',
       cursorMode: 'shadow',

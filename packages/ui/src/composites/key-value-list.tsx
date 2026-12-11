@@ -12,7 +12,7 @@ export interface KeyValueItem {
 export interface KeyValueListProps extends Omit<ComponentProps<'dl'>, 'children'> {
   items: readonly KeyValueItem[];
   /**
-   * `rows`: label and value side by side, as in the DevelopmentAid "Details"
+   * `rows`: label and value side by side, as in a tender portal's "Details"
    * card. `stacked`: label above value, for narrow sidebars.
    */
   layout?: 'rows' | 'stacked';

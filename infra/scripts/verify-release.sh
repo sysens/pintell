@@ -12,8 +12,10 @@
 #      (Traefik round-robins, so this samples every API replica, not just one);
 #   2. /v1/health/ready answers 200 (PostgreSQL, Redis, Permify reachable);
 #   3. every worker heartbeat in /v1/health/ready `workers[]` reports WORKER_RELEASE,
-#      and together they consume REQUIRED_WORKER_QUEUES. Workers have no public port; this
-#      is how the legacy "worker on a stale image for weeks" failure becomes a red deploy;
+#      and together they consume every queue (`queuesWithoutWorker` is 0; the names stay
+#      off the public endpoint, the console's System screen lists them). Workers have no
+#      public port; this is how the legacy "worker on a stale image for weeks" failure
+#      becomes a red deploy;
 #   4. WEB_URL and CONSOLE_URL /api/health report WEB_RELEASE and CONSOLE_RELEASE.
 # Requires curl and jq. Exit 0 = verified, 1 = timed out, 2 = bad input.
 set -euo pipefail
@@ -22,7 +24,7 @@ set -euo pipefail
 TIMEOUT_SECONDS="${TIMEOUT_SECONDS:-900}"
 SAMPLES="${SAMPLES:-6}"
 # Set to an empty string to skip the worker check (e.g. a stack with workers scaled to 0).
-REQUIRED_WORKER_QUEUES="${REQUIRED_WORKER_QUEUES-ingest,harvest,enrich,notify,maintenance,extract,index}"
+CHECK_WORKERS="${CHECK_WORKERS-1}"
 deadline=$(($(date +%s) + TIMEOUT_SECONDS))
 
 log() { printf '[verify %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
@@ -78,17 +80,20 @@ check_api_ready() {
 }
 
 check_workers() {
-  [ -n "$REQUIRED_WORKER_QUEUES" ] || { echo "skipped"; return 0; }
+  [ -n "$CHECK_WORKERS" ] || { echo "skipped"; return 0; }
   local body stale missing
   body="$(get_json "$API_URL/v1/health/ready")" || { echo "ready endpoint not 200"; return 1; }
   jq -e '.workers | type == "array"' <<<"$body" >/dev/null \
     || { echo "no workers[] in /v1/health/ready (contract: docs/DEPLOYMENT.md)"; return 1; }
   stale="$(jq -r --arg r "$WORKER_RELEASE" '[.workers[] | select(.release != $r)
-    | "\((.release // "none")[0:12])[\(.queues // [] | join(","))]"] | join(" ")' <<<"$body")"
-  missing="$(jq -r --arg r "$WORKER_RELEASE" --arg q "$REQUIRED_WORKER_QUEUES" '($q | split(","))
-    - ([.workers[] | select(.release == $r) | .queues // [] | .[]] | unique) | join(",")' <<<"$body")"
+    | (.release // "none")[0:12]] | join(" ")' <<<"$body")"
+  # shortcut: a release from before the count (a rollback target) is not checked for it;
+  # drop the default once every deployable release reports `queuesWithoutWorker`.
+  missing="$(jq -r '.queuesWithoutWorker // 0' <<<"$body")"
   [ -z "$stale" ] || { echo "workers on another release: $stale"; return 1; }
-  [ -z "$missing" ] || { echo "no worker on ${WORKER_RELEASE:0:12} consumes: $missing"; return 1; }
+  # Every worker is on WORKER_RELEASE here, so the count is theirs alone.
+  [ "$missing" = "0" ] \
+    || { echo "$missing queue(s) without a worker on ${WORKER_RELEASE:0:12}"; return 1; }
   echo "$(jq '.workers | length' <<<"$body") worker(s) on ${WORKER_RELEASE:0:12}"
 }
 

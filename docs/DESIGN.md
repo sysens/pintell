@@ -7,7 +7,7 @@ do we still need?** Decoration that does not help answer it does not ship.
 
 Direction (owner, 2026-09-25): neutral black and white in the shadcn/ui and Vercel manner —
 no brand hue at all. Colour appears only where it carries a status (open, closing, failed,
-eligible). From developmentaid.org (measured the same day) we keep the information
+eligible). From established tender portals (measured the same day) we keep the information
 architecture and trust cues: dense tender rows with Details and Stage columns, sources named
 plainly, deadlines prominent.
 

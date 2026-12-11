@@ -5,8 +5,7 @@ import { z } from 'zod';
  * not sync (a notice an operator entered by hand; its name is
  * `notices.funder_name`). `other` stays last: a new funder is added before
  * it, here and in the `notice_source` enum (`ALTER TYPE … ADD VALUE … BEFORE 'other'`).
- * `ungm` … `grantsgov` arrive only through the IFI Aggregator mirror (the
- * DevAid build of its contracts).
+ * `ungm` … `grantsgov` arrive only through the feed mirror.
  */
 export const NOTICE_SOURCES = [
   'worldbank',
@@ -53,7 +52,7 @@ export function isSyncedSource(source: NoticeSource): source is SyncedSource {
 /**
  * The synced banks Pintell's own ingest reads (`packages/sources` adapters:
  * the sync jobs, the logo refresh). The others reach Pintell only through
- * the IFI Aggregator mirror, so there is no sync of ours to trigger for them.
+ * the feed mirror, so there is no sync of ours to trigger for them.
  */
 export const INGESTED_SOURCES = [
   'worldbank',
@@ -127,7 +126,7 @@ export const BANK_OPPORTUNITY_NOTICE_TYPES = [
 ] as const;
 
 /**
- * The solicitation types of the funders only the IFI Aggregator feed brings,
+ * The solicitation types of the funders only the upstream feed brings,
  * spelled as the feed sends them: each asks for bids, quotations, proposals,
  * expressions of interest or applications by its deadline. Until 2026-12-04
  * none was an opportunity, which kept 2,149 notices with a future deadline

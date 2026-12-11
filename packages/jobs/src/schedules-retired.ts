@@ -14,7 +14,7 @@ export interface RetiredScheduler {
  * is not there is a no-op).
  */
 export const RETIRED_SCHEDULERS: readonly RetiredScheduler[] = [
-  // ECEPP section files of EBRD notices: the IFI Aggregator captures them since
+  // ECEPP section files of EBRD notices: the upstream feed captures them since
   // 2026-12 and the mirror links them (docs/ECEPP-OPPORTUNITY.md).
   { id: 'capture-ebrd-files', queue: 'ingest' },
 ];

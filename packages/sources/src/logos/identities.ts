@@ -8,7 +8,7 @@ import type { BankIdentity } from './identity.js';
 
 /**
  * Every bank Pintell ingests itself, as its adapter declares it; a new adapter
- * must add its own. The mirror-only sources' logos arrive from the IFI Aggregator.
+ * must add its own. The mirror-only sources' logos arrive from the upstream feed.
  */
 export const BANK_IDENTITIES: Readonly<Record<IngestedSource, BankIdentity>> = {
   worldbank: WORLD_BANK_IDENTITY,

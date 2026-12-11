@@ -71,7 +71,7 @@ function retrying(attempts: number, firstDelayMs: number): DefaultJobOptions {
  *   is the retry, so a failure is recorded once instead of repeated.
  * - `notify` retries a minute, two, four later: a Telegram or e-mail outage is
  *   minutes long and a late operator notice is still useful.
- * - `mirror` follows the IFI Aggregator's change feed one pull at a time; a
+ * - `mirror` follows the upstream change feed one pull at a time; a
  *   pull is retried by the next schedule tick or webhook, a document copy a
  *   minute later (the SDK already retried the transient failures inside it).
  */

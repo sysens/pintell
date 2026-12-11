@@ -26,7 +26,7 @@ export const IFI_EVENT_PREFIX = 'pintell:webhook:ifi:';
 const DEBOUNCE_MS = 2000;
 
 /**
- * `POST /v1/webhooks/ifi` (docs/MIRROR.md): verify the sealed delivery with the
+ * `POST /v1/webhooks/feed` (docs/MIRROR.md): verify the sealed delivery with the
  * SDK (signed by the aggregator, sealed to Pintell's key, a webhook and not a
  * replayed response, at most five minutes old), drop an event already seen,
  * queue one debounced pull, and answer at once. The pull reads the feed; the

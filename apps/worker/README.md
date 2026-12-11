@@ -26,7 +26,7 @@ CLI, so run it on the pinned Node (`.node-version`).
 | `maintenance` | `prune-out-of-scope`, `expire-answer-cache`, `recompute-scores`                                                                         | `src/processors/maintenance` |
 | `extract`     | `extract-notice`, `extract-upload`, `transcribe-document`, `summarise-notice`, `extract-pending`                                        | `src/processors/extract`     |
 | `index`       | `index-notice`, `index-document`, `compute-neighbours`, `index-pending`, `warm-vector-indexes`, `reindex-scope`, `recompute-neighbours` | `src/processors/index`       |
-| `mirror`      | `mirror-pull`, `mirror-document-bytes` (the IFI Aggregator change feed, docs/MIRROR.md)                                                 | `src/processors/mirror`      |
+| `mirror`      | `mirror-pull`, `mirror-document-bytes` (the upstream change feed, docs/MIRROR.md)                                                       | `src/processors/mirror`      |
 
 A process consumes exactly the queues in `WORKER_QUEUES` (one BullMQ `Worker` per queue, with
 the queue's concurrency from `workerOptions`). Every handler parses its payload with
@@ -62,7 +62,7 @@ channel, or neither), `CONSOLE_URL`, `PERMIFY_*`, `DATABASE_POOL_MAX`, `LOG_LEVE
 | `BACKFILL_ENABLED`           | `true`              | Schedule and run archive backfill slices.                                                                            |
 | `HARVEST_ENABLED`            | `true`              | Schedule discovery and fetch linked documents.                                                                       |
 | `INGEST_ENABLED`             | `true`              | Pintell's own aggregation (`AGGREGATE_JOBS`); must be `false` with `MIRROR_MODE=write`.                              |
-| `MIRROR_MODE`                | `off`               | IFI Aggregator mirror: `off`, `shadow` (compare), `write` (apply); `IFI_*` required unless off (docs/MIRROR.md).     |
+| `MIRROR_MODE`                | `off`               | Feed mirror: `off`, `shadow` (compare), `write` (apply); `IFI_*` required unless off (docs/MIRROR.md).               |
 | `AI_CLASSIFY_ENABLED`        | `false`             | Paid: escalate unsure rule classifications to Claude.                                                                |
 | `ENRICHMENT_AI_ENABLED`      | `false`             | Paid: winner websites and team-lead profiles via web search.                                                         |
 | `EXTRACTION_ENABLED`         | `false`             | Paid: model layers for every focus notice and the `extract-pending` schedule. Off: L1 only, model layers on request. |

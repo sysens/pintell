@@ -16,7 +16,7 @@ declare module 'fastify' {
     /** Keep the unparsed body as `request.rawBody` (signature verification). */
     rawBody?: boolean;
     /**
-     * Accept an `application/jose` body (a sealed IFI Aggregator webhook, at most
+     * Accept an `application/jose` body (a sealed upstream feed webhook, at most
      * 64 KiB) on this route; every other route answers it with 415.
      */
     joseBody?: boolean;

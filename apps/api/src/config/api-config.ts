@@ -91,7 +91,7 @@ export const apiEnvSchema = z.object({
    */
   EXPERT_LOOKUP_ENABLED: envBoolean(false),
   /**
-   * The IFI Aggregator (docs/MIRROR.md): the API receives its webhooks, copies a
+   * The upstream feed (docs/MIRROR.md): the API receives its webhooks, copies a
    * mirrored document's bytes on first read, and reports the mirror to the
    * console. Off by default; the worker reads the same variables.
    */

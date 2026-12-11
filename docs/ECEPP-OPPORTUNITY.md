@@ -105,9 +105,9 @@ Sources: [Webshare connection modes](https://apidocs.webshare.io/proxy-connectio
 [Webshare list API](https://apidocs.webshare.io/proxy-list/list),
 [Decodo datacenter session ports](https://help.decodo.com/docs/datacenter-pay-per-ip-proxy-quick-start).
 
-## Mirrored notices: section files from the IFI Aggregator
+## Mirrored notices: section files from the upstream feed
 
-In production EBRD notices come from the IFI Aggregator mirror (`MIRROR_MODE=write`,
+In production EBRD notices come from the feed mirror (`MIRROR_MODE=write`,
 `INGEST_ENABLED=false`), so the walk above never runs there. The public listing gives a notice
 only its ECEPP "respond" link; the qualification criteria and the requirements sit in the
 exercise behind the sign-in.

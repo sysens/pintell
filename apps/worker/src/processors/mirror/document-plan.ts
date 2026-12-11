@@ -30,7 +30,7 @@ export function documentRef(feed: IfiDocument): DocumentRef {
 }
 
 /** Marks a stored archive no reader opened, so `noTextReason` says `archive` as the harvest's does. */
-const ARCHIVE_NOTE = `${UNOPENED_ARCHIVE_PREFIX}as the IFI Aggregator recorded it`;
+const ARCHIVE_NOTE = `${UNOPENED_ARCHIVE_PREFIX}as the source recorded it`;
 
 /**
  * The columns the aggregator owns. Not here: `storage_key` (Pintell's bucket),
@@ -131,7 +131,7 @@ export function textChanged(state: DocumentState, local: LocalDocument | null): 
 /**
  * Source keys of files Pintell puts on a notice itself, which the feed never
  * lists: an operator's console upload. EBRD's ECEPP section files are the
- * feed's since the IFI Aggregator captures them (2026-12): a stored `ebrd:` row
+ * feed's since the upstream captures them (2026-12): a stored `ebrd:` row
  * whose bytes the feed lists is matched by SHA-256 and stays linked; one the
  * feed no longer lists leaves the notice like any feed document.
  */

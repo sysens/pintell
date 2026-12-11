@@ -158,7 +158,7 @@ export const webHomeEn = {
       'Pintell is a procurement intelligence platform for companies pursuing IFI-funded projects — in the CIS region, or from the CIS into overseas markets.',
     solveTitle: 'What we solve:',
     opportunitiesTitle: 'More opportunities',
-    opportunitiesBody: 'broader coverage than DevelopmentAid and similar aggregators',
+    opportunitiesBody: 'broader coverage than other aggregators',
     bidsTitle: 'Smarter bids',
     bidsBody: 'in-depth project intelligence before you send an LOI',
     peopleTitle: 'The right people',

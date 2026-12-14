@@ -23,7 +23,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@clerk/localizations": "^4.28.0",
+    "@clerk/localizations": "^4.29.2",
     "@pintell/contracts": "workspace:*"
   },
   "devDependencies": {

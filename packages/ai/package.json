@@ -43,8 +43,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.16.0",
-    "@google/genai": "^3.6.1",
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@google/genai": "^3.8.0",
     "@pintell/contracts": "workspace:*",
     "@pintell/domain": "workspace:*",
     "zod": "^4.6.7"

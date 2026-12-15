@@ -65,6 +65,7 @@ const nextConfig: NextConfig = {
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const authToken = process.env.SENTRY_AUTH_TOKEN;
+const uploadSourceMaps = authToken !== undefined && authToken !== '';
 
 export default withSentryConfig(withNextIntl(nextConfig), {
   org: process.env.SENTRY_ORG,
@@ -73,8 +74,9 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   // Source maps are uploaded only by the image build, which has the token, and
   // deleted afterwards so they are never served.
   sourcemaps: {
-    disable: authToken === undefined || authToken === '',
-    deleteSourcemapsAfterUpload: true,
+    upload: uploadSourceMaps,
+    injectDebugIds: uploadSourceMaps,
+    delete: true,
   },
   widenClientFileUpload: true,
   silent: process.env.CI === undefined,

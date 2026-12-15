@@ -221,6 +221,8 @@ describe('the upstream feed in Sentry', () => {
       ).exception?.values?.[0]?.value;
     expect(said('connect ETIMEDOUT 198.51.100.24:443')).toBe('connect ETIMEDOUT [ip]:443');
     expect(said('connect ECONNREFUSED 2001:db8::7:443')).toBe('connect ECONNREFUSED [ip]');
+    expect(said('connect ECONNREFUSED 2001:db8::')).toBe('connect ECONNREFUSED [ip]');
+    expect(said('connect ECONNREFUSED 2001:db8:::443')).toBe('connect ECONNREFUSED [ip]:443');
     expect(said('connect ECONNREFUSED ::ffff:198.51.100.24:443')).toBe(
       'connect ECONNREFUSED [ip]:443',
     );

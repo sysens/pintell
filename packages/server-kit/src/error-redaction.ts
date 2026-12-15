@@ -136,8 +136,9 @@ export function upstreamTerms(baseUrl: string | undefined): string[] {
 /** What stands in for any other IP address. */
 export const IP_ADDRESS = '[ip]';
 
-// Candidates only; `isIP` decides. Node spells `connect ECONNREFUSED ::1:443` without brackets.
-const IPV6_LIKE = /(?<![\w.:])[\da-f]*:[\da-f:.]*[\da-f](?![\w.:])/giu;
+// Candidates only; `isIP` decides. Node spells `connect ECONNREFUSED ::1:443` without brackets,
+// and an address can end in `::` (`2001:db8::`), so the last character may be a colon.
+const IPV6_LIKE = /(?<![\w.:])[\da-f]*:[\da-f:.]*(?![\w.:])/giu;
 const IPV4_LIKE = /(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.])/gu;
 
 function hideAddress(found: string): string {
